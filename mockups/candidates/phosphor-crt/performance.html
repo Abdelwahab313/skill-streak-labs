@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillStreak — Performance · Phosphor CRT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#0A0F0A;
+    --canvas-deep:#060906;
+    --phos:#33FF66;
+    --dim:#1E7A3A;
+    --amber:#FFB000;
+    --red:#FF3B30;
+    --text:#D9F2DF;
+    --muted:#7FA98B;
+    --faint:#48604F;
+    --hair:rgba(51,255,102,.16);
+    --hair-soft:rgba(51,255,102,.09);
+    --tint:rgba(51,255,102,.07);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    font-family:'JetBrains Mono',ui-monospace,monospace;
+    background:#050705;
+    background-image:radial-gradient(900px 480px at 50% -8%, rgba(51,255,102,.045), transparent 70%);
+    color:var(--text);
+    display:grid;place-items:center;
+    min-height:100vh;padding:40px 16px;
+    -webkit-font-smoothing:antialiased;
+  }
+  :focus-visible{outline:2px solid var(--phos);outline-offset:2px;border-radius:4px;}
+  button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer;}
+
+  .stage{display:flex;flex-direction:column;align-items:center;gap:18px;}
+  .stage-caption{font-size:11px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;}
+
+  .device{
+    width:390px;max-width:100%;
+    height:min(844px, calc(100vh - 110px));
+    min-height:700px;
+    background:#0D120D;
+    border:1px solid rgba(51,255,102,.20);
+    border-radius:46px;
+    padding:10px;
+  }
+  .screen{
+    position:relative;height:100%;
+    background:var(--canvas);
+    border-radius:37px;
+    overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+  .scan{
+    position:absolute;inset:0;z-index:9;pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(51,255,102,.032) 0 1px, transparent 1px 3px);
+    mix-blend-mode:screen;
+  }
+  @media (prefers-reduced-motion:reduce){
+    .scan{display:none;}
+    *{transition:none !important;animation:none !important;}
+  }
+
+  .statusbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:16px 26px 6px;
+    font-size:12px;font-weight:600;color:var(--muted);
+    letter-spacing:.04em;flex:none;
+  }
+  .statusbar .cell{display:flex;gap:8px;align-items:center;}
+  .sig{display:inline-flex;gap:2px;align-items:flex-end;height:10px;}
+  .sig i{width:3px;background:var(--muted);border-radius:1px;display:block;}
+  .sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:6px}
+  .sig i:nth-child(3){height:8px}.sig i:nth-child(4){height:10px;background:var(--faint)}
+  .batt{width:22px;height:11px;border:1px solid var(--muted);border-radius:3px;padding:1.5px;position:relative;}
+  .batt::before{content:"";display:block;height:100%;width:72%;background:var(--muted);border-radius:1px;}
+  .batt::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:5px;background:var(--muted);border-radius:0 1px 1px 0;}
+
+  .topbar{
+    display:flex;align-items:center;gap:12px;
+    padding:8px 20px 12px;flex:none;
+  }
+  .icon-btn{
+    width:36px;height:36px;flex:none;
+    display:grid;place-items:center;
+    color:var(--muted);border-radius:10px;
+  }
+  .icon-btn:hover{color:var(--text);background:var(--hair-soft);}
+  .topbar h1{
+    flex:1;text-align:center;
+    font-size:12px;font-weight:700;letter-spacing:.22em;color:var(--muted);
+  }
+
+  .scroll{flex:1;overflow-y:auto;padding:4px 20px 28px;display:flex;flex-direction:column;gap:14px;}
+
+  .card{
+    border:1px solid var(--hair-soft);
+    border-radius:14px;
+    background:var(--canvas-deep);
+    padding:18px;
+  }
+  .card-label{
+    font-size:10px;font-weight:600;letter-spacing:.2em;
+    color:var(--faint);margin-bottom:14px;
+    display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .card-label .sub{letter-spacing:.06em;font-weight:400;}
+
+  /* ---- hero ---- */
+  .hero{display:flex;flex-direction:column;gap:4px;}
+  .hero-row{display:flex;align-items:flex-end;gap:16px;}
+  .hero-num{
+    font-size:96px;line-height:.95;font-weight:800;
+    letter-spacing:-.05em;color:var(--phos);
+    font-variant-numeric:tabular-nums;
+    text-shadow:0 0 28px rgba(51,255,102,.30);
+  }
+  .hero-side{display:flex;flex-direction:column;gap:8px;padding-bottom:8px;}
+  .band-chip{
+    display:inline-flex;align-items:center;gap:7px;
+    border:1px solid rgba(255,176,0,.45);
+    color:var(--amber);
+    border-radius:7px;padding:5px 10px;
+    font-size:11px;font-weight:800;letter-spacing:.18em;
+    align-self:flex-start;
+  }
+  .band-chip svg{display:block;}
+  .delta-chip{
+    display:inline-flex;align-items:center;gap:5px;
+    color:var(--phos);
+    font-size:12px;font-weight:700;
+    font-variant-numeric:tabular-nums;
+  }
+  .bands{
+    display:flex;gap:0;margin-top:16px;
+    border-top:1px solid var(--hair-soft);padding-top:12px;
+    font-size:9.5px;letter-spacing:.1em;color:var(--faint);
+  }
+  .bands span{flex:1;}
+  .bands .lo{text-align:left;}
+  .bands .mid{text-align:center;color:var(--amber);font-weight:700;}
+  .bands .hi{text-align:right;}
+
+  /* ---- topic bars ---- */
+  .topic{display:grid;grid-template-columns:118px 1fr 34px;gap:10px;align-items:center;margin-bottom:12px;}
+  .topic:last-child{margin-bottom:0;}
+  .topic-name{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;min-width:0;}
+  .topic-name .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .risk-flag{
+    display:inline-flex;align-items:center;gap:4px;flex:none;
+    color:var(--amber);font-size:8.5px;font-weight:800;letter-spacing:.1em;
+  }
+  .risk-flag svg{display:block;flex:none;}
+  .bar-track{height:8px;border-radius:4px;background:rgba(51,255,102,.08);overflow:hidden;}
+  .bar-fill{height:100%;border-radius:4px;}
+  .topic-score{font-size:12px;font-weight:700;text-align:right;color:var(--text);font-variant-numeric:tabular-nums;}
+  .topic.at-risk .topic-score{color:var(--amber);}
+
+  /* ---- forecast ---- */
+  .forecast{display:flex;align-items:flex-end;gap:5px;height:74px;}
+  .fc-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end;}
+  .fc-bar{width:100%;border-radius:3px 3px 1px 1px;background:var(--dim);min-height:2px;}
+  .fc-col.peak .fc-bar{background:var(--phos);box-shadow:0 0 10px rgba(51,255,102,.35);}
+  .fc-day{font-size:8.5px;color:var(--faint);}
+  .fc-col.peak .fc-day{color:var(--phos);font-weight:700;}
+  .fc-note{
+    margin-top:12px;padding-top:10px;border-top:1px solid var(--hair-soft);
+    font-size:11px;color:var(--muted);
+    display:flex;justify-content:space-between;
+  }
+  .fc-note b{color:var(--phos);font-weight:700;}
+
+  /* ---- streak heatmap ---- */
+  .cal-stats{display:flex;gap:22px;margin-bottom:14px;}
+  .cal-stat .v{font-size:20px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;}
+  .cal-stat .v b{color:var(--phos);}
+  .cal-stat .k{font-size:9px;letter-spacing:.16em;color:var(--faint);margin-top:2px;}
+  .cal-grid{display:flex;gap:3px;}
+  .cal-week{display:flex;flex-direction:column;gap:3px;}
+  .cal-cell{width:16px;height:16px;border-radius:3px;background:#131A14;}
+  .cal-cell.l1{background:#16381F;}
+  .cal-cell.l2{background:#1E7A3A;}
+  .cal-cell.l3{background:#2BC155;}
+  .cal-cell.l4{background:var(--phos);box-shadow:0 0 6px rgba(51,255,102,.35);}
+  .cal-cell.freeze{background:transparent;border:1px dashed var(--dim);}
+  .cal-legend{
+    display:flex;align-items:center;gap:6px;margin-top:12px;
+    font-size:9px;color:var(--faint);letter-spacing:.08em;
+  }
+  .cal-legend .cal-cell{width:11px;height:11px;border-radius:2px;}
+  .cal-legend .gap{flex:1;}
+
+  /* ---- accuracy trend ---- */
+  .trend-wrap{position:relative;}
+  .trend-wrap svg{display:block;width:100%;height:auto;}
+  .trend-meta{
+    display:flex;justify-content:space-between;margin-top:10px;
+    font-size:9.5px;letter-spacing:.1em;color:var(--faint);
+  }
+  .trend-meta .target{color:var(--dim);}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="device">
+    <div class="screen">
+      <div class="scan" aria-hidden="true"></div>
+
+      <div class="statusbar">
+        <div class="cell">09:41</div>
+        <div class="cell">
+          <span class="sig" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="batt" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <div class="topbar">
+        <button class="icon-btn" aria-label="Back">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 3 5 8l5 5"/>
+          </svg>
+        </button>
+        <h1>PERFORMANCE</h1>
+        <button class="icon-btn" aria-label="Share performance">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 10V2M5 5l3-3 3 3M3 9v4h10V9"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="scroll">
+
+        <!-- 1 · hero recall score -->
+        <section class="card hero" aria-label="Recall score 78, fading band, up 4 in 7 days">
+          <div class="card-label"><span>RECALL SCORE</span><span class="sub">all topics · weighted</span></div>
+          <div class="hero-row">
+            <div class="hero-num">78</div>
+            <div class="hero-side">
+              <span class="band-chip">
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+                  <path d="M5 0 10 9H0z"/>
+                </svg>
+                FADING
+              </span>
+              <span class="delta-chip">▲ +4 · 7D</span>
+            </div>
+          </div>
+          <div class="bands" aria-hidden="true">
+            <span class="lo">AT RISK &lt;60</span>
+            <span class="mid">FADING 60–84</span>
+            <span class="hi">STRONG ≥85</span>
+          </div>
+        </section>
+
+        <!-- 2 · per-topic strength -->
+        <section class="card" aria-label="Topic strength">
+          <div class="card-label"><span>TOPIC STRENGTH</span><span class="sub">recall by domain</span></div>
+          <div id="topics"></div>
+        </section>
+
+        <!-- 3 · review forecast -->
+        <section class="card" aria-label="14 day review forecast">
+          <div class="card-label"><span>REVIEW FORECAST</span><span class="sub">next 14 days</span></div>
+          <div class="forecast" id="forecast"></div>
+          <div class="fc-note"><span><b>12 due Thu 25</b> — plan a longer session</span><span>59 total</span></div>
+        </section>
+
+        <!-- 4 · streak calendar -->
+        <section class="card" aria-label="Streak calendar, current 14 days, longest 31 days">
+          <div class="card-label"><span>STREAK</span><span class="sub">last 16 weeks</span></div>
+          <div class="cal-stats">
+            <div class="cal-stat"><div class="v"><b>14</b>d</div><div class="k">CURRENT</div></div>
+            <div class="cal-stat"><div class="v">31d</div><div class="k">LONGEST</div></div>
+            <div class="cal-stat"><div class="v">2</div><div class="k">FREEZES LEFT</div></div>
+          </div>
+          <div class="cal-grid" id="calGrid" role="img" aria-label="Daily review activity heatmap over 16 weeks"></div>
+          <div class="cal-legend">
+            <span>LESS</span>
+            <span class="cal-cell"></span>
+            <span class="cal-cell l1"></span>
+            <span class="cal-cell l2"></span>
+            <span class="cal-cell l3"></span>
+            <span class="cal-cell l4"></span>
+            <span>MORE</span>
+            <span class="gap"></span>
+            <span class="cal-cell freeze"></span>
+            <span>FREEZE USED</span>
+          </div>
+        </section>
+
+        <!-- 5 · accuracy trend -->
+        <section class="card" aria-label="30 day accuracy trend">
+          <div class="card-label"><span>ACCURACY</span><span class="sub">30 days</span></div>
+          <div class="trend-wrap">
+            <svg id="trendSvg" viewBox="0 0 320 130" aria-hidden="true"></svg>
+          </div>
+          <div class="trend-meta">
+            <span>AUG 20</span>
+            <span class="target">■ TARGET RETENTION 85–90%</span>
+            <span>SEP 18</span>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+  <div class="stage-caption">SkillStreak · Performance · Phosphor CRT</div>
+</div>
+
+<script>
+(function(){
+  /* ---- topic strength bars ---- */
+  var topics = [
+    {name:"Networking",      score:91},
+    {name:"Workloads",       score:88},
+    {name:"Troubleshooting", score:82},
+    {name:"Observability",   score:74},
+    {name:"Scheduling",      score:71},
+    {name:"Storage",         score:58, risk:true},
+    {name:"RBAC",            score:52, risk:true}
+  ];
+  // single-hue ramp: lightness carries the signal
+  function ramp(score){
+    var l = 16 + (score/100) * 44;          // 16% .. 60% lightness
+    return "hsl(135 100% " + l.toFixed(0) + "%)";
+  }
+  var flagSvg = '<svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 0 10 9H0z"/></svg>';
+  var tEl = document.getElementById("topics");
+  topics.forEach(function(t){
+    var row = document.createElement("div");
+    row.className = "topic" + (t.risk ? " at-risk" : "");
+    row.innerHTML =
+      '<div class="topic-name"><span class="nm">' + t.name + '</span>' +
+        (t.risk ? '<span class="risk-flag">' + flagSvg + 'AT RISK</span>' : '') +
+      '</div>' +
+      '<div class="bar-track"><div class="bar-fill" style="width:' + t.score + '%;background:' + ramp(t.score) + '"></div></div>' +
+      '<div class="topic-score">' + t.score + '</div>';
+    row.setAttribute("aria-label", t.name + " " + t.score + (t.risk ? ", at risk" : ""));
+    tEl.appendChild(row);
+  });
+
+  /* ---- 14-day review forecast (starts Fri Sep 19) ---- */
+  var due  = [4,2,0,6,3,5,12,5,3,0,7,4,6,2];
+  var days = ["F","S","S","M","T","W","T","F","S","S","M","T","W","T"];
+  var max = Math.max.apply(null, due);
+  var fEl = document.getElementById("forecast");
+  due.forEach(function(n,i){
+    var col = document.createElement("div");
+    col.className = "fc-col" + (n === max ? " peak" : "");
+    col.innerHTML =
+      '<div class="fc-bar" style="height:' + Math.max(3, n/max*52) + 'px"></div>' +
+      '<div class="fc-day">' + days[i] + '</div>';
+    col.setAttribute("aria-label", n + " reviews due");
+    fEl.appendChild(col);
+  });
+
+  /* ---- streak calendar: 16 weeks x 7 days, deterministic ---- */
+  var WEEKS = 16, DAYS = WEEKS*7, today = DAYS-1;
+  function h(i){ return ((i*2654435761)>>>0) % 100; }        // deterministic hash
+  function level(i){
+    // current 14-day streak (freeze on day today-9)
+    if(i > today-14 && i <= today){
+      if(i === today-9) return "freeze";
+      return 2 + (h(i)%3);                                   // 2..4
+    }
+    // longest streak: 31 days, ended ~5 weeks ago
+    if(i >= 42 && i <= 72) return 1 + (h(i)%4>0 ? (h(i)%3)+1 : 1);
+    // scattered earlier habit
+    if(i >= 76 && i <= 82) return 1 + h(i)%2;
+    if(i >= 12 && i <= 30) return h(i) > 45 ? 1 + h(i)%2 : 0;
+    if(i < 12)             return h(i) > 70 ? 1 : 0;
+    return 0;
+  }
+  var cal = document.getElementById("calGrid");
+  for(var w=0; w<WEEKS; w++){
+    var col = document.createElement("div");
+    col.className = "cal-week";
+    for(var d=0; d<7; d++){
+      var i = w*7+d;
+      var cell = document.createElement("div");
+      var lv = level(i);
+      cell.className = "cal-cell" + (lv==="freeze" ? " freeze" : (lv ? " l"+Math.min(lv,4) : ""));
+      col.appendChild(cell);
+    }
+    cal.appendChild(col);
+  }
+
+  /* ---- 30-day accuracy trend ---- */
+  var acc = [68,70,69,72,71,73,70,74,75,73,76,78,74,77,79,78,80,76,79,81,80,82,79,81,83,82,80,81,79,78];
+  var W=320, H=130, PAD=6, yMin=55, yMax=100;
+  function X(i){ return PAD + i*(W-2*PAD)/(acc.length-1); }
+  function Y(v){ return H-PAD - (v-yMin)*(H-2*PAD)/(yMax-yMin); }
+  var svg = document.getElementById("trendSvg");
+  var ns = "http://www.w3.org/2000/svg";
+  function el(tag, attrs){
+    var e = document.createElementNS(ns, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  // desired-retention reference band 85–90
+  svg.appendChild(el("rect", {x:PAD, y:Y(90), width:W-2*PAD, height:Y(85)-Y(90), fill:"rgba(51,255,102,.07)"}));
+  svg.appendChild(el("line", {x1:PAD, y1:Y(85), x2:W-PAD, y2:Y(85), stroke:"rgba(51,255,102,.18)", "stroke-width":1, "stroke-dasharray":"3 4"}));
+  // gridlines at 60 / 80 / 100
+  [60,80,100].forEach(function(g){
+    svg.appendChild(el("line", {x1:PAD, y1:Y(g), x2:W-PAD, y2:Y(g), stroke:"rgba(51,255,102,.06)", "stroke-width":1}));
+    var t = el("text", {x:W-PAD, y:Y(g)-3, "text-anchor":"end", "font-size":8, fill:"#48604F", "font-family":"inherit"});
+    t.textContent = g;
+    svg.appendChild(t);
+  });
+  // area + line
+  var pts = acc.map(function(v,i){ return X(i).toFixed(1) + "," + Y(v).toFixed(1); }).join(" ");
+  svg.appendChild(el("polygon", {points: PAD+","+(H-PAD)+" "+pts+" "+(W-PAD)+","+(H-PAD), fill:"rgba(51,255,102,.05)"}));
+  svg.appendChild(el("polyline", {points:pts, fill:"none", stroke:"#33FF66", "stroke-width":1.8, "stroke-linejoin":"round", "stroke-linecap":"round"}));
+  // end dot
+  svg.appendChild(el("circle", {cx:X(acc.length-1), cy:Y(acc[acc.length-1]), r:3, fill:"#33FF66"}));
+})();
+</script>
+</body>
+</html>

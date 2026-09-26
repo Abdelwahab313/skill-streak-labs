@@ -1,0 +1,91 @@
+# SkillStreak
+
+Daily spaced-repetition app for building and keeping any skill, one short session per day.
+
+## Language
+
+### Learning
+
+**Learner**:
+A person who uses SkillStreak to work on one or more skills. A learner is not necessarily a payer.
+_Avoid_: Customer, user (when meaning the person learning)
+
+**Skill**:
+A subject a learner wants to get better at, such as Kubernetes, Spanish or First Aid.
+_Avoid_: Topic, course, subject
+
+**Track**:
+The authored, verified body of lessons and questions for one skill. A skill can be offered only if it has a track.
+_Avoid_: Course, curriculum, deck
+
+**Retired track**:
+A track that has been hidden from learners because its content failed re-verification and could not be fixed in time.
+_Avoid_: Deprecated track, archived track
+
+**Goal**:
+The intent a learner declares per skill: **Learn** (new to me), **Refresh** (knew it once, decayed) or **Polish** (use it daily, keep it sharp). The learner chooses it; the system never computes it.
+_Avoid_: Mode, Acquire, Keep
+
+### Paying
+
+**Individual subscriber**:
+A learner who pays for SkillStreak for themselves.
+_Avoid_: Customer, premium user
+
+**Team**:
+An organisation that pays for SkillStreak for several of its learners.
+_Avoid_: Company, account, customer
+
+**Payer signal**:
+Evidence of who would pay, gathered without taking money: taps on a Pro or team offer, and learners who share a work email domain. A stage reports it at the checkpoint but does not have to pass it.
+_Avoid_: Conversion, revenue metric
+
+### Stage governance
+
+**Stage**:
+A build unit of the product with an entry gate, exit criteria and kill criteria (Probe, MVP, B2B).
+_Avoid_: Phase, milestone
+
+**Beta launch**:
+The moment the first recruited learner can install the app through a test channel and complete a daily session. Store approval is not required.
+_Avoid_: Release, go-live
+
+**Beta cohort**:
+The first 50 recruited learners of the MVP, measured against the kill limit. It excludes the founder and anyone asked to join as a personal favour.
+_Avoid_: Testers, early adopters
+
+**Daily session done**:
+A day on which a learner answered every card due that day. Opening the app does not count.
+_Avoid_: Session, visit, open
+
+**Day 0**:
+The learner's local calendar day of their first daily session done. Later days roll over at local midnight.
+_Avoid_: Signup day, install day
+
+**D30 active**:
+The share of the cohort with a daily session done on exactly day 30.
+_Avoid_: Monthly active, D30 retention (unqualified)
+
+**Week-1 completion**:
+The share of the cohort with a daily session done on at least 4 of days 0–6.
+_Avoid_: Onboarding completion, week-1 retention
+
+**Kill limit**:
+The metric thresholds that a stage must clear at its checkpoint. Missing any one threshold triggers a review; it does not stop the stage by itself.
+_Avoid_: Kill criteria (when meaning the soft limit), KPI target
+
+**Checkpoint**:
+The single fixed moment when the kill limit is measured. For the MVP this is the day the 50th beta-cohort user reaches day 30, or 8 weeks after beta launch if the cohort is not full by then.
+_Avoid_: Review date, check-in
+
+**Continue hypothesis**:
+A falsifiable claim required to continue after a missed kill limit. It names the metric, the change, and the new target.
+_Avoid_: Reason, justification
+
+**Extension**:
+One time-boxed 6-week re-run after a missed kill limit, measured against the same thresholds on a new cohort. A stage gets at most one.
+_Avoid_: Grace period, second chance
+
+**Hard kill**:
+The end of a stage after a missed extension: product code stops, the repo is archived and a post-mortem is written.
+_Avoid_: Sunset, pause

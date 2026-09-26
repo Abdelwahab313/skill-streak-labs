@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillStreak — Performance</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23040506'/%3E%3Cpath fill='%233DD68C' d='M7 17h8v8H7zM17 7h8v8h-8zM17 17h4v4h-4z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#040506;
+    --surface:#0D0E12;
+    --surface-2:#13151B;
+    --line:#1F2128;
+    --line-soft:#191B21;
+    --text:#E6E7EB;
+    --text-2:#8A8F98;
+    --text-3:#5C616B;
+    --accent:#3DD68C;
+    --accent-tint:rgba(61,214,140,.10);
+    --error:#FF6363;
+    --amber:#F5A623;
+    --amber-tint:rgba(245,166,35,.10);
+    /* sequential single-hue ramp — lightness carries the signal */
+    --ramp-1:#0C2417;
+    --ramp-2:#124A2B;
+    --ramp-3:#1B7A48;
+    --ramp-4:#2EB577;
+    --ramp-5:#58E5A6;
+    --neutral-cell:#16181E;
+    --r-sm:8px;
+    --r-lg:16px;
+    /* multi-skill screen: no code content, so labels and data wear Inter */
+    --mono:'Inter',-apple-system,system-ui,sans-serif;
+    --sans:'Inter',-apple-system,system-ui,sans-serif;
+    --track-es:#5B8DEF;
+    --track-fa:#E8705F;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:var(--canvas);
+    background-image:radial-gradient(circle at 50% -20%, rgba(61,214,140,.03), transparent 60%);
+    font-family:var(--sans);color:var(--text);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:16px;padding:40px 20px;min-height:100vh;
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  .phone{
+    width:390px;height:844px;flex:none;
+    background:var(--canvas);border-radius:44px;border:1px solid #26282F;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 0 0 6px #0A0B0E, 0 0 0 7px #1F2128;
+    overflow:hidden;position:relative;display:flex;flex-direction:column;
+  }
+  .caption{font-family:var(--mono);font-size:11px;color:var(--text-3)}
+  .caption b{color:var(--text-2);font-weight:500}
+  .statusbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:16px 28px 6px;font-family:var(--mono);font-size:12px;color:var(--text-2);flex:none;
+  }
+  .page-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 20px 12px;flex:none;
+  }
+  .page-head h1{font-size:17px;font-weight:600;letter-spacing:-.01em}
+  .page-head .sub{font-family:var(--mono);font-size:11px;color:var(--text-3);margin-top:2px}
+  .avatar{
+    width:34px;height:34px;border-radius:50%;flex:none;
+    background:var(--surface-2);border:1px solid var(--line);
+    display:grid;place-items:center;
+    font-family:var(--mono);font-size:11px;color:var(--text-2);
+  }
+
+  .scroll{flex:1;overflow-y:auto;padding:0 16px 32px;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
+  .scroll::-webkit-scrollbar{display:none}
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    padding:16px;
+  }
+  .card h2{
+    font-family:var(--mono);font-size:11px;font-weight:500;color:var(--text-3);
+    margin-bottom:12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+  }
+  .card h2 .aux{color:var(--text-3);font-weight:400}
+  .card.bare{background:none;border:none;box-shadow:none;padding:12px 6px 6px}
+  .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  /* ------- hero recall score ------- */
+  .hero{display:flex;align-items:flex-end;gap:16px}
+  .hero .score{
+    font-family:var(--mono);font-size:72px;font-weight:600;line-height:.95;
+    letter-spacing:-.03em;color:var(--text);font-variant-numeric:tabular-nums;
+  }
+  .hero .score small{font-size:22px;color:var(--text-3);font-weight:400;letter-spacing:0}
+  .hero-meta{display:flex;flex-direction:column;gap:6px;padding-bottom:6px}
+  .band{
+    display:inline-flex;align-items:center;gap:6px;align-self:flex-start;
+    font-family:var(--mono);font-size:11px;font-weight:500;
+    border-radius:99px;padding:4px 10px;border:1px solid;
+  }
+  .band.rebuilding{color:var(--text);border-color:var(--line);background:var(--surface-2)}
+  .delta{font-family:var(--mono);font-size:12px;color:var(--accent)}
+  .delta .per{color:var(--text-3)}
+  .bands-key{
+    margin-top:12px;padding-top:10px;border-top:1px solid var(--line-soft);
+    font-family:var(--mono);font-size:10px;color:var(--text-3);
+    display:flex;gap:12px;flex-wrap:wrap;
+  }
+  .bands-key .cur{color:var(--text)}
+  .bands-key .riskk{color:var(--amber)}
+
+  /* ------- skills (tracks) ------- */
+  .skill{
+    display:flex;align-items:center;gap:10px;
+    padding:11px 0;border-bottom:1px solid var(--line-soft);
+  }
+  .skill:last-child{border-bottom:none;padding-bottom:2px}
+  .skill:first-of-type{padding-top:2px}
+  .skill .sname{flex:1;display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:500}
+  .sdot{width:8px;height:8px;border-radius:2px;flex:none}
+  .lchip{
+    font-size:10px;font-weight:600;border-radius:99px;padding:3px 9px;
+    border:1px solid var(--line);background:var(--surface-2);color:var(--text-2);
+  }
+  .skill .sval{
+    font-size:13px;font-weight:600;color:var(--text);text-align:right;
+    font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .skill .sval small{font-size:11px;font-weight:400;color:var(--text-2)}
+  .l5{display:flex;gap:3px;margin-right:2px}
+  .l5 i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .l5 i.bad{background:var(--error)}
+  .l5 i.na{background:transparent;border:1px solid var(--line)}
+
+  /* ------- track tabs ------- */
+  .tabs{
+    display:flex;gap:18px;margin:-2px 0 14px;
+    border-bottom:1px solid var(--line-soft);
+  }
+  .tab{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:12px;font-weight:500;color:var(--text-3);
+    padding-bottom:9px;border-bottom:2px solid transparent;margin-bottom:-1px;
+  }
+  .tab.active{color:var(--text);border-bottom-color:var(--accent)}
+
+  /* ------- topic bars ------- */
+  .topic{display:grid;grid-template-columns:1fr auto;row-gap:5px;margin-bottom:12px}
+  .topic:last-child{margin-bottom:0}
+  .topic .name{font-size:13px;color:var(--text);display:flex;align-items:center;gap:8px}
+  .topic .val{font-family:var(--mono);font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums}
+  .topic .bar{
+    grid-column:1 / -1;height:8px;border-radius:4px;background:var(--surface-2);
+    overflow:hidden;position:relative;
+  }
+  .topic .bar i{position:absolute;top:0;bottom:0;left:0;border-radius:4px}
+  .weak-flag{
+    font-family:var(--mono);font-size:10px;color:var(--amber);
+    display:inline-flex;align-items:center;gap:4px;
+    border:1px solid rgba(245,166,35,.35);background:var(--amber-tint);
+    border-radius:99px;padding:1px 7px;
+  }
+
+  /* ------- forecast ------- */
+  .forecast{display:flex;align-items:flex-end;gap:5px;height:88px;padding-top:16px}
+  .fc-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+  .fc-col .bar{
+    width:100%;border-radius:3px 3px 0 0;background:var(--ramp-2);min-height:3px;
+  }
+  .fc-col.peak .bar{background:var(--ramp-5)}
+  .fc-col .d{font-family:var(--mono);font-size:9px;color:var(--text-3)}
+  .fc-col.peak .d{color:var(--text-2)}
+  .fc-col .cnt{
+    font-family:var(--mono);font-size:10px;color:var(--accent);font-weight:600;
+    height:14px;font-variant-numeric:tabular-nums;
+  }
+  .fc-note{margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--text-2)}
+  .fc-note b{color:var(--accent);font-weight:500}
+
+  /* ------- this-week pod row (widget) ------- */
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .wd{
+    border-radius:var(--r-sm);padding:9px 2px 8px;text-align:center;
+    display:flex;flex-direction:column;gap:4px;align-items:center;
+    border:1px solid var(--line);font-family:var(--mono);min-width:0;
+    cursor:pointer;
+  }
+  .wd.sel{border-color:#3A3E48}
+  .wd-caption{
+    margin-top:10px;font-family:var(--mono);font-size:10.5px;color:var(--text-2);
+    display:none;
+  }
+  .wd-caption.show{display:block}
+  .wd .d{font-size:8.5px;color:var(--text-3);letter-spacing:.05em}
+  .wd .s{font-size:9px;font-weight:600;color:var(--text-3)}
+  .wd.run{background:var(--accent-tint);border-color:rgba(61,214,140,.4)}
+  .wd.run .s{color:var(--accent)}
+  .wd.pend{border:1px dashed rgba(61,214,140,.6)}
+  .wd.pend .s{color:var(--accent)}
+  .wd.pend .d{color:var(--text-2)}
+  .wd.evict{background:var(--neutral-cell)}
+
+  /* ------- streak heatmap ------- */
+  .uptime-line{
+    display:flex;gap:14px;font-family:var(--mono);font-size:11px;margin-bottom:12px;
+    flex-wrap:wrap;
+  }
+  .uptime-line .u{color:var(--text-2)}
+  .uptime-line .u b{color:var(--accent);font-weight:600}
+  .uptime-line .l{color:var(--text-2)}
+  .uptime-line .m{color:var(--text-3)}
+  .heatmap{display:flex;gap:3px}
+  .hm-week{display:flex;flex-direction:column;gap:3px;flex:1}
+  .hm-cell{aspect-ratio:1;border-radius:2px;background:var(--neutral-cell);min-width:0}
+  .hm-legend{
+    display:flex;align-items:center;gap:4px;margin-top:10px;
+    font-family:var(--mono);font-size:9px;color:var(--text-3);justify-content:flex-end;
+  }
+  .hm-legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+
+  /* ------- accuracy trend ------- */
+  .trend svg{display:block;width:100%;height:auto;touch-action:pan-y}
+  .trend-foot{
+    display:flex;justify-content:space-between;margin-top:8px;
+    font-family:var(--mono);font-size:10px;color:var(--text-3);
+  }
+  .trend-foot .now{color:var(--accent)}
+
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;animation:none !important} }
+  @media (max-width:430px){
+    body{padding:0}
+    .phone{width:100%;height:100vh;border-radius:0;border:none;box-shadow:none}
+    .caption{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="statusbar" aria-hidden="true"><span>16:42</span><span>87%</span></div>
+
+  <header class="page-head">
+    <div>
+      <h1>Performance</h1>
+      <div class="sub">3 active tracks — last review 08:12</div>
+    </div>
+    <div class="avatar" aria-hidden="true">AB</div>
+  </header>
+
+  <main class="scroll">
+
+    <!-- 1 · hero recall score (bare, sits on canvas) -->
+    <section class="card bare" aria-label="Recall score">
+      <h2>recall score <span class="aux">decay-weighted</span></h2>
+      <div class="hero">
+        <div class="score num">78<small>/100</small></div>
+        <div class="hero-meta">
+          <span class="band rebuilding">Rebuilding</span>
+          <span class="delta">+4 <span class="per">this week</span></span>
+        </div>
+      </div>
+      <div class="bands-key" aria-label="Score bands">
+        <span>sharp ≥85</span><span class="cur">rebuilding 60–84 (you)</span><span class="riskk">faded &lt;60</span>
+      </div>
+    </section>
+
+    <!-- 1b · skills / tracks -->
+    <section class="card" aria-label="Skills">
+      <h2>tracks <span class="aux">3 active, your goals</span></h2>
+      <div class="skill">
+        <span class="sname"><i class="sdot" style="background:var(--accent)"></i>Kubernetes</span>
+        <span class="l5" title="last 5 answers: 4 correct" aria-label="Last 5 answers: 4 correct"><i></i><i></i><i class="bad"></i><i></i><i></i></span>
+        <span class="lchip">Polish</span>
+        <span class="sval">86 <small>sharp</small></span>
+      </div>
+      <div class="skill">
+        <span class="sname"><i class="sdot" style="background:var(--track-es)"></i>Spanish</span>
+        <span class="l5" title="last 5 answers: 3 correct" aria-label="Last 5 answers: 3 correct"><i class="bad"></i><i></i><i></i><i class="bad"></i><i></i></span>
+        <span class="lchip">Refresh</span>
+        <span class="sval">71% <small>recovered</small></span>
+      </div>
+      <div class="skill">
+        <span class="sname"><i class="sdot" style="background:var(--track-fa)"></i>First Aid</span>
+        <span class="l5" title="last 5 answers: 3 answered so far" aria-label="Last 5 answers: 2 correct of 3 answered"><i></i><i class="bad"></i><i></i><i class="na"></i><i class="na"></i></span>
+        <span class="lchip">Learn</span>
+        <span class="sval"><small>12 of 40 introduced</small></span>
+      </div>
+    </section>
+
+    <!-- 2 · per-topic strength (selected track) -->
+    <section class="card" aria-label="Topic strength, Kubernetes track">
+      <h2>topic strength <span class="aux">brighter = stronger</span></h2>
+      <div class="tabs" role="tablist" aria-label="Track">
+        <span class="tab active" role="tab" aria-selected="true"><i class="sdot" style="background:var(--accent)"></i>Kubernetes</span>
+        <span class="tab" role="tab" aria-selected="false">Spanish</span>
+        <span class="tab" role="tab" aria-selected="false">First Aid</span>
+      </div>
+      <div id="topics"></div>
+    </section>
+
+    <!-- 3 · 14-day review forecast -->
+    <section class="card" aria-label="Review forecast">
+      <h2>review forecast <span class="aux">next 14 days</span></h2>
+      <div class="forecast" id="forecast" role="img" aria-label="Cards due per day over the next 14 days, peaking at 12 due Thursday"></div>
+      <p class="fc-note"><b>12 due Thu</b> — heaviest day this window. ~4 min session.</p>
+    </section>
+
+    <!-- 4a · this week (home-screen widget) -->
+    <section class="card" aria-label="This week">
+      <h2>this week <span class="aux">freezes: 2 left</span></h2>
+      <div class="week" id="week">
+        <div class="wd run" role="button" tabindex="0" data-cap="Mon — done, 14 reviews cleared"><span class="d">MON</span><span class="s">done</span></div>
+        <div class="wd run" role="button" tabindex="0" data-cap="Tue — done, 9 reviews cleared"><span class="d">TUE</span><span class="s">done</span></div>
+        <div class="wd evict" role="button" tabindex="0" data-cap="Wed — freeze: planned skip, streak preserved. 2 freezes left this month."><span class="d">WED</span><span class="s">freeze</span></div>
+        <div class="wd run" role="button" tabindex="0" data-cap="Thu — done, 11 reviews cleared"><span class="d">THU</span><span class="s">done</span></div>
+        <div class="wd pend" aria-current="date" role="button" tabindex="0" data-cap="Fri — today: 12 cards due, ~4 min"><span class="d">FRI</span><span class="s">today</span></div>
+        <div class="wd" role="button" tabindex="0" data-cap="Sat — upcoming"><span class="d">SAT</span><span class="s">—</span></div>
+        <div class="wd" role="button" tabindex="0" data-cap="Sun — upcoming"><span class="d">SUN</span><span class="s">—</span></div>
+      </div>
+      <p class="wd-caption" id="wdCaption" aria-live="polite"></p>
+    </section>
+
+    <!-- 4 · streak calendar -->
+    <section class="card" aria-label="Streak calendar">
+      <h2>streak <span class="aux">last 16 weeks</span></h2>
+      <div class="uptime-line">
+        <span class="u">current: <b>14d</b>, longest: 31d</span>
+      </div>
+      <div class="heatmap" id="heatmap" role="img" aria-label="Daily review activity over the last 16 weeks. Current streak 14 days, longest streak 31 days."></div>
+      <div class="hm-legend" aria-hidden="true">
+        <span>less</span>
+        <i style="background:var(--neutral-cell)"></i>
+        <i style="background:var(--ramp-1)"></i>
+        <i style="background:var(--ramp-2)"></i>
+        <i style="background:var(--ramp-3)"></i>
+        <i style="background:var(--ramp-4)"></i>
+        <i style="background:var(--ramp-5)"></i>
+        <span>more</span>
+      </div>
+    </section>
+
+    <!-- 5 · 30-day accuracy trend -->
+    <section class="card trend" aria-label="Accuracy trend">
+      <h2>accuracy <span class="aux">first-attempt correct, 30 days</span></h2>
+      <svg id="accChart" viewBox="0 0 358 130" role="img" aria-label="Line chart of daily first-attempt accuracy over 30 days, ending at 81 percent. Target retention band is 85 to 92 percent.">
+        <!-- y scale: 50%→bottom(118), 100%→top(6). y = 118 - (v-50)*2.24 -->
+        <!-- target retention band 85–92% -->
+        <rect x="30" y="24" width="322" height="15.7" fill="rgba(61,214,140,.06)"/>
+        <line x1="30" x2="352" y1="24" y2="24" stroke="rgba(61,214,140,.25)" stroke-width="1" stroke-dasharray="3 4"/>
+        <line x1="30" x2="352" y1="39.7" y2="39.7" stroke="rgba(61,214,140,.25)" stroke-width="1" stroke-dasharray="3 4"/>
+        <text x="352" y="20" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#5C616B">target 85–92%</text>
+        <!-- gridlines + y labels -->
+        <line x1="30" x2="352" y1="6"   y2="6"   stroke="#191B21" stroke-width="1"/>
+        <line x1="30" x2="352" y1="62"  y2="62"  stroke="#191B21" stroke-width="1"/>
+        <line x1="30" x2="352" y1="118" y2="118" stroke="#191B21" stroke-width="1"/>
+        <text x="24" y="9"   text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#5C616B">100</text>
+        <text x="24" y="65"  text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#5C616B">75</text>
+        <text x="24" y="121" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#5C616B">50</text>
+        <!-- accuracy line, 30 points -->
+        <polyline fill="none" stroke="#3DD68C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"
+          points="30,77.7 41,73.2 52,73.2 63,71.0 74,75.4 85,68.7 96,64.2 107,64.2 118,66.5 129,82.2 140,88.9 152,91.1 163,84.4 174,75.4 185,68.7 196,66.5 207,66.5 218,62.0 229,64.2 240,59.8 251,53.0 263,55.3 274,55.3 285,50.8 296,57.5 307,50.8 318,46.3 329,46.3 340,48.6 352,48.6"
+          vector-effect="non-scaling-stroke"/>
+        <circle cx="352" cy="48.6" r="3.5" fill="#3DD68C" stroke="#0D0E12" stroke-width="2"/>
+        <text x="348" y="60" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" fill="#3DD68C">81%</text>
+        <!-- crosshair readout: cursor semantics, snaps to the nearest day, zero animation -->
+        <g id="xh" style="display:none" aria-hidden="true">
+          <line id="xhLine" y1="6" y2="118" stroke="#3A3E48" stroke-width="1" stroke-dasharray="2 3"/>
+          <circle id="xhDot" r="3" fill="#0D0E12" stroke="#3DD68C" stroke-width="1.5"/>
+          <rect id="xhBg" y="0" height="13" rx="3" fill="#13151B" stroke="#2C2F38" stroke-width="0.5"/>
+          <text id="xhText" y="9.5" font-family="JetBrains Mono, monospace" font-size="8" fill="#E6E7EB"></text>
+        </g>
+      </svg>
+      <div class="trend-foot">
+        <span>aug 27</span>
+        <span class="now">today 81%, 4pts under target</span>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(function(){
+  var css = getComputedStyle(document.documentElement);
+  var ramp = [1,2,3,4,5].map(function(i){ return css.getPropertyValue('--ramp-'+i).trim(); });
+
+  function rampFor(v){
+    if (v >= 85) return ramp[4];
+    if (v >= 70) return ramp[3];
+    if (v >= 55) return ramp[2];
+    if (v >= 40) return ramp[1];
+    return ramp[0];
+  }
+
+  /* ---- per-topic strength (weakest two flagged with icon+label, not color alone) ---- */
+  var topics = [
+    {name:'Troubleshooting', v:88},
+    {name:'Networking',      v:82},
+    {name:'Workloads',       v:76},
+    {name:'Scheduling',      v:71},
+    {name:'Observability',   v:63},
+    {name:'Storage',         v:54, weak:true},
+    {name:'RBAC',            v:41, weak:true}
+  ];
+  var tHtml = topics.map(function(t){
+    return '<div class="topic">' +
+      '<span class="name">' + t.name +
+        (t.weak ? ' <span class="weak-flag"><span aria-hidden="true">▲</span> needs review</span>' : '') +
+      '</span>' +
+      '<span class="val">' + t.v + '%</span>' +
+      '<span class="bar"><i style="width:' + t.v + '%;background:' + rampFor(t.v) + '"></i></span>' +
+    '</div>';
+  }).join('');
+  document.getElementById('topics').innerHTML = tHtml;
+
+  /* ---- 14-day forecast ---- */
+  var due  = [4, 7, 3, 6, 5, 12, 2, 3, 8, 6, 4, 7, 5, 3];
+  var days = ['S','S','M','T','W','T','F','S','S','M','T','W','T','F']; /* today = Fri, window starts Sat */
+  var max = Math.max.apply(null, due);
+  var fHtml = due.map(function(n, i){
+    var peak = n === max;
+    var h = Math.round((n / max) * 52) + 4;
+    return '<div class="fc-col' + (peak ? ' peak' : '') + '" title="' + n + ' cards due">' +
+      '<span class="cnt">' + (peak ? n : '') + '</span>' +
+      '<span class="bar" style="height:' + h + 'px"></span>' +
+      '<span class="d">' + days[i] + '</span>' +
+    '</div>';
+  }).join('');
+  document.getElementById('forecast').innerHTML = fHtml;
+
+  /* ---- streak heatmap: 16 weeks × 7 days ---- */
+  /* deterministic history: a 31-day longest streak ~9 weeks back, a gap ("restart"),
+     then the current 14-day run ending today. 0 = no review (neutral gray). */
+  var levels = [];
+  var seed = 7;
+  function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  for (var d = 0; d < 112; d++){
+    var fromEnd = 111 - d;                 /* 0 = today */
+    var lv;
+    if (fromEnd < 14)       lv = 2 + Math.floor(rnd() * 3);   /* current 14d streak */
+    else if (fromEnd < 18)  lv = 0;                            /* the restart gap */
+    else if (fromEnd < 49)  lv = 1 + Math.floor(rnd() * 4);   /* 31d longest streak */
+    else                    lv = rnd() < 0.42 ? Math.ceil(rnd() * 3) : 0;
+    levels.push(lv);
+  }
+  var hm = '';
+  for (var w = 0; w < 16; w++){
+    hm += '<div class="hm-week">';
+    for (var day = 0; day < 7; day++){
+      var lv2 = levels[w * 7 + day];
+      var bg = lv2 === 0 ? 'var(--neutral-cell)' : ramp[lv2 - 1 + 1]; /* levels 1-4 → ramp 2-5 */
+      hm += '<span class="hm-cell" style="background:' + bg + '"></span>';
+    }
+    hm += '</div>';
+  }
+  document.getElementById('heatmap').innerHTML = hm;
+
+  /* week cells: tap toggles a one-line caption (plain-value pairing for the pod metaphor) */
+  var weekEl = document.getElementById('week');
+  var wdCaption = document.getElementById('wdCaption');
+  var selCell = null;
+  weekEl.addEventListener('click', function(e){ capToggle(e.target.closest('.wd')); });
+  weekEl.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      capToggle(e.target.closest('.wd'));
+    }
+  });
+  function capToggle(cell){
+    if (!cell) return;
+    if (selCell === cell){
+      cell.classList.remove('sel');
+      wdCaption.className = 'wd-caption';
+      selCell = null;
+      return;
+    }
+    if (selCell) selCell.classList.remove('sel');
+    selCell = cell;
+    cell.classList.add('sel');
+    wdCaption.textContent = cell.dataset.cap;
+    wdCaption.className = 'wd-caption show';
+  }
+
+  /* ---- accuracy crosshair: mono value+date readout, snaps to nearest day.
+     Cursor semantics — appears/moves/dismisses instantly, so the reduced-motion
+     path is identical by construction (nothing here animates). ---- */
+  var chart = document.getElementById('accChart');
+  var xh = document.getElementById('xh');
+  var xhLine = document.getElementById('xhLine');
+  var xhDot = document.getElementById('xhDot');
+  var xhBg = document.getElementById('xhBg');
+  var xhText = document.getElementById('xhText');
+  var PTS = chart.querySelector('polyline').getAttribute('points').trim()
+    .split(/\s+/).map(function(p){ return p.split(',').map(Number); });
+  var MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  var START = new Date(2026, 7, 27); /* 30 daily points ending today, fri sep 25 */
+  function dayLabel(i){
+    if (i === PTS.length - 1) return 'today';
+    var d = new Date(START.getTime() + i * 86400000);
+    return MONTHS[d.getMonth()] + ' ' + d.getDate();
+  }
+  function valAt(y){ return Math.round(50 + (118 - y) / 2.24); } /* inverse of the y scale in the svg comment */
+  function xhShow(e){
+    var r = chart.getBoundingClientRect();
+    var x = (e.clientX - r.left) * 358 / r.width;
+    var best = 0, bd = Infinity;
+    for (var i = 0; i < PTS.length; i++){
+      var d = Math.abs(PTS[i][0] - x);
+      if (d < bd){ bd = d; best = i; }
+    }
+    var p = PTS[best];
+    xhLine.setAttribute('x1', p[0]); xhLine.setAttribute('x2', p[0]);
+    xhDot.setAttribute('cx', p[0]); xhDot.setAttribute('cy', p[1]);
+    xhText.textContent = dayLabel(best) + ' · ' + valAt(p[1]) + '%';
+    xh.style.display = 'block';
+    var w = xhText.getComputedTextLength() + 10;
+    var tx = Math.max(30, Math.min(p[0] - w / 2, 352 - w));
+    xhBg.setAttribute('x', tx); xhBg.setAttribute('width', w);
+    xhText.setAttribute('x', tx + 5);
+  }
+  function xhHide(){ xh.style.display = 'none'; }
+  chart.addEventListener('pointermove', xhShow);
+  chart.addEventListener('pointerdown', xhShow);
+  chart.addEventListener('pointerleave', xhHide);
+  chart.addEventListener('pointerup', function(e){ if (e.pointerType !== 'mouse') xhHide(); });
+
+  /* deep-link support: #bottom opens the screen scrolled to the trend module */
+  if (location.hash === '#bottom'){
+    var sc = document.querySelector('.scroll');
+    sc.scrollTop = sc.scrollHeight;
+  }
+})();
+</script>
+</body>
+</html>

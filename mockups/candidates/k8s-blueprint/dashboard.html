@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillStreak — Team Gap Heatmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#0B1220;
+    --surface:#111A2E;
+    --grid:#1C2A45;
+    --accent:#4D8EFF;
+    --success:#2FD08B;
+    --warn:#FFB020;
+    --danger:#FF5A5A;
+    --text:#E8ECF4;
+    --text2:#8B96AC;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+    --sans:'Inter',system-ui,sans-serif;
+    --ramp1:#17304F;--ramp2:#1E4574;--ramp3:#2A5FA0;
+    --ramp4:#3987E5;--ramp5:#6DA7EC;--ramp6:#9EC5F4;
+    --untested:#2A3348;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background-color:var(--canvas);
+    background-image:
+      linear-gradient(rgba(28,42,69,.35) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(28,42,69,.35) 1px, transparent 1px);
+    background-size:32px 32px;
+    font-family:var(--sans);
+    color:var(--text);
+    min-height:100vh;
+    padding:32px 24px 64px;
+  }
+  button{font-family:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+  .num{font-variant-numeric:tabular-nums}
+  .wrap{max-width:1280px;margin:0 auto}
+
+  /* ---------- header ---------- */
+  .header{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    margin-bottom:20px;
+  }
+  .header .crumb{
+    font-family:var(--mono);font-size:11px;letter-spacing:.1em;
+    color:var(--text2);margin-bottom:6px;
+  }
+  .header h1{font-size:22px;font-weight:700;letter-spacing:-0.01em}
+  .header h1 .org{color:var(--text2);font-weight:500}
+  .header-right{display:flex;align-items:center;gap:10px}
+  .team-week{
+    display:flex;align-items:center;gap:8px;
+    border:1px solid var(--grid);border-radius:6px;
+    padding:8px 12px;background:var(--surface);
+  }
+  .team-week .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--text2)}
+  .tw-row{display:flex;gap:4px}
+  .tw-cell{
+    width:14px;height:14px;border-radius:3px;
+    border:1px solid var(--grid);
+  }
+  .tw-cell.running{background:rgba(47,208,139,.18);border-color:rgba(47,208,139,.5)}
+  .tw-cell.pending{border-color:var(--warn);border-style:dashed}
+  .tw-cell.evicted{background:rgba(139,150,172,.12)}
+  .btn-export{
+    background:var(--surface);
+    border:1px solid var(--grid);
+    color:var(--text);
+    border-radius:6px;
+    padding:9px 16px;
+    font-size:13px;font-weight:600;
+    cursor:pointer;
+    font-family:var(--mono);
+  }
+  .btn-export:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* ---------- KPI row ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+  .kpi{
+    background:var(--surface);
+    border:1px solid var(--grid);
+    border-radius:12px;
+    padding:14px 16px;
+    display:flex;justify-content:space-between;gap:10px;
+  }
+  .kpi .k{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--text2);display:block;margin-bottom:8px}
+  .kpi .v{font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  .kpi .v .unit{font-size:14px;color:var(--text2);font-weight:500}
+  .kpi .chip{
+    display:inline-flex;align-items:center;gap:4px;
+    font-family:var(--mono);font-size:10.5px;font-weight:600;
+    border-radius:6px;padding:2px 7px;margin-left:8px;
+    vertical-align:4px;
+    font-variant-numeric:tabular-nums;
+  }
+  .chip.up{color:var(--success);border:1px solid rgba(47,208,139,.35)}
+  .chip.down{color:var(--danger);border:1px solid rgba(255,90,90,.35)}
+  .chip.flat{color:var(--text2);border:1px solid var(--grid)}
+  .kpi .sub{font-size:11px;color:var(--text2);margin-top:7px}
+  .kpi .sub .risk{color:var(--danger);font-weight:600}
+  .kpi .spark{align-self:flex-end;flex:none}
+  .kpi.danger .v{color:var(--danger)}
+  .risk-ico{display:inline-block;vertical-align:-1px;margin-right:3px}
+
+  /* ---------- main grid ---------- */
+  .main{display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start}
+  @media (max-width:1080px){.main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--grid);
+    border-radius:12px;
+    padding:18px;
+  }
+  .panel-head{
+    display:flex;align-items:baseline;justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .panel-head h2{font-size:15px;font-weight:700}
+  .panel-head .hint{font-family:var(--mono);font-size:10px;color:var(--text2)}
+
+  /* ---------- heatmap ---------- */
+  .hm{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed}
+  .hm th{
+    font-family:var(--mono);font-size:10px;letter-spacing:.06em;
+    color:var(--text2);font-weight:600;
+    padding:0 0 8px;text-align:center;
+    cursor:pointer;user-select:none;white-space:nowrap;
+  }
+  .hm th:hover{color:var(--accent)}
+  .hm th.sorted{color:var(--accent)}
+  .hm th.sorted .arrow{opacity:1}
+  .hm th .arrow{opacity:0;font-size:8px}
+  .hm th.name-col{text-align:left;width:150px;cursor:pointer}
+  .hm th.streak-col{width:96px;text-align:left}
+  .hm th.mean-col{width:52px}
+  .hm td{padding:0;text-align:center;vertical-align:middle}
+  .hm td.name{
+    text-align:left;font-size:12.5px;font-weight:500;color:var(--text);
+    padding:0 8px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .hm td.streak{
+    font-family:var(--mono);font-size:10.5px;text-align:left;
+    padding-left:2px;white-space:nowrap;font-variant-numeric:tabular-nums;
+  }
+  .streak .st-running{color:var(--success)}
+  .streak .st-pending{color:var(--warn)}
+  .streak .st-evicted{color:var(--text2)}
+  .streak .st-none{color:#3A4664}
+  .streak .days{color:var(--text2);margin-right:6px}
+  .cell{
+    position:relative;
+    height:34px;
+    border-radius:2px;
+    font-family:var(--mono);font-size:11px;font-weight:600;
+    display:flex;align-items:center;justify-content:center;
+    font-variant-numeric:tabular-nums;
+    cursor:default;
+  }
+  .cell .tick{
+    position:absolute;top:0;right:0;
+    width:0;height:0;
+    border-left:7px solid transparent;
+    border-top:7px solid var(--warn);
+    border-top-right-radius:2px;
+  }
+  .cell.mean-cell{
+    background:transparent;
+    border:1px solid var(--grid);
+    color:var(--text);
+  }
+  .hm tr.summary td{padding-top:6px}
+  .hm tr.summary .cell{
+    border:1px solid var(--grid);
+    background:var(--canvas);
+    height:40px;
+    flex-direction:column;gap:1px;
+    font-size:12px;
+  }
+  .hm tr.summary .cell.at-risk{
+    border-color:var(--danger);
+    color:var(--danger);
+  }
+  .hm tr.summary .cell .risklabel{
+    font-size:7.5px;letter-spacing:.08em;font-weight:600;
+    display:flex;align-items:center;gap:3px;
+  }
+  .hm tr.summary td.name{
+    font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--text2);
+  }
+  .legend{
+    display:flex;align-items:center;gap:16px;
+    margin-top:14px;padding-top:12px;border-top:1px solid var(--grid);
+    font-family:var(--mono);font-size:9.5px;color:var(--text2);
+    flex-wrap:wrap;
+  }
+  .legend .ramp{display:flex;gap:2px;align-items:center}
+  .legend .ramp i{width:16px;height:9px;border-radius:2px;display:block}
+  .legend .tick-demo{
+    position:relative;display:inline-block;width:14px;height:14px;
+    background:var(--ramp3);border-radius:2px;vertical-align:-3px;margin-right:5px;
+  }
+  .legend .tick-demo::after{
+    content:'';position:absolute;top:0;right:0;width:0;height:0;
+    border-left:6px solid transparent;border-top:6px solid var(--warn);
+  }
+  .legend .untested-demo{
+    display:inline-block;width:14px;height:9px;border-radius:2px;
+    background:var(--untested);vertical-align:-1px;margin-right:5px;
+  }
+
+  /* tooltip */
+  #tooltip{
+    position:fixed;z-index:10;pointer-events:none;
+    background:var(--canvas);
+    border:1px solid var(--grid);
+    border-radius:6px;
+    padding:8px 10px;
+    font-family:var(--mono);font-size:10.5px;line-height:1.6;
+    color:var(--text);
+    display:none;
+    white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  #tooltip .t2{color:var(--text2)}
+  #tooltip .gap{color:var(--warn)}
+
+  /* ---------- drill panel ---------- */
+  .drill-topic{
+    display:flex;align-items:center;gap:8px;margin-bottom:16px;
+  }
+  .drill-topic .tname{font-family:var(--mono);font-size:13px;font-weight:600}
+  .drill-topic .tmean{
+    font-family:var(--mono);font-size:11px;font-weight:600;
+    color:var(--danger);border:1px solid rgba(255,90,90,.4);
+    border-radius:6px;padding:3px 8px;
+    display:inline-flex;align-items:center;gap:5px;
+    font-variant-numeric:tabular-nums;
+  }
+  .drill-sec{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--grid)}
+  .drill-sec:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+  .drill-label{
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;
+    color:var(--text2);margin-bottom:10px;
+  }
+  .dist{display:flex;align-items:flex-end;gap:6px;height:64px;margin-bottom:6px}
+  .dist .bucket{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+  .dist .bucket i{display:block;border-radius:3px 3px 0 0;min-height:3px}
+  .dist-x{display:flex;gap:6px;font-family:var(--mono);font-size:8.5px;color:var(--text2)}
+  .dist-x span{flex:1;text-align:center}
+  .concept{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding:7px 0;font-size:12.5px;
+    border-bottom:1px solid rgba(28,42,69,.5);
+  }
+  .concept:last-child{border-bottom:none}
+  .concept .c{color:var(--text)}
+  .concept .m{font-family:var(--mono);font-size:11px;color:var(--danger);font-variant-numeric:tabular-nums;flex:none;margin-left:10px}
+  .pairing{
+    border:1px solid var(--grid);
+    border-radius:6px;
+    padding:12px;
+    background:var(--canvas);
+  }
+  .pairing .who{font-size:13px;font-weight:600;margin-bottom:4px}
+  .pairing .who .s1{color:var(--ramp6)}
+  .pairing .who .s2{color:var(--warn)}
+  .pairing .why{font-size:11.5px;color:var(--text2);line-height:1.5}
+  .pairing .act{
+    margin-top:10px;
+    font-family:var(--mono);font-size:11px;font-weight:600;
+    color:var(--accent);background:none;border:1px solid rgba(77,142,255,.4);
+    border-radius:6px;padding:6px 12px;cursor:pointer;
+  }
+  .pairing .act:hover{border-color:var(--accent)}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- header -->
+  <div class="header">
+    <div>
+      <div class="crumb">TEAMS / PLATFORM-ENG</div>
+      <h1>Platform Eng <span class="org">— acme.com</span> <span class="org num" style="font-size:14px">· 10 engineers</span></h1>
+    </div>
+    <div class="header-right">
+      <div class="team-week" title="Team streak week — share of team completing daily session: Mon 9/10, Tue 10/10, Wed 8/10 (2 freezes), Thu in progress">
+        <span class="lbl">TEAM WEEK</span>
+        <span class="tw-row" aria-label="Team streak week: Monday to Wednesday complete, Thursday in progress">
+          <i class="tw-cell running"></i><i class="tw-cell running"></i><i class="tw-cell evicted"></i><i class="tw-cell pending"></i><i class="tw-cell"></i><i class="tw-cell"></i><i class="tw-cell"></i>
+        </span>
+      </div>
+      <button class="btn-export" id="exportBtn">Export PNG</button>
+    </div>
+  </div>
+
+  <!-- KPI row -->
+  <div class="kpis num">
+    <div class="kpi">
+      <div>
+        <span class="k">TEAM RECALL SCORE</span>
+        <span class="v">72<span class="chip up">+3</span></span>
+        <div class="sub">weighted mean · 30d</div>
+      </div>
+      <svg class="spark" width="72" height="30" viewBox="0 0 72 30" aria-label="Team recall trend, rising">
+        <polyline points="0,22 9,23 18,20 27,21 36,17 45,18 54,14 63,12 72,10" fill="none" stroke="#4D8EFF" stroke-width="1.5"/>
+      </svg>
+    </div>
+    <div class="kpi">
+      <div>
+        <span class="k">ACTIVE STREAKS</span>
+        <span class="v">8<span class="unit">/10</span><span class="chip up">+1</span></span>
+        <div class="sub">2 freezes used this week</div>
+      </div>
+      <svg class="spark" width="72" height="30" viewBox="0 0 72 30" aria-label="Active streaks trend, steady">
+        <polyline points="0,16 9,16 18,12 27,16 36,12 45,12 54,16 63,12 72,9" fill="none" stroke="#2FD08B" stroke-width="1.5"/>
+      </svg>
+    </div>
+    <div class="kpi danger">
+      <div>
+        <span class="k">AT-RISK TOPICS</span>
+        <span class="v"><svg class="risk-ico" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 L15 14 H1 Z" fill="none" stroke="#FF5A5A" stroke-width="1.6"/><line x1="8" y1="6.4" x2="8" y2="9.8" stroke="#FF5A5A" stroke-width="1.6"/><circle cx="8" cy="12" r=".9" fill="#FF5A5A"/></svg>2<span class="chip flat">±0</span></span>
+        <div class="sub"><span class="risk">AT RISK:</span> RBAC · Storage</div>
+      </div>
+      <svg class="spark" width="72" height="30" viewBox="0 0 72 30" aria-label="At-risk topic count trend, flat">
+        <polyline points="0,10 9,10 18,15 27,15 36,15 45,10 54,15 63,15 72,15" fill="none" stroke="#FF5A5A" stroke-width="1.5"/>
+      </svg>
+    </div>
+    <div class="kpi">
+      <div>
+        <span class="k">REVIEW COMPLIANCE</span>
+        <span class="v">86<span class="unit">%</span><span class="chip down">−2</span></span>
+        <div class="sub">due cards reviewed on time</div>
+      </div>
+      <svg class="spark" width="72" height="30" viewBox="0 0 72 30" aria-label="Review compliance trend, slightly down">
+        <polyline points="0,8 9,10 18,9 27,12 36,10 45,13 54,12 63,15 72,14" fill="none" stroke="#8B96AC" stroke-width="1.5"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- main -->
+  <div class="main">
+
+    <!-- heatmap panel -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Skill × Engineer heatmap</h2>
+        <span class="hint">click a column to sort · hover cells for detail</span>
+      </div>
+      <table class="hm" id="hm" aria-label="Measured strength per engineer per topic, 0 to 100"></table>
+      <div class="legend">
+        <span class="ramp">
+          <span style="margin-right:6px">MEASURED 0</span>
+          <i style="background:var(--ramp1)"></i><i style="background:var(--ramp2)"></i><i style="background:var(--ramp3)"></i><i style="background:var(--ramp4)"></i><i style="background:var(--ramp5)"></i><i style="background:var(--ramp6)"></i>
+          <span style="margin-left:6px">100</span>
+        </span>
+        <span><span class="tick-demo"></span>CLAIMED &gt; MEASURED (self-assessment gap)</span>
+        <span><span class="untested-demo"></span>UNTESTED</span>
+      </div>
+    </div>
+
+    <!-- drill panel -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Drill — topic</h2>
+        <span class="hint">RBAC SELECTED</span>
+      </div>
+      <div class="drill-topic">
+        <span class="tname">RBAC</span>
+        <span class="tmean"><svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 L15 14 H1 Z" fill="none" stroke="#FF5A5A" stroke-width="1.8"/><line x1="8" y1="6.4" x2="8" y2="9.8" stroke="#FF5A5A" stroke-width="1.8"/><circle cx="8" cy="12" r="1" fill="#FF5A5A"/></svg>AT RISK · MEAN 54</span>
+      </div>
+
+      <div class="drill-sec">
+        <div class="drill-label">SCORE DISTRIBUTION — 10 ENGINEERS</div>
+        <div class="dist" role="img" aria-label="RBAC score distribution: 0 engineers below 20, 3 between 20 and 39, 3 between 40 and 59, 3 between 60 and 79, 1 above 80">
+          <div class="bucket" title="0 engineers"><i style="height:4%;background:var(--ramp1)"></i></div>
+          <div class="bucket" title="3 engineers"><i style="height:100%;background:var(--ramp2)"></i></div>
+          <div class="bucket" title="3 engineers"><i style="height:100%;background:var(--ramp3)"></i></div>
+          <div class="bucket" title="3 engineers"><i style="height:100%;background:var(--ramp4)"></i></div>
+          <div class="bucket" title="1 engineer"><i style="height:36%;background:var(--ramp5)"></i></div>
+        </div>
+        <div class="dist-x num"><span>0–19</span><span>20–39</span><span>40–59</span><span>60–79</span><span>80+</span></div>
+      </div>
+
+      <div class="drill-sec">
+        <div class="drill-label">WEAKEST CONCEPTS — MISS RATE</div>
+        <div class="concept"><span class="c">RoleBinding vs ClusterRoleBinding scope</span><span class="m num">68% miss</span></div>
+        <div class="concept"><span class="c">Aggregated ClusterRoles</span><span class="m num">61% miss</span></div>
+        <div class="concept"><span class="c"><code style="font-family:var(--mono);font-size:11.5px">escalate</code> &amp; <code style="font-family:var(--mono);font-size:11.5px">bind</code> verbs</span><span class="m num">57% miss</span></div>
+      </div>
+
+      <div class="drill-sec">
+        <div class="drill-label">SUGGESTED PAIRING</div>
+        <div class="pairing">
+          <div class="who num"><span class="s1">Dana Kowalski (82)</span> × <span class="s2">Chris Okafor (33)</span></div>
+          <div class="why">Largest strength spread on RBAC. Chris also carries a 21-pt self-assessment gap here — a 30-min walkthrough of RoleBinding scoping closes the two weakest concepts.</div>
+          <button class="act">Schedule pairing</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="tooltip" role="tooltip"></div>
+
+<script>
+(function(){
+  var TOPICS = [
+    {key:'net',  label:'NET',   full:'Networking'},
+    {key:'rbac', label:'RBAC',  full:'RBAC'},
+    {key:'stor', label:'STOR',  full:'Storage'},
+    {key:'sched',label:'SCHED', full:'Scheduling'},
+    {key:'trbl', label:'TRBL',  full:'Troubleshooting'},
+    {key:'wkld', label:'WKLD',  full:'Workloads'},
+    {key:'obs',  label:'OBS',   full:'Observability'}
+  ];
+
+  /* scores[topicKey]; claimed[topicKey] present only where self-assessment > measured */
+  var PEOPLE = [
+    {name:'Priya Nair',    s:{net:82,rbac:71,stor:64,sched:77,trbl:91,wkld:85,obs:79}, c:{},                        streak:{d:22,st:'Running'}},
+    {name:'Marcus Webb',   s:{net:74,rbac:38,stor:55,sched:69,trbl:82,wkld:78,obs:71}, c:{rbac:70},                 streak:{d:14,st:'Running'}},
+    {name:'Dana Kowalski', s:{net:88,rbac:82,stor:71,sched:74,trbl:86,wkld:90,obs:84}, c:{},                        streak:{d:41,st:'Running'}},
+    {name:'Ravi Menon',    s:{net:67,rbac:34,stor:49,sched:62,trbl:75,wkld:70,obs:66}, c:{rbac:65,stor:70},         streak:{d:9, st:'Pending'}},
+    {name:'Sofia Reyes',   s:{net:79,rbac:58,stor:62,sched:81,trbl:77,wkld:74,obs:72}, c:{},                        streak:{d:17,st:'Running'}},
+    {name:'Tom Eriksen',   s:{net:61,rbac:45,stor:52,sched:58,trbl:70,wkld:66,obs:59}, c:{sched:80},                streak:{d:6, st:'Evicted'}},
+    {name:'Aisha Bello',   s:{net:84,rbac:66,stor:60,sched:72,trbl:88,wkld:81,obs:77}, c:{},                        streak:{d:28,st:'Running'}},
+    {name:'Jan Novák',     s:{net:72,rbac:51,stor:57,sched:66,trbl:79,wkld:73,obs:68}, c:{rbac:75},                 streak:{d:0, st:'None'}},
+    {name:'Lena Fischer',  s:{net:76,rbac:62,stor:66,sched:70,trbl:81,wkld:77,obs:74}, c:{},                        streak:{d:11,st:'Pending'}},
+    {name:'Chris Okafor',  s:{net:70,rbac:33,stor:44,sched:61,trbl:73,wkld:69,obs:63}, c:{rbac:54,stor:72},         streak:{d:0, st:'None'}}
+  ];
+
+  var RAMP = ['#17304F','#1E4574','#2A5FA0','#3987E5','#6DA7EC','#9EC5F4'];
+  function rampFor(v){
+    if (v < 30) return RAMP[0];
+    if (v < 45) return RAMP[1];
+    if (v < 60) return RAMP[2];
+    if (v < 72) return RAMP[3];
+    if (v < 85) return RAMP[4];
+    return RAMP[5];
+  }
+  function fgFor(v){ return v >= 60 ? '#0B1220' : '#E8ECF4'; }
+  /* light ramp steps need dark text; dark steps need light text.
+     rampFor >= ramp4 (#3987E5) is mid — keep light text until ramp5. */
+  function textFor(v){ return v >= 72 ? '#0B1220' : '#E8ECF4'; }
+
+  function mean(p){
+    var t = 0; TOPICS.forEach(function(tp){ t += p.s[tp.key]; });
+    return Math.round(t / TOPICS.length);
+  }
+  function teamMean(key){
+    var t = 0; PEOPLE.forEach(function(p){ t += p.s[key]; });
+    return Math.round(t / PEOPLE.length);
+  }
+
+  var sortKey = 'mean', sortDir = -1;
+  var table = document.getElementById('hm');
+  var tooltip = document.getElementById('tooltip');
+
+  function streakHtml(p){
+    var st = p.streak.st, d = p.streak.d;
+    if (st === 'None') return '<span class="days">' + d + 'd</span><span class="st-none">—</span>';
+    var cls = {Running:'st-running',Pending:'st-pending',Evicted:'st-evicted'}[st];
+    return '<span class="days">' + d + 'd</span><span class="' + cls + '">' + st + '</span>';
+  }
+
+  function render(){
+    var rows = PEOPLE.slice();
+    rows.sort(function(a,b){
+      var av, bv;
+      if (sortKey === 'name') { return sortDir * a.name.localeCompare(b.name); }
+      if (sortKey === 'mean') { av = mean(a); bv = mean(b); }
+      else { av = a.s[sortKey]; bv = b.s[sortKey]; }
+      return sortDir * (av - bv);
+    });
+
+    var h = '<thead><tr>';
+    h += th('name','name-col','ENGINEER');
+    h += '<th class="streak-col" title="Current streak — today’s pod status">STREAK</th>';
+    TOPICS.forEach(function(t){ h += th(t.key, '', t.label, t.full); });
+    h += th('mean','mean-col','MEAN');
+    h += '</tr></thead><tbody>';
+
+    rows.forEach(function(p){
+      h += '<tr>';
+      h += '<td class="name">' + p.name + '</td>';
+      h += '<td class="streak">' + streakHtml(p) + '</td>';
+      TOPICS.forEach(function(t){
+        var v = p.s[t.key];
+        var claimed = p.c[t.key];
+        var tick = (claimed !== undefined && claimed > v) ? '<span class="tick" aria-hidden="true"></span>' : '';
+        h += '<td><div class="cell" tabindex="0" data-name="' + p.name + '" data-topic="' + t.full +
+             '" data-v="' + v + '"' + (claimed !== undefined ? ' data-claimed="' + claimed + '"' : '') +
+             ' style="background:' + rampFor(v) + ';color:' + textFor(v) + '">' + v + tick + '</div></td>';
+      });
+      h += '<td><div class="cell mean-cell">' + mean(p) + '</div></td>';
+      h += '</tr>';
+    });
+
+    /* summary row — team mean per topic */
+    h += '<tr class="summary">';
+    h += '<td class="name">TEAM MEAN</td><td class="streak"><span class="days">8/10</span><span class="st-running">active</span></td>';
+    TOPICS.forEach(function(t){
+      var m = teamMean(t.key);
+      var atRisk = m < 60;
+      h += '<td><div class="cell' + (atRisk ? ' at-risk' : '') + '" tabindex="0" data-name="Team mean" data-topic="' + t.full + '" data-v="' + m + '">' +
+           '<span>' + m + '</span>' +
+           (atRisk
+             ? '<span class="risklabel"><svg width="8" height="8" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 L15 14 H1 Z" fill="none" stroke="#FF5A5A" stroke-width="2"/></svg>AT RISK</span>'
+             : '') +
+           '</div></td>';
+    });
+    var overall = Math.round(PEOPLE.reduce(function(acc,p){ return acc + mean(p); }, 0) / PEOPLE.length);
+    h += '<td><div class="cell mean-cell" style="height:40px">' + overall + '</div></td>';
+    h += '</tr></tbody>';
+
+    table.innerHTML = h;
+    bind();
+  }
+
+  function th(key, cls, label, full){
+    var sorted = sortKey === key;
+    var arrow = sorted ? (sortDir === -1 ? '▼' : '▲') : '▼';
+    return '<th class="' + cls + (sorted ? ' sorted' : '') + '" data-sort="' + key + '"' +
+           (full ? ' title="' + full + ' — click to sort"' : ' title="Click to sort"') +
+           ' scope="col">' + label + ' <span class="arrow">' + arrow + '</span></th>';
+  }
+
+  function bind(){
+    table.querySelectorAll('th[data-sort]').forEach(function(el){
+      el.addEventListener('click', function(){
+        var k = el.dataset.sort;
+        if (sortKey === k) sortDir = -sortDir;
+        else { sortKey = k; sortDir = (k === 'name') ? 1 : -1; }
+        render();
+      });
+    });
+    table.querySelectorAll('.cell[data-name]').forEach(function(el){
+      el.addEventListener('mousemove', function(e){
+        var v = el.dataset.v, claimed = el.dataset.claimed;
+        var html = '<strong>' + el.dataset.name + '</strong> <span class="t2">· ' + el.dataset.topic + '</span><br>' +
+                   'measured <strong>' + v + '</strong>';
+        if (claimed) html += ' <span class="t2">·</span> claimed <strong>' + claimed + '</strong> <span class="gap">· gap ' + (claimed - v) + '</span>';
+        tooltip.innerHTML = html;
+        tooltip.style.display = 'block';
+        var x = e.clientX + 14, y = e.clientY + 14;
+        if (x + tooltip.offsetWidth > window.innerWidth - 12) x = e.clientX - tooltip.offsetWidth - 14;
+        tooltip.style.left = x + 'px';
+        tooltip.style.top = y + 'px';
+      });
+      el.addEventListener('mouseleave', function(){ tooltip.style.display = 'none'; });
+    });
+  }
+
+  render();
+
+  /* export button — demo affordance */
+  var exp = document.getElementById('exportBtn');
+  exp.addEventListener('click', function(){
+    var old = exp.textContent;
+    exp.textContent = 'Rendering…';
+    exp.disabled = true;
+    setTimeout(function(){ exp.textContent = old; exp.disabled = false; }, 900);
+  });
+})();
+</script>
+</body>
+</html>

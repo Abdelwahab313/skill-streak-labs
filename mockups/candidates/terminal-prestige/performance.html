@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillStreak — Performance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#040506;
+    --surface:#0D0E12;
+    --surface-2:#13151B;
+    --line:#1F2128;
+    --line-soft:#191B21;
+    --text:#E6E7EB;
+    --text-2:#8A8F98;
+    --text-3:#5C616B;
+    --accent:#3DD68C;
+    --accent-tint:rgba(61,214,140,.10);
+    --error:#FF6363;
+    --amber:#F5A623;
+    --amber-tint:rgba(245,166,35,.10);
+    /* sequential single-hue ramp — lightness carries the signal */
+    --ramp-1:#123724;
+    --ramp-2:#175636;
+    --ramp-3:#1E7A4E;
+    --ramp-4:#2AA96A;
+    --ramp-5:#3DD68C;
+    --neutral-cell:#16181E;
+    --r-sm:8px;
+    --r-lg:16px;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace;
+    --sans:'Inter',-apple-system,system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:var(--canvas);
+    background-image:radial-gradient(circle at 50% -20%, rgba(61,214,140,.03), transparent 60%);
+    font-family:var(--sans);color:var(--text);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:16px;padding:40px 20px;min-height:100vh;
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  .phone{
+    width:390px;height:844px;flex:none;
+    background:var(--canvas);border-radius:44px;border:1px solid #26282F;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 0 0 6px #0A0B0E, 0 0 0 7px #1F2128;
+    overflow:hidden;position:relative;display:flex;flex-direction:column;
+  }
+  .caption{font-family:var(--mono);font-size:11px;color:var(--text-3)}
+  .caption b{color:var(--text-2);font-weight:500}
+  .statusbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:16px 28px 6px;font-family:var(--mono);font-size:12px;color:var(--text-2);flex:none;
+  }
+  .page-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 20px 12px;flex:none;
+  }
+  .page-head h1{font-size:17px;font-weight:600;letter-spacing:-.01em}
+  .page-head .sub{font-family:var(--mono);font-size:11px;color:var(--text-3);margin-top:2px}
+  .avatar{
+    width:34px;height:34px;border-radius:50%;flex:none;
+    background:var(--surface-2);border:1px solid var(--line);
+    display:grid;place-items:center;
+    font-family:var(--mono);font-size:11px;color:var(--text-2);
+  }
+
+  .scroll{flex:1;overflow-y:auto;padding:0 16px 32px;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
+  .scroll::-webkit-scrollbar{display:none}
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    padding:16px;
+  }
+  .card h2{
+    font-family:var(--mono);font-size:11px;font-weight:500;color:var(--text-3);
+    margin-bottom:12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+  }
+  .card h2 .aux{color:var(--text-3);font-weight:400}
+  .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  /* ------- hero recall score ------- */
+  .hero{display:flex;align-items:flex-end;gap:16px}
+  .hero .score{
+    font-family:var(--mono);font-size:72px;font-weight:600;line-height:.95;
+    letter-spacing:-.03em;color:var(--text);font-variant-numeric:tabular-nums;
+  }
+  .hero .score small{font-size:22px;color:var(--text-3);font-weight:400;letter-spacing:0}
+  .hero-meta{display:flex;flex-direction:column;gap:6px;padding-bottom:6px}
+  .band{
+    display:inline-flex;align-items:center;gap:6px;align-self:flex-start;
+    font-family:var(--mono);font-size:11px;font-weight:500;
+    border-radius:99px;padding:4px 10px;border:1px solid;
+  }
+  .band.fading{color:var(--amber);border-color:rgba(245,166,35,.35);background:var(--amber-tint)}
+  .delta{font-family:var(--mono);font-size:12px;color:var(--accent)}
+  .delta .per{color:var(--text-3)}
+  .bands-key{
+    margin-top:12px;padding-top:10px;border-top:1px solid var(--line-soft);
+    font-family:var(--mono);font-size:10px;color:var(--text-3);
+    display:flex;gap:12px;flex-wrap:wrap;
+  }
+  .bands-key .cur{color:var(--amber)}
+
+  /* ------- topic bars ------- */
+  .topic{display:grid;grid-template-columns:1fr auto;row-gap:5px;margin-bottom:12px}
+  .topic:last-child{margin-bottom:0}
+  .topic .name{font-size:13px;color:var(--text);display:flex;align-items:center;gap:8px}
+  .topic .val{font-family:var(--mono);font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums}
+  .topic .bar{
+    grid-column:1 / -1;height:8px;border-radius:4px;background:var(--surface-2);
+    overflow:hidden;position:relative;
+  }
+  .topic .bar i{position:absolute;top:0;bottom:0;left:0;border-radius:4px}
+  .weak-flag{
+    font-family:var(--mono);font-size:10px;color:var(--amber);
+    display:inline-flex;align-items:center;gap:4px;
+    border:1px solid rgba(245,166,35,.35);background:var(--amber-tint);
+    border-radius:99px;padding:1px 7px;
+  }
+
+  /* ------- forecast ------- */
+  .forecast{display:flex;align-items:flex-end;gap:5px;height:88px;padding-top:16px}
+  .fc-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+  .fc-col .bar{
+    width:100%;border-radius:3px 3px 0 0;background:var(--ramp-2);min-height:3px;
+  }
+  .fc-col.peak .bar{background:var(--ramp-5)}
+  .fc-col .d{font-family:var(--mono);font-size:9px;color:var(--text-3)}
+  .fc-col.peak .d{color:var(--text-2)}
+  .fc-col .cnt{
+    font-family:var(--mono);font-size:10px;color:var(--accent);font-weight:600;
+    height:14px;font-variant-numeric:tabular-nums;
+  }
+  .fc-note{margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--text-2)}
+  .fc-note b{color:var(--accent);font-weight:500}
+
+  /* ------- streak heatmap ------- */
+  .uptime-line{
+    display:flex;gap:14px;font-family:var(--mono);font-size:11px;margin-bottom:12px;
+    flex-wrap:wrap;
+  }
+  .uptime-line .u{color:var(--amber)}
+  .uptime-line .l{color:var(--text-2)}
+  .uptime-line .m{color:var(--text-3)}
+  .heatmap{display:flex;gap:3px}
+  .hm-week{display:flex;flex-direction:column;gap:3px;flex:1}
+  .hm-cell{aspect-ratio:1;border-radius:2px;background:var(--neutral-cell);min-width:0}
+  .hm-legend{
+    display:flex;align-items:center;gap:4px;margin-top:10px;
+    font-family:var(--mono);font-size:9px;color:var(--text-3);justify-content:flex-end;
+  }
+  .hm-legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+
+  /* ------- accuracy trend ------- */
+  .trend svg{display:block;width:100%;height:auto}
+  .trend-foot{
+    display:flex;justify-content:space-between;margin-top:8px;
+    font-family:var(--mono);font-size:10px;color:var(--text-3);
+  }
+  .trend-foot .now{color:var(--accent)}
+
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;animation:none !important} }
+  @media (max-width:430px){
+    body{padding:0}
+    .phone{width:100%;height:100vh;border-radius:0;border:none;box-shadow:none}
+    .caption{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="statusbar" aria-hidden="true"><span>09:41</span><span>LTE · 87%</span></div>
+
+  <header class="page-head">
+    <div>
+      <h1>Performance</h1>
+      <div class="sub">k8s core track · last review 08:12 today</div>
+    </div>
+    <div class="avatar" aria-hidden="true">AB</div>
+  </header>
+
+  <main class="scroll">
+
+    <!-- 1 · hero recall score -->
+    <section class="card" aria-label="Recall score">
+      <h2>recall score <span class="aux">0–100 · decay-weighted</span></h2>
+      <div class="hero">
+        <div class="score num">78<small>/100</small></div>
+        <div class="hero-meta">
+          <span class="band fading"><span aria-hidden="true">◐</span> Fading</span>
+          <span class="delta">+4 <span class="per">· 7d</span></span>
+        </div>
+      </div>
+      <div class="bands-key" aria-label="Score bands">
+        <span>strong ≥85</span><span class="cur">fading 60–84 ← you</span><span>at risk &lt;60</span>
+      </div>
+    </section>
+
+    <!-- 2 · per-topic strength -->
+    <section class="card" aria-label="Topic strength">
+      <h2>topic strength <span class="aux">7 topics · single-hue = strength</span></h2>
+      <div id="topics"></div>
+    </section>
+
+    <!-- 3 · 14-day review forecast -->
+    <section class="card" aria-label="Review forecast">
+      <h2>review forecast <span class="aux">next 14 days</span></h2>
+      <div class="forecast" id="forecast" role="img" aria-label="Cards due per day over the next 14 days, peaking at 12 due Thursday"></div>
+      <p class="fc-note"><b>12 due Thu</b> — heaviest day this window. ~4 min session.</p>
+    </section>
+
+    <!-- 4 · streak calendar -->
+    <section class="card" aria-label="Streak calendar">
+      <h2>uptime <span class="aux">last 16 weeks</span></h2>
+      <div class="uptime-line">
+        <span class="u">streak: 14d · 0 restarts</span>
+        <span class="l">longest: 31d</span>
+        <span class="m">maintenance windows: 2 held</span>
+      </div>
+      <div class="heatmap" id="heatmap" role="img" aria-label="Daily review activity over the last 16 weeks. Current streak 14 days, longest streak 31 days."></div>
+      <div class="hm-legend" aria-hidden="true">
+        <span>less</span>
+        <i style="background:var(--neutral-cell)"></i>
+        <i style="background:var(--ramp-1)"></i>
+        <i style="background:var(--ramp-2)"></i>
+        <i style="background:var(--ramp-3)"></i>
+        <i style="background:var(--ramp-4)"></i>
+        <i style="background:var(--ramp-5)"></i>
+        <span>more</span>
+      </div>
+    </section>
+
+    <!-- 5 · 30-day accuracy trend -->
+    <section class="card trend" aria-label="Accuracy trend">
+      <h2>accuracy <span class="aux">30 days · first-attempt correct</span></h2>
+      <svg viewBox="0 0 358 130" role="img" aria-label="Line chart of daily first-attempt accuracy over 30 days, ending at 81 percent. Target retention band is 85 to 92 percent.">
+        <!-- y scale: 50%→bottom(118), 100%→top(6). y = 118 - (v-50)*2.24 -->
+        <!-- target retention band 85–92% -->
+        <rect x="30" y="24" width="322" height="15.7" fill="rgba(61,214,140,.06)"/>
+        <line x1="30" x2="352" y1="24" y2="24" stroke="rgba(61,214,140,.25)" stroke-width="1" stroke-dasharray="3 4"/>
+        <line x1="30" x2="352" y1="39.7" y2="39.7" stroke="rgba(61,214,140,.25)" stroke-width="1" stroke-dasharray="3 4"/>
+        <text x="352" y="20" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#5C616B">target 85–92%</text>
+        <!-- gridlines + y labels -->
+        <line x1="30" x2="352" y1="6"   y2="6"   stroke="#191B21" stroke-width="1"/>
+        <line x1="30" x2="352" y1="62"  y2="62"  stroke="#191B21" stroke-width="1"/>
+        <line x1="30" x2="352" y1="118" y2="118" stroke="#191B21" stroke-width="1"/>
+        <text x="24" y="9"   text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#5C616B">100</text>
+        <text x="24" y="65"  text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#5C616B">75</text>
+        <text x="24" y="121" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#5C616B">50</text>
+        <!-- accuracy line, 30 points -->
+        <polyline fill="none" stroke="#3DD68C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"
+          points="30,82.2 41,77.7 52,84.4 63,75.4 74,71.0 85,77.7 96,68.7 107,73.2 118,66.5 129,62.0 140,68.7 152,64.2 163,59.8 174,66.5 185,62.0 196,57.5 207,64.2 218,59.8 229,55.3 240,62.0 251,57.5 263,53.0 274,59.8 285,55.3 296,50.8 307,57.5 318,53.0 329,48.6 340,55.3 352,48.6"
+          vector-effect="non-scaling-stroke"/>
+        <circle cx="352" cy="48.6" r="3.5" fill="#3DD68C" stroke="#0D0E12" stroke-width="2"/>
+        <text x="348" y="60" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" fill="#3DD68C">81%</text>
+      </svg>
+      <div class="trend-foot">
+        <span>aug 19</span>
+        <span class="now">today · 81% — 4pts below target band</span>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<p class="caption"><b>skillstreak</b> · performance — terminal prestige</p>
+
+<script>
+(function(){
+  var css = getComputedStyle(document.documentElement);
+  var ramp = [1,2,3,4,5].map(function(i){ return css.getPropertyValue('--ramp-'+i).trim(); });
+
+  function rampFor(v){
+    if (v >= 85) return ramp[4];
+    if (v >= 70) return ramp[3];
+    if (v >= 55) return ramp[2];
+    if (v >= 40) return ramp[1];
+    return ramp[0];
+  }
+
+  /* ---- per-topic strength (weakest two flagged with icon+label, not color alone) ---- */
+  var topics = [
+    {name:'Troubleshooting', v:88},
+    {name:'Networking',      v:82},
+    {name:'Workloads',       v:76},
+    {name:'Scheduling',      v:71},
+    {name:'Observability',   v:63},
+    {name:'Storage',         v:54, weak:true},
+    {name:'RBAC',            v:41, weak:true}
+  ];
+  var tHtml = topics.map(function(t){
+    return '<div class="topic">' +
+      '<span class="name">' + t.name +
+        (t.weak ? ' <span class="weak-flag"><span aria-hidden="true">▲</span> needs review</span>' : '') +
+      '</span>' +
+      '<span class="val">' + t.v + '%</span>' +
+      '<span class="bar"><i style="width:' + t.v + '%;background:' + rampFor(t.v) + '"></i></span>' +
+    '</div>';
+  }).join('');
+  document.getElementById('topics').innerHTML = tHtml;
+
+  /* ---- 14-day forecast ---- */
+  var due  = [4, 7, 3, 6, 12, 5, 2, 3, 8, 6, 4, 7, 5, 3];
+  var days = ['S','M','T','W','T','F','S','S','M','T','W','T','F','S']; /* today = Sun */
+  var max = Math.max.apply(null, due);
+  var fHtml = due.map(function(n, i){
+    var peak = n === max;
+    var h = Math.round((n / max) * 52) + 4;
+    return '<div class="fc-col' + (peak ? ' peak' : '') + '" title="' + n + ' cards due">' +
+      '<span class="cnt">' + (peak ? n : '') + '</span>' +
+      '<span class="bar" style="height:' + h + 'px"></span>' +
+      '<span class="d">' + days[i] + '</span>' +
+    '</div>';
+  }).join('');
+  document.getElementById('forecast').innerHTML = fHtml;
+
+  /* ---- streak heatmap: 16 weeks × 7 days ---- */
+  /* deterministic history: a 31-day longest streak ~9 weeks back, a gap ("restart"),
+     then the current 14-day run ending today. 0 = no review (neutral gray). */
+  var levels = [];
+  var seed = 7;
+  function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  for (var d = 0; d < 112; d++){
+    var fromEnd = 111 - d;                 /* 0 = today */
+    var lv;
+    if (fromEnd < 14)       lv = 2 + Math.floor(rnd() * 3);   /* current 14d streak */
+    else if (fromEnd < 18)  lv = 0;                            /* the restart gap */
+    else if (fromEnd < 49)  lv = 1 + Math.floor(rnd() * 4);   /* 31d longest streak */
+    else                    lv = rnd() < 0.42 ? Math.ceil(rnd() * 3) : 0;
+    levels.push(lv);
+  }
+  var hm = '';
+  for (var w = 0; w < 16; w++){
+    hm += '<div class="hm-week">';
+    for (var day = 0; day < 7; day++){
+      var lv2 = levels[w * 7 + day];
+      var bg = lv2 === 0 ? 'var(--neutral-cell)' : ramp[lv2 - 1 + 1]; /* levels 1-4 → ramp 2-5 */
+      hm += '<span class="hm-cell" style="background:' + bg + '"></span>';
+    }
+    hm += '</div>';
+  }
+  document.getElementById('heatmap').innerHTML = hm;
+
+  /* deep-link support: #bottom opens the screen scrolled to the trend module */
+  if (location.hash === '#bottom'){
+    var sc = document.querySelector('.scroll');
+    sc.scrollTop = sc.scrollHeight;
+  }
+})();
+</script>
+</body>
+</html>

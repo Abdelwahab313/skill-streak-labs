@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillStreak — Daily Mix, Spanish</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23040506'/%3E%3Cpath fill='%233DD68C' d='M7 17h8v8H7zM17 7h8v8h-8zM17 17h4v4h-4z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#040506;
+    --surface:#0D0E12;
+    --surface-2:#13151B;
+    --line:#1F2128;
+    --line-soft:#191B21;
+    --text:#E6E7EB;
+    --text-2:#8A8F98;
+    --text-3:#5C616B;
+    --accent:#3DD68C;
+    --accent-tint:rgba(61,214,140,.10);
+    --error:#FF6363;
+    --error-tint:rgba(255,99,99,.10);
+    --amber:#F5A623;
+    --track:#5B8DEF;
+    --track-tint:rgba(91,141,239,.10);
+    --track-ring:rgba(91,141,239,.45);
+    --r-sm:8px;
+    --r-lg:16px;
+    --sans:'Inter',-apple-system,system-ui,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace;
+    --serif:'Source Serif 4',Georgia,serif; /* content-display only: language-track sentence text, never UI chrome */
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:var(--canvas);
+    background-image:radial-gradient(circle at 50% -20%, rgba(91,141,239,.03), transparent 60%);
+    font-family:var(--sans);
+    color:var(--text);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:16px;padding:40px 20px;min-height:100vh;
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  :focus-visible{outline:2px solid var(--track);outline-offset:2px;border-radius:4px}
+
+  .phone{
+    width:390px;height:844px;flex:none;
+    background:var(--canvas);
+    border-radius:44px;
+    border:1px solid #26282F;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 0 0 6px #0A0B0E, 0 0 0 7px #1F2128;
+    overflow:hidden;position:relative;
+    display:flex;flex-direction:column;
+  }
+  .statusbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:16px 28px 6px;font-family:var(--mono);font-size:12px;color:var(--text-2);
+    flex:none;
+  }
+
+  .quiz-head{
+    display:flex;align-items:center;gap:12px;
+    padding:8px 16px 14px;flex:none;
+  }
+  .btn-close{
+    width:36px;height:36px;flex:none;border-radius:var(--r-sm);
+    border:1px solid var(--line);background:var(--surface);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    color:var(--text-2);font-size:14px;line-height:1;
+    display:grid;place-items:center;
+  }
+  .btn-close:hover{color:var(--text);border-color:#2A2D35}
+  .dots{flex:1;display:flex;align-items:center;gap:6px}
+  .qdot{
+    width:7px;height:7px;border-radius:50%;flex:none;
+    background:var(--line);
+    transition:background-color .12s ease, box-shadow .12s ease;
+  }
+  .qdot.ok{background:var(--accent)}
+  .qdot.bad{background:var(--error)}
+  .qdot.cur{background:transparent;box-shadow:0 0 0 1.5px var(--accent-ring)}
+  .sess{
+    font-family:var(--mono);font-size:11px;font-weight:500;color:var(--text-2);
+    font-variant-numeric:tabular-nums;
+    flex:none;display:flex;align-items:center;gap:5px;
+  }
+  .sess .delta.up{color:var(--accent)}
+  .sess .delta.down{color:var(--error)}
+  .sess .vs{color:var(--text-3);font-weight:400}
+
+  .quiz-body{flex:1;overflow-y:auto;padding:2px 16px 190px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .quiz-body::-webkit-scrollbar{display:none}
+  .meta-row{
+    display:flex;align-items:center;justify-content:space-between;
+    font-family:var(--sans);font-size:11px;color:var(--text-3);
+    margin:2px 2px 10px;
+  }
+  .track-chip{
+    display:inline-flex;align-items:center;gap:6px;
+    border:1px solid rgba(91,141,239,.35);background:var(--track-tint);
+    border-radius:99px;padding:3px 10px;
+    color:var(--track);font-weight:500;
+  }
+  .track-chip .tdot{width:6px;height:6px;border-radius:50%;background:var(--track)}
+  .topic-sec{color:var(--text-3)}
+
+  /* ------- flashcard question ------- */
+  .flash{
+    background:#0E1119;
+    border:1px solid rgba(91,141,239,.28);
+    border-radius:var(--r-lg);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    padding:26px 22px 24px;margin-bottom:16px;
+  }
+  .flash .kind{
+    font-size:11px;font-weight:500;color:var(--text-3);margin-bottom:16px;
+  }
+  .flash .sentence{
+    font-family:var(--serif);font-size:24px;font-weight:400;line-height:1.4;
+    color:var(--text);
+  }
+  .flash .blank{
+    display:inline-block;min-width:88px;text-align:center;
+    border-bottom:2px solid var(--track-ring);
+    color:var(--track);font-weight:600;
+  }
+  .flash .blank.ok{border-bottom-color:var(--accent);color:var(--accent)}
+  .flash .gloss{
+    margin-top:14px;font-family:var(--serif);font-style:italic;
+    font-size:13.5px;color:var(--text-3);
+  }
+
+  .options{display:flex;flex-direction:column;gap:10px}
+  .opt{
+    min-height:56px;width:100%;text-align:left;
+    display:flex;align-items:center;gap:12px;
+    padding:14px 16px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+    font-family:var(--sans);font-size:15px;line-height:1.4;color:var(--text);
+    transition:border-color .15s ease, background-color .15s ease;
+  }
+  .opt .key{
+    width:22px;height:22px;flex:none;border-radius:5px;
+    border:1px solid var(--line);color:var(--text-3);
+    font-size:10px;display:grid;place-items:center;
+    transition:border-color .12s ease, color .12s ease;
+  }
+  .opt .key.pressed{border-color:var(--track);color:var(--track)}
+  .opt:hover{border-color:#2C2F38}
+  @media (hover:none){
+    .opt .key{display:none}
+  }
+  .opt[aria-checked="true"]{border-color:var(--track);background:var(--track-tint)}
+  .opt[aria-checked="true"] .key{border-color:var(--track-ring);color:var(--track)}
+  .opt.reveal-correct{border-color:var(--accent);background:var(--accent-tint)}
+  .opt.reveal-correct .key{border-color:var(--accent);background:var(--accent);color:#04150C}
+  .opt.reveal-wrong{border-color:var(--error);background:var(--error-tint)}
+  .opt.reveal-wrong .key{border-color:var(--error);color:var(--error)}
+  .opt:disabled{cursor:default}
+  .opt:disabled:not(.reveal-correct):not(.reveal-wrong){opacity:.45}
+
+  .cta-wrap{
+    position:absolute;left:0;right:0;bottom:0;z-index:3;
+    padding:12px 16px 28px;
+    background:linear-gradient(to top, var(--canvas) 78%, transparent);
+  }
+  .btn-cta{
+    width:100%;height:52px;border-radius:12px;
+    background:var(--accent);color:#04150C;
+    font-family:var(--sans);font-weight:600;font-size:15px;letter-spacing:.01em;
+    transition:filter .15s ease, opacity .15s ease;
+  }
+  .btn-cta:hover:not(:disabled){filter:brightness(1.06)}
+  .btn-cta:disabled{
+    background:var(--surface-2);color:var(--text-3);cursor:default;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);border:1px solid var(--line);
+  }
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:2;
+    padding:18px 20px 104px;
+    border-top:1px solid var(--line);
+    border-radius:var(--r-lg) var(--r-lg) 0 0;
+    transform:translateY(105%);
+    transition:transform .3s cubic-bezier(.3,.9,.35,1);
+  }
+  .sheet.show{transform:translateY(0)}
+  .sheet.ok{background:#0B1712;border-top-color:#1D4A34}
+  .sheet.bad{background:#170D0E;border-top-color:#54282B}
+  .sheet h2{
+    font-family:var(--sans);font-size:14px;font-weight:600;margin-bottom:6px;
+  }
+  .sheet.ok h2{color:var(--accent)}
+  .sheet.bad h2{color:var(--error)}
+  .sheet p{font-size:13px;line-height:1.55;color:var(--text-2)}
+  .sheet p em{font-family:var(--serif);font-style:italic;color:var(--text)}
+  .sheet .xp{margin-top:10px;font-size:11px;color:var(--text-3)}
+  .sheet .mode-line{margin-top:10px;font-size:11px;color:var(--text-3)}
+  .sheet .next{
+    margin-top:10px;display:flex;align-items:center;gap:7px;
+    font-size:11px;color:var(--text-3);
+  }
+  .sheet .next i{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+
+  @media (prefers-reduced-motion: reduce){
+    .sheet,.opt,.btn-cta,.qdot,.opt .key{transition:none}
+  }
+  @media (max-width:430px){
+    body{padding:0}
+    .phone{width:100%;height:100vh;border-radius:0;border:none;box-shadow:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="statusbar" aria-hidden="true">
+    <span>16:42</span>
+    <span>87%</span>
+  </div>
+
+  <header class="quiz-head">
+    <button class="btn-close" aria-label="Exit session" onclick="location.href='home.html'">✕</button>
+    <div class="dots" id="dots" role="progressbar" aria-valuenow="5" aria-valuemin="0" aria-valuemax="12" aria-label="Question 5 of 12, 3 of 4 correct so far"></div>
+    <div class="sess" id="sess" title="Session accuracy · vs your last-5 average on this mix">
+      <span id="sessAcc">75%</span>
+      <span class="delta up" id="sessDelta">+4</span>
+      <span class="vs">vs avg</span>
+    </div>
+  </header>
+
+  <main class="quiz-body">
+    <div class="meta-row">
+      <span class="track-chip"><span class="tdot"></span>Spanish</span>
+      <span class="topic-sec">subjuntivo presente</span>
+    </div>
+
+    <section class="flash" aria-label="Question card">
+      <div class="kind">Complete the sentence</div>
+      <p class="sentence" lang="es">Ojalá <span class="blank" id="blank">&nbsp;</span> venir mañana.</p>
+      <p class="gloss">I hope he can come tomorrow.</p>
+    </section>
+
+    <div class="options" role="radiogroup" aria-label="Answer options" id="options">
+      <button class="opt" role="radio" aria-checked="false" data-correct="true">
+        <span class="key">1</span><span lang="es">pueda</span>
+      </button>
+      <button class="opt" role="radio" aria-checked="false">
+        <span class="key">2</span><span lang="es">puedo</span>
+      </button>
+      <button class="opt" role="radio" aria-checked="false">
+        <span class="key">3</span><span lang="es">podré</span>
+      </button>
+      <button class="opt" role="radio" aria-checked="false">
+        <span class="key">4</span><span lang="es">puede</span>
+      </button>
+    </div>
+  </main>
+
+  <div class="sheet" id="sheet" role="status" aria-live="polite">
+    <h2 id="sheetTitle"></h2>
+    <p id="sheetBody"></p>
+    <p class="mode-line">Refresh: you knew this in March, it faded.</p>
+    <p class="xp" id="sheetXp"></p>
+    <p class="next"><i aria-hidden="true"></i>next: Kubernetes</p>
+  </div>
+
+  <div class="cta-wrap">
+    <button class="btn-cta" id="cta" disabled>Check</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var opts = Array.prototype.slice.call(document.querySelectorAll('.opt'));
+  var cta = document.getElementById('cta');
+  var sheet = document.getElementById('sheet');
+  var sheetTitle = document.getElementById('sheetTitle');
+  var sheetBody = document.getElementById('sheetBody');
+  var sheetXp = document.getElementById('sheetXp');
+  var blank = document.getElementById('blank');
+  var dotsEl = document.getElementById('dots');
+  var sessAcc = document.getElementById('sessAcc');
+  var sessDelta = document.getElementById('sessDelta');
+
+  var TOTAL = 12, BASELINE = 71;
+  var state = 'answering';
+  var selected = null;
+  var results = [true, true, false, true];
+  var qIndex = results.length + 1;
+
+  function renderDots(){
+    dotsEl.innerHTML = '';
+    for (var i = 1; i <= TOTAL; i++){
+      var d = document.createElement('span');
+      d.className = 'qdot' +
+        (i <= results.length ? (results[i-1] ? ' ok' : ' bad') :
+         i === qIndex ? ' cur' : '');
+      dotsEl.appendChild(d);
+    }
+    dotsEl.setAttribute('aria-valuenow', qIndex);
+    var okCount = results.filter(Boolean).length;
+    dotsEl.setAttribute('aria-label',
+      'Question ' + qIndex + ' of ' + TOTAL + ', ' + okCount + ' of ' + results.length + ' correct so far');
+  }
+
+  function renderSession(){
+    if (!results.length) return;
+    var acc = Math.round(100 * results.filter(Boolean).length / results.length);
+    var delta = acc - BASELINE;
+    sessAcc.textContent = acc + '%';
+    sessDelta.textContent = (delta >= 0 ? '+' : '') + delta;
+    sessDelta.className = 'delta ' + (delta >= 0 ? 'up' : 'down');
+  }
+
+  function select(o){
+    if (state !== 'answering') return;
+    opts.forEach(function(x){ x.setAttribute('aria-checked','false'); });
+    o.setAttribute('aria-checked','true');
+    selected = o;
+    cta.disabled = false;
+  }
+
+  opts.forEach(function(o){
+    o.addEventListener('click', function(){ select(o); });
+  });
+
+  cta.addEventListener('click', function(){
+    if (state === 'answering' && selected) check();
+    else if (state === 'checked') next();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key >= '1' && e.key <= '4' && state === 'answering'){
+      var o = opts[+e.key - 1];
+      if (!o) return;
+      select(o);
+      var k = o.querySelector('.key');
+      k.classList.add('pressed');
+      setTimeout(function(){ k.classList.remove('pressed'); }, 120);
+    } else if (e.key === 'Enter' && !cta.disabled){
+      e.preventDefault();
+      cta.click();
+    } else if (e.key === 'Escape'){
+      document.querySelector('.btn-close').focus();
+    }
+  });
+
+  function check(){
+    state = 'checked';
+    var correct = selected.dataset.correct === 'true';
+    results.push(correct);
+    opts.forEach(function(o){ o.disabled = true; });
+    renderDots();
+    renderSession();
+    blank.textContent = 'pueda';
+
+    if (correct){
+      selected.classList.add('reveal-correct');
+      blank.className = 'blank ok';
+      sheet.className = 'sheet show ok';
+      sheetTitle.textContent = 'Correct';
+      sheetBody.innerHTML = '<em>Ojalá</em> triggers the present subjunctive — <em>pueda</em>, not the indicative <em>puedo</em>.';
+      sheetXp.textContent = '';
+    } else {
+      selected.classList.add('reveal-wrong');
+      opts.forEach(function(o){ if (o.dataset.correct === 'true') o.classList.add('reveal-correct'); });
+      blank.className = 'blank ok';
+      sheet.className = 'sheet show bad';
+      sheetTitle.textContent = 'Incorrect';
+      sheetBody.innerHTML = 'Correct: <em>pueda</em>. <em>Ojalá</em> triggers the present subjunctive — <em>pueda</em>, not the indicative <em>puedo</em>.';
+      sheetXp.textContent = 'this card re-queues for tomorrow';
+    }
+    cta.textContent = 'Continue';
+  }
+
+  function next(){
+    state = 'answering';
+    selected = null;
+    qIndex = Math.min(results.length + 1, TOTAL);
+    renderDots();
+    sheet.className = 'sheet';
+    blank.className = 'blank';
+    blank.innerHTML = '&nbsp;';
+    opts.forEach(function(o){
+      o.disabled = false;
+      o.classList.remove('reveal-correct','reveal-wrong');
+      o.setAttribute('aria-checked','false');
+    });
+    cta.textContent = 'Check';
+    cta.disabled = true;
+  }
+
+  renderDots();
+  renderSession();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillStreak — Skills decay. Yours won't.</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23040506'/%3E%3Cpath fill='%233DD68C' d='M7 17h8v8H7zM17 7h8v8h-8zM17 17h4v4h-4z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#040506;
+    --surface:#0D0E12;
+    --surface-2:#13151B;
+    --line:#1F2128;
+    --line-soft:#191B21;
+    --text:#E6E7EB;
+    --text-2:#8A8F98;
+    --text-3:#5C616B;
+    --accent:#3DD68C;
+    --accent-tint:rgba(61,214,140,.10);
+    --accent-ring:rgba(61,214,140,.45);
+    --error:#FF6363;
+    --error-tint:rgba(255,99,99,.10);
+    --amber:#F5A623;
+    --amber-tint:rgba(245,166,35,.10);
+    --tok-flag:#79C0FF;   /* GitHub-dark constant blue */
+    --tok-str:#A5D6FF;    /* GitHub-dark string */
+    --tok-err:#FF7B72;    /* GitHub-dark keyword red */
+    --tok-com:#8B949E;    /* GitHub-dark comment */
+    /* sequential single-hue ramp — lightness carries the signal (CVD-safe) */
+    --ramp-1:#0C2417;
+    --ramp-2:#124A2B;
+    --ramp-3:#1B7A48;
+    --ramp-4:#2EB577;
+    --ramp-5:#58E5A6;
+    --r-sm:8px;
+    --r-lg:16px;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace;
+    --sans:'Inter',-apple-system,system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:var(--canvas);
+    background-image:radial-gradient(circle at 50% -20%, rgba(61,214,140,.03), transparent 60%);
+    font-family:var(--sans);
+    color:var(--text);
+    min-height:100vh;
+  }
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+  .wrap{max-width:1220px;margin:0 auto;padding:0 32px}
+
+  /* ------- nav ------- */
+  .nav{
+    display:flex;align-items:center;justify-content:space-between;gap:24px;
+    padding:26px 0 22px;
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .mark{
+    width:34px;height:34px;border-radius:var(--r-sm);flex:none;
+    background:var(--surface);border:1px solid var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+    display:grid;place-items:center;
+    font-family:var(--mono);font-size:14px;font-weight:600;color:var(--accent);
+  }
+  .brand .word{font-size:16px;font-weight:600;letter-spacing:-.01em}
+  .nav-right{display:flex;align-items:center;gap:26px}
+  .nav-link{
+    font-family:var(--mono);font-size:12px;color:var(--text-2);
+    transition:color .15s ease;
+  }
+  .nav-link:hover{color:var(--text)}
+  .nav-cta{
+    font-family:var(--mono);font-size:12px;color:var(--accent);
+    border:1px solid rgba(61,214,140,.35);border-radius:var(--r-sm);
+    padding:8px 14px;background:var(--surface);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    transition:border-color .15s ease, background-color .15s ease;
+  }
+  .nav-cta:hover{border-color:var(--accent-ring);background:var(--accent-tint)}
+
+  /* ------- hero ------- */
+  .hero{
+    display:grid;grid-template-columns:1fr 460px;gap:64px;align-items:center;
+    padding:72px 0 88px;
+  }
+  .hero h1{
+    font-size:50px;font-weight:600;letter-spacing:-.03em;line-height:1.08;
+    margin-bottom:20px;
+  }
+  .hero .sub{
+    font-size:16px;line-height:1.6;color:var(--text-2);
+    max-width:460px;margin-bottom:30px;
+  }
+  .btn-cta{
+    display:inline-block;height:52px;line-height:52px;padding:0 28px;border-radius:12px;
+    background:var(--accent);color:#04150C;
+    font-family:var(--sans);font-weight:600;font-size:15px;letter-spacing:.01em;
+    transition:filter .15s ease;
+  }
+  .btn-cta:hover{filter:brightness(1.06)}
+  .cta-note{
+    margin-top:12px;font-family:var(--mono);font-size:11px;color:var(--text-3);
+  }
+
+  /* hero demo column */
+  .demo{width:420px;justify-self:end}
+  .demo-head{
+    display:flex;align-items:center;gap:12px;
+    padding:0 2px 12px;
+  }
+  .dots{flex:1;display:flex;align-items:center;gap:6px}
+  .qdot{
+    width:7px;height:7px;border-radius:50%;flex:none;
+    background:var(--line);
+  }
+  .qdot.ok{background:var(--accent)}
+  .qdot.bad{background:var(--error)}
+  .qdot.cur{background:transparent;box-shadow:0 0 0 1.5px var(--accent-ring)}
+  .sess{
+    font-family:var(--mono);font-size:11px;color:var(--text-2);
+    flex:none;display:flex;align-items:center;gap:5px;
+  }
+  .sess .delta{font-weight:500;color:var(--accent)}
+  .sess .vs{color:var(--text-3)}
+
+  /* ------- terminal question card (grammar from quiz.html) ------- */
+  .term{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    overflow:hidden;
+  }
+  .term-bar{
+    display:flex;align-items:center;gap:6px;
+    padding:11px 14px;border-bottom:1px solid var(--line-soft);
+    background:var(--surface-2);
+  }
+  .term-bar .td{width:10px;height:10px;border-radius:50%;flex:none}
+  .td-r{background:#FF5F57}.td-y{background:#FEBC2E}.td-g{background:#28C840}
+  .term-title{
+    flex:1;text-align:center;font-family:var(--mono);font-size:11px;color:var(--text-3);
+    padding-right:48px; /* balance the dots */
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .term-body{
+    padding:14px;font-family:var(--mono);font-size:12.5px;line-height:1.65;
+  }
+  .term-body .ps1{color:var(--accent)}
+  .term-body .out{color:var(--text-2);white-space:pre;font-size:11px;letter-spacing:0;display:block;overflow-x:hidden}
+  .term-body .tok-err{color:var(--tok-err)}
+  .term-body .q{
+    display:block;margin-top:12px;color:var(--text);font-size:13.5px;line-height:1.55;
+    border-left:2px solid var(--line);padding-left:12px;
+  }
+  .exit-line{margin-top:12px;font-weight:600;font-size:12.5px;color:var(--accent)}
+  .exit-line .t{color:var(--text-3);font-weight:400}
+
+  .demo .options{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .opt{
+    min-height:52px;width:100%;text-align:left;
+    display:flex;align-items:center;gap:12px;
+    padding:13px 16px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+    font-family:var(--mono);font-size:12.5px;line-height:1.5;color:var(--text);
+  }
+  .opt .key{
+    width:22px;height:22px;flex:none;border-radius:5px;
+    border:1px solid var(--line);color:var(--text-3);
+    font-size:10px;display:grid;place-items:center;
+  }
+  .opt .cmd{word-break:break-all}
+  .opt .flag{color:var(--tok-flag)}
+  .opt.reveal-correct{border-color:var(--accent);background:var(--accent-tint)}
+  .opt.reveal-correct .key{border-color:var(--accent);background:var(--accent);color:#04150C}
+  .opt.reveal-wrong{border-color:var(--error);background:var(--error-tint)}
+  .opt.reveal-wrong .key{border-color:var(--error);color:var(--error)}
+  .opt{cursor:pointer;transition:border-color .15s ease, background-color .15s ease}
+  .opt:hover{border-color:#2C2F38}
+  .exit-line.bad{color:var(--error)}
+  .try-hint{
+    margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--text-3);
+  }
+  .try-hint b{color:var(--text-2);font-weight:500}
+  .sep{color:var(--text-3)}
+
+  /* ------- "why it sticks" row ------- */
+  .why{padding:0 0 96px}
+  .why .kicker{
+    font-family:var(--mono);font-size:11px;color:var(--text-3);
+    margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line);
+  }
+  .why-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .why-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    padding:22px;
+    transition:border-color .15s ease;
+  }
+  .why-card:hover{border-color:#2C2F38}
+  .why-card .frag{
+    height:44px;display:flex;align-items:center;gap:6px;margin-bottom:16px;
+    font-family:var(--mono);font-size:12px;
+  }
+  .why-card h3{font-size:14.5px;font-weight:600;letter-spacing:-.01em;margin-bottom:7px}
+  .why-card p{font-size:13px;line-height:1.55;color:var(--text-2)}
+  .ghost-strip{
+    display:inline-flex;align-items:center;gap:7px;
+    background:var(--surface-2);border:1px solid var(--line-soft);border-radius:var(--r-sm);
+    padding:8px 12px;font-family:var(--mono);font-size:12px;color:var(--text);
+  }
+  .ghost-strip .delta{color:var(--accent);font-weight:500}
+  .ghost-strip .vs{color:var(--text-3)}
+  .uptime-line{color:var(--text-2)}
+  .weekcells{display:inline-flex;gap:4px;margin-left:10px}
+  .wcell{
+    width:13px;height:13px;border-radius:3px;flex:none;
+    background:var(--surface-2);border:1px solid var(--line-soft);
+  }
+  .wcell.done{background:var(--accent);border-color:var(--accent)}
+  .wcell.freeze{background:var(--amber-tint);border-color:rgba(245,166,35,.45)}
+  .wcell.today{background:transparent;border:1px dashed var(--accent-ring)}
+
+  /* ------- teams band ------- */
+  .teams{padding:0 0 96px}
+  .teams-card{
+    display:grid;grid-template-columns:1fr auto;gap:56px;align-items:center;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    padding:44px 48px;
+  }
+  .teams h2{font-size:26px;font-weight:600;letter-spacing:-.02em;margin-bottom:12px}
+  .teams p{font-size:14px;line-height:1.6;color:var(--text-2);max-width:440px;margin-bottom:24px}
+  .btn-line{
+    display:inline-block;font-family:var(--mono);font-size:12px;color:var(--text-2);
+    border:1px solid var(--line);border-radius:var(--r-sm);
+    padding:10px 16px;background:var(--surface-2);
+    transition:color .15s ease, border-color .15s ease;
+  }
+  .btn-line:hover{color:var(--text);border-color:#2C2F38}
+  .hm-mini{display:grid;grid-template-columns:repeat(5,34px);gap:3px}
+  .hm-mini .cell{
+    position:relative;height:34px;border-radius:2px;
+    display:grid;place-items:center;
+    font-family:var(--mono);font-size:10.5px;font-weight:500;
+    font-variant-numeric:tabular-nums;
+  }
+  .hm-mini .t-dark{color:#04150C}
+  .hm-mini .t-light{color:rgba(230,231,235,.85)}
+  .hm-mini .cell.gap::after{
+    content:"";position:absolute;top:2px;right:2px;
+    width:0;height:0;
+    border-left:5px solid transparent;border-top:5px solid var(--amber);
+  }
+  .hm-note{
+    margin-top:10px;font-family:var(--mono);font-size:10.5px;color:var(--text-3);
+    text-align:right;
+  }
+  .hm-note i{
+    display:inline-block;width:0;height:0;vertical-align:1px;
+    border-left:5px solid transparent;border-top:5px solid var(--amber);
+  }
+
+  /* ------- footer ------- */
+  .footer{
+    border-top:1px solid var(--line);
+    padding:26px 0 40px;
+    display:flex;align-items:center;justify-content:space-between;gap:24px;
+    font-family:var(--mono);font-size:11.5px;color:var(--text-3);
+  }
+  .footer .links{display:flex;gap:22px}
+  .footer a{transition:color .15s ease}
+  .footer a:hover{color:var(--text-2)}
+
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+  @media (max-width:1080px){
+    .hero{grid-template-columns:1fr;gap:48px}
+    .demo{justify-self:start}
+    .why-grid{grid-template-columns:1fr}
+    .teams-card{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="nav">
+    <a class="brand" href="index.html">
+      <span class="mark" aria-hidden="true">▚</span>
+      <span class="word">SkillStreak</span>
+    </a>
+    <nav class="nav-right" aria-label="Site">
+      <a class="nav-link" href="#">pricing</a>
+      <a class="nav-link" href="#teams">for teams</a>
+      <a class="nav-cta" href="onboarding.html">start free</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>Skills decay.<br>Yours won't.</h1>
+      <p class="sub">Three-minute daily runs keep Kubernetes, Go, Spanish — anything — from fading. Built like a tool, not a game.</p>
+      <a class="btn-cta" href="onboarding.html">Start your first run</a>
+      <div class="cta-note">free <span class="sep">|</span> no card <span class="sep">|</span> 2 min setup</div>
+    </div>
+
+    <div class="demo" aria-label="Product preview: a daily run in progress">
+      <div class="demo-head" aria-hidden="true">
+        <div class="dots">
+          <span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot bad"></span><span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot cur"></span><span class="qdot"></span><span class="qdot"></span>
+        </div>
+        <div class="sess">
+          <span>70%</span>
+          <span class="delta">+7</span>
+          <span class="vs">vs avg</span>
+        </div>
+      </div>
+
+      <section class="term" aria-label="Question terminal">
+        <div class="term-bar">
+          <span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span>
+          <span class="term-title">pod/api-7d4b9 — kubectl</span>
+        </div>
+        <div class="term-body">
+          <div><span class="ps1">❯</span> kubectl get pod api-7d4b9</div>
+          <span class="out">NAME        READY  STATUS            RESTARTS
+api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</span>
+          <span class="q">Which command shows the logs of the container's previous crashed run?</span>
+          <div class="exit-line" id="demoExit" hidden>✔ exit 0 <span class="t">(0.31s)</span></div>
+        </div>
+      </section>
+
+      <div class="options" id="demoOpts">
+        <div class="opt" role="button" tabindex="0" data-correct="true">
+          <span class="key">1</span>
+          <span class="cmd">kubectl logs api-7d4b9 <span class="flag">--previous</span></span>
+        </div>
+        <div class="opt" role="button" tabindex="0">
+          <span class="key">2</span>
+          <span class="cmd">kubectl describe pod api-7d4b9</span>
+        </div>
+      </div>
+      <div class="try-hint" aria-hidden="true">try it — press <b>1</b> or <b>2</b></div>
+    </div>
+  </section>
+
+  <section class="why">
+    <div class="kicker">why it sticks</div>
+    <div class="why-grid">
+      <div class="why-card">
+        <div class="frag" aria-hidden="true">
+          <span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot bad"></span><span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot bad"></span><span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot bad"></span>
+        </div>
+        <h3>Verdict map</h3>
+        <p>Every question is a green or red dot. Your run history, at a glance.</p>
+      </div>
+      <div class="why-card">
+        <div class="frag" aria-hidden="true">
+          <span class="ghost-strip">83% <span class="delta">+6</span> <span class="vs">vs avg</span></span>
+        </div>
+        <h3>Ghost race</h3>
+        <p>You race your own last-5 baseline. No fake leaderboards.</p>
+      </div>
+      <div class="why-card">
+        <div class="frag" aria-hidden="true">
+          <span class="uptime-line">uptime 14d · 0 restarts</span>
+          <span class="weekcells">
+            <span class="wcell done"></span><span class="wcell done"></span><span class="wcell freeze"></span><span class="wcell done"></span><span class="wcell done"></span><span class="wcell today"></span><span class="wcell"></span>
+          </span>
+        </div>
+        <h3>Uptime streak</h3>
+        <p>Streaks measured like servers. Freezes are maintenance windows, not guilt.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="teams" id="teams">
+    <div class="teams-card">
+      <div>
+        <h2>Know what your team actually retains</h2>
+        <p>A heatmap of measured recall per engineer per topic — with a tick wherever claimed skill exceeds what the questions prove. Gaps stop hiding in self-assessments.</p>
+        <a class="btn-line" href="dashboard.html">see the team view</a>
+      </div>
+      <div>
+        <div class="hm-mini" aria-label="Simplified recall heatmap, 5 engineers by 5 topics">
+          <div class="cell t-dark" style="background:var(--ramp-4)">86</div>
+          <div class="cell t-light" style="background:var(--ramp-2)">62</div>
+          <div class="cell t-dark" style="background:var(--ramp-4)">71</div>
+          <div class="cell t-dark gap" style="background:var(--ramp-4)">78</div>
+          <div class="cell t-dark" style="background:var(--ramp-5)">91</div>
+          <div class="cell t-dark" style="background:var(--ramp-4)">74</div>
+          <div class="cell t-light gap" style="background:var(--ramp-1)">38</div>
+          <div class="cell t-light" style="background:var(--ramp-2)">65</div>
+          <div class="cell t-dark" style="background:var(--ramp-4)">82</div>
+          <div class="cell t-dark" style="background:var(--ramp-5)">88</div>
+          <div class="cell t-dark" style="background:var(--ramp-5)">91</div>
+          <div class="cell t-dark" style="background:var(--ramp-5)">89</div>
+          <div class="cell t-dark" style="background:var(--ramp-4)">77</div>
+          <div class="cell t-dark" style="background:var(--ramp-4)">74</div>
+          <div class="cell t-dark" style="background:var(--ramp-5)">93</div>
+          <div class="cell t-light" style="background:var(--ramp-2)">58</div>
+          <div class="cell t-light" style="background:var(--ramp-1)">31</div>
+          <div class="cell t-light gap" style="background:var(--ramp-2)">44</div>
+          <div class="cell t-light" style="background:var(--ramp-2)">61</div>
+          <div class="cell t-dark" style="background:var(--ramp-4)">72</div>
+          <div class="cell t-dark" style="background:var(--ramp-4)">79</div>
+          <div class="cell t-light" style="background:var(--ramp-2)">55</div>
+          <div class="cell t-dark" style="background:var(--ramp-4)">83</div>
+          <div class="cell t-light" style="background:var(--ramp-2)">69</div>
+          <div class="cell t-dark" style="background:var(--ramp-4)">84</div>
+        </div>
+        <div class="hm-note"><i aria-hidden="true"></i> claimed &gt; measured</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>SkillStreak — built for people who live in a terminal.</span>
+    <span class="links">
+      <a href="#">privacy</a>
+      <a href="#">contact</a>
+    </span>
+  </footer>
+
+</div>
+<script>
+(function(){
+  var wrap = document.getElementById('demoOpts');
+  var opts = Array.prototype.slice.call(wrap.querySelectorAll('.opt'));
+  var exit = document.getElementById('demoExit');
+  var curDot = document.querySelector('.demo-head .qdot.cur');
+  var answered = false;
+
+  function answer(o){
+    if (answered) return;
+    answered = true;
+    var correct = o.dataset.correct === 'true';
+    opts.forEach(function(x){ if (x.dataset.correct === 'true') x.classList.add('reveal-correct'); });
+    if (!correct) o.classList.add('reveal-wrong');
+    exit.hidden = false;
+    exit.className = 'exit-line' + (correct ? '' : ' bad');
+    exit.innerHTML = correct ? '✔ exit 0 <span class="t">(0.31s)</span>' : '✘ exit 1 <span class="t">(0.29s)</span>';
+    if (curDot) curDot.className = 'qdot ' + (correct ? 'ok' : 'bad');
+    setTimeout(reset, 2600);
+  }
+
+  function reset(){
+    answered = false;
+    opts.forEach(function(x){ x.classList.remove('reveal-correct','reveal-wrong'); });
+    exit.hidden = true;
+    if (curDot) curDot.className = 'qdot cur';
+  }
+
+  opts.forEach(function(o){
+    o.addEventListener('click', function(){ answer(o); });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === '1' || e.key === '2') answer(opts[+e.key - 1]);
+  });
+})();
+</script>
+</body>
+</html>

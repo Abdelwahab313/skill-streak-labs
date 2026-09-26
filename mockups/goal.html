@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillStreak — What's your goal?</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23040506'/%3E%3Cpath fill='%233DD68C' d='M7 17h8v8H7zM17 7h8v8h-8zM17 17h4v4h-4z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#040506;
+    --surface:#0D0E12;
+    --surface-2:#13151B;
+    --line:#1F2128;
+    --line-soft:#191B21;
+    --text:#E6E7EB;
+    --text-2:#8A8F98;
+    --text-3:#5C616B;
+    --accent:#3DD68C;
+    --accent-tint:rgba(61,214,140,.10);
+    --amber:#F5A623;
+    --error:#FF6363;
+    --track:#5B8DEF;
+    --track-tint:rgba(91,141,239,.10);
+    --r-sm:8px;
+    --r-lg:16px;
+    --sans:'Inter',-apple-system,system-ui,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:var(--canvas);
+    background-image:radial-gradient(circle at 50% -20%, rgba(61,214,140,.03), transparent 60%);
+    font-family:var(--sans);color:var(--text);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:16px;padding:40px 20px;min-height:100vh;
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  .phone{
+    width:390px;height:844px;flex:none;
+    background:var(--canvas);border-radius:44px;border:1px solid #26282F;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 0 0 6px #0A0B0E, 0 0 0 7px #1F2128;
+    overflow:hidden;position:relative;display:flex;flex-direction:column;
+  }
+  .statusbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:16px 28px 6px;font-family:var(--mono);font-size:12px;color:var(--text-2);flex:none;
+  }
+
+  .setup-head{
+    display:flex;align-items:center;gap:12px;
+    padding:8px 16px 6px;flex:none;
+  }
+  .btn-back{
+    width:36px;height:36px;flex:none;border-radius:var(--r-sm);
+    border:1px solid var(--line);background:var(--surface);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    color:var(--text-2);font-size:16px;line-height:1;
+    display:grid;place-items:center;padding-bottom:2px;
+  }
+  .btn-back:hover{color:var(--text);border-color:#2A2D35}
+  .step{margin-left:auto;font-size:11px;color:var(--text-3)}
+
+  .body{flex:1;overflow-y:auto;padding:12px 20px 140px;scrollbar-width:none}
+  .body::-webkit-scrollbar{display:none}
+
+  .track-chip{
+    display:inline-flex;align-items:center;gap:6px;
+    border:1px solid rgba(91,141,239,.35);background:var(--track-tint);
+    border-radius:99px;padding:3px 10px;
+    color:var(--track);font-size:11px;font-weight:500;
+    margin-bottom:14px;
+  }
+  .track-chip .tdot{width:6px;height:6px;border-radius:50%;background:var(--track)}
+
+  h1{
+    font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.25;
+    margin-bottom:6px;
+  }
+  .lede{font-size:13px;color:var(--text-2);margin-bottom:22px}
+
+  .modes{display:flex;flex-direction:column;gap:12px}
+  .mode{
+    width:100%;text-align:left;
+    display:flex;align-items:flex-start;gap:14px;
+    padding:16px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+    transition:border-color .15s ease, background-color .15s ease;
+  }
+  .mode:hover{border-color:#2C2F38}
+  .mode[aria-checked="true"]{
+    border-color:var(--accent);background:var(--accent-tint);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03), 0 0 0 1px var(--accent);
+  }
+  .mode .glyph{
+    width:34px;height:34px;flex:none;border-radius:var(--r-sm);
+    background:var(--surface-2);border:1px solid var(--line);
+    display:grid;place-items:center;
+    font-size:15px;color:var(--text-2);
+  }
+  .mode[aria-checked="true"] .glyph{
+    color:var(--accent);border-color:rgba(61,214,140,.4);
+  }
+  .mode .m-title{font-size:15px;font-weight:600;margin-bottom:3px}
+  .mode .m-desc{font-size:12.5px;line-height:1.5;color:var(--text-2)}
+  .mode[aria-checked="true"] .m-desc{color:var(--text-2)}
+
+  .note{
+    margin-top:18px;text-align:center;
+    font-size:12px;color:var(--text-3);line-height:1.5;
+  }
+
+  .cta-wrap{
+    position:absolute;left:0;right:0;bottom:0;z-index:3;
+    padding:12px 16px 28px;
+    background:linear-gradient(to top, var(--canvas) 78%, transparent);
+  }
+  .btn-cta{
+    width:100%;height:52px;border-radius:12px;
+    background:var(--accent);color:#04150C;
+    font-family:var(--sans);font-weight:600;font-size:15px;letter-spacing:.01em;
+    transition:filter .15s ease, opacity .15s ease;
+  }
+  .btn-cta:hover:not(:disabled){filter:brightness(1.06)}
+  .btn-cta:disabled{
+    background:var(--surface-2);color:var(--text-3);cursor:default;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);border:1px solid var(--line);
+  }
+
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+  @media (max-width:430px){
+    body{padding:0}
+    .phone{width:100%;height:100vh;border-radius:0;border:none;box-shadow:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="statusbar" aria-hidden="true"><span>16:42</span><span>87%</span></div>
+
+  <header class="setup-head">
+    <button class="btn-back" aria-label="Back">‹</button>
+    <span class="step">add track, step 2 of 2</span>
+  </header>
+
+  <main class="body">
+    <span class="track-chip"><span class="tdot"></span>Spanish</span>
+    <h1>What's your goal with Spanish?</h1>
+    <p class="lede">Same engine — this only changes the pace and what you review first.</p>
+
+    <div class="modes" role="radiogroup" aria-label="Goal for Spanish">
+      <button class="mode" role="radio" aria-checked="false" data-mode="learn">
+        <span class="glyph" aria-hidden="true">◧</span>
+        <span>
+          <span class="m-title">Learn it</span><br>
+          <span class="m-desc">I'm starting fresh. Build it up from zero, a few new items a day.</span>
+        </span>
+      </button>
+      <button class="mode" role="radio" aria-checked="false" data-mode="refresh">
+        <span class="glyph" aria-hidden="true">⟳</span>
+        <span>
+          <span class="m-title">Refresh it</span><br>
+          <span class="m-desc">I knew this once. Find what faded and bring it back.</span>
+        </span>
+      </button>
+      <button class="mode" role="radio" aria-checked="false" data-mode="polish">
+        <span class="glyph" aria-hidden="true">✦</span>
+        <span>
+          <span class="m-title">Polish it</span><br>
+          <span class="m-desc">I use it now. Keep recall sharp with a daily three-minute drip.</span>
+        </span>
+      </button>
+    </div>
+
+    <p class="note">You can change this anytime — the schedule adapts.</p>
+  </main>
+
+  <div class="cta-wrap">
+    <button class="btn-cta" id="cta" disabled>Start Spanish</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var modes = Array.prototype.slice.call(document.querySelectorAll('.mode'));
+  var cta = document.getElementById('cta');
+  modes.forEach(function(m){
+    m.addEventListener('click', function(){
+      modes.forEach(function(x){ x.setAttribute('aria-checked','false'); });
+      m.setAttribute('aria-checked','true');
+      cta.disabled = false;
+    });
+  });
+  /* deep-link for review: #refresh preselects the middle option */
+  if (location.hash === '#refresh'){
+    modes[1].click();
+  }
+})();
+</script>
+</body>
+</html>

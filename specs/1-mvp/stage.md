@@ -1,0 +1,172 @@
+# Stage 1: MVP
+
+**Status:** approved 2026-09-27 · **Opened:** 2026-09-27
+
+## Purpose
+
+Find out whether real learners keep coming back to a daily spaced-repetition
+loop across tech skills. At the same time, gather the first evidence of who
+would pay. The stage succeeds on engagement; payment is deferred.
+
+Terms such as learner, daily session done, day 0, D30 active, week-1
+completion, checkpoint, extension and payer signal are defined in
+[`CONTEXT.md`](../../CONTEXT.md).
+
+## Entry gate
+
+**Met.** The README pre-build gate (Enki post-mortem and demand probe) was
+dropped on 2026-09-26, so Stage 0 is skipped
+([ADR-0001](../../docs/adr/0001-drop-pre-build-gate.md)).
+
+## Scope
+
+### In
+
+- **Daily loop.** Each day the learner answers the cards due that day. Cards
+  are scheduled by FSRS in the shared TypeScript `core` package, on the device.
+- **Goal picker.** For each skill, the learner chooses Learn, Refresh or Polish.
+- **All 12 tech tracks**, frozen for the stage, with a retire-on-rot rule
+  ([ADR-0003](../../docs/adr/0003-mvp-ships-all-tracks.md)).
+- **Streak, push reminder, and home-screen widget.** The widget is native: SwiftUI
+  with App Intents on iOS, Glance on Android.
+- **Go API on Postgres** for auth, review-log sync, the authoritative streak and
+  timezone, and push scheduling.
+- **Payer signals:**
+  - a "Pro" fake-door card and a "Bring your team" fake-door card. A tap is
+    logged and shows "coming soon — want an invite?" with an optional email
+    field. No price is shown.
+  - optional work email at signup; only the domain is stored.
+- **Kill-limit instrumentation**, able to compute D30 active and week-1
+  completion exactly as `CONTEXT.md` defines them.
+- **Static Astro site** with landing, privacy, terms, support and beta sign-up
+  pages.
+
+### Out
+
+- Payments, prices and checkout of any kind.
+- Team dashboard, seats, and anything else from B2B.
+- Web version of the daily loop (no Expo web target).
+- New tracks, and non-tech skills.
+- Leaderboards, leagues, buddies, groups, LMS integration, AI tutor chat.
+
+### Formats rendered at launch
+
+| Formats | Questions | Share |
+| --- | --- | --- |
+| Top 8: `mcq`, `what-breaks`, `predict-output`, `fill-blank`, `debug-snippet`, `order-steps`, `cloze-config`, `command-recall` | 4,086 | 91.5% |
+| Other 14 formats | 378 | 8.5% |
+| Total | 4,464 | 100% |
+
+**Decided 2026-09-27:** the app renders only the top 8 formats at launch. Questions in the
+other 14 formats are skipped by the scheduler rather than shown badly. Each
+extra format needs its own interaction design (tap-line, parsons, scheduler,
+diff review and so on). Building 14 of them to reach 8.5% of the bank does not
+fit the timebox. Extra formats become candidate features once the loop ships.
+
+## Timebox
+
+Beta launch is due by **2026-12-20**. If that is missed, the options are to cut
+scope and launch by **2027-01-17**, or to kill the stage
+([ADR-0004](../../docs/adr/0004-mvp-build-timebox.md)).
+
+Scope is cut in this order:
+
+1. widget
+2. motion polish beyond the core quiz loop
+3. every track except the 3 most complete
+
+The daily loop, streak, push reminder, payer signals and instrumentation are
+never cut.
+
+## Kill limit
+
+This summarises [ADR-0002](../../docs/adr/0002-mvp-soft-kill-limit.md).
+
+- **Cohort:** 50 recruited learners. The founder and anyone who joined as a
+  personal favour don't count.
+- **Missed** if D30 active is below 10% **or** week-1 completion is below 40%.
+- **Checkpoint:** the day the 50th cohort learner reaches day 30. If the cohort
+  is still under 50 eight weeks after beta launch, that alone counts as a miss.
+- **After a miss:**
+  - a decision ADR is due within 7 days: continue, pivot, or kill;
+  - continuing needs a falsifiable continue hypothesis;
+  - there is at most one 6-week extension, run on a new cohort;
+  - missing the extension is a hard kill;
+  - a pivot opens a new stage.
+
+## Payer signals reported at the checkpoint
+
+Reported in the checkpoint decision ADR. None of these is a pass/fail gate.
+
+- Pro fake-door tap rate: learners who tapped at least once, divided by the
+  cohort.
+- Team fake-door tap rate, computed the same way.
+- Invite emails left through each fake door.
+- Count of work email domains shared by 2 or more learners.
+
+## Exit criteria
+
+The stage exits when all three hold:
+
+1. The kill limit is passed at the checkpoint, or at the extension.
+2. The payer signals have been reported.
+3. No retired track is unresolved: each one is either fixed or formally dropped.
+
+Exiting opens a grill that uses the payer signals to choose Stage 2:
+`2-b2b/` or `2-subscription/`. If both signals are weak, the grill decides
+whether engagement without a payer is worth continuing.
+
+## Candidate features
+
+These are proposed. Each feature folder is created when its `spec.md` is
+written, and the order below is the proposed build order.
+
+1. `001-daily-loop`: rendering the 8 formats, FSRS scheduling, and the daily queue.
+2. `002-goal-picker`: onboarding, skill selection, and a Learn/Refresh/Polish
+   goal per skill.
+3. `003-api-sync`: Go API, auth, and review-log sync.
+4. `004-streak-push`: authoritative streak, timezone handling, and push reminder.
+5. `005-instrumentation`: computing the kill-limit metrics and logging payer
+   signals.
+6. `006-payer-signals`: fake-door cards and work email capture.
+7. `007-static-site`: Astro site and beta sign-up.
+8. `008-widget`: native home-screen widget, which is also the first thing cut.
+9. `009-beta-launch`: test-channel distribution and the cohort recruitment plan.
+
+These open questions are settled in the relevant feature's spec or plan, not
+in a grill:
+
+- a cap on active skills per learner
+- which analytics tool to use
+- Supabase or self-hosted Postgres and auth
+- the recruitment channel
+
+## Risks
+
+- **Recruiting 50 learners within 8 weeks.** This is the most likely way to
+  miss, because a thin cohort counts as a miss. `009` needs a named channel
+  before beta launch.
+- **The 12-week build.** The mobile interface is about 40% of the work and the
+  native widget is duplicated for iOS and Android. The fixed cut order is the
+  mitigation.
+- **Content rot across 12 tracks.** Re-verification is a recurring cost from
+  day one. The mitigation is the retire-on-rot rule.
+- **Metric correctness.** A wrong D30 query produces a wrong verdict. The
+  metrics must be computed from two independent sources before the checkpoint
+  (see Claims).
+
+## Claims
+
+| Claim | Status |
+| --- | --- |
+| 353/353 lessons pass the validator | Verified: `python3 scripts/validate_content.py`, 2026-09-27 |
+| 12 tracks, all tech | Verified: `ls content/`, 2026-09-27 |
+| 4,464 questions; top 8 formats = 4,086 (91.5%) | Verified two ways, 2026-09-27: count of `format:` lines = count of `## <id>-qNN` headings = 4,464 |
+| 22 formats in the schema | Verified: `content/SCHEMA.md:176-199`, 2026-09-27 |
+| Stack: RN (Expo), Go (`pgx` + `sqlc`), Postgres, FSRS in TS only | Verified: `docs/idea.md:105-113`, 2026-09-27 |
+| README 8–12 week estimate | Verified that README says it (`README.md:119`); assumed still realistic after scope changes |
+| The 12-week build fits a solo side-project pace | Assumed |
+| 50 recruited learners are reachable within 8 weeks of launch | Assumed. Highest-cost assumption; `009` must turn it into a plan |
+| App stores require privacy policy and support URLs | Assumed; verify when `007` is specced |
+| External TestFlight testers need Beta App Review before install | Assumed; verify when `009` is specced, since it affects the launch date |
+| Kill-limit metrics can be computed from server review logs plus a second analytics source | Assumed; `005` must provide both sources |

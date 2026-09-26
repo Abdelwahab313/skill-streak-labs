@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillStreak — Mockups</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23040506'/%3E%3Cpath fill='%233DD68C' d='M7 17h8v8H7zM17 7h8v8h-8zM17 17h4v4h-4z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#040506;
+    --surface:#0D0E12;
+    --surface-2:#13151B;
+    --line:#1F2128;
+    --text:#E6E7EB;
+    --text-2:#8A8F98;
+    --text-3:#5C616B;
+    --accent:#3DD68C;
+    --accent-tint:rgba(61,214,140,.10);
+    --r-sm:8px;
+    --r-lg:16px;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace;
+    --sans:'Inter',-apple-system,system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:var(--canvas);
+    background-image:radial-gradient(circle at 50% -30%, rgba(61,214,140,.04), transparent 55%);
+    font-family:var(--sans);color:var(--text);
+    min-height:100vh;padding:72px 24px 80px;
+  }
+  a{color:inherit;text-decoration:none}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+  .wrap{max-width:880px;margin:0 auto}
+
+  .brand{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .brand .mark{
+    width:40px;height:40px;border-radius:var(--r-sm);flex:none;
+    background:var(--surface);border:1px solid var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+    display:grid;place-items:center;
+    font-family:var(--mono);font-size:17px;font-weight:700;color:var(--accent);
+  }
+  .brand h1{font-size:24px;font-weight:600;letter-spacing:-.02em}
+  .mission{font-size:15px;color:var(--text-2);margin-bottom:8px}
+  .sub{
+    font-family:var(--mono);font-size:12px;color:var(--text-3);margin-bottom:44px;
+  }
+  .sub b{color:var(--accent);font-weight:500}
+
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:56px}
+  .card{
+    display:block;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    padding:20px;transition:border-color .15s ease, background-color .15s ease;
+  }
+  .card:hover{border-color:rgba(61,214,140,.45);background:#0E1013}
+  .card .file{
+    font-family:var(--mono);font-size:11px;color:var(--accent);margin-bottom:10px;
+  }
+  .card h2{font-size:15px;font-weight:600;margin-bottom:6px;letter-spacing:-.01em}
+  .card p{font-size:12.5px;line-height:1.5;color:var(--text-2)}
+  .card .go{
+    margin-top:14px;font-family:var(--mono);font-size:11px;color:var(--text-3);
+  }
+  .card:hover .go{color:var(--text-2)}
+
+  .explore h3{
+    font-family:var(--mono);font-size:11px;font-weight:500;color:var(--text-3);
+    margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line);
+  }
+  .exp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .exp-col .dir{
+    font-family:var(--mono);font-size:11.5px;color:var(--text-2);margin-bottom:8px;
+  }
+  .exp-col .dir .win{color:var(--accent)}
+  .exp-col a{
+    display:block;font-family:var(--mono);font-size:11px;color:var(--text-3);
+    padding:4px 0;
+  }
+  .exp-col a:hover{color:var(--accent)}
+
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+  @media (max-width:760px){
+    .cards,.exp-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true">▚</div>
+      <h1>SkillStreak</h1>
+    </div>
+    <p class="mission">Keep, acquire, and polish the skills that pay you. Three minutes a day.</p>
+    <p class="sub">mockup set — <b>terminal prestige</b> direction, sep 2026</p>
+  </header>
+
+  <nav class="cards" aria-label="Final mockups">
+    <a class="card" href="landing.html" style="grid-column:1/-1">
+      <div class="file">landing.html</div>
+      <h2>Landing — the join hook</h2>
+      <p>Desktop. "Skills decay. Yours won't." Hero rebuilds the live quiz card in CSS; verdict map, ghost race, and uptime streak sell themselves. Teams band links the heatmap.</p>
+      <div class="go">open ›</div>
+    </a>
+    <a class="card" href="onboarding.html">
+      <div class="file">onboarding.html</div>
+      <h2>First run — pick tracks</h2>
+      <p>Mobile. 8 typography-only skill cards, pick up to 4. Selection grammar from the goal screen; leads into per-skill goals.</p>
+      <div class="go">open ›</div>
+    </a>
+    <a class="card" href="goal.html">
+      <div class="file">goal.html</div>
+      <h2>Choose your goal</h2>
+      <p>Intent picker — Learn, Refresh, or Polish. The customer declares what a skill is for; the engine shapes the schedule around it. The product-defining screen.</p>
+      <div class="go">open ›</div>
+    </a>
+    <a class="card" href="home.html">
+      <div class="file">home.html</div>
+      <h2>Home — today</h2>
+      <p>Mobile. Cards due + start CTA, uptime streak with pod week row, track rows with last-5 verdict cells, recent runs with exit codes.</p>
+      <div class="go">open ›</div>
+    </a>
+    <a class="card" href="skill.html">
+      <div class="file">skill.html</div>
+      <h2>Track detail — Kubernetes</h2>
+      <p>Mobile. Recall + last-5 strip, due-today CTA, topic strength bars with needs-review flags, expanded lesson list on the weak topic.</p>
+      <div class="go">open ›</div>
+    </a>
+    <a class="card" href="quiz.html">
+      <div class="file">quiz.html</div>
+      <h2>Daily mix — Kubernetes skin</h2>
+      <p>Mobile. Terminal-window question card with exit-code feedback, one sticky CTA. K8s culture lives inside the track, not the brand.</p>
+      <div class="go">open ›</div>
+    </a>
+    <a class="card" href="quiz-spanish.html">
+      <div class="file" style="color:#5B8DEF">quiz-spanish.html</div>
+      <h2>Daily mix — Spanish skin</h2>
+      <p>Same session anatomy, different track surface: serif cloze flashcard on a blue-tinted card. One anatomy, many skins.</p>
+      <div class="go">open ›</div>
+    </a>
+    <a class="card" href="performance.html">
+      <div class="file">performance.html</div>
+      <h2>Personal performance</h2>
+      <p>Mobile. Recall score with recall bands, per-goal skills list, per-track topic strength, review forecast, streak calendar.</p>
+      <div class="go">open ›</div>
+    </a>
+    <a class="card" href="settings.html">
+      <div class="file">settings.html</div>
+      <h2>Settings — skin toggle</h2>
+      <p>Mobile. Terminal / Plain segmented control with a live vocabulary-swap preview — the proof that terminal grammar is a skin, not the mechanics.</p>
+      <div class="go">open ›</div>
+    </a>
+    <a class="card" href="dashboard.html">
+      <div class="file">dashboard.html</div>
+      <h2>Team gap heatmap</h2>
+      <p>Desktop, manager view. 10 engineers × 7 topics, claimed-vs-measured gap ticks, RBAC column drill. The B2B artifact.</p>
+      <div class="go">open ›</div>
+    </a>
+  </nav>
+
+  <section class="explore" aria-label="Design exploration">
+    <h3>design exploration — 3 candidate directions, 3 screens each</h3>
+    <div class="exp-grid">
+      <div class="exp-col">
+        <div class="dir">terminal-prestige <span class="win">(selected)</span></div>
+        <a href="candidates/terminal-prestige/quiz.html">quiz.html</a>
+        <a href="candidates/terminal-prestige/performance.html">performance.html</a>
+        <a href="candidates/terminal-prestige/dashboard.html">dashboard.html</a>
+      </div>
+      <div class="exp-col">
+        <div class="dir">phosphor-crt</div>
+        <a href="candidates/phosphor-crt/quiz.html">quiz.html</a>
+        <a href="candidates/phosphor-crt/performance.html">performance.html</a>
+        <a href="candidates/phosphor-crt/dashboard.html">dashboard.html</a>
+      </div>
+      <div class="exp-col">
+        <div class="dir">k8s-blueprint</div>
+        <a href="candidates/k8s-blueprint/quiz.html">quiz.html</a>
+        <a href="candidates/k8s-blueprint/performance.html">performance.html</a>
+        <a href="candidates/k8s-blueprint/dashboard.html">dashboard.html</a>
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
