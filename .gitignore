@@ -4,3 +4,4 @@ node_modules/
 .playwright-mcp/
 .backup-content-*/
 /*.png
+.claude/settings.local.json
