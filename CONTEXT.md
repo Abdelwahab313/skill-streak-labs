@@ -18,6 +18,14 @@ _Avoid_: Topic, course, subject
 The authored, verified body of lessons and questions for one skill. A skill can be offered only if it has a track.
 _Avoid_: Course, curriculum, deck
 
+**Domain**:
+A subject area within one skill, such as networking within Kubernetes. It is used to group lessons.
+_Avoid_: Track (the content files' `track:` field means this, not a track)
+
+**Active track**:
+A track a learner is currently working on, together with the goal they chose for it.
+_Avoid_: Enrolled course, subscription
+
 **Retired track**:
 A track that has been hidden from learners because its content failed re-verification and could not be fixed in time.
 _Avoid_: Deprecated track, archived track
@@ -54,8 +62,12 @@ _Avoid_: Release, go-live
 The first 50 recruited learners of the MVP, measured against the kill limit. It excludes the founder and anyone asked to join as a personal favour.
 _Avoid_: Testers, early adopters
 
+**Daily session**:
+The one set of up to 12 cards a learner is given for a local calendar day: cards due for review first, then new cards.
+_Avoid_: Quiz, run, lesson
+
 **Daily session done**:
-A day on which a learner answered every card due that day. Opening the app does not count.
+A day on which a learner answered every card in that day's daily session before local midnight. Opening the app does not count.
 _Avoid_: Session, visit, open
 
 **Day 0**:
