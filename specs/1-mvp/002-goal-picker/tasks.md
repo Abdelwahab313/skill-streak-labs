@@ -95,7 +95,7 @@ files/SQLite/skillstreak.db > /tmp/ss.db`, then `sqlite3 /tmp/ss.db …`).
 - [x] T022 Missing-card guard in `apps/mobile/App.tsx` per plan.md: the session passed to `Session` has `cardIds` filtered to ids present in the bundle (a `Set` built once at module load); the stored row is not rewritten; an all-missing session renders `NothingDue` (`App.tsx:70`). Case in `apps/mobile/test/app.test.tsx`: a saved session with one id absent from the bundle renders its other cards, the dots count excludes the missing card, and nothing throws (retired-track edge case). **Verify**: `pnpm --filter mobile test -- app` passes.
 - [x] T023 [P] Full suites and types. **Verify**: `pnpm -r test` passes, `pnpm --filter core exec tsc --noEmit` and `pnpm --filter mobile exec tsc --noEmit` exit 0, and `python3 scripts/validate_content.py` is clean.
 - [ ] T024 **User-owned.** SC-001: 5 people other than the builder each do a fresh install of the release build and go from first open to the first card; read `first_card_ms` via `adb logcat -s ReactNativeJS` or a stopwatch from tap-to-open. Run with the same cohort as 001 T036. **Verify**: median under 60 s; record the 5 times in plan.md Claims, replacing the `first_card_ms` Assumed row with the measured values.
-- [ ] T025 Final check: walk every FR-001…FR-012, SC-001…SC-004 and each edge case in spec.md against the build and the task verifications above, using the coverage table below. **Verify**: every item traced to a passing task; any gap becomes a new task here before 002 is called done.
+- [x] T025 Final check: walk every FR-001…FR-012, SC-001…SC-004 and each edge case in spec.md against the build and the task verifications above, using the coverage table below. **Verify**: every item traced to a passing task; any gap becomes a new task here before 002 is called done.
 
 ---
 
@@ -162,3 +162,55 @@ T016 Avatar   T017 Profile   T022 guard
 | Edge: held tracks | T007, T010 |
 | Decisions 2 and 3 (goal change keeps cards, re-add resumes) | T008, T020, T021 |
 | Decision 4 (due cards pooled) | T005 (unchanged `dueCards` ordering) |
+
+## Final check (T025)
+
+Walked 2026-09-27 at `9ade042`. Test evidence is the assertion read in the file, not the test name; on-device evidence is the task commit.
+
+| Item | Evidence | Status |
+| --- | --- | --- |
+| FR-001 onboarding before any card | `App.tsx:65,103-114` gate; `app.test.tsx:162` (no card, no `saveSession`/`buildSession`); T015 `3c7ffe5` | pass |
+| FR-002 exactly the non-retired bundle tracks | `onboarding.test.tsx:18` (12 ids = `bundle.tracks`); `retired` set T004 `3ef5d62`; `App.tsx:41` effective tracks | pass |
+| FR-003 one goal each, none preselected | `GoalChoice.tsx:13-26` (`value: null`); `onboarding.test.tsx:37` (all unselected, confirm disabled); `Tracks.tsx:94` add starts `null`, `tracks.test.tsx:80` | pass |
+| FR-004 at least 1, at most 3 | Onboarding: `Onboarding.tsx:31,75`, `onboarding.test.tsx:24,32`. Tracks: `Tracks.tsx:28,33,63,75`, `tracks.test.tsx:43,60` | pass |
+| FR-005 change goal, add, remove any time | `tracks.test.tsx:34,50,71`; reachable after onboarding via `app.test.tsx:203` | pass |
+| FR-006 from next session, built session untouched | `app.test.tsx:214` (row equal, no `saveSession`/`buildSession` after goal change); on device T020 `d39e1f8` | pass |
+| FR-007 no network, no account | T015 `3c7ffe5` (airplane mode, no sign-in prompt) | pass |
+| FR-008 stored on device, pick order | `db.test.ts:169` (positions 0..n-1); `onboarding.test.tsx:57` (pick order kept); `migrations.test.ts:94,102` (dev default gone) | pass |
+| FR-009 choice events with timestamp | `db.test.ts:169,182,188,194` (kind, goals, `at`, `local_day`), `:203` rollback; T015/T020/T021 DB pulls | pass |
+| FR-010 Terminal Prestige look, motion grammar | theme tokens and 1px ring in `Onboarding.tsx:119-140`, `Tracks.tsx:110-131`, `GoalChoice.tsx:38-45`; no animation; screenshots in T015 `3c7ffe5` and T019–T021 | pass |
+| FR-011 2 reserved new slots | `session.ts` `buildSession` (T006 `e1afba7`); `session.test.ts:224,229,234,239` | pass |
+| FR-012 profile menu from avatar on every day screen | `App.tsx:120-126,136`; `Done.tsx:110-128,142`; `app.test.tsx:203` on Session, Done, NothingDue | pass |
+| SC-001 median < 60 s, 5 outside people | `first_card_ms` at `App.tsx:88-99` (T012 `6ee3bbc`, one AVD run 9,375 ms); T024 open | pending-user |
+| SC-002 36 track × goal start levels | `session.test.ts:128` (asserts `checked === 36`, level and intent) | pass |
+| SC-003 removed track absent 30 days | `session-sim.test.ts:57` (days 2–31 hold no postgres card) | pass |
+| SC-004 exactly 2 new + 10 most overdue | `session.test.ts:224` | pass |
+| US1 AS1 track list, no sign-in | `app.test.tsx:162`; T015 | pass |
+| US1 AS2 exactly 12 launch tracks | `onboarding.test.tsx:18`; `session.test.ts:130` held absent | pass |
+| US1 AS3 goal with one-line meaning, none preselected | `GoalChoice.tsx:6-10` copy matches `CONTEXT.md:42`; `onboarding.test.tsx:37` | pass |
+| US1 AS4 confirm builds today's session, first card shown | `app.test.tsx:170` | pass |
+| US1 AS5 first new card at goal's start level | `session.test.ts:128`; T015 Kubernetes + Learn gave `kubernetes-L1-01-pods-basics-q01` | pass |
+| US2 AS1 change goal from profile → tracks | `tracks.test.tsx:34`; `app.test.tsx:214` path via avatar | pass |
+| US2 AS2 new cards follow new goal | `session-sim.test.ts:75` (new cards L3+); T020 (next day 2 new L3) | pass |
+| US2 AS3 lower cards keep coming back | `session-sim.test.ts:75` (introduced L2 still due); T020 (10 due L2) | pass |
+| US3 AS1 add under cap, active next session | `tracks.test.tsx:71`; T021 `dab3f9c` (postgres L1 next day) | pass |
+| US3 AS2 cap reached: says so, adds nothing | `tracks.test.tsx:60` | pass |
+| US3 AS3 removed track's cards gone | `tracks.test.tsx:50`; `session-sim.test.ts:57`; T021 | pass |
+| US3 AS4 last track cannot be removed | `Tracks.tsx:28,63`; `tracks.test.tsx:43` | pass |
+| US3 AS5 re-add resumes old schedule | `session-sim.test.ts:62`; `db.test.ts:194` keeps `card_state`; T021 | pass |
+| Edge: today's session already built | `app.test.tsx:214`; onboarding exception `app.test.tsx:170` | pass |
+| Edge: app killed during onboarding | picks only in state (`Onboarding.tsx:22-25`); `e2e/onboarding.yaml:18-28` (T014 `d68927f`) | pass |
+| Edge: existing installs with dev default | `migrations.test.ts:102`; T002 `0603d30` on AVD (v2, 0 tracks, 12 reviews kept) | pass |
+| Edge: track retired after pick | effective tracks `App.tsx:41,48`; only-track case `app.test.tsx:184`; saved-session guard `app.test.tsx:238,248` | pass |
+| Edge: track runs out of new cards | `session.test.ts:110` | pass |
+| Edge: held tracks never listed | `session.test.ts:130`; `build_content.py` `held` | pass |
+| Decision 1 cap 3 | `MAX_TRACKS` `Onboarding.tsx:7`, used by `Tracks.tsx:6`; `onboarding.test.tsx:24`, `tracks.test.tsx:60` | pass |
+| Decision 2 goal change keeps lower cards | `session-sim.test.ts:75` | pass |
+| Decision 3 re-add resumes | `session-sim.test.ts:62`; T021 | pass |
+| Decision 4 due pooled, most overdue first | `session.test.ts:159,177` (cross-track order by overdue) | pass |
+| Decision 5 onboarding median < 60 s | as SC-001 | pending-user |
+| Decision 6 2 reserved new slots | as FR-011 | pass |
+
+Result: 39 pass, 2 pending-user (SC-001 and Decision 5, both closed by T024), 0 gaps.
+
+Note, not a gap: when onboarding reopens because the only track was retired, today's already-saved session stays (FR-006); the guard shows its surviving cards or `NothingDue`, and the new picks take effect from the next day.
