@@ -7,8 +7,8 @@
 # the id a dev build must declare there; the flow cannot run against Expo Go (host.exp.exponent)
 # because clearState wipes Expo Go's project link and killApp would kill Expo Go itself.
 #
-# Fresh install: dev default track go/refresh builds a 12-card session (quickstart scenario 1,
-# core SESSION_SIZE). 20 iterations of 0–3 answers can finish it, so once all 12 are answered
+# Fresh install opens on onboarding (002 FR-001); the flow picks go/refresh, which builds a
+# 12-card session (quickstart scenario 1, core SESSION_SIZE). 20 iterations of 0–3 answers can finish it, so once all 12 are answered
 # the check is the Done screen instead of a dot.
 #
 # The current-card check relies on VerdictDots exposing the ring as accessibilityState
@@ -17,6 +17,14 @@ appId: com.skillstreak.mobile
 ---
 - launchApp:
     clearState: true
+- tapOn:
+    id: track-go
+- tapOn:
+    id: continue
+- tapOn:
+    id: goal-refresh
+- tapOn:
+    id: confirm
 - assertVisible:
     id: card
 - evalScript: ${output.answered = 0}
