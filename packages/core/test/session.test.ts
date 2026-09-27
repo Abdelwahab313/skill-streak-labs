@@ -125,6 +125,24 @@ describe('buildSession: new cards', () => {
     ]);
   });
 
+  it("starts every launch track at its goal's start level (SC-002)", () => {
+    expect(real.tracks).toHaveLength(12);
+    for (const held of ['backend-engineering', 'frontend-engineering', 'sre']) expect(real.tracks).not.toContain(held);
+    const start = { learn: 'L1', refresh: 'L2', polish: 'L3' } as const;
+    let checked = 0;
+    for (const track of real.tracks) {
+      for (const goal of ['learn', 'refresh', 'polish'] as const) {
+        const [first] = buildSession(real, [{ track, goal, position: 0 }], none, DAY, TZ);
+        const c = real.cards.find((x) => x.id === first);
+        expect(c, `${track}/${goal}`).toBeDefined();
+        expect(c!.level, `${track}/${goal}`).toBe(start[goal]);
+        expect(c!.intent === undefined || c!.intent.includes(goal), `${track}/${goal}`).toBe(true);
+        checked++;
+      }
+    }
+    expect(checked).toBe(36);
+  });
+
   it('returns [] when nothing is eligible', () => {
     const b = bundle([card('t', 'L1', 1, 1), card('t', 'L2', 1, 1, ['learn'])]);
     expect(buildSession(b, [{ track: 't', goal: 'polish', position: 0 }], none, DAY, TZ)).toEqual([]);
