@@ -33,7 +33,21 @@ jest.mock('expo-sqlite', () => {
 
 import { openDatabaseSync } from 'expo-sqlite';
 import { schedule } from 'core';
-import { answer, getActiveTracks, getCardStates, getReviews, getSession, openDb, overrule, saveSession } from '../src/db';
+import {
+  addTrack,
+  answer,
+  completeOnboarding,
+  getActiveTracks,
+  getCardStates,
+  getReviews,
+  getSession,
+  getTrackEvents,
+  openDb,
+  overrule,
+  removeTrack,
+  saveSession,
+  setGoal,
+} from '../src/db';
 
 const TZ = 'Europe/Berlin';
 const DAY = '2026-09-27';
@@ -146,5 +160,52 @@ describe('db', () => {
 
       expect(overrule(9999, 'typed', later)).toBe(false);
     });
+  });
+});
+
+describe('track choices', () => {
+  const events = () => getTrackEvents().map(({ kind, track, oldGoal, newGoal }) => [kind, track, oldGoal, newGoal]);
+
+  it('completeOnboarding replaces the active tracks in pick order and logs one event per pick', () => {
+    completeOnboarding([{ track: 'kubernetes', goal: 'learn' }, { track: 'go', goal: 'polish' }], noon, TZ);
+    expect(getActiveTracks()).toEqual([
+      { track: 'kubernetes', goal: 'learn', position: 0 },
+      { track: 'go', goal: 'polish', position: 1 },
+    ]);
+    expect(events()).toEqual([
+      ['onboarding_complete', 'kubernetes', null, 'learn'],
+      ['onboarding_complete', 'go', null, 'polish'],
+    ]);
+    expect(getTrackEvents()[0]).toMatchObject({ at: noon.getTime(), localDay: DAY });
+  });
+
+  it('setGoal changes the goal and logs old and new goal', () => {
+    setGoal('go', 'refresh', noon, TZ);
+    expect(getActiveTracks()[1]).toEqual({ track: 'go', goal: 'refresh', position: 1 });
+    expect(events().at(-1)).toEqual(['goal_change', 'go', 'polish', 'refresh']);
+  });
+
+  it('addTrack appends after the last position and logs track_add', () => {
+    addTrack('postgres', 'learn', noon, TZ);
+    expect(getActiveTracks()[2]).toEqual({ track: 'postgres', goal: 'learn', position: 2 });
+    expect(events().at(-1)).toEqual(['track_add', 'postgres', null, 'learn']);
+  });
+
+  it('removeTrack deletes the track, logs its old goal and keeps its card_state', () => {
+    const goCards = [...getCardStates().keys()];
+    expect(goCards.length).toBeGreaterThan(0);
+    removeTrack('go', noon, TZ);
+    expect(getActiveTracks().map((t) => t.track)).toEqual(['kubernetes', 'postgres']);
+    expect(events().at(-1)).toEqual(['track_remove', 'go', 'refresh', null]);
+    expect([...getCardStates().keys()]).toEqual(goCards);
+  });
+
+  it('rolls back the active_track write when a later write in the same action throws', () => {
+    const tracks = getActiveTracks();
+    const count = getTrackEvents().length;
+    // The duplicate pick fails on the second active_track insert, after the first insert and its event.
+    expect(() => completeOnboarding([{ track: 'rust', goal: 'learn' }, { track: 'rust', goal: 'polish' }], noon, TZ)).toThrow();
+    expect(getActiveTracks()).toEqual(tracks);
+    expect(getTrackEvents()).toHaveLength(count);
   });
 });

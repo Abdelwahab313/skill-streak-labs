@@ -269,3 +269,79 @@ export function overrule(reviewId: number, input: Input, now: Date): boolean {
   });
   return written;
 }
+
+export type TrackEventKind = 'onboarding_complete' | 'goal_change' | 'track_add' | 'track_remove';
+
+/** A row of `track_event` (data-model.md). */
+export interface TrackEvent {
+  id: number;
+  kind: TrackEventKind;
+  track: string;
+  oldGoal: Goal | null;
+  newGoal: Goal | null;
+  at: number;
+  localDay: string;
+}
+
+function logEvent(kind: TrackEventKind, track: string, oldGoal: Goal | null, newGoal: Goal | null, now: Date, timeZone: string): void {
+  db.runSync(
+    'INSERT INTO track_event (kind, track, old_goal, new_goal, at, local_day) VALUES (?, ?, ?, ?, ?, ?)',
+    kind,
+    track,
+    oldGoal,
+    newGoal,
+    now.getTime(),
+    localDayOf(now, timeZone),
+  );
+}
+
+function goalOf(track: string): Goal | null {
+  return db.getFirstSync<{ goal: Goal }>('SELECT goal FROM active_track WHERE track = ?', track)?.goal ?? null;
+}
+
+/** Replaces the active tracks with `picks`, in pick order, and logs one `onboarding_complete` per pick. */
+export function completeOnboarding(picks: { track: string; goal: Goal }[], now: Date, timeZone: string): void {
+  db.withTransactionSync(() => {
+    db.runSync('DELETE FROM active_track');
+    picks.forEach(({ track, goal }, position) => {
+      db.runSync('INSERT INTO active_track (track, goal, position) VALUES (?, ?, ?)', track, goal, position);
+      logEvent('onboarding_complete', track, null, goal, now, timeZone);
+    });
+  });
+}
+
+export function setGoal(track: string, goal: Goal, now: Date, timeZone: string): void {
+  db.withTransactionSync(() => {
+    const old = goalOf(track);
+    db.runSync('UPDATE active_track SET goal = ? WHERE track = ?', goal, track);
+    logEvent('goal_change', track, old, goal, now, timeZone);
+  });
+}
+
+export function addTrack(track: string, goal: Goal, now: Date, timeZone: string): void {
+  db.withTransactionSync(() => {
+    db.runSync(
+      'INSERT INTO active_track (track, goal, position) SELECT ?, ?, COALESCE(MAX(position) + 1, 0) FROM active_track',
+      track,
+      goal,
+    );
+    logEvent('track_add', track, null, goal, now, timeZone);
+  });
+}
+
+/** Deactivates `track`; its `card_state` rows stay so a re-add resumes them (spec Decision 3). */
+export function removeTrack(track: string, now: Date, timeZone: string): void {
+  db.withTransactionSync(() => {
+    const old = goalOf(track);
+    db.runSync('DELETE FROM active_track WHERE track = ?', track);
+    logEvent('track_remove', track, old, null, now, timeZone);
+  });
+}
+
+export function getTrackEvents(): TrackEvent[] {
+  return db
+    .getAllSync<{ id: number; kind: TrackEventKind; track: string; old_goal: Goal | null; new_goal: Goal | null; at: number; local_day: string }>(
+      'SELECT * FROM track_event ORDER BY id',
+    )
+    .map((r) => ({ id: r.id, kind: r.kind, track: r.track, oldGoal: r.old_goal, newGoal: r.new_goal, at: r.at, localDay: r.local_day }));
+}
