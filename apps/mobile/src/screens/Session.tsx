@@ -111,7 +111,8 @@ export function Session({ bundle, session, timeZone, onDone }: SessionProps) {
       <View style={styles.header}>
         <VerdictDots verdicts={verdicts} current={index} />
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      {/* Keyed by card so each card opens scrolled to its top, not where "next" was tapped. */}
+      <ScrollView key={card.id} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View testID="card" style={styles.card}>
           {card.title && <Text style={styles.title}>{card.title}</Text>}
           <Blocks blocks={card.stem} />
