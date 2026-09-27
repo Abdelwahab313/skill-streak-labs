@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Bundle, Card } from '../src/bundle';
+import { endOfLocalDay } from '../src/day';
 import { type CardState, buildSession } from '../src/session';
 
 const real: Bundle = JSON.parse(
@@ -85,7 +86,8 @@ describe('buildSession: new cards', () => {
 
   it('skips cards already in cardStates', () => {
     const b = bundle([card('t', 'L1', 1, 1), card('t', 'L1', 1, 2), card('t', 'L1', 2, 1)]);
-    const states = new Map<string, CardState>([['t-L1-01-q01', { due: 0, fsrs: '{}' }]]);
+    const notYetDue = endOfLocalDay(DAY, TZ) + 1;
+    const states = new Map<string, CardState>([['t-L1-01-q01', { due: notYetDue, fsrs: '{}' }]]);
     expect(buildSession(b, [{ track: 't', goal: 'learn', position: 0 }], states, DAY, TZ)).toEqual([
       't-L1-01-q02',
       't-L1-02-q01',
@@ -128,5 +130,69 @@ describe('buildSession: new cards', () => {
     expect(buildSession(b, [{ track: 't', goal: 'polish', position: 0 }], none, DAY, TZ)).toEqual([]);
     expect(buildSession(b, [], none, DAY, TZ)).toEqual([]);
     expect(buildSession(b, [{ track: 'other', goal: 'learn', position: 0 }], none, DAY, TZ)).toEqual([]);
+  });
+});
+
+describe('buildSession: due cards', () => {
+  const HOUR = 3_600_000;
+  const endOfDay = endOfLocalDay(DAY, TZ);
+  const state = (due: number): CardState => ({ due, fsrs: '{}' });
+
+  it('takes the 12 most overdue when more than 12 are due and leaves the rest (AS2)', () => {
+    const cards: Card[] = [];
+    const states = new Map<string, CardState>();
+    for (let q = 1; q <= 15; q++) {
+      const c = card('t', 'L1', 1, q);
+      cards.push(c);
+      // q01 is the least overdue, q15 the most.
+      states.set(c.id, state(endOfDay - q * HOUR));
+    }
+    const ids = buildSession(bundle(cards), [{ track: 't', goal: 'learn', position: 0 }], states, DAY, TZ);
+    expect(ids).toHaveLength(12);
+    expect(ids[0]).toBe('t-L1-01-q15');
+    expect(ids[11]).toBe('t-L1-01-q04');
+    expect(ids).not.toContain('t-L1-01-q01');
+    expect(ids).not.toContain('t-L1-01-q02');
+    expect(ids).not.toContain('t-L1-01-q03');
+  });
+
+  it('fills the slots after the due cards with new cards, alternating tracks in lesson order (AS3)', () => {
+    const cards: Card[] = [];
+    for (let q = 1; q <= 8; q++) cards.push(card('a', 'L1', 1, q), card('b', 'L1', 1, q));
+    const states = new Map<string, CardState>([
+      ['a-L1-01-q01', state(endOfDay - 2 * HOUR)],
+      ['b-L1-01-q01', state(endOfDay - 5 * HOUR)],
+    ]);
+    const tracks = [
+      { track: 'a', goal: 'learn' as const, position: 0 },
+      { track: 'b', goal: 'learn' as const, position: 1 },
+    ];
+    const ids = buildSession(bundle(cards), tracks, states, DAY, TZ);
+    expect(ids).toHaveLength(12);
+    expect(ids.slice(0, 2)).toEqual(['b-L1-01-q01', 'a-L1-01-q01']);
+    expect(ids.slice(2, 6)).toEqual(['a-L1-01-q02', 'b-L1-01-q02', 'a-L1-01-q03', 'b-L1-01-q03']);
+    expect(new Set(ids).size).toBe(12);
+  });
+
+  it('counts a card due at the last ms of the day, not one due after it', () => {
+    const cards = [card('t', 'L1', 1, 1), card('t', 'L1', 1, 2)];
+    const states = new Map<string, CardState>([
+      ['t-L1-01-q01', state(endOfDay)],
+      ['t-L1-01-q02', state(endOfDay + 1)],
+    ]);
+    expect(buildSession(bundle(cards), [{ track: 't', goal: 'learn', position: 0 }], states, DAY, TZ)).toEqual([
+      't-L1-01-q01',
+    ]);
+  });
+
+  it('ignores due cards of inactive tracks', () => {
+    const cards = [card('a', 'L1', 1, 1), card('b', 'L1', 1, 1)];
+    const states = new Map<string, CardState>([
+      ['a-L1-01-q01', state(0)],
+      ['b-L1-01-q01', state(0)],
+    ]);
+    expect(buildSession(bundle(cards), [{ track: 'b', goal: 'learn', position: 0 }], states, DAY, TZ)).toEqual([
+      'b-L1-01-q01',
+    ]);
   });
 });

@@ -1,4 +1,5 @@
 import type { Bundle, Card } from './bundle';
+import { endOfLocalDay } from './day';
 
 // Rules: specs/1-mvp/001-daily-loop/data-model.md "Rules" (FR-001, FR-002, FR-003, FR-013).
 
@@ -56,9 +57,29 @@ function newCards(
   return picked;
 }
 
+/** Cards of active tracks due by the end of `localDay`, most overdue first. */
+function dueCards(
+  bundle: Bundle,
+  activeTracks: ActiveTrack[],
+  cardStates: Map<string, CardState>,
+  localDay: string,
+  timeZone: string,
+  limit: number,
+): string[] {
+  const cutoff = endOfLocalDay(localDay, timeZone);
+  const active = new Set(activeTracks.map((t) => t.track));
+  const trackOf = new Map(bundle.cards.map((c) => [c.id, c.track]));
+  return [...cardStates]
+    .filter(([id, { due }]) => due <= cutoff && active.has(trackOf.get(id) ?? ''))
+    .sort(([idA, a], [idB, b]) => a.due - b.due || (idA < idB ? -1 : 1))
+    .slice(0, limit)
+    .map(([id]) => id);
+}
+
 /**
- * The card ids of one local day's session, in presentation order: at most `SESSION_SIZE`,
- * fewer when fewer are eligible, `[]` when none.
+ * The card ids of one local day's session, in presentation order: due cards first (most
+ * overdue first), then new cards; at most `SESSION_SIZE`, fewer when fewer are eligible,
+ * `[]` when none.
  */
 export function buildSession(
   bundle: Bundle,
@@ -67,5 +88,6 @@ export function buildSession(
   localDay: string,
   timeZone: string,
 ): string[] {
-  return newCards(bundle, activeTracks, cardStates, SESSION_SIZE);
+  const due = dueCards(bundle, activeTracks, cardStates, localDay, timeZone, SESSION_SIZE);
+  return [...due, ...newCards(bundle, activeTracks, cardStates, SESSION_SIZE - due.length)];
 }
