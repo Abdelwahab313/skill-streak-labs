@@ -119,7 +119,7 @@ app), `scripts/` (Python build and parity). See plan.md "Project Structure".
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T033 [P] Create `apps/mobile/test/render-all.test.tsx` (jest-expo): for every card in `content.json`, render the card view (stem, code, the input component for its `input`) and `Reveal` in the fail state with all sections, and assert no render error. **Verify**: `pnpm --filter mobile test -- render-all` passes for 4,086 cards (SC-002).
+- [x] T033 [P] Create `apps/mobile/test/render-all.test.tsx` (jest-expo): for every card in `content.json`, render the card view (stem, code, the input component for its `input`) and `Reveal` in the fail state with all sections, and assert no render error. **Verify**: `pnpm --filter mobile test -- render-all` passes for 4,086 cards (SC-002).
 - [ ] T034 Measure cold start (research R7): a release build on a mid-range Android phone, launch-to-first-card time over 5 cold launches. If the median is over 2 s (assumed budget), switch to an embedded asset read with `expo-file-system` and re-measure. **Verify**: median recorded in research.md R7, replacing its UNVERIFIED line.
 - [ ] T035 Measure SC-003: on the same release build, run one full session and collect the `verdict_ms` log lines with `adb logcat -s ReactNativeJS`. **Verify**: p95 under 100 ms, recorded in research.md.
 - [ ] T036 SC-001, done by the user: 5 people other than the builder each complete one session on a device. **Verify**: the median elapsed time from their Done summaries is 5 minutes or less; record the 5 times in research.md.
