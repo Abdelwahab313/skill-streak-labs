@@ -12,6 +12,12 @@ import { Session } from './src/screens/Session';
 import { Tracks } from './src/screens/Tracks';
 
 const bundle = require('./assets/content.json') as Bundle;
+const bundleIds = new Set(bundle.cards.map((c) => c.id));
+
+/** A saved session may predate a retirement; cards no longer in the bundle are skipped, the row is kept. */
+function playable(session: SessionRow): SessionRow {
+  return { ...session, cardIds: session.cardIds.filter((id) => bundleIds.has(id)) };
+}
 
 // SC-001: time from app start (this module's evaluation) to the first card on screen, once per process.
 const startedAt = Date.now();
@@ -83,7 +89,7 @@ export default function App() {
     fontsLoaded &&
     today !== null &&
     view === 'today' &&
-    today.session.cardIds.length > 0 &&
+    playable(today.session).cardIds.length > 0 &&
     today.session.doneAt === null &&
     doneDay !== today.session.localDay;
   useEffect(() => {
@@ -107,7 +113,8 @@ export default function App() {
     );
   }
 
-  const { session, timeZone } = today;
+  const { timeZone } = today;
+  const session = playable(today.session);
 
   const done = session.doneAt !== null || doneDay === session.localDay;
   const openProfile = () => setView('profile');

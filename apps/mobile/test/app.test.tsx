@@ -228,3 +228,27 @@ describe('App profile menu (FR-012)', () => {
     expect(mockStore.get(DAY1)).toEqual({ localDay: DAY1, cardIds: DAY1_IDS, createdAt: 1, doneAt: null });
   });
 });
+
+describe('App missing-card guard (retired-track edge case)', () => {
+  beforeEach(() => {
+    today = DAY1;
+    zone = ZONE1;
+  });
+
+  it('skips a saved card that is no longer in the bundle and keeps the stored row', async () => {
+    const saved = ['retired-L1-01-gone-q01', ...DAY1_IDS];
+    mockStore.set(DAY1, { localDay: DAY1, cardIds: saved, createdAt: 1, doneAt: null });
+    await render(<App />);
+    expect(screen.getByTestId('card')).toBeTruthy();
+    expect(screen.getAllByTestId(/^dot-/)).toHaveLength(3);
+    expect(mockStore.get(DAY1)!.cardIds).toEqual(saved);
+    expect(saveSession).not.toHaveBeenCalled();
+  });
+
+  it('shows nothing due when every saved card is gone from the bundle', async () => {
+    mockStore.set(DAY1, { localDay: DAY1, cardIds: ['retired-L1-01-gone-q01'], createdAt: 1, doneAt: null });
+    await render(<App />);
+    expect(screen.getByTestId('nothing-due')).toBeTruthy();
+    expect(screen.queryByTestId('card')).toBeNull();
+  });
+});
