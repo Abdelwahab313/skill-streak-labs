@@ -29,6 +29,34 @@ describe('grade', () => {
     expect(grade(card, 'definitely not the answer')).toBe('fail');
   });
 
+  // US3 AS1: whitespace differences only never count as wrong.
+  it('ignores whitespace-only differences in a typed answer (US3 AS1)', () => {
+    const card: Card = { ...first('typed'), answer: { accepted: ['restartPolicy: Always'] } };
+    expect(grade(card, 'restartPolicy:  Always ')).toBe('pass');
+    expect(grade(card, ' restartPolicy:\tAlways')).toBe('pass');
+    expect(grade(card, 'restartPolicy: always')).toBe('fail');
+  });
+
+  // US3 AS2: any listed variant passes, on a named card and across the whole bundle.
+  it('passes every listed accepted variant of a typed card (US3 AS2)', () => {
+    const card = cards.find((c) => c.id === 'ai-fundamentals-L1-01-what-is-ml-q08')!;
+    expect(card.input).toBe('typed');
+    expect(card.answer.accepted).toEqual(['-n_test', '80', 'len(X) - n_test']);
+    for (const variant of card.answer.accepted!) expect(grade(card, variant)).toBe('pass');
+
+    const failing = cards
+      .filter((c) => c.input === 'typed')
+      .flatMap((c) => c.answer.accepted!.filter((v) => grade(c, v) !== 'pass').map((v) => `${c.id}: ${v}`));
+    expect(failing).toEqual([]);
+  });
+
+  // US3 AS4: a reveal card is graded by the learner.
+  it("returns the learner's own grade on a reveal card", () => {
+    const card = first('reveal');
+    expect(grade(card, 'pass')).toBe('pass');
+    expect(grade(card, 'fail')).toBe('fail');
+  });
+
   it('grades every auto-graded card in the bundle by its own key as pass (SC-002)', () => {
     const failing = cards
       .filter((c) => c.input !== 'reveal')
