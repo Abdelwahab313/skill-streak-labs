@@ -185,6 +185,45 @@ describe('buildSession: due cards', () => {
     ]);
   });
 
+  describe('reserved new-card slots (FR-011)', () => {
+    // `due` cards q01..qN on track t (q01 least overdue), plus `fresh` unseen cards on lesson 2.
+    function setup(due: number, fresh: number) {
+      const cards: Card[] = [];
+      const states = new Map<string, CardState>();
+      for (let q = 1; q <= due; q++) {
+        const c = card('t', 'L1', 1, q);
+        cards.push(c);
+        states.set(c.id, state(endOfDay - q * HOUR));
+      }
+      for (let q = 1; q <= fresh; q++) cards.push(card('t', 'L1', 2, q));
+      const ids = buildSession(bundle(cards), [{ track: 't', goal: 'learn', position: 0 }], states, DAY, TZ);
+      const mostOverdue = (n: number) =>
+        Array.from({ length: n }, (_, i) => `t-L1-01-q${String(due - i).padStart(2, '0')}`);
+      const newIds = (n: number) => Array.from({ length: n }, (_, i) => `t-L1-02-q${String(i + 1).padStart(2, '0')}`);
+      return { ids, mostOverdue, newIds };
+    }
+
+    it('holds the 10 most overdue and 2 new when 2 or more new are eligible (SC-004)', () => {
+      const { ids, mostOverdue, newIds } = setup(15, 5);
+      expect(ids).toEqual([...mostOverdue(10), ...newIds(2)]);
+    });
+
+    it('holds 11 due and 1 new when exactly one new is eligible', () => {
+      const { ids, mostOverdue, newIds } = setup(13, 1);
+      expect(ids).toEqual([...mostOverdue(11), ...newIds(1)]);
+    });
+
+    it('holds the 12 most overdue when no new is eligible', () => {
+      const { ids, mostOverdue } = setup(12, 0);
+      expect(ids).toEqual(mostOverdue(12));
+    });
+
+    it('fills with new cards after a short due list', () => {
+      const { ids, mostOverdue, newIds } = setup(3, 20);
+      expect(ids).toEqual([...mostOverdue(3), ...newIds(9)]);
+    });
+  });
+
   it('ignores due cards of inactive tracks', () => {
     const cards = [card('a', 'L1', 1, 1), card('b', 'L1', 1, 1)];
     const states = new Map<string, CardState>([
