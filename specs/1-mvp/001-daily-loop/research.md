@@ -40,11 +40,43 @@ claim comes from; anything marked UNVERIFIED is resolved by a task.
   only.
 - **Decision (needs spec change C)**: SC-005 becomes: a 60-day simulated review
   log is replayed through `py-fsrs` (FSRS-6) with the same parameters, and every
-  due date matches the result from our core. This is an independent second
-  derivation.
-- **UNVERIFIED**: that `py-fsrs` implements FSRS-6 with the same default weights.
-  The SC-005 task checks this first, and falls back to replaying the log through
-  a fresh `ts-fsrs` process if it doesn't.
+  due date matches the result from our core once ts-fsrs's rating-spacing rule
+  (below) is applied to py-fsrs's intervals. The FSRS math is an independent
+  second derivation; the spacing step is ts-fsrs-only.
+- **Verified** (2026-09-27): `py-fsrs` 6.3.2, installed with
+  `python3 -m pip install --user fsrs` into
+  `~/.local/lib/python3.13/site-packages/fsrs/`, implements FSRS-6: its 21
+  `DEFAULT_PARAMETERS` with decay 0.1542 (`fsrs/scheduler.py:31-54`) are
+  identical to `ts-fsrs@5.4.2`'s `default_w`
+  (`node_modules/ts-fsrs/dist/index.mjs:520-542`), so the ts-fsrs replay
+  fallback was not needed. Constructor names (`scheduler.py:164-177`):
+  `Scheduler(parameters=DEFAULT_PARAMETERS, desired_retention=0.9,
+  learning_steps=(), relearning_steps=(), maximum_interval=36500,
+  enable_fuzzing=False)`; `Rating.Again = 1`, `Rating.Good = 3`
+  (`fsrs/rating.py`); `review_card(card, rating, review_datetime)` requires a
+  UTC-aware datetime (`scheduler.py:259-262`).
+- **Divergence found** (2026-09-27): the two schedulers differ in one step after
+  the FSRS math. With short-term steps off, ts-fsrs's `LongTermScheduler`
+  computes the interval for all four ratings and forces them apart
+  (`dist/index.mjs:1266-1269`: again = min(again, hard), hard ≥ again + 1,
+  good ≥ hard + 1, easy ≥ good + 1); py-fsrs's `_next_interval`
+  (`scheduler.py:679-695`) returns the chosen rating's interval alone, and
+  neither library has a switch for this. Measured: Good on a new card is 3 days
+  in ts-fsrs (`packages/core/test/fsrs.test.ts`) and 2 days in py-fsrs
+  (`Scheduler(learning_steps=(), relearning_steps=(),
+  enable_fuzzing=False).review_card(Card(), Rating.Good, now)`); over the
+  60-day log, 247 of 720 due dates differ without the rule.
+- **What SC-005 checks**: `pnpm --filter core exec tsx scripts/simulate.ts`
+  writes 60 days of sessions (tracks `go`/refresh and `postgres`/learn, seeded
+  75 % pass rate, every answer at 09:00 UTC so ts-fsrs's calendar-date elapsed
+  days, `dateDiffInDays` at `index.mjs:227`, equal py-fsrs's `timedelta.days`).
+  `scripts/fsrs_parity.py` replays it through py-fsrs and compares, per review,
+  stability and difficulty to a relative 1e-6 (ts-fsrs rounds the decay factor,
+  retrievability, stability and difficulty to 8 dp each step; drift after 20
+  reviews is about 3e-8 relative) and the due date against py-fsrs's four
+  candidate intervals with the ordering rule applied. Result 2026-09-27:
+  720 reviews of 117 cards, 0 due mismatches, 0 memory-state mismatches;
+  473/720 dues equal py-fsrs's bare interval.
 
 ## R4. App platform: Expo SDK 57
 
