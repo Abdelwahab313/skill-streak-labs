@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 import type { Bundle } from 'core';
 import type { Session as SessionRow } from '../src/db';
@@ -13,6 +13,11 @@ jest.mock('../src/db', () => ({
   completeOnboarding: jest.fn((picks: { track: string; goal: string }[]) => {
     mockTracks = picks.map((p, position) => ({ ...p, position }));
   }),
+  setGoal: jest.fn((track: string, goal: string) => {
+    mockTracks = mockTracks.map((t) => (t.track === track ? { ...t, goal } : t));
+  }),
+  addTrack: jest.fn(),
+  removeTrack: jest.fn(),
   getCardStates: jest.fn(() => new Map()),
   getSession: jest.fn((day: string) => mockStore.get(day) ?? null),
   saveSession: jest.fn((day: string, cardIds: string[]) => {
@@ -40,7 +45,7 @@ jest.mock('react-native-reanimated', () => ({
 }));
 
 import { buildSession, localDay } from 'core';
-import { completeOnboarding, getSession, saveSession } from '../src/db';
+import { completeOnboarding, getSession, saveSession, setGoal } from '../src/db';
 import App from '../App';
 
 const full = require('../assets/content.json') as Bundle;
@@ -181,5 +186,45 @@ describe('App onboarding gate (US1)', () => {
     await render(<App />);
     expect(screen.getByTestId('track-go')).toBeTruthy();
     expect(saveSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('App profile menu (FR-012)', () => {
+  beforeEach(() => {
+    today = DAY1;
+    zone = ZONE1;
+  });
+
+  const cases: [string, Partial<SessionRow>, string][] = [
+    ['Session', {}, 'card'],
+    ['Done', { doneAt: 5 }, 'seal'],
+    ['NothingDue', { cardIds: [] }, 'nothing-due'],
+  ];
+  it.each(cases)('opens Profile then Tracks from the avatar on %s', async (_name, row, marker) => {
+    mockStore.set(DAY1, { ...mockStore.get(DAY1)!, ...row });
+    await render(<App />);
+    expect(screen.getByTestId(marker)).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('avatar'));
+    expect(screen.getByTestId('profile-tracks')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('profile-tracks'));
+    expect(screen.getByTestId('active-go')).toBeTruthy();
+  });
+
+  it('leaves today’s built session unchanged after a goal change (FR-006)', async () => {
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('avatar'));
+    await fireEvent.press(screen.getByTestId('profile-tracks'));
+    await fireEvent.press(within(screen.getByTestId('active-go')).getByTestId('goal-polish'));
+    expect(setGoal).toHaveBeenCalledWith('go', 'polish', expect.any(Date), ZONE1);
+
+    await fireEvent.press(screen.getByTestId('tracks-back'));
+    await fireEvent.press(screen.getByTestId('profile-back'));
+
+    expect(screen.getByTestId('card')).toBeTruthy();
+    expect(screen.getAllByTestId(/^dot-/)).toHaveLength(3);
+    expect(saveSession).not.toHaveBeenCalled();
+    expect(buildSession).not.toHaveBeenCalled();
+    expect(mockStore.get(DAY1)).toEqual({ localDay: DAY1, cardIds: DAY1_IDS, createdAt: 1, doneAt: null });
   });
 });

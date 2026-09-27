@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { grade, type Bundle, type Card, type Verdict } from 'core';
 import { answer, getReviews, overrule, type Review } from '../db';
 import { colors, fonts } from '../theme';
+import { Avatar } from '../components/Avatar';
 import { Blocks } from '../components/Blocks';
 import { OptionsInput } from '../components/OptionsInput';
 import { OrderInput } from '../components/OrderInput';
@@ -18,6 +19,8 @@ export interface SessionProps {
   timeZone: string;
   /** Called after "next" on the last card. */
   onDone: () => void;
+  /** Opens the profile menu (FR-012). */
+  onProfile?: () => void;
 }
 
 interface Answered {
@@ -38,7 +41,7 @@ function seedVerdicts(cardIds: string[], reviews: Review[]): Array<Verdict | nul
   });
 }
 
-export function Session({ bundle, session, timeZone, onDone }: SessionProps) {
+export function Session({ bundle, session, timeZone, onDone, onProfile }: SessionProps) {
   const cards = useMemo(() => new Map(bundle.cards.map((c) => [c.id, c])), [bundle]);
   const { cardIds, localDay } = session;
 
@@ -110,6 +113,7 @@ export function Session({ bundle, session, timeZone, onDone }: SessionProps) {
     <View style={styles.screen}>
       <View style={styles.header}>
         <VerdictDots verdicts={verdicts} current={index} />
+        {onProfile && <Avatar onPress={onProfile} />}
       </View>
       {/* Keyed by card so each card opens scrolled to its top, not where "next" was tapped. */}
       <ScrollView key={card.id} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -135,7 +139,7 @@ export function Session({ bundle, session, timeZone, onDone }: SessionProps) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  header: { paddingTop: 56, paddingHorizontal: 20, paddingBottom: 12 },
+  header: { paddingTop: 56, paddingHorizontal: 20, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   content: { padding: 20, paddingBottom: 48, gap: 24 },
   card: { gap: 12 },
   title: { fontFamily: fonts.sansSemiBold, fontSize: 13, lineHeight: 20, color: colors.textMuted },

@@ -7,7 +7,9 @@ import { fonts } from './src/theme';
 import { completeOnboarding, getActiveTracks, getCardStates, getSession, openDb, saveSession, type Session as SessionRow } from './src/db';
 import { Done, NothingDue } from './src/screens/Done';
 import { Onboarding, type Pick } from './src/screens/Onboarding';
+import { Profile } from './src/screens/Profile';
 import { Session } from './src/screens/Session';
+import { Tracks } from './src/screens/Tracks';
 
 const bundle = require('./assets/content.json') as Bundle;
 
@@ -57,6 +59,9 @@ export default function App() {
   const [today, setToday] = useState<Today | null>(() => (effectiveTracks().length === 0 ? null : loadToday()));
   // The day finished in this run; a day loaded with `doneAt` set is done regardless.
   const [doneDay, setDoneDay] = useState<string | null>(null);
+  // Screens swap by state, no router. Leaving profile or tracks re-reads nothing, so today's
+  // built session stays as it is (FR-006).
+  const [view, setView] = useState<'today' | 'profile' | 'tracks'>('today');
 
   // US4 AS2: on foreground, if local midnight (or a zone change) moved the calendar day,
   // switch to that day's session. The previous day's row is left as it is: `done_at`
@@ -77,6 +82,7 @@ export default function App() {
   const cardOnScreen =
     fontsLoaded &&
     today !== null &&
+    view === 'today' &&
     today.session.cardIds.length > 0 &&
     today.session.doneAt === null &&
     doneDay !== today.session.localDay;
@@ -104,10 +110,13 @@ export default function App() {
   const { session, timeZone } = today;
 
   const done = session.doneAt !== null || doneDay === session.localDay;
+  const openProfile = () => setView('profile');
 
   let screen;
-  if (session.cardIds.length === 0) screen = <NothingDue timeZone={timeZone} />;
-  else if (done) screen = <Done localDay={session.localDay} timeZone={timeZone} />;
+  if (view === 'profile') screen = <Profile onTracks={() => setView('tracks')} onBack={() => setView('today')} />;
+  else if (view === 'tracks') screen = <Tracks bundleTracks={bundle.tracks} onBack={() => setView('profile')} />;
+  else if (session.cardIds.length === 0) screen = <NothingDue timeZone={timeZone} onProfile={openProfile} />;
+  else if (done) screen = <Done localDay={session.localDay} timeZone={timeZone} onProfile={openProfile} />;
   else {
     // Keyed by day so a new day's Session starts its progress from scratch.
     screen = (
@@ -117,6 +126,7 @@ export default function App() {
         session={session}
         timeZone={timeZone}
         onDone={() => setDoneDay(session.localDay)}
+        onProfile={openProfile}
       />
     );
   }

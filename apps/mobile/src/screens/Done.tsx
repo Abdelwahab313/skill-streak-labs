@@ -13,6 +13,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { nextLocalMidnight, type Verdict } from 'core';
+import { Avatar } from '../components/Avatar';
 import { getReviews, type Review } from '../db';
 import { colors, durations, fonts } from '../theme';
 
@@ -20,6 +21,8 @@ export interface DoneProps {
   /** The finished session's day; its reviews make the summary. */
   localDay: string;
   timeZone: string;
+  /** Opens the profile menu (FR-012). */
+  onProfile?: () => void;
 }
 
 const SEAL = '✔ exit 0';
@@ -104,16 +107,25 @@ function StaticSeal({ verdicts }: { verdicts: Verdict[] }) {
   );
 }
 
-function Frame({ children }: { children: ReactNode }) {
-  return <View style={styles.screen}>{children}</View>;
+function Frame({ children, onProfile }: { children: ReactNode; onProfile?: () => void }) {
+  return (
+    <View style={styles.screen}>
+      {onProfile && (
+        <View style={styles.top}>
+          <Avatar onPress={onProfile} />
+        </View>
+      )}
+      {children}
+    </View>
+  );
 }
 
-export function Done({ localDay, timeZone }: DoneProps) {
+export function Done({ localDay, timeZone, onProfile }: DoneProps) {
   const reduceMotion = useReducedMotion();
   const reviews = useMemo(() => getReviews(localDay), [localDay]);
   const verdicts = reviews.map((r) => r.verdict);
   return (
-    <Frame>
+    <Frame onProfile={onProfile}>
       {reduceMotion ? <StaticSeal verdicts={verdicts} /> : <Seal verdicts={verdicts} />}
       <Text testID="summary" style={styles.summary}>
         {summary(reviews)}
@@ -127,9 +139,9 @@ export function Done({ localDay, timeZone }: DoneProps) {
 }
 
 /** Spec edge case "Nothing to show": the active tracks have no due and no new cards. */
-export function NothingDue({ timeZone }: { timeZone: string }) {
+export function NothingDue({ timeZone, onProfile }: { timeZone: string; onProfile?: () => void }) {
   return (
-    <Frame>
+    <Frame onProfile={onProfile}>
       <Text testID="nothing-due" style={styles.summary}>
         nothing due today
       </Text>
@@ -142,6 +154,7 @@ export function NothingDue({ timeZone }: { timeZone: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas, justifyContent: 'center', padding: 24, gap: 12 },
+  top: { position: 'absolute', top: 56, right: 20 },
   seal: { gap: 16, marginBottom: 12 },
   dots: { flexDirection: 'row', gap: 6 },
   dot: { width: 10, height: 10, borderRadius: 5 },
