@@ -112,6 +112,12 @@ different mode").
   would produce false fails, and a naive "any backtick span" rule would produce
   false passes.
 - **Accepted-answer rule for typed cards**: the answer is the first backtick
-  span. If the answer section has an `(accepted: …)` clause containing only
-  backtick spans, those spans are also accepted. Anything else relies on
-  "I was right".
+  span on the Answer section's first line, or the whole first line when that
+  line has no backtick span. If the answer section has an `(accepted: …)` clause
+  containing only backtick spans separated by commas, those spans are also
+  accepted. Anything else relies on "I was right".
+  Verified 2026-09-27 by parsing the 549 typed cards: 19 have a first line with
+  no backtick span (15 bare `postgres` tokens such as `fillfactor`, and 4 whose
+  only spans sit in the accepted clause, such as `pg_stat_user_tables` with
+  `(accepted: \`pg_stat_all_tables\`)`); 103 have an accepted clause, 87 of them
+  spans only.
