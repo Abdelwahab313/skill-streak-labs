@@ -4,7 +4,7 @@
 
 **Created**: 2026-09-27
 
-**Status**: Ready for approval.
+**Status**: Approved 2026-09-27
 
 **Input**: `specs/1-mvp/stage.md` candidate feature 002: "onboarding, skill
 selection, and a Learn/Refresh/Polish goal per skill."
@@ -57,8 +57,9 @@ Polish, advance to the next day, and confirm new Go cards start at L3.
 
 **Acceptance Scenarios**:
 
-1. **Given** an active track, **When** the learner opens its settings, **Then**
-   they can change its goal to either of the other two.
+1. **Given** an active track, **When** the learner opens the profile menu and
+   then tracks (FR-012), **Then** they can change its goal to either of the
+   other two.
 2. **Given** a goal change, **When** the next daily session is built, **Then**
    new cards for that track follow the new goal's start level and intent filter.
 3. **Given** a goal change, **When** cards already introduced fall below the new
@@ -106,10 +107,14 @@ after that; add it back, confirm earlier Postgres progress is kept.
   confirms; the next launch starts onboarding again.
 - **Existing installs with the dev default.** Builds made during 001 have
   `go`/`refresh` seeded (`apps/mobile/src/db.ts:39-41`). There is no real
-  learner on them, so 002 removes the seed; dev installs are reinstalled.
+  learner on them, so 002 removes the seed and a one-time database migration
+  clears it on existing installs, which then open onboarding with their review
+  history kept. No reinstall.
 - **A track is retired after a learner picked it.** Its cards stop being
   scheduled (ADR-0003 retire-on-rot). If it was the learner's only active
-  track, onboarding opens again so they pick another.
+  track, onboarding opens again so they pick another. If today's session was
+  built before the retirement, its cards that are no longer in the content
+  bundle are skipped; the session never crashes on a missing card.
 - **A track runs out of new cards.** It stays active; its due cards keep coming
   (001 behaviour, `packages/core/src/session.ts:52-56` skips exhausted queues).
 - **Held tracks.** backend-engineering, frontend-engineering and sre are not in
@@ -141,11 +146,17 @@ after that; add it back, confirm earlier Postgres progress is kept.
   to week-1 completion. Sending the records anywhere is 003/005.
 - **FR-010**: The screens MUST use the default Terminal Prestige look and the
   design memory's motion grammar, as 001 FR-014 does.
-- **FR-011**: A daily session MUST reserve 2 slots for new cards: it holds at
-  most 10 due cards (most overdue first) when 2 or more eligible new cards
-  exist across the active tracks, and new cards fill the rest. When fewer than
-  2 eligible new cards exist, due cards fill the gap up to 12. This replaces
-  001's due-first rule (`packages/core/src/session.ts:91-92`, 001 FR-001).
+- **FR-011**: A daily session of at most 12 cards MUST reserve 2 slots for new
+  cards. It takes up to 2 eligible new cards first, then due cards (most
+  overdue first) up to 12 minus the new cards taken, then fills any open slots
+  with more new cards. So a session with a full due backlog holds 10 due and 2
+  new when 2 or more new cards are eligible, 11 due and 1 new when exactly one
+  is, and 12 due when none is. This replaces 001's due-first rule
+  (`packages/core/src/session.ts:91-92`, 001 FR-001).
+- **FR-012**: Track settings (FR-005) MUST be reachable from a profile menu,
+  opened by an avatar button in the header of every day screen (session, done,
+  nothing due). In 002 the menu holds one entry, tracks; later features add
+  theirs (reminder time in 004, account in 003).
 
 ### Key Entities
 
