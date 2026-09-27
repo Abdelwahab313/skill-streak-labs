@@ -27,7 +27,7 @@ status: verified
 
 ### Stem
 
-rustc reports ``error[E0277]: cannot add `Option<i8>` to `i8```. What is
+rustc reports `` error[E0277]: cannot add `Option<i8>` to `i8` ``. What is
 the compiler protecting against?
 
 ### Code
@@ -414,7 +414,7 @@ status: verified
 
 ### Stem
 
-This fails with `error[E0382]: borrow of moved value: `name``, and
+This fails with `` error[E0382]: borrow of moved value: `name` ``, and
 rustc notes that `Option::<T>::unwrap` takes ownership of `self`. Which
 change prints `ann Some("ann")`?
 

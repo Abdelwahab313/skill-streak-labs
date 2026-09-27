@@ -406,8 +406,8 @@ status: verified
 
 ### Stem
 
-This fails with `error[E0368]: binary assignment operation `+=` cannot
-be applied to type `&mut i32``. What is the fix?
+This fails with `` error[E0368]: binary assignment operation `+=` cannot
+be applied to type `&mut i32` ``. What is the fix?
 
 ### Code
 

@@ -27,7 +27,7 @@ status: verified
 
 ### Stem
 
-rustc rejects this with `error[E0382]: borrow of moved value: `s1``.
+rustc rejects this with `` error[E0382]: borrow of moved value: `s1` ``.
 Which change to line 3 gives `s2` its own independent `String` while
 keeping `s1` usable?
 
@@ -552,7 +552,7 @@ status: verified
 
 ### Stem
 
-rustc reports `error[E0507]: cannot move out of index of `Vec<String>``
+rustc reports `` error[E0507]: cannot move out of index of `Vec<String>` ``
 for this code. Which change fixes it while still printing `a`?
 
 ### Code

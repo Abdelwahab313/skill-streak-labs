@@ -27,8 +27,8 @@ status: verified
 
 ### Stem
 
-rustc reports ``error[E0369]: binary operation `>` cannot be applied to
-type `&T```. What is the fix?
+rustc reports `` error[E0369]: binary operation `>` cannot be applied to
+type `&T` ``. What is the fix?
 
 ### Code
 

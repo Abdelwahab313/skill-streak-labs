@@ -27,8 +27,8 @@ status: verified
 
 ### Stem
 
-This program fails to compile with `error[E0384]: cannot assign twice to
-immutable variable `x``. What is the fix?
+This program fails to compile with `` error[E0384]: cannot assign twice to
+immutable variable `x` ``. What is the fix?
 
 ### Code
 

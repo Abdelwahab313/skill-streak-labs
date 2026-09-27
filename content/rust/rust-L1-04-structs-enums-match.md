@@ -75,8 +75,8 @@ status: verified
 
 ### Stem
 
-Printing both structs fails with `error[E0382]: borrow of partially
-moved value: `u1``. What moved?
+Printing both structs fails with `` error[E0382]: borrow of partially
+moved value: `u1` ``. What moved?
 
 ### Code
 
@@ -573,7 +573,7 @@ status: verified
 
 ### Stem
 
-This fails with ``error[E0277]: `Rectangle` doesn't implement `Debug```.
+This fails with `` error[E0277]: `Rectangle` doesn't implement `Debug` ``.
 What is the minimal fix?
 
 ### Code

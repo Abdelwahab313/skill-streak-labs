@@ -27,8 +27,8 @@ status: verified
 
 ### Stem
 
-rustc reports ``error[E0277]: `?` couldn't convert the error to
-`ParseIntError``` on line 5: "the trait `From<std::io::Error>` is not
+rustc reports `` error[E0277]: `?` couldn't convert the error to
+`ParseIntError` `` on line 5: "the trait `From<std::io::Error>` is not
 implemented for `ParseIntError`". What is the underlying rule?
 
 ### Code
@@ -333,8 +333,8 @@ status: verified
 
 ### Stem
 
-rustc reports ``error[E0277]: `ConfigError` doesn't implement
-`std::fmt::Display``` on the `impl` line. What is missing?
+rustc reports `` error[E0277]: `ConfigError` doesn't implement
+`std::fmt::Display` `` on the `impl` line. What is missing?
 
 ### Code
 
