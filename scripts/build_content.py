@@ -195,6 +195,15 @@ def card_for(fm, lesson_id, q):
     for field, name in (("whyNot", "Why not"), ("handle", "Handle")):
         if name in sec:
             card[field] = blocks(qid, sec[name])
+    if "Tradeoffs" in sec:
+        verdicts = items(qid, sec["Tradeoffs"], "[A-D]")
+        if sorted(verdicts) != list("ABCD"):
+            raise BuildError(f"{qid}: Tradeoffs needs one item per option A-D")
+        card["tradeoffs"] = [
+            {"verdict": vc.VERDICT.match(sec_line).group(1), "text": verdicts[k]}
+            for k, sec_line in sorted(vc.option_lines(sec["Tradeoffs"]).items())]
+    if meta.get("also"):
+        card["also"] = meta["also"]
     for kind, name in (("deeper", "Deeper"), ("probe", "Probe")):
         if name in sec:
             card["deeper"] = blocks(qid, sec[name])
@@ -238,8 +247,16 @@ def check_invariants(cards, expected):
 
 
 def main(argv):
-    content_dir = Path(argv[0]) if argv else ROOT / "content"
-    lessons = sorted(p for p in content_dir.glob("*/*.md") if LESSON_FILE.match(p.name))
+    check_only = argv[:1] == ["--check"]
+    if check_only:
+        # Convert the given lessons, held tracks included, without writing the bundle.
+        lessons = [Path(p).resolve() for p in argv[1:]]
+    else:
+        content_dir = Path(argv[0]) if argv else ROOT / "content"
+        # Scenario tracks stay out of the launch bundle until the MVP checkpoint (ADR-0003).
+        held = {"backend-engineering", "frontend-engineering", "sre"}
+        lessons = sorted(p for p in content_dir.glob("*/*.md")
+                         if LESSON_FILE.match(p.name) and p.parent.name not in held)
     # Relative paths: the validator prints paths relative to the repo root, which fails for dirs outside it.
     check = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "validate_content.py"), *(os.path.relpath(p) for p in lessons)],
@@ -260,6 +277,9 @@ def main(argv):
     if problems:
         print("build failed:", *problems, sep="\n  ", file=sys.stderr)
         return 1
+    if check_only:
+        print(f"{len(cards)} cards convert")
+        return 0
     cards.sort(key=lambda c: (c["track"], LEVELS.index(c["level"]), c["lesson"], c["q"]))
     sha = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
                          capture_output=True, text=True, check=True).stdout.strip()

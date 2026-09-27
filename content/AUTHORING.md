@@ -181,6 +181,41 @@ A question is BR-grade only if it scores yes on **all four**:
 BR questions still have exactly one defensible key *given the stated
 constraints* — the constraints are what make an opinion question gradeable.
 
+## Scenario tracks (backend-engineering, frontend-engineering, sre)
+
+These tracks test the choice of strategy for a job task on a running system.
+A fact findable in one tool's docs belongs to that tool's track; cross-list
+it with `also` instead of duplicating it. Verdict mechanics are in
+`SCHEMA.md` → "Tradeoffs".
+
+- **Lesson form and quotas.** Schema 1 (8–15 questions, target 12; BR 10).
+  These replace the per-lesson quotas above: at most two thirds of the items
+  are option items (`mcq`, `what-breaks`, each with `### Tradeoffs`); at
+  least 2 evidence items (`debug-snippet`, `cloze-config`, `predict-output`)
+  built on a real log line, config, query plan or trace; at least 1
+  `order-steps`. BR items still carry `### Probe`.
+
+- **Verify the mechanisms, and let the constraints gate the pick.** No doc
+  states that a strategy "fits". Every `breaks at` and `wins when` must rest on
+  a mechanism that is sourced or reproduced, and the key must then follow from
+  the stated constraints plus those mechanisms.
+- **Primary sources:** sre cites sre.google (SRE book, workbook); backend
+  cites RFCs and IETF drafts, database and broker docs, and vendor API docs
+  for a practice (e.g. Stripe on idempotency); frontend cites web.dev, MDN,
+  the WAI-ARIA Authoring Practices and framework docs. Blogs stay banned.
+- **Reproduce where cheap.** A failure point demonstrable in about 50 lines
+  (lock expiry, retry double-write, hydration mismatch, migration lock wait)
+  is run, and the item carries `### Verified-output`.
+- **Scenarios are openly hypothetical** ("your team, 2 devs, ships Friday").
+  A real incident still needs its postmortem URL.
+- **Converts to JSON.** `python3 scripts/build_content.py --check <files>`
+  must pass and print one card per question. The converter maps only
+  paragraphs, `- ` bullets and fenced code, so tables, headings, numbered
+  lists, HTML, unpaired backticks and fences inside bullets fail the build.
+- **Cold re-key.** In the verify pass, a second agent answers each item from
+  the stem and constraints alone. A different pick means the constraints are
+  underspecified: rewrite the item, don't argue for the key.
+
 ## Content-rot policy
 
 DevOps content rots fast; a wrong answer about a deprecated flag destroys the
@@ -202,6 +237,9 @@ quality claim faster than a missing lesson.
 | data-intensive | `DDIA 2nd ed. (2026)` | concept facts cite papers, jepsen.io or the book chapter by title (never by number); concrete system behavior names its version in the stem |
 | agentic-engineering | `MCP 2026-07-28 / vendor docs 2026-09` | fastest-rotting skill: test mechanisms, never model names, prices or benchmark numbers; API field names copied from the docs page opened on `last-verified` |
 | ai-fundamentals | none (concepts); code pins its libraries | concept facts cite the arXiv paper; code items pin what they ran on (Python 3.12, NumPy 2.5, PyTorch 2.14, tokenizers 0.23); no model names, parameter counts or scores |
+| backend-engineering | none (concepts); code pins what it ran on | e.g. PostgreSQL 17, Go 1.27, Node 22, named in `### Verified-output` |
+| frontend-engineering | none (concepts); code pins what it ran on | framework version as reported by npm on the authoring date, never recalled |
+| sre | none | practice facts cite sre.google (SRE book, workbook) |
 
 **Rules:**
 

@@ -31,7 +31,10 @@ Planned totals:
 | data-intensive | 29 | 342 |
 | agentic-engineering | 29 | 342 |
 | ai-fundamentals | 29 | 342 |
-| **Total** | **353** | **~4,438** |
+| backend-engineering | 20 | 234 |
+| frontend-engineering | 20 | 234 |
+| sre | 20 | 234 |
+| **Total** | **413** | **~5,140** |
 
 Domain weights guide *lesson allocation*, approximated to whole lessons; exact
 percentages are targets for the question level over time, not hard rules.
@@ -768,6 +771,135 @@ benchmark score.
 
 ---
 
+## backend-engineering
+
+Changing a running service: API contracts, data changes, failure handling,
+performance and access control, decided under stated constraints. Blank-page
+architecture belongs to `system-design`; single-tool behavior to `postgres`,
+`go` or `nestjs` (cross-list with `also`).
+
+Scenario track: tests the choice of strategy for a job task on a running
+system, not tool facts (see AUTHORING.md → "Scenario tracks"). Option items
+carry `### Tradeoffs` (SCHEMA.md). Held out of the launch bundle until the MVP
+checkpoint (ADR-0003). No certification blueprint exists; weights are
+editorial (**assumed**).
+
+Tracks: `api-contracts` 25% · `failure-handling` 25% · `data-changes` 20% ·
+`performance` 20% · `access-security` 10%.
+
+**Version pin.** Concept items have no pin. Code items pin what they ran on
+(e.g. PostgreSQL 17, Go 1.27, Node 22) and name it in `### Verified-output`.
+
+| Lesson id | Title | Level | Track | Target Q | Status |
+| --- | --- | :---: | --- | :---: | --- |
+| backend-engineering-L1-01-http-semantics | HTTP semantics for APIs | L1 | api-contracts | 12 | planned |
+| backend-engineering-L1-02-timeouts-retries-basics | Timeouts & retries basics | L1 | failure-handling | 12 | planned |
+| backend-engineering-L1-03-indexes-and-queries | Indexes & the queries they serve | L1 | performance | 12 | planned |
+| backend-engineering-L2-01-pagination-strategies | Pagination: offset vs cursor | L2 | api-contracts | 12 | planned |
+| backend-engineering-L2-02-error-contracts | Error contracts clients can act on | L2 | api-contracts | 12 | planned |
+| backend-engineering-L2-03-caching-basics | Caching: cache-aside & TTLs | L2 | performance | 12 | planned |
+| backend-engineering-L2-04-authn-authz-basics | Authentication vs authorization | L2 | access-security | 12 | planned |
+| backend-engineering-L2-05-background-jobs | Moving work to background jobs | L2 | failure-handling | 12 | planned |
+| backend-engineering-L3-01-idempotent-retries | Idempotent retries | L3 | failure-handling | 12 | verified |
+| backend-engineering-L3-02-zero-downtime-migrations | Zero-downtime schema migrations | L3 | data-changes | 12 | planned |
+| backend-engineering-L3-03-backfills-large-tables | Backfilling large tables | L3 | data-changes | 12 | planned |
+| backend-engineering-L3-04-api-versioning | API versioning & deprecation | L3 | api-contracts | 12 | planned |
+| backend-engineering-L3-05-n-plus-one-queries | N+1 queries & batching | L3 | performance | 12 | planned |
+| backend-engineering-L3-06-rate-limiting-abuse | Rate limiting & abuse control | L3 | access-security | 12 | planned |
+| backend-engineering-L4-01-transactional-outbox | Transactional outbox & dual writes | L4 | failure-handling | 12 | planned |
+| backend-engineering-L4-02-cache-invalidation | Cache invalidation under writes | L4 | performance | 12 | planned |
+| backend-engineering-L4-03-schema-evolution-events | Evolving event schemas | L4 | data-changes | 12 | planned |
+| backend-engineering-BR-01-sync-or-async-defense | Sync or async: defend your choice | BR | failure-handling | 10 | planned |
+| backend-engineering-BR-02-migration-strategy-defense | Migration strategy: defend your choice | BR | data-changes | 10 | planned |
+| backend-engineering-BR-03-breaking-change-what-breaks | Breaking API changes: what breaks | BR | api-contracts | 10 | planned |
+
+---
+
+## frontend-engineering
+
+Changing a running web product from the client side: rendering and state,
+performance budgets, data fetching, accessibility and shipping safely.
+
+Scenario track: tests the choice of strategy for a job task on a running
+system, not tool facts (see AUTHORING.md → "Scenario tracks"). Option items
+carry `### Tradeoffs` (SCHEMA.md). Held out of the launch bundle until the MVP
+checkpoint (ADR-0003). No certification blueprint exists; weights are
+editorial (**assumed**).
+
+Tracks: `rendering-state` 30% · `performance` 25% · `data-fetching` 15% ·
+`accessibility` 15% · `delivery` 15%.
+
+**Version pin.** Concept items have no pin; web platform facts cite web.dev,
+MDN or the WAI-ARIA Authoring Practices. Framework code pins the version npm
+reported on the authoring date, checked at authoring time.
+
+| Lesson id | Title | Level | Track | Target Q | Status |
+| --- | --- | :---: | --- | :---: | --- |
+| frontend-engineering-L1-01-rendering-basics | Rendering basics: CSR, SSR, static | L1 | rendering-state | 12 | planned |
+| frontend-engineering-L1-02-core-web-vitals | Core Web Vitals | L1 | performance | 12 | planned |
+| frontend-engineering-L1-03-semantic-html-a11y | Semantic HTML & accessibility | L1 | accessibility | 12 | planned |
+| frontend-engineering-L2-01-state-placement | Where state lives | L2 | rendering-state | 12 | planned |
+| frontend-engineering-L2-02-data-fetching-caching | Data fetching & client caching | L2 | data-fetching | 12 | planned |
+| frontend-engineering-L2-03-images-fonts-loading | Loading images & fonts | L2 | performance | 12 | planned |
+| frontend-engineering-L2-04-forms-validation | Forms & validation | L2 | rendering-state | 12 | planned |
+| frontend-engineering-L2-05-keyboard-focus | Keyboard access & focus | L2 | accessibility | 12 | planned |
+| frontend-engineering-L3-01-optimistic-ui-rollback | Optimistic UI & rollback | L3 | data-fetching | 12 | verified |
+| frontend-engineering-L3-02-hydration-ssr-tradeoffs | Hydration & SSR tradeoffs | L3 | rendering-state | 12 | planned |
+| frontend-engineering-L3-03-lcp-regression | Fixing an LCP regression | L3 | performance | 12 | planned |
+| frontend-engineering-L3-04-bundle-splitting | Bundle size & code splitting | L3 | performance | 12 | planned |
+| frontend-engineering-L3-05-accessible-dialogs | Accessible dialogs & overlays | L3 | accessibility | 12 | planned |
+| frontend-engineering-L3-06-feature-flag-rollout | Feature-flag rollouts | L3 | delivery | 12 | planned |
+| frontend-engineering-L4-01-inp-long-tasks | INP & long tasks | L4 | performance | 12 | planned |
+| frontend-engineering-L4-02-cache-consistency | Client cache consistency | L4 | data-fetching | 12 | planned |
+| frontend-engineering-L4-03-error-monitoring | Frontend error monitoring | L4 | delivery | 12 | planned |
+| frontend-engineering-BR-01-rendering-strategy-defense | Rendering strategy: defend your choice | BR | rendering-state | 10 | planned |
+| frontend-engineering-BR-02-state-architecture-defense | State architecture: defend your choice | BR | rendering-state | 10 | planned |
+| frontend-engineering-BR-03-frontend-release-what-breaks | Frontend releases: what breaks | BR | delivery | 10 | planned |
+
+---
+
+## sre
+
+Keeping a service running: SLOs and error budgets, alerting, incident
+response, release safety, capacity and postmortems. Tool mechanics belong to
+`kubernetes`, `linux` and `aws-cloud` (cross-list with `also`).
+
+Scenario track: tests the choice of strategy for a job task on a running
+system, not tool facts (see AUTHORING.md → "Scenario tracks"). Option items
+carry `### Tradeoffs` (SCHEMA.md). Held out of the launch bundle until the MVP
+checkpoint (ADR-0003). No certification blueprint exists; weights are
+editorial (**assumed**).
+
+Tracks: `slos-budgets` 25% · `capacity-cost` 20% · `alerting-observability`
+15% · `incident-response` 15% · `release-safety` 15% · `postmortems-toil` 10%.
+
+**Version pin.** None; practice facts cite sre.google (SRE book, workbook).
+
+| Lesson id | Title | Level | Track | Target Q | Status |
+| --- | --- | :---: | --- | :---: | --- |
+| sre-L1-01-sli-slo-basics | SLIs & SLOs | L1 | slos-budgets | 12 | planned |
+| sre-L1-02-golden-signals | The four golden signals | L1 | alerting-observability | 12 | planned |
+| sre-L1-03-incident-roles | Incident roles | L1 | incident-response | 12 | planned |
+| sre-L2-01-error-budget-policy | Error budget policy | L2 | slos-budgets | 12 | planned |
+| sre-L2-02-symptom-based-alerts | Alerting on symptoms | L2 | alerting-observability | 12 | planned |
+| sre-L2-03-canary-releases | Canary releases | L2 | release-safety | 12 | planned |
+| sre-L2-04-capacity-headroom | Capacity & headroom | L2 | capacity-cost | 12 | planned |
+| sre-L2-05-blameless-postmortems | Blameless postmortems | L2 | postmortems-toil | 12 | planned |
+| sre-L3-01-error-budget-burn | Error budget burn & burn-rate alerts | L3 | slos-budgets | 12 | verified |
+| sre-L3-02-rollback-or-roll-forward | Rollback or roll forward | L3 | release-safety | 12 | planned |
+| sre-L3-03-incident-triage | Incident triage: mitigate first | L3 | incident-response | 12 | planned |
+| sre-L3-04-dashboards-and-traces | Dashboards, logs & traces in an incident | L3 | alerting-observability | 12 | planned |
+| sre-L3-05-load-shedding | Load shedding & graceful degradation | L3 | capacity-cost | 12 | planned |
+| sre-L3-06-toil-reduction | Measuring & reducing toil | L3 | postmortems-toil | 12 | planned |
+| sre-L4-01-cascading-failures | Cascading failures | L4 | capacity-cost | 12 | planned |
+| sre-L4-02-slo-for-dependencies | SLOs across dependencies | L4 | slos-budgets | 12 | planned |
+| sre-L4-03-progressive-delivery-automation | Automated progressive delivery | L4 | release-safety | 12 | planned |
+| sre-BR-01-slo-target-defense | SLO targets: defend your choice | BR | slos-budgets | 10 | planned |
+| sre-BR-02-incident-command-what-breaks | Incident command: what breaks | BR | incident-response | 10 | planned |
+| sre-BR-03-reliability-investment-defense | Reliability investment: defend your choice | BR | capacity-cost | 10 | planned |
+
+---
+
 ## Blueprint sources
 
 - CKA curriculum v1.35 domains & weights: CNCF/Linux Foundation curriculum
@@ -785,5 +917,6 @@ benchmark score.
   enterprisedb.com/training/certification-exams — topic lists only, no
   published weights; postgres weights above are editorial.
 - Go, system-design, algorithms, linux, rust, nestjs, data-intensive,
-  agentic-engineering and ai-fundamentals have no certification blueprint;
+  agentic-engineering, ai-fundamentals, backend-engineering,
+  frontend-engineering and sre have no certification blueprint;
   weights are editorial and marked **assumed** in each section.

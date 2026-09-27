@@ -37,11 +37,18 @@ content/
   data-intensive/
   agentic-engineering/
   ai-fundamentals/
+  backend-engineering/  # scenario tracks, see "Tradeoffs"
+  frontend-engineering/
+  sre/
 ```
 
 Skill slugs (fixed set): `go`, `kubernetes`, `postgres`, `system-design`,
 `algorithms`, `aws-cloud`, `linux`, `rust`, `nestjs`, `data-intensive`,
-`agentic-engineering`, `ai-fundamentals`.
+`agentic-engineering`, `ai-fundamentals`, `backend-engineering`,
+`frontend-engineering`, `sre`.
+
+The three scenario tracks are held out of the launch bundle until the MVP
+checkpoint (ADR-0003).
 
 ## Level ladder
 
@@ -167,6 +174,7 @@ be `nil`.
 | `trap` | no | `true` when the intuitive answer is wrong; the app pairs it with a confidence prompt |
 | `variant-of` | no | id of the parent item; same concept, different values/code, own verified answer |
 | `min-version` | when behavior is version-dependent | earliest version the answer holds for, e.g. `"Go 1.22"` |
+| `also` | no | lesson ids of other tracks that cross-list the question, e.g. `[postgres-L3-04-locking-migrations]`; the card slots into each at that lesson's level and position, keeps one id and one memory state, and counts toward progress only in its home track |
 
 ### Format enum and required subsections
 
@@ -223,6 +231,32 @@ BR questions use the same formats (usually `mcq`, `what-breaks`,
 — one follow-up question a panel interviewer would ask next ("What if reads
 outnumber writes 100:1?"). The app shows it after answering, as a
 think-prompt; it has no graded answer, but `### Why` must address it.
+
+## Tradeoffs (scenario tracks)
+
+`mcq` and `what-breaks` items in `backend-engineering`, `frontend-engineering`
+and `sre` carry `### Tradeoffs` in place of `### Why not`. Every option is a real strategy,
+and each gets exactly one verdict:
+
+```
+### Tradeoffs
+
+- A) fits — accept: one extra table and 24h key retention. A retried request replays the stored response.
+- B) breaks at retry after lock TTL expiry — the second request finds no lock and charges again.
+- C) wins when charges already flow through a multi-consumer event pipeline — here it is a new broker to run by Friday.
+- D) breaks at app kill mid-request — the OS-level retry sits below the disabled button.
+```
+
+- **`fits`** — the key, and only the key. It must name the price paid after
+  `accept:`.
+- **`wins when <constraint change>`** — a viable strategy the scenario rules
+  out, plus the one constraint that would make it the key.
+- **`breaks at <failure point>`** — where it fails, named concretely ("retry
+  after lock TTL expiry"), never "slower" or "less reliable".
+- At least one `wins when` per item; at least two at L3, L4 and BR.
+
+The app shows `### Tradeoffs` in the Why not slot until the reveal screen
+renders it natively.
 
 ## Schema 2 (enriched lessons)
 

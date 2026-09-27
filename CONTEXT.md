@@ -22,6 +22,14 @@ _Avoid_: Course, curriculum, deck
 A subject area within one skill, such as networking within Kubernetes. It is used to group lessons.
 _Avoid_: Track (the content files' `track:` field means this, not a track)
 
+**Home lesson**:
+The one lesson that owns a question. Every question has exactly one, and its track is the question's home track.
+_Avoid_: Primary lesson, source lesson
+
+**Cross-listing**:
+A question also offered inside a lesson of another track. The learner meets it as one card with one memory, whichever track shows it; only the home track counts it toward progress.
+_Avoid_: Tag, shared question, duplicate
+
 **Active track**:
 A track a learner is currently working on, together with the goal they chose for it.
 _Avoid_: Enrolled course, subscription

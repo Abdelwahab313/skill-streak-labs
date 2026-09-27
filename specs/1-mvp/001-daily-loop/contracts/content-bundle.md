@@ -43,9 +43,19 @@ edited by hand.
   "whyNot": [ /* Block */ ],            // when present
   "handle": [ /* Block */ ],            // schema 2, when present
   "deeper": [ /* Block */ ],            // Deeper, or Probe for BR
-  "deeperKind": "deeper"                // deeper | probe
+  "deeperKind": "deeper",               // deeper | probe
+  "tradeoffs": [                        // scenario tracks only: one per option, A..D
+    { "verdict": "fits", "text": [ /* Block */ ] }  // fits | wins when | breaks at
+  ],
+  "also": ["postgres-L3-07-locking-contention"]    // cross-listing lesson ids, when present
 }
 ```
+
+`tradeoffs` and `also` come only from the scenario tracks (backend-engineering,
+frontend-engineering, sre), which are held out of the launch bundle until the
+MVP checkpoint (ADR-0003). `build_content.py --check <lesson files>` converts
+any lessons, held ones included, and applies the invariants without writing
+the bundle.
 
 ## Block
 

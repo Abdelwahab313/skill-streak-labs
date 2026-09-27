@@ -41,6 +41,9 @@ HANDS_ON = {"tap-line", "parsons", "trace-state", "scheduler", "make-it-break", 
 TOOL_OUTPUT = {"compiler-says", "read-the-output"}
 META_REQUIRED = ["id", "format", "difficulty", "tags", "source", "last-verified", "status"]
 INTENTS = {"learn", "refresh", "polish"}
+SCENARIO_SKILLS = {"backend-engineering", "frontend-engineering", "sre"}
+VERDICT = re.compile(r"(fits|wins when|breaks at)\b")
+LESSON_IDS = {p.stem for p in CONTENT.glob("*/*.md")}
 
 # level -> (max mcq, min hands-on, min trap, min tool, min review-diff,
 #           exact case-file, min variant families, min distinct formats)
@@ -135,9 +138,27 @@ def check_lesson(path):
         if fmt not in FORMATS:
             errors.append(f"{qid}: unknown format `{fmt}`")
             continue
+        scenario = fm.get("skill") in SCENARIO_SKILLS and fmt in {"mcq", "what-breaks"}
         for s in CORE + FORMATS[fmt]:
+            if s == "Why not" and scenario:
+                s = "Tradeoffs"
             if s not in sec:
                 errors.append(f"{qid}: {fmt} missing `### {s}`")
+        if "Tradeoffs" in sec:
+            verdicts = {l: VERDICT.match(t) for l, t in option_lines(sec["Tradeoffs"]).items()}
+            k = key_letter(fmt, sec.get("Answer", ""))
+            wins = sum(1 for m in verdicts.values() if m and m.group(1) == "wins when")
+            if len(verdicts) != 4 or not all(verdicts.values()):
+                errors.append(f"{qid}: Tradeoffs needs A-D, each starting `fits`, `wins when` or `breaks at`")
+            elif [l for l, m in verdicts.items() if m.group(1) == "fits"] != [k]:
+                errors.append(f"{qid}: Tradeoffs `fits` must be the key {k} and only the key")
+            elif "accept:" not in option_lines(sec["Tradeoffs"])[k]:
+                errors.append(f"{qid}: Tradeoffs `fits` must name its cost after `accept:`")
+            elif wins < (2 if level in {"L3", "L4", "BR"} else 1):
+                errors.append(f"{qid}: Tradeoffs has {wins} `wins when`, needs {2 if level in {'L3', 'L4', 'BR'} else 1}")
+        for target in meta.get("also") or []:
+            if target not in LESSON_IDS:
+                errors.append(f"{qid}: also points to unknown lesson {target}")
         if fmt == "case-file" and len([s for s in sec if s.startswith("Step ")]) < 3:
             errors.append(f"{qid}: case-file needs 3-5 `### Step n` sections")
         if fmt == "same-or-not" and not re.match(r"(same|different)", sec.get("Answer", "").strip("` \n"), re.I):
@@ -183,6 +204,17 @@ def check_lesson(path):
             errors.append(f"key `{top}` used {n}/{option_items} ({n/option_items:.0%}) > {max_share:.0%}")
         if longest / option_items > max_long:
             errors.append(f"key strictly longest in {longest}/{option_items} ({longest/option_items:.0%}) > {max_long:.0%}")
+
+    if fm.get("skill") in SCENARIO_SKILLS:
+        fmts = Counter(q["meta"].get("format") for q in live)
+        opt = fmts["mcq"] + fmts["what-breaks"]
+        evidence = fmts["debug-snippet"] + fmts["cloze-config"] + fmts["predict-output"]
+        if opt * 3 > len(live) * 2:
+            errors.append(f"option items {opt}/{len(live)} > two thirds")
+        if evidence < 2:
+            errors.append(f"evidence items {evidence} < 2")
+        if fmts["order-steps"] < 1:
+            errors.append("no order-steps item")
 
     if v2 and level in QUOTAS_V2:
         mx_mcq, mn_hands, mn_trap, mn_tool, mn_rd, ex_case, mn_var, mn_fmt = QUOTAS_V2[level]
