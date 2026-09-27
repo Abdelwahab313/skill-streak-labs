@@ -50,8 +50,10 @@ claim comes from; anything marked UNVERIFIED is resolved by a task.
   in `App.tsx` state.
 - **Source**: `npm view expo dist-tags`, and
   `npm view expo-template-blank-typescript@57.0.27 dependencies`.
-- **UNVERIFIED**: `--template blank-typescript` as the CLI value. The scaffold
-  task confirms it with `--help`.
+- **Verified**: `--template blank-typescript` is the CLI value
+  (`npx create-expo-app@latest --help`, create-expo-app 5.0.0, 2026-09-27, lists
+  `default, blank, blank-typescript, tabs, bare-minimum`). The app was scaffolded
+  with `--template blank-typescript@sdk-57` (template 57.0.27).
 
 ## R5. Monorepo
 
