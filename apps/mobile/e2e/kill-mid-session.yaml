@@ -1,0 +1,129 @@
+# SC-004 / US4 AS1 (specs/1-mvp/001-daily-loop, T032): no answer is lost across 20 forced
+# kills at random points in a session, and every relaunch resumes at the first unanswered card.
+#
+# Run: maestro test apps/mobile/e2e/kill-mid-session.yaml
+#
+# App id: app.json declares no expo.android.package / expo.ios.bundleIdentifier yet. This is
+# the id a dev build must declare there; the flow cannot run against Expo Go (host.exp.exponent)
+# because clearState wipes Expo Go's project link and killApp would kill Expo Go itself.
+#
+# Fresh install: dev default track go/refresh builds a 12-card session (quickstart scenario 1,
+# core SESSION_SIZE). 20 iterations of 0–3 answers can finish it, so once all 12 are answered
+# the check is the Done screen instead of a dot.
+#
+# The current-card check relies on VerdictDots exposing the ring as accessibilityState
+# selected on dot-<current>; the visual ring alone is not observable from Maestro.
+appId: com.skillstreak.mobile
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: card
+- evalScript: ${output.answered = 0}
+
+- repeat:
+    times: 20
+    commands:
+      # output.batch = random 0..3 cards to answer before this kill.
+      - runScript: random-batch.js
+
+      - repeat:
+          while:
+            true: ${output.batch > 0}
+          commands:
+            - runFlow:
+                when:
+                  visible:
+                    id: card
+                label: answer one card through whichever input it has, then next
+                commands:
+                  - runFlow:
+                      when:
+                        visible:
+                          id: option-A
+                      commands:
+                        - tapOn:
+                            id: option-A
+                  - runFlow:
+                      when:
+                        visible:
+                          id: step-A
+                      commands:
+                        # Place every step (any order is an answer); bundle max is 6 steps.
+                        - tapOn:
+                            id: step-A
+                        - tapOn:
+                            id: step-B
+                        - runFlow:
+                            when:
+                              visible:
+                                id: step-C
+                            commands:
+                              - tapOn:
+                                  id: step-C
+                        - runFlow:
+                            when:
+                              visible:
+                                id: step-D
+                            commands:
+                              - tapOn:
+                                  id: step-D
+                        - runFlow:
+                            when:
+                              visible:
+                                id: step-E
+                            commands:
+                              - tapOn:
+                                  id: step-E
+                        - runFlow:
+                            when:
+                              visible:
+                                id: step-F
+                            commands:
+                              - tapOn:
+                                  id: step-F
+                        - tapOn:
+                            id: submit
+                  - runFlow:
+                      when:
+                        visible:
+                          id: typed
+                      commands:
+                        - tapOn:
+                            id: typed
+                        - inputText: "x"
+                        - hideKeyboard
+                        - tapOn:
+                            id: submit
+                  - runFlow:
+                      when:
+                        visible:
+                          id: reveal
+                      commands:
+                        - tapOn:
+                            id: reveal
+                        - tapOn:
+                            id: pass
+                  - tapOn:
+                      id: next
+                  - evalScript: ${output.answered = output.answered + 1}
+            - evalScript: ${output.batch = output.batch - 1}
+
+      - killApp
+      - launchApp:
+          stopApp: false
+
+      # Resume point: the current dot index equals the number of answers given so far.
+      - runFlow:
+          when:
+            true: ${output.answered < 12}
+          commands:
+            - assertVisible:
+                id: "dot-${output.answered}"
+                selected: true
+      - runFlow:
+          when:
+            true: ${output.answered >= 12}
+          commands:
+            - assertVisible:
+                id: seal
