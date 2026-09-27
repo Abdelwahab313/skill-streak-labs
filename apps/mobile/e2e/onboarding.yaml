@@ -1,0 +1,38 @@
+# 002 US1 (specs/1-mvp/002-goal-picker, T014): a kill during onboarding saves nothing, so
+# the next launch starts onboarding over; completing it reaches the first card.
+#
+# Run: maestro test apps/mobile/e2e/onboarding.yaml
+#
+# "Selected" is read from accessibilityState.checked on track-<slug> (Onboarding.tsx).
+appId: com.skillstreak.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: track-go
+- tapOn:
+    id: track-kubernetes
+- assertVisible:
+    id: track-go
+    checked: true
+- killApp
+- launchApp
+- assertVisible:
+    id: track-go
+    checked: false
+- assertVisible:
+    id: track-kubernetes
+    checked: false
+- assertVisible:
+    id: continue
+    enabled: false
+- tapOn:
+    id: track-kubernetes
+- tapOn:
+    id: continue
+- tapOn:
+    id: goal-learn
+- tapOn:
+    id: confirm
+- assertVisible:
+    id: card
