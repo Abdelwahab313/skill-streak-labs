@@ -51,9 +51,13 @@ export function Session({ bundle, session, timeZone, onDone }: SessionProps) {
   const shownAt = useRef(Date.now());
   const submittedAt = useRef(0);
 
-  // SC-003: time from the submit tap to the verdict being on screen.
+  // SC-003: time from the submit tap to the verdict being on screen. Logged once per
+  // submit; an overrule replaces `answered` without a new submit and must not re-log.
+  const loggedFor = useRef(0);
   useEffect(() => {
-    if (answered) console.log('verdict_ms', Date.now() - submittedAt.current);
+    if (!answered || loggedFor.current === submittedAt.current) return;
+    loggedFor.current = submittedAt.current;
+    console.log('verdict_ms', Date.now() - submittedAt.current);
   }, [answered]);
 
   // Nothing left to show (all answered before this mount): hand off instead of a 13th card.
