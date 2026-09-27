@@ -3,6 +3,9 @@ import { useFonts } from 'expo-font';
 import { StyleSheet, Text, View } from 'react-native';
 import { CORE_VERSION } from 'core';
 import { colors, fonts } from './src/theme';
+import { openDb } from './src/db';
+
+openDb();
 
 export default function App() {
   const [fontsLoaded] = useFonts({
