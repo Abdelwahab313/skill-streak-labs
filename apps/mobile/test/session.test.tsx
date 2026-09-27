@@ -113,6 +113,56 @@ describe('Session', () => {
     expect(screen.getByTestId('verdict')).toHaveTextContent('fail');
     expect(screen.getByTestId('overrule')).toBeTruthy();
   });
+
+  describe('resume (US4 AS1)', () => {
+    // 12 go cards with the known typed card sixth, so the resumed card is recognisable.
+    const others = full.cards.filter((c) => c.track === 'go' && !cardIds.includes(c.id)).slice(0, 11);
+    const ids12 = [...others.slice(0, 5).map((c) => c.id), IDS.typed, ...others.slice(5).map((c) => c.id)];
+    const bundle12: Bundle = { ...full, cards: full.cards.filter((c) => ids12.includes(c.id)) };
+    const review = (i: number, over: Partial<Review>): Review => ({
+      id: i + 1,
+      cardId: ids12[i]!,
+      localDay: DAY,
+      answeredAt: 0,
+      verdict: 'pass',
+      overruled: false,
+      selfGraded: false,
+      msTaken: 0,
+      cardBefore: null,
+      ...over,
+    });
+
+    it('starts at the first card without a review and seeds the dots from existing ones', async () => {
+      expect(ids12).toHaveLength(12);
+      (getReviews as jest.Mock).mockReturnValueOnce([
+        review(0, {}),
+        review(1, { verdict: 'fail' }),
+        review(2, { verdict: 'pass', overruled: true }),
+        review(3, { verdict: 'fail' }),
+        review(4, {}),
+      ]);
+      const onDone = jest.fn();
+      await render(<Session bundle={bundle12} session={{ localDay: DAY, cardIds: ids12 }} timeZone={TZ} onDone={onDone} />);
+      expect(getReviews).toHaveBeenCalledWith(DAY);
+      expect(screen.getByTestId('typed')).toBeTruthy(); // card 6
+      expect(screen.queryByTestId('verdict')).toBeNull();
+      const dots = screen.getAllByTestId(/^dot-/);
+      expect(dots).toHaveLength(12);
+      const expected = [colors.accent, colors.error, colors.accent, colors.error, colors.accent];
+      expected.forEach((c, i) => expect(dots[i]).toHaveStyle({ backgroundColor: c }));
+      for (let i = 5; i < 12; i++) expect(dots[i]).not.toHaveStyle({ backgroundColor: colors.accent });
+      expect(dots[5]).toHaveStyle({ borderColor: colors.text }); // the ring sits on card 6
+      expect(onDone).not.toHaveBeenCalled();
+    });
+
+    it('hands off at once when every card already has a review', async () => {
+      (getReviews as jest.Mock).mockReturnValueOnce(ids12.map((_, i) => review(i, {})));
+      const onDone = jest.fn();
+      await render(<Session bundle={bundle12} session={{ localDay: DAY, cardIds: ids12 }} timeZone={TZ} onDone={onDone} />);
+      expect(screen.queryByTestId('card')).toBeNull();
+      expect(onDone).toHaveBeenCalledTimes(1);
+    });
+  });
 });
 
 describe('Done', () => {

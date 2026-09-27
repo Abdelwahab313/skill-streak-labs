@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { grade, type Bundle, type Card, type Verdict } from 'core';
-import { answer, overrule } from '../db';
+import { answer, getReviews, overrule, type Review } from '../db';
 import { colors, fonts } from '../theme';
 import { Blocks } from '../components/Blocks';
 import { OptionsInput } from '../components/OptionsInput';
@@ -29,13 +29,23 @@ interface Answered {
 
 const INPUTS = { options: OptionsInput, order: OrderInput, typed: TypedInput, reveal: RevealInput } as const;
 
+/** One verdict per session card from the day's reviews; `null` where the card has no review yet. */
+function seedVerdicts(cardIds: string[], reviews: Review[]): Array<Verdict | null> {
+  const byCard = new Map(reviews.map((r) => [r.cardId, r]));
+  return cardIds.map((id) => {
+    const r = byCard.get(id);
+    return r ? (r.overruled ? 'pass' : r.verdict) : null;
+  });
+}
+
 export function Session({ bundle, session, timeZone, onDone }: SessionProps) {
   const cards = useMemo(() => new Map(bundle.cards.map((c) => [c.id, c])), [bundle]);
   const { cardIds, localDay } = session;
 
-  // Session progress. T030 seeds both from the day's existing reviews instead of empty/0.
-  const [verdicts, setVerdicts] = useState<Array<Verdict | null>>(() => cardIds.map(() => null));
-  const [index, setIndex] = useState(0);
+  // Session progress, seeded from the day's reviews so a relaunch resumes at the first
+  // unanswered card (US4 AS1). `index` is -1 when every card already has a review.
+  const [verdicts, setVerdicts] = useState(() => seedVerdicts(cardIds, getReviews(localDay)));
+  const [index, setIndex] = useState(() => verdicts.indexOf(null));
   const [answered, setAnswered] = useState<Answered | null>(null);
 
   const shownAt = useRef(Date.now());
@@ -45,6 +55,12 @@ export function Session({ bundle, session, timeZone, onDone }: SessionProps) {
   useEffect(() => {
     if (answered) console.log('verdict_ms', Date.now() - submittedAt.current);
   }, [answered]);
+
+  // Nothing left to show (all answered before this mount): hand off instead of a 13th card.
+  useEffect(() => {
+    if (index < 0) onDone();
+  }, [index, onDone]);
+  if (index < 0) return null;
 
   const card = cards.get(cardIds[index]!) as Card;
   const Input = INPUTS[card.input];
