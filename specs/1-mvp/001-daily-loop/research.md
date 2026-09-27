@@ -80,9 +80,10 @@ claim comes from; anything marked UNVERIFIED is resolved by a task.
 - **Decision**: a build script emits one JSON bundle, which the app imports.
   Start with a plain `require()`. Measure cold start, and switch to an embedded
   asset plus a file read only if the numbers justify it.
-- **UNVERIFIED**: the size and startup cost of a `require()` of the bundle. No
-  documented caveat was found. The content-build task records the bundle size,
-  and the scaffold task records cold start.
+- **Verified**: the bundle is 5,828,203 bytes (minified JSON, 4,086 cards;
+  `python3 scripts/build_content.py`, 2026-09-27, version `2026-09-27.e81a8f3`).
+- **UNVERIFIED**: the startup cost of a `require()` of the bundle. No documented
+  caveat was found. T034 measures cold start.
 
 ## R8. How each launch card is answered and graded
 
