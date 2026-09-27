@@ -17,6 +17,7 @@ export function VerdictDots({ verdicts, current }: VerdictDotsProps) {
         <View
           key={i}
           testID={`dot-${i}`}
+          accessibilityState={{ selected: i === current }}
           style={[
             styles.dot,
             verdict === 'pass' && styles.pass,
