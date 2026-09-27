@@ -255,8 +255,10 @@ def main(argv):
         content_dir = Path(argv[0]) if argv else ROOT / "content"
         # Scenario tracks stay out of the launch bundle until the MVP checkpoint (ADR-0003).
         held = {"backend-engineering", "frontend-engineering", "sre"}
+        # Retired tracks (ADR-0003 retire-on-rot) leave the bundle; the app then ignores them.
+        retired: set[str] = set()
         lessons = sorted(p for p in content_dir.glob("*/*.md")
-                         if LESSON_FILE.match(p.name) and p.parent.name not in held)
+                         if LESSON_FILE.match(p.name) and p.parent.name not in held | retired)
     # Relative paths: the validator prints paths relative to the repo root, which fails for dirs outside it.
     check = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "validate_content.py"), *(os.path.relpath(p) for p in lessons)],
