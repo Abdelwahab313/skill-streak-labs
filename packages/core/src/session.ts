@@ -19,6 +19,7 @@ export interface CardState {
 }
 
 export const SESSION_SIZE = 12;
+export const RESERVED_NEW = 2;
 
 const LEVEL_RANK: Record<Card['level'], number> = { L1: 0, L2: 1, L3: 2, L4: 3, BR: 4 };
 const START_LEVEL: Record<Goal, Card['level']> = { learn: 'L1', refresh: 'L2', polish: 'L3' };
@@ -79,7 +80,8 @@ function dueCards(
 /**
  * The card ids of one local day's session, in presentation order: due cards first (most
  * overdue first), then new cards; at most `SESSION_SIZE`, fewer when fewer are eligible,
- * `[]` when none.
+ * `[]` when none. Up to `RESERVED_NEW` slots are held for new cards (002 FR-011): due cards
+ * take at most `SESSION_SIZE` minus the new cards available for those slots.
  */
 export function buildSession(
   bundle: Bundle,
@@ -88,6 +90,7 @@ export function buildSession(
   localDay: string,
   timeZone: string,
 ): string[] {
-  const due = dueCards(bundle, activeTracks, cardStates, localDay, timeZone, SESSION_SIZE);
+  const fresh = newCards(bundle, activeTracks, cardStates, RESERVED_NEW);
+  const due = dueCards(bundle, activeTracks, cardStates, localDay, timeZone, SESSION_SIZE - fresh.length);
   return [...due, ...newCards(bundle, activeTracks, cardStates, SESSION_SIZE - due.length)];
 }
