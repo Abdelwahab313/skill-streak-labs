@@ -52,8 +52,8 @@ reads as done for today.
 
 Each answer updates when that card is next due. Cards answered wrongly come
 back soon; cards answered correctly come back after longer and longer gaps.
-Each daily session is built from due cards first, and new cards fill the
-remaining slots.
+Each daily session is built from due cards first, capped at 10 when new cards
+are eligible (002 FR-011), and new cards fill the remaining slots.
 
 **Why this priority**: without scheduling, this is a quiz app, not a
 spaced-repetition app.
@@ -67,8 +67,9 @@ ones, and that correctly answered cards come back at growing intervals.
 1. **Given** a card answered wrongly today, **When** tomorrow's session is
    built, **Then** that card is in it.
 2. **Given** more than 12 cards are due, **When** the session is built,
-   **Then** it holds the 12 most overdue cards, and the rest stay due for later
-   days.
+   **Then** it holds the 10 most overdue cards plus 2 new cards (the 12 most
+   overdue when fewer than 2 new cards are eligible, 002 FR-011), and the rest
+   stay due for later days.
 3. **Given** fewer than 12 cards are due, **When** the session is built,
    **Then** new cards fill the remaining slots. New cards come in lesson order
    within each track, and alternate between the active tracks.
@@ -164,7 +165,8 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
 
 - **FR-001**: The system MUST build one daily session per learner per local
   calendar day, holding up to 12 cards: first the due cards, most overdue first,
-  then new cards up to 12.
+  at most 10 when 2 or more new cards are eligible (002 FR-011), then new cards
+  up to 12.
 - **FR-002**: The system MUST introduce new cards in lesson order within each
   track, starting at that track's starting level for the learner's goal (see
   FR-012), and MUST alternate between active tracks when filling new-card slots.

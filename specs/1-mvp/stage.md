@@ -125,21 +125,32 @@ written, and the order below is the proposed build order.
 2. `002-goal-picker`: onboarding, skill selection, and a Learn/Refresh/Polish
    goal per skill.
 3. `003-api-sync`: Go API, auth, and review-log sync.
-4. `004-streak-push`: authoritative streak, timezone handling, and push reminder.
-5. `005-instrumentation`: computing the kill-limit metrics and logging payer
+4. `005-instrumentation`: computing the kill-limit metrics and logging payer
    signals.
+5. `004-streak-push`: authoritative streak, timezone handling, and push reminder.
 6. `006-payer-signals`: fake-door cards and work email capture.
 7. `007-static-site`: Astro site and beta sign-up.
-8. `008-widget`: native home-screen widget, which is also the first thing cut.
-9. `009-beta-launch`: test-channel distribution and the cohort recruitment plan.
+8. `009-beta-launch`: test-channel distribution and the cohort recruitment plan.
+9. `008-widget`: native home-screen widget, which is also the first thing cut.
+
+005 comes before 004 because it is never cut and its metrics need two
+independent sources; the widget is last because it is the first thing cut.
 
 These open questions are settled in the relevant feature's spec or plan, not
 in a grill:
 
 - a cap on active skills per learner
 - which analytics tool to use
-- Supabase or self-hosted Postgres and auth
-- the recruitment channel
+
+### Early decisions
+
+These run alongside the build rather than at their feature's slot.
+
+- **Recruitment channel.** Owner: the user. Due before 003 starts. The
+  50-learner cohort is the highest-cost assumption (see Claims), and leaving
+  the channel to 009 would leave no slack before the checkpoint.
+- **Supabase or self-hosted Postgres and auth.** Researched during 002,
+  decided before 003's `plan.md`, because it blocks 003, 004 and 005.
 
 ## Risks
 

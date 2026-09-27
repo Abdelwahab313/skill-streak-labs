@@ -71,7 +71,7 @@ finding the first card id with no review, and one write per answer is enough.
 - **Building a session** (FR-001). This happens once per `local_day`, the first
   time that day that the app has no `session` row:
   1. take due cards (`due <= end of local_day`), ordered by `due` ascending, up
-     to 12;
+     to 12, or up to 10 when 2 or more new cards are eligible (002 FR-011);
   2. fill the remaining slots with new cards;
   3. save the list.
 - **Answering** is one transaction:

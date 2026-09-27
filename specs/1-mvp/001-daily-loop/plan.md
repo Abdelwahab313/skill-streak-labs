@@ -7,7 +7,8 @@
 ## Summary
 
 A learner gets one session of 12 cards per local day. Due cards come first,
-most overdue first, and new cards fill the rest in lesson order starting at the
+most overdue first, at most 10 when new cards are eligible (002 FR-011), and
+new cards fill the rest in lesson order starting at the
 level their goal sets. Cards are rendered and graded in four input modes.
 Answers are persisted atomically on the device and scheduled with `ts-fsrs`
 inside `packages/core`. Content is compiled from `content/*.md` into one JSON
