@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Block, Card, Verdict } from 'core';
 import { colors, fonts } from '../theme';
@@ -11,8 +10,11 @@ export interface RevealProps {
   /** What the learner submitted, in the same form the input's `onSubmit` gave. */
   response: string;
   onNext: () => void;
-  /** Rendered last, next to "next". T029 puts the "I was right" button here. */
-  extraAction?: ReactNode;
+  /**
+   * "I was right" (FR-005). The button shows only on a typed fail; once the caller flips
+   * `verdict` to `pass` it disappears, so an overruled card needs no extra state here.
+   */
+  onOverrule?: () => void;
 }
 
 function correctAnswer(card: Card): string {
@@ -30,8 +32,9 @@ function Section({ title, blocks }: { title: string; blocks?: Block[] }) {
 }
 
 // FR-007 order: verdict, chosen/correct diff on a fail, Why, Why not, Handle, Deeper or Probe.
-export function Reveal({ card, verdict, response, onNext, extraAction }: RevealProps) {
+export function Reveal({ card, verdict, response, onNext, onOverrule }: RevealProps) {
   const showDiff = verdict === 'fail' && card.input !== 'reveal';
+  const canOverrule = verdict === 'fail' && card.input === 'typed' && onOverrule !== undefined;
   return (
     <View style={styles.stack}>
       <Text testID="verdict" style={[styles.verdict, verdict === 'pass' ? styles.pass : styles.fail]}>
@@ -53,7 +56,7 @@ export function Reveal({ card, verdict, response, onNext, extraAction }: RevealP
       <Section title={card.deeperKind === 'probe' ? 'Probe' : 'Deeper'} blocks={card.deeper} />
       <View style={styles.actions}>
         <ActionButton testID="next" label="next" onPress={onNext} />
-        {extraAction}
+        {canOverrule && <ActionButton testID="overrule" label="I was right" onPress={onOverrule} />}
       </View>
     </View>
   );

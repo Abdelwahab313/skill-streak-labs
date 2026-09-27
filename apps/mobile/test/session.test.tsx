@@ -4,6 +4,7 @@ import type { Review } from '../src/db';
 
 jest.mock('../src/db', () => ({
   answer: jest.fn(() => ({ reviewId: 1, done: false })),
+  overrule: jest.fn(() => true),
   getReviews: jest.fn((): Review[] => []),
 }));
 
@@ -16,9 +17,10 @@ jest.mock('react-native-reanimated', () => ({
   useReducedMotion: () => true,
 }));
 
-import { answer, getReviews } from '../src/db';
+import { answer, getReviews, overrule } from '../src/db';
 import { Done, NothingDue } from '../src/screens/Done';
 import { Session } from '../src/screens/Session';
+import { colors } from '../src/theme';
 
 const full = require('../assets/content.json') as Bundle;
 
@@ -40,6 +42,8 @@ beforeAll(() => {
   expect(byId.get(IDS.reveal)).toMatchObject({ input: 'reveal' });
 });
 
+afterEach(() => jest.clearAllMocks());
+
 describe('Session', () => {
   it('answers each card through its input, records the verdicts, and hands off after the last next', async () => {
     const onDone = jest.fn();
@@ -52,6 +56,7 @@ describe('Session', () => {
     await fireEvent.press(screen.getByTestId('option-A'));
     expect(screen.getByTestId('verdict')).toHaveTextContent('fail');
     expect(screen.getByTestId('diff-correct')).toHaveTextContent('+ C');
+    expect(screen.queryByTestId('overrule')).toBeNull(); // FR-005: typed cards only
     expect(log).toHaveBeenCalledWith('verdict_ms', expect.any(Number));
     await fireEvent.press(screen.getByTestId('next'));
     expect(onDone).not.toHaveBeenCalled();
@@ -81,6 +86,32 @@ describe('Session', () => {
       expect(c.now).toBeInstanceOf(Date);
     }
     log.mockRestore();
+  });
+
+  it('lets a typed fail be overruled to pass, once (US3 AS3)', async () => {
+    (answer as jest.Mock).mockReturnValueOnce({ reviewId: 42, done: false });
+    await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds: [IDS.typed] }} timeZone={TZ} onDone={jest.fn()} />);
+    await fireEvent.changeText(screen.getByTestId('typed'), 'struct');
+    await fireEvent.press(screen.getByTestId('submit'));
+    expect(screen.getByTestId('verdict')).toHaveTextContent('fail');
+    expect(screen.getByTestId('dot-0')).toHaveStyle({ backgroundColor: colors.error });
+
+    await fireEvent.press(screen.getByTestId('overrule'));
+    expect(overrule).toHaveBeenCalledTimes(1);
+    expect(overrule).toHaveBeenCalledWith(42, 'typed', expect.any(Date));
+    expect(screen.getByTestId('verdict')).toHaveTextContent('pass');
+    expect(screen.getByTestId('dot-0')).toHaveStyle({ backgroundColor: colors.accent });
+    expect(screen.queryByTestId('overrule')).toBeNull();
+  });
+
+  it('keeps a typed fail when the db refuses the overrule', async () => {
+    (overrule as jest.Mock).mockReturnValueOnce(false);
+    await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds: [IDS.typed] }} timeZone={TZ} onDone={jest.fn()} />);
+    await fireEvent.changeText(screen.getByTestId('typed'), 'struct');
+    await fireEvent.press(screen.getByTestId('submit'));
+    await fireEvent.press(screen.getByTestId('overrule'));
+    expect(screen.getByTestId('verdict')).toHaveTextContent('fail');
+    expect(screen.getByTestId('overrule')).toBeTruthy();
   });
 });
 

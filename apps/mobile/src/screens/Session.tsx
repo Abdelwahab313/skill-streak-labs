@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { grade, type Bundle, type Card, type Verdict } from 'core';
-import { answer } from '../db';
+import { answer, overrule } from '../db';
 import { colors, fonts } from '../theme';
 import { Blocks } from '../components/Blocks';
 import { OptionsInput } from '../components/OptionsInput';
@@ -23,6 +23,8 @@ export interface SessionProps {
 interface Answered {
   verdict: Verdict;
   response: string;
+  /** The `review` row id, or null when `answer` refused a duplicate. */
+  reviewId: number | null;
 }
 
 const INPUTS = { options: OptionsInput, order: OrderInput, typed: TypedInput, reveal: RevealInput } as const;
@@ -52,7 +54,7 @@ export function Session({ bundle, session, timeZone, onDone }: SessionProps) {
     const now = new Date();
     submittedAt.current = now.getTime();
     const verdict = grade(card, response);
-    answer({
+    const result = answer({
       cardId: card.id,
       track: card.track,
       localDay,
@@ -63,7 +65,15 @@ export function Session({ bundle, session, timeZone, onDone }: SessionProps) {
       timeZone,
     });
     setVerdicts((v) => v.map((x, i) => (i === index ? verdict : x)));
-    setAnswered({ verdict, response });
+    setAnswered({ verdict, response, reviewId: result?.reviewId ?? null });
+  };
+
+  // FR-005 "I was right": db.overrule only writes for a typed fail not yet overruled.
+  const overruleAnswer = () => {
+    if (!answered || answered.reviewId === null) return;
+    if (!overrule(answered.reviewId, card.input, new Date())) return;
+    setVerdicts((v) => v.map((x, i) => (i === index ? 'pass' : x)));
+    setAnswered({ ...answered, verdict: 'pass' });
   };
 
   const next = () => {
@@ -88,7 +98,15 @@ export function Session({ bundle, session, timeZone, onDone }: SessionProps) {
           {card.code && <Blocks blocks={card.code} />}
         </View>
         <Input key={card.id} card={card} onSubmit={submit} />
-        {answered && <Reveal card={card} verdict={answered.verdict} response={answered.response} onNext={next} />}
+        {answered && (
+          <Reveal
+            card={card}
+            verdict={answered.verdict}
+            response={answered.response}
+            onNext={next}
+            onOverrule={overruleAnswer}
+          />
+        )}
       </ScrollView>
     </View>
   );
