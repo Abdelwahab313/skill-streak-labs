@@ -11,6 +11,10 @@ import { Session } from './src/screens/Session';
 
 const bundle = require('./assets/content.json') as Bundle;
 
+// SC-001: time from app start (this module's evaluation) to the first card on screen, once per process.
+const startedAt = Date.now();
+let firstCardLogged = false;
+
 openDb();
 
 /** The session on screen and the zone it was decided in. */
@@ -69,6 +73,18 @@ export default function App() {
     });
     return () => sub.remove();
   }, [today]);
+
+  const cardOnScreen =
+    fontsLoaded &&
+    today !== null &&
+    today.session.cardIds.length > 0 &&
+    today.session.doneAt === null &&
+    doneDay !== today.session.localDay;
+  useEffect(() => {
+    if (!cardOnScreen || firstCardLogged) return;
+    firstCardLogged = true;
+    console.log('first_card_ms', Date.now() - startedAt);
+  }, [cardOnScreen]);
 
   if (!fontsLoaded) return null;
 
