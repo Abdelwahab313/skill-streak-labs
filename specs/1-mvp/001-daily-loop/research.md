@@ -1,0 +1,115 @@
+# Research: Daily Loop
+
+All findings were checked on 2026-09-27. The Source column says where each
+claim comes from; anything marked UNVERIFIED is resolved by a task.
+
+## R1. Scheduler: `ts-fsrs` 5.4.2
+
+- **Decision**: use `ts-fsrs@5.4.2` (MIT, FSRS-6), set to `enable_short_term: false`
+  and `enable_fuzz: false`, with `request_retention` left at 0.9. Pass is graded
+  `Rating.Good` and fail `Rating.Again`, through `fsrs(params).next(card, now, rating)`.
+- **Rationale**: this is the TS reference implementation, which the constitution
+  requires to live only in TS core. Turning off short-term steps means a card is
+  never repeated within the same session, as the spec requires. Turning off fuzz
+  makes the due-date tests deterministic.
+- **Alternatives**: the `6.0.0-beta` line was rejected because it is a beta.
+  Writing our own FSRS was rejected: it's a drift risk and violates constitution I.
+- **Source**: `npm view ts-fsrs version license dist-tags` gives 5.4.2 as latest
+  and MIT, with 6.0.0-beta.11 on the beta tag. The defaults and `enable_short_term`
+  come from the 5.4.2 tarball (`index.d.ts:94,343`, `dist/index.mjs`).
+- **UNVERIFIED**: the first interval after Good on a new card when short-term
+  steps are off. A core test pins it.
+
+## R2. Seeding FSRS from the content `difficulty` field isn't supported
+
+- **Finding**: `init_difficulty` depends on the grade alone (`index.d.ts:251`,
+  `index.mjs:957`). There is no supported way to seed difficulty from our 1–5
+  prior; it would mean editing `card.difficulty` after the first review, or
+  subclassing the algorithm.
+- **Decision (needs spec change B)**: don't seed. FSRS learns difficulty from
+  the first answer. The content `difficulty` field is not used by 001.
+- **Rejected**: editing card state after the first review. It is a hidden
+  divergence from the reference algorithm, for a marginal gain.
+
+## R3. Checking the schedule against a reference (SC-005)
+
+- **Finding**: the npm tarball ships no fixtures; the tests live in the repo
+  only.
+- **Decision (needs spec change C)**: SC-005 becomes: a 60-day simulated review
+  log is replayed through `py-fsrs` (FSRS-6) with the same parameters, and every
+  due date matches the result from our core. This is an independent second
+  derivation.
+- **UNVERIFIED**: that `py-fsrs` implements FSRS-6 with the same default weights.
+  The SC-005 task checks this first, and falls back to replaying the log through
+  a fresh `ts-fsrs` process if it doesn't.
+
+## R4. App platform: Expo SDK 57
+
+- **Decision**: Expo SDK 57 (`expo@57.0.25`, React Native 0.86.3, React 19.2.3),
+  using the blank TypeScript template with no expo-router. The two screens swap
+  in `App.tsx` state.
+- **Source**: `npm view expo dist-tags`, and
+  `npm view expo-template-blank-typescript@57.0.27 dependencies`.
+- **UNVERIFIED**: `--template blank-typescript` as the CLI value. The scaffold
+  task confirms it with `--help`.
+
+## R5. Monorepo
+
+- **Decision**: a pnpm workspace with `apps/*` and `packages/*`, plus
+  `node-linker=hoisted` in `.npmrc`.
+- **Rationale**: Expo detects monorepos and configures Metro itself since SDK 52
+  (docs.expo.dev/guides/monorepos). Isolated installs are supported from SDK 54,
+  but hoisted is the lower-risk default (docs.expo.dev/more/create-expo).
+
+## R6. On-device storage: `expo-sqlite` 57.0.3
+
+- **Decision**: `expo-sqlite` with the synchronous API (`openDatabaseSync`,
+  `execSync`, `runSync`, `getAllSync`, `getFirstSync`, `withTransactionSync`),
+  and one transaction per answer.
+- **Rationale**: "most overdue first" is an indexed query, and a transaction
+  makes each answer atomic across the review row, the card state and the
+  session progress, which SC-004 needs. MMKV and AsyncStorage are key-value
+  stores and would need hand-built indexing.
+- **Caveat**: sync calls block the JS thread. That's acceptable for a single
+  small transaction per answer (about 3 statements); SC-003 measures it.
+
+## R7. Shipping the content
+
+- **Decision**: a build script emits one JSON bundle, which the app imports.
+  Start with a plain `require()`. Measure cold start, and switch to an embedded
+  asset plus a file read only if the numbers justify it.
+- **UNVERIFIED**: the size and startup cost of a `require()` of the bundle. No
+  documented caveat was found. The content-build task records the bundle size,
+  and the scaffold task records cold start.
+
+## R8. How each launch card is answered and graded
+
+We measured how the 4,086 launch cards write their answer keys (2026-09-27,
+parsing each question):
+
+| Input | Formats | Cards | Answer key shape |
+| --- | --- | --- | --- |
+| Tap an option | `mcq`, `what-breaks`, `debug-snippet`, `predict-output` with options | 2,737 | a single letter |
+| Order | `order-steps` | 236 | a letter sequence such as `A, C, B, D` |
+| Typed | `fill-blank`, `cloze-config` | 549 | mostly one short token in backticks |
+| Typed today, but not machine-gradable | `command-recall` (144), `predict-output` without options (420) | 564 | long commands and multi-line output; prose rules for variants |
+
+Of all 1,113 typed cards, 721 are a single backticked answer, 112 have a clean
+list of accepted variants, 63 describe their variants as prose rules
+("`-d` for `--dry-run`"), and 217 are other shapes ("`1`, `2`, `3` on three
+lines", or spans naming a wrong answer, such as "`aws:kms:dsse` selects a
+different mode").
+
+- **Decision (needs spec change A)**:
+  - `fill-blank` and `cloze-config` stay typed and auto-graded.
+  - `command-recall` and `predict-output` without options become
+    **recall, then reveal, then self-grade**: the learner recalls the answer,
+    taps reveal, and marks pass or fail.
+- **Rationale**: typing multi-line output or a 60-character command on a phone
+  threatens SC-001 (a 5-minute session). Grading prose variants automatically
+  would produce false fails, and a naive "any backtick span" rule would produce
+  false passes.
+- **Accepted-answer rule for typed cards**: the answer is the first backtick
+  span. If the answer section has an `(accepted: …)` clause containing only
+  backtick spans, those spans are also accepted. Anything else relies on
+  "I was right".

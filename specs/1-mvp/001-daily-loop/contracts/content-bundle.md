@@ -1,0 +1,81 @@
+# Contract: Content Bundle
+
+This is the interface between `scripts/build_content.py` (the producer) and the
+app and `packages/core` (the consumers). The producer builds only if
+`scripts/validate_content.py` passes.
+
+## File
+
+`apps/mobile/assets/content.json`: one UTF-8 JSON document, generated and not
+edited by hand.
+
+```jsonc
+{
+  "version": "2026-09-27.a71d762",   // build date + git short sha of content/
+  "tracks": ["go", "kubernetes", "..."],
+  "cards": [ /* Card, ordered by track, level, lesson ordinal, question number */ ]
+}
+```
+
+## Card
+
+```jsonc
+{
+  "id": "go-L1-03-slices-arrays-q07",
+  "track": "go",                        // skill slug
+  "level": "L1",                        // L1 | L2 | L3 | L4 | BR
+  "lesson": 3,                          // lesson ordinal within (track, level)
+  "q": 7,                               // question number
+  "format": "mcq",                      // one of the 8 launch formats only
+  "input": "options",                   // options | order | typed | reveal
+  "intent": ["learn", "refresh"],       // omitted when the question has none
+  "title": "Counting into nothing",     // schema 2 only, else omitted
+  "stem": [ /* Block */ ],
+  "code": [ /* Block */ ],              // from Code / Config / Scenario, when present
+  "options": [ [ /* Block */ ], ... ],  // input=options: exactly 4, A..D
+  "steps": [ [ /* Block */ ], ... ],    // input=order: in the order the content lists them
+  "answer": {
+    "key": "B",                         // options: letter; order: "A, C, B, D"
+    "accepted": ["popleft", "popleft()"], // typed only: whitespace-normalized strings
+    "reveal": [ /* Block */ ]           // reveal and typed: the full Answer section, shown after
+  },
+  "why": [ /* Block */ ],
+  "whyNot": [ /* Block */ ],            // when present
+  "handle": [ /* Block */ ],            // schema 2, when present
+  "deeper": [ /* Block */ ],            // Deeper, or Probe for BR
+  "deeperKind": "deeper"                // deeper | probe
+}
+```
+
+## Block
+
+Markdown is parsed at build time, so the app needs no markdown renderer:
+
+```jsonc
+{ "p": [ { "t": "text" }, { "c": "inline code" } ] }   // paragraph of spans
+{ "code": "fenced block text", "lang": "go" }           // fenced block
+{ "ul": [ [ /* spans */ ], ... ] }                       // bullet list
+```
+
+Other markdown (bold, links, tables) is flattened to text spans. The build fails
+on any construct it can't map, so nothing is dropped silently.
+
+## Mapping from `format` to `input`
+
+| format | input |
+| --- | --- |
+| mcq, what-breaks, debug-snippet | options |
+| predict-output with `### Options` | options |
+| order-steps | order |
+| fill-blank, cloze-config | typed |
+| command-recall, predict-output without options | reveal |
+
+## Invariants (checked by the build and by core tests)
+
+- `cards.length` equals the number of verified questions in the 8 formats
+  (4,086 on 2026-09-27).
+- Every `options` card has 4 options, and a key in A–D.
+- Every `order` key is a permutation of the step letters.
+- Every `typed` card has at least one `accepted` value, and grading that value
+  returns pass (SC-002).
+- Ids are unique.

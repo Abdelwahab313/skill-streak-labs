@@ -78,31 +78,41 @@ ones, and that correctly answered cards come back at growing intervals.
 
 ---
 
-### User Story 3 - Typed answers aren't marked wrong on a technicality (Priority: P2)
+### User Story 3 - Free-answer cards are graded fairly (Priority: P2)
 
-For cards that need a typed answer (fill the blank, config cloze, command
-recall, and free-recall output prediction), small differences in whitespace
-don't count as wrong. If the learner still believes a fail was a grading
-mistake, they can overrule it once per card.
+Fill the blank and config cloze cards take a short typed answer. Small
+differences in whitespace don't count as wrong, and if the learner still
+believes a fail was a grading mistake, they can overrule it once per card.
 
-**Why this priority**: 27% of the launch cards (1,113 of 4,086) need a typed
-answer. Wrong fails on those cards would feel unfair and quietly damage both
-trust and scheduling.
+Command recall cards, and output prediction cards without options, are
+answered by recall: the learner recalls the answer, reveals it, and marks
+themselves pass or fail. Typing a long command or multi-line output on a phone
+would break the 5-minute session, and those answer keys can't be graded
+reliably by machine.
+
+**Why this priority**: 27% of the launch cards (1,113 of 4,086) have no
+options to tap: 549 are typed and 564 are recall cards. Wrong fails on those
+cards would feel unfair and quietly damage both trust and scheduling.
 
 **Independent Test**: answer a typed card with the accepted answer plus extra
-spaces or line breaks and confirm it passes. Answer a different typed card
-wrongly, tap "I was right", and confirm it is recorded as a pass.
+spaces and confirm it passes. Answer a different typed card wrongly, tap "I was
+right", and confirm it is recorded as a pass. Reveal a recall card, mark it
+fail, and confirm it is recorded as a self-graded fail.
 
 **Acceptance Scenarios**:
 
-1. **Given** a typed card whose accepted answer is `kubectl get pods`, **When**
-   the learner types `kubectl  get pods ` (a doubled inner space and a trailing
-   space), **Then** the verdict is pass.
+1. **Given** a typed card whose accepted answer is `restartPolicy: Always`,
+   **When** the learner types `restartPolicy:  Always ` (a doubled inner space
+   and a trailing space), **Then** the verdict is pass.
 2. **Given** a typed card with listed accepted variants, **When** the learner
    types any one of them, **Then** the verdict is pass.
 3. **Given** a failed typed card, **When** the learner taps "I was right",
    **Then** the verdict flips to pass and scheduling treats it as a correct
    answer.
+4. **Given** a recall card on screen, **When** the learner taps reveal,
+   **Then** the answer and explanation sections appear with pass and fail
+   buttons, and the button tapped is recorded as the verdict, marked
+   self-graded.
 
 ---
 
@@ -163,14 +173,16 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
   `cloze-config`, `command-recall`. It MUST exclude every other format from
   scheduling.
 - **FR-004**: The system MUST grade option-based formats by the answer key,
-  `order-steps` by exact sequence, and typed formats by comparison with the
-  answer and its listed variants, ignoring differences in whitespace only.
+  `order-steps` by exact sequence, and typed formats (`fill-blank`,
+  `cloze-config`) by comparison with the answer and its listed accepted
+  variants, ignoring differences in whitespace only. `command-recall` and
+  `predict-output` without options MUST be graded by the learner after
+  revealing the answer, and the review MUST be marked self-graded.
 - **FR-005**: Learners MUST be able to overrule a failed typed answer once per
   card per session ("I was right"). An overruled answer counts as correct for
   scheduling and for accuracy.
 - **FR-006**: The system MUST update each card's next due date from the answer
-  using the FSRS algorithm: a fail is rated Again and a pass is rated Good. A
-  card's `difficulty` field seeds its initial difficulty.
+  using the FSRS algorithm: a fail is rated Again and a pass is rated Good.
 - **FR-007**: After each answer the system MUST show the verdict, and for a
   fail the chosen and correct answers. It MUST then show the card's explanation
   sections in this order: Why, Why not, Handle, Deeper or Probe. Sections a card
@@ -202,7 +214,7 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
   stability, difficulty, number of lapses). It exists only once the card has
   been introduced.
 - **Review**: one answer. It records the card, the time, the verdict, whether
-  it was overruled, and the time taken. This is the record feature 003 syncs
+  it was overruled, whether it was self-graded, and the time taken. This is the record feature 003 syncs
   and feature 005 computes the metrics from.
 - **Daily session**: one local calendar day's ordered list of up to 12 cards
   and their progress.
@@ -217,14 +229,15 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
   least 5 test sessions by people other than the builder. This matches the
   3–5 minute promise in `docs/idea.md:14`.
 - **SC-002**: Every one of the 4,086 launch-format cards renders without an
-  error, and its answer key grades as a pass. This is checked automatically
-  across the whole bundle.
+  error, and every auto-graded card's own answer key grades as a pass. This is
+  checked automatically across the whole bundle.
 - **SC-003**: The verdict appears within 100 ms of submitting, on a mid-range
   phone.
 - **SC-004**: No answer is lost across 20 forced kills at random points in a
   session.
-- **SC-005**: A scripted simulation of 60 days of answering produces due dates
-  that match the reference FSRS implementation for the same inputs.
+- **SC-005**: A scripted 60-day review log, replayed through `py-fsrs` (FSRS-6)
+  with the same parameters, gives the same due date for every review as the
+  core does.
 
 ## Non-goals
 
@@ -240,6 +253,9 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
 - The plain skin, the skin toggle, and desktop keyboard answering (there is no
   web target).
 - The 14 formats not rendered at launch.
+- Seeding FSRS initial difficulty from the content `difficulty` field.
+  `content/SCHEMA.md:160` describes it, but `ts-fsrs` has no supported way to
+  do it; FSRS learns difficulty from the first answer.
 
 ## Assumptions
 
@@ -251,6 +267,9 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
   FSRS's short relearning steps are traded away for predictable length.
 - **Pass = Good, fail = Again, with no Hard or Easy ratings.** Assumed: it keeps
   one tap per card and loses some scheduling precision.
+- **Honest self-grading.** Assumed: learners grade recall cards honestly, as
+  is the norm in Anki. Reviews are marked self-graded so 005 can analyse them
+  separately.
 - **Bundled content only.** Assumed: new content ships with app updates, since
   the content freeze in ADR-0003 makes over-the-air content unnecessary for the
   MVP.
@@ -263,10 +282,10 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
 | --- | --- |
 | 4,464 questions, all `status: verified` | Verified 2026-09-27: 4,817 `status: verified` lines = 353 lessons + 4,464 questions |
 | 4,086 cards in the 8 launch formats | Verified 2026-09-27 two ways (format-line count; per-question parse) |
-| 1,113 typed-answer cards, 236 `order-steps`, 2,737 tap-to-answer | Verified 2026-09-27, per-question parse |
+| 2,737 tap-to-answer, 236 `order-steps`, 549 typed (`fill-blank`, `cloze-config`), 564 recall (`command-recall` 144, `predict-output` without options 420) | Verified 2026-09-27, per-question parse ([research R8](./research.md)) |
 | 644 cards carry `intent`; 3,820 do not | Verified 2026-09-27, `grep '^intent: '` summed |
 | 424 `trap: true` cards | Verified 2026-09-27, `grep -c` |
 | Explanation order Why, Why not, Handle, Deeper | Verified: `content/SCHEMA.md:241-242` |
 | BR `### Probe` is shown after answering and not graded | Verified: `content/SCHEMA.md:220-225` |
-| `difficulty` seeds FSRS initial difficulty | Verified: `content/SCHEMA.md:160` |
+| `ts-fsrs` sets initial difficulty from the grade alone, with no seed input | Verified: `ts-fsrs@5.4.2` `index.d.ts:251`, `index.mjs:957` ([research R2](./research.md)) |
 | Session length of 12 in the design | Verified: `docs/quiz-ui-inspiration.md:122` |
