@@ -5,3 +5,6 @@ node_modules/
 .backup-content-*/
 /*.png
 .claude/settings.local.json
+.expo/
+apps/mobile/ios/
+apps/mobile/android/
