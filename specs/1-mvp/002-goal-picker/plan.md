@@ -243,7 +243,7 @@ scripts/build_content.py              # `retired` set
 | Retired tracks' due cards are dropped from sessions | Verified: `session.ts:71-73` maps ids through the bundle, 2026-09-27 |
 | The emulator clock can be moved forward to cross a local day | Assumed; fallback is the emulator DB restore pattern from 001 |
 | `first_card_ms` from module load approximates "first open" | Assumed; cold start before JS runs is not counted (see 001 T034) |
-| `PRAGMA user_version = n` inside a transaction rolls back with it | Assumed (SQLite stores it in the DB header, which is journaled); the throwing-migration test in `migrations.test.ts` checks it |
+| `PRAGMA user_version = n` inside a transaction rolls back with it | Verified 2026-09-27: `migrations.test.ts` "roll back a failing migration together with its version bump" (node:sqlite) |
 
 ## Complexity Tracking
 

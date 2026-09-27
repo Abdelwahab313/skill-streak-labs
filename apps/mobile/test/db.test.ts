@@ -31,6 +31,7 @@ jest.mock('expo-sqlite', () => {
   };
 });
 
+import { openDatabaseSync } from 'expo-sqlite';
 import { schedule } from 'core';
 import { answer, getActiveTracks, getCardStates, getReviews, getSession, openDb, overrule, saveSession } from '../src/db';
 
@@ -42,7 +43,9 @@ const base = { track: 'go', localDay: DAY, selfGraded: false, msTaken: 1500, tim
 beforeAll(() => openDb());
 
 describe('db', () => {
-  it('seeds the dev default track and returns it', () => {
+  it('starts with no active track and returns one once written', () => {
+    expect(getActiveTracks()).toEqual([]);
+    openDatabaseSync('skillstreak.db').execSync(`INSERT INTO active_track VALUES ('go', 'refresh', 0)`);
     expect(getActiveTracks()).toEqual([{ track: 'go', goal: 'refresh', position: 0 }]);
   });
 

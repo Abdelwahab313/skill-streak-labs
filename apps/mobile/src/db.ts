@@ -1,8 +1,11 @@
 import { openDatabaseSync } from 'expo-sqlite';
 import { localDay as localDayOf, schedule, type Input, type Verdict } from 'core';
 
-// Tables per specs/1-mvp/001-daily-loop/data-model.md.
-const SCHEMA = `
+// Schema migrations, applied in order past `PRAGMA user_version`. Append-only: a shipped
+// entry is never edited; a fix is a new entry. Tables per specs/1-mvp/002-goal-picker/data-model.md.
+export const MIGRATIONS: string[] = [
+  // 1: the 001 tables. `IF NOT EXISTS` because installs from before versioning have them at version 0.
+  `
 CREATE TABLE IF NOT EXISTS card_state (
   card_id TEXT PRIMARY KEY,
   track TEXT NOT NULL,
@@ -35,16 +38,33 @@ CREATE TABLE IF NOT EXISTS active_track (
   goal TEXT NOT NULL CHECK (goal IN ('learn', 'refresh', 'polish')),
   position INTEGER NOT NULL
 );
+`,
+  // 2: the track choice log; clear the 001 dev-default track, the only row that can exist before 002.
+  `
+CREATE TABLE track_event (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL CHECK (kind IN ('onboarding_complete', 'goal_change', 'track_add', 'track_remove')),
+  track TEXT NOT NULL,
+  old_goal TEXT CHECK (old_goal IN ('learn', 'refresh', 'polish')),
+  new_goal TEXT CHECK (new_goal IN ('learn', 'refresh', 'polish')),
+  at INTEGER NOT NULL,
+  local_day TEXT NOT NULL
+);
 
--- Dev default until feature 002 lets the learner choose.
-INSERT INTO active_track (track, goal, position)
-  SELECT 'go', 'refresh', 0 WHERE NOT EXISTS (SELECT 1 FROM active_track);
-`;
+DELETE FROM active_track;
+`,
+];
 
 const db = openDatabaseSync('skillstreak.db');
 
 export function openDb(): void {
-  db.execSync(SCHEMA);
+  const from = db.getFirstSync<{ user_version: number }>('PRAGMA user_version')!.user_version;
+  MIGRATIONS.slice(from).forEach((sql, i) =>
+    db.withTransactionSync(() => {
+      db.execSync(sql);
+      db.execSync(`PRAGMA user_version = ${from + i + 1}`);
+    }),
+  );
 }
 
 // Row shapes. Structurally the same as core's `ActiveTrack` and `CardState`, so the
