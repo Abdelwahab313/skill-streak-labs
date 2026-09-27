@@ -17,8 +17,11 @@ claim comes from; anything marked UNVERIFIED is resolved by a task.
 - **Source**: `npm view ts-fsrs version license dist-tags` gives 5.4.2 as latest
   and MIT, with 6.0.0-beta.11 on the beta tag. The defaults and `enable_short_term`
   come from the 5.4.2 tarball (`index.d.ts:94,343`, `dist/index.mjs`).
-- **UNVERIFIED**: the first interval after Good on a new card when short-term
-  steps are off. A core test pins it.
+- **Verified**: with short-term steps off, Good on a new card is due in 3 days
+  and Again in 1 day (`packages/core/test/fsrs.test.ts`, 2026-09-27). Derived a
+  second way from the 5.4.2 source (`LongTermScheduler.next_interval`): initial
+  stabilities `w0 = 0.212`, `w1 = 1.2931`, `w2 = 2.3065` round to 0, 1 and 2 days;
+  intervals are floored at 1 and forced apart (again 1, hard 2, good 3).
 
 ## R2. Seeding FSRS from the content `difficulty` field isn't supported
 
