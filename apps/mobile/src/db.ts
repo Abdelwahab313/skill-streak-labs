@@ -1,5 +1,5 @@
 import { openDatabaseSync } from 'expo-sqlite';
-import { localDay as localDayOf, schedule, type Verdict } from 'core';
+import { localDay as localDayOf, schedule, type Input, type Verdict } from 'core';
 
 // Tables per specs/1-mvp/001-daily-loop/data-model.md.
 const SCHEMA = `
@@ -227,4 +227,25 @@ export function answer(a: AnswerArgs): AnswerResult | null {
     result = { reviewId: lastInsertRowId, done };
   });
   return result;
+}
+
+/**
+ * "I was right" (spec FR-005): in one transaction, turns a typed fail into a pass and
+ * re-derives `card_state` from the review's `card_before` (data-model.md "Overrule", the
+ * only allowed review update). `input` is the card's input mode; the db does not hold it.
+ * Writes nothing and returns false unless the review exists, is a fail, is not yet
+ * overruled, and `input` is `typed`. `session.done_at` is untouched: the answer already counted.
+ */
+export function overrule(reviewId: number, input: Input, now: Date): boolean {
+  let written = false;
+  db.withTransactionSync(() => {
+    const r = db.getFirstSync<ReviewRow>('SELECT * FROM review WHERE id = ?', reviewId);
+    if (!r || r.verdict !== 'fail' || r.overruled !== 0 || input !== 'typed') return;
+
+    const after = schedule(r.card_before ? parseFsrs(r.card_before) : null, 'pass', now);
+    db.runSync('UPDATE card_state SET due = ?, fsrs = ? WHERE card_id = ?', after.due.getTime(), JSON.stringify(after), r.card_id);
+    db.runSync("UPDATE review SET verdict = 'pass', overruled = 1 WHERE id = ?", reviewId);
+    written = true;
+  });
+  return written;
 }

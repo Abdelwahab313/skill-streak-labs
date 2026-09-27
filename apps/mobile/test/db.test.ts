@@ -31,7 +31,8 @@ jest.mock('expo-sqlite', () => {
   };
 });
 
-import { answer, getActiveTracks, getCardStates, getReviews, getSession, openDb, saveSession } from '../src/db';
+import { schedule } from 'core';
+import { answer, getActiveTracks, getCardStates, getReviews, getSession, openDb, overrule, saveSession } from '../src/db';
 
 const TZ = 'Europe/Berlin';
 const DAY = '2026-09-27';
@@ -95,5 +96,52 @@ describe('db', () => {
     expect(answer({ ...base, cardId: 'c', localDay: day, verdict: 'pass', now: afterMidnight })).toEqual({ reviewId: 4, done: false });
     expect(getReviews(day)).toHaveLength(1);
     expect(getSession(day)!.doneAt).toBeNull();
+  });
+
+  describe('overrule', () => {
+    const day = '2026-10-01';
+    const at = new Date('2026-10-01T10:00:00Z');
+    const later = new Date('2026-10-01T10:05:00Z');
+
+    it('turns a typed fail into a pass and re-derives card_state from card_before', () => {
+      saveSession(day, ['a', 'd']);
+      // 'a' has been answered before, so this review carries a non-null card_before.
+      const { reviewId } = answer({ ...base, cardId: 'a', localDay: day, verdict: 'fail', now: at })!;
+      const cardBefore = getReviews(day)[0].cardBefore!;
+      expect(cardBefore).not.toBeNull();
+
+      expect(overrule(reviewId, 'typed', later)).toBe(true);
+
+      expect(getReviews(day)[0]).toMatchObject({ id: reviewId, verdict: 'pass', overruled: true });
+      const expected = schedule(JSON.parse(cardBefore), 'pass', later);
+      const state = getCardStates().get('a')!;
+      expect(state.fsrs).toBe(JSON.stringify(expected));
+      expect(state.due).toBe(expected.due.getTime());
+    });
+
+    it('is a no-op the second time', () => {
+      const before = { review: getReviews(day)[0], state: getCardStates().get('a') };
+      expect(overrule(before.review.id, 'typed', new Date(later.getTime() + 60_000))).toBe(false);
+      expect(getReviews(day)[0]).toEqual(before.review);
+      expect(getCardStates().get('a')).toEqual(before.state);
+    });
+
+    it('writes nothing for a pass, a non-typed input, or an unknown id', () => {
+      const { reviewId } = answer({ ...base, cardId: 'd', localDay: day, verdict: 'pass', now: at })!;
+      const passed = { review: getReviews(day)[1], state: getCardStates().get('d') };
+      expect(overrule(reviewId, 'typed', later)).toBe(false);
+      expect(getReviews(day)[1]).toEqual(passed.review);
+      expect(getCardStates().get('d')).toEqual(passed.state);
+
+      const failDay = '2026-10-02';
+      saveSession(failDay, ['e']);
+      const optionsFail = answer({ ...base, cardId: 'e', localDay: failDay, verdict: 'fail', now: new Date('2026-10-02T10:00:00Z') })!;
+      const failed = { review: getReviews(failDay)[0], state: getCardStates().get('e') };
+      expect(overrule(optionsFail.reviewId, 'options', later)).toBe(false);
+      expect(getReviews(failDay)[0]).toEqual(failed.review);
+      expect(getCardStates().get('e')).toEqual(failed.state);
+
+      expect(overrule(9999, 'typed', later)).toBe(false);
+    });
   });
 });
