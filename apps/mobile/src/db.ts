@@ -1,4 +1,5 @@
 import { openDatabaseSync } from 'expo-sqlite';
+import { localDay as localDayOf, schedule, type Verdict } from 'core';
 
 // Tables per specs/1-mvp/001-daily-loop/data-model.md.
 const SCHEMA = `
@@ -44,4 +45,186 @@ const db = openDatabaseSync('skillstreak.db');
 
 export function openDb(): void {
   db.execSync(SCHEMA);
+}
+
+// Row shapes. Structurally the same as core's `ActiveTrack` and `CardState`, so the
+// results feed `buildSession` directly.
+
+export type Goal = 'learn' | 'refresh' | 'polish';
+
+/** A row of `active_track`. */
+export interface ActiveTrack {
+  track: string;
+  goal: Goal;
+  position: number;
+}
+
+/** A row of `card_state` without its key; `due` is epoch ms, `fsrs` the ts-fsrs card as JSON. */
+export interface CardState {
+  due: number;
+  fsrs: string;
+}
+
+/** A row of `session`. */
+export interface Session {
+  localDay: string;
+  cardIds: string[];
+  createdAt: number;
+  doneAt: number | null;
+}
+
+/** A row of `review`. */
+export interface Review {
+  id: number;
+  cardId: string;
+  localDay: string;
+  answeredAt: number;
+  verdict: Verdict;
+  overruled: boolean;
+  selfGraded: boolean;
+  msTaken: number;
+  cardBefore: string | null;
+}
+
+export interface AnswerArgs {
+  cardId: string;
+  track: string;
+  /** The session's day (`YYYY-MM-DD`), not necessarily `localDay(now)` if midnight passed mid-session. */
+  localDay: string;
+  verdict: Verdict;
+  selfGraded: boolean;
+  /** From card shown to submit. */
+  msTaken: number;
+  now: Date;
+  /** IANA zone used to decide whether `now` is still on the session's day, e.g. `Intl.DateTimeFormat().resolvedOptions().timeZone`. */
+  timeZone: string;
+}
+
+export interface AnswerResult {
+  reviewId: number;
+  /** True when this answer completed the session and set `session.done_at`. */
+  done: boolean;
+}
+
+type FsrsCard = Parameters<typeof schedule>[0];
+
+// JSON.stringify turns the card's Date fields into ISO strings; `schedule` expects Dates back.
+function parseFsrs(json: string): FsrsCard {
+  const c = JSON.parse(json);
+  return { ...c, due: new Date(c.due), last_review: c.last_review ? new Date(c.last_review) : undefined };
+}
+
+/** Active tracks in `position` order. */
+export function getActiveTracks(): ActiveTrack[] {
+  return db.getAllSync<ActiveTrack>('SELECT track, goal, position FROM active_track ORDER BY position');
+}
+
+/** Every card the learner has answered at least once, keyed by card id. */
+export function getCardStates(): Map<string, CardState> {
+  const rows = db.getAllSync<{ card_id: string } & CardState>('SELECT card_id, due, fsrs FROM card_state');
+  return new Map(rows.map((r) => [r.card_id, { due: r.due, fsrs: r.fsrs }]));
+}
+
+type SessionRow = { local_day: string; card_ids: string; created_at: number; done_at: number | null };
+
+export function getSession(localDay: string): Session | null {
+  const r = db.getFirstSync<SessionRow>('SELECT * FROM session WHERE local_day = ?', localDay);
+  return r && { localDay: r.local_day, cardIds: JSON.parse(r.card_ids), createdAt: r.created_at, doneAt: r.done_at };
+}
+
+/** Fixes the day's card list. Throws if a session for `localDay` already exists. */
+export function saveSession(localDay: string, cardIds: string[]): void {
+  db.runSync(
+    'INSERT INTO session (local_day, card_ids, created_at) VALUES (?, ?, ?)',
+    localDay,
+    JSON.stringify(cardIds),
+    Date.now(),
+  );
+}
+
+type ReviewRow = {
+  id: number;
+  card_id: string;
+  local_day: string;
+  answered_at: number;
+  verdict: Verdict;
+  overruled: number;
+  self_graded: number;
+  ms_taken: number;
+  card_before: string | null;
+};
+
+/** Reviews recorded on `localDay`, oldest first. */
+export function getReviews(localDay: string): Review[] {
+  return db
+    .getAllSync<ReviewRow>('SELECT * FROM review WHERE local_day = ? ORDER BY id', localDay)
+    .map((r) => ({
+      id: r.id,
+      cardId: r.card_id,
+      localDay: r.local_day,
+      answeredAt: r.answered_at,
+      verdict: r.verdict,
+      overruled: r.overruled === 1,
+      selfGraded: r.self_graded === 1,
+      msTaken: r.ms_taken,
+      cardBefore: r.card_before,
+    }));
+}
+
+/**
+ * Records one answer in one transaction (data-model.md "Answering"): the `review` row,
+ * the rescheduled `card_state`, and `session.done_at` when this was the session's last
+ * unanswered card and `now` is still on the session's day.
+ * Returns null without writing when the card was already answered on `localDay`
+ * (spec edge case "double submit").
+ */
+export function answer(a: AnswerArgs): AnswerResult | null {
+  let result: AnswerResult | null = null;
+  db.withTransactionSync(() => {
+    const dup = db.getFirstSync<{ id: number }>(
+      'SELECT id FROM review WHERE card_id = ? AND local_day = ?',
+      a.cardId,
+      a.localDay,
+    );
+    if (dup) return;
+
+    const before = db.getFirstSync<{ fsrs: string }>('SELECT fsrs FROM card_state WHERE card_id = ?', a.cardId);
+    const cardBefore = before ? before.fsrs : null;
+
+    const { lastInsertRowId } = db.runSync(
+      `INSERT INTO review (card_id, local_day, answered_at, verdict, self_graded, ms_taken, card_before)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      a.cardId,
+      a.localDay,
+      a.now.getTime(),
+      a.verdict,
+      a.selfGraded ? 1 : 0,
+      a.msTaken,
+      cardBefore,
+    );
+
+    const after = schedule(cardBefore ? parseFsrs(cardBefore) : null, a.verdict, a.now);
+    db.runSync(
+      `INSERT INTO card_state (card_id, track, due, fsrs) VALUES (?, ?, ?, ?)
+       ON CONFLICT (card_id) DO UPDATE SET due = excluded.due, fsrs = excluded.fsrs`,
+      a.cardId,
+      a.track,
+      after.due.getTime(),
+      JSON.stringify(after),
+    );
+
+    let done = false;
+    const session = getSession(a.localDay);
+    if (session && session.doneAt === null && localDayOf(a.now, a.timeZone) === a.localDay) {
+      const answered = new Set(
+        db.getAllSync<{ card_id: string }>('SELECT card_id FROM review WHERE local_day = ?', a.localDay).map((r) => r.card_id),
+      );
+      if (session.cardIds.every((id) => answered.has(id))) {
+        db.runSync('UPDATE session SET done_at = ? WHERE local_day = ?', a.now.getTime(), a.localDay);
+        done = true;
+      }
+    }
+    result = { reviewId: lastInsertRowId, done };
+  });
+  return result;
 }
