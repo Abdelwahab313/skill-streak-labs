@@ -5,10 +5,14 @@ import type { Session as SessionRow } from '../src/db';
 
 // An in-memory `session` table so the test can see what App reads and writes.
 const mockStore = new Map<string, SessionRow>();
+let mockTracks: { track: string; goal: string; position: number }[] = [];
 
 jest.mock('../src/db', () => ({
   openDb: jest.fn(),
-  getActiveTracks: jest.fn(() => [{ track: 'go', goal: 'refresh', position: 0 }]),
+  getActiveTracks: jest.fn(() => mockTracks),
+  completeOnboarding: jest.fn((picks: { track: string; goal: string }[]) => {
+    mockTracks = picks.map((p, position) => ({ ...p, position }));
+  }),
   getCardStates: jest.fn(() => new Map()),
   getSession: jest.fn((day: string) => mockStore.get(day) ?? null),
   saveSession: jest.fn((day: string, cardIds: string[]) => {
@@ -36,7 +40,7 @@ jest.mock('react-native-reanimated', () => ({
 }));
 
 import { buildSession, localDay } from 'core';
-import { getSession, saveSession } from '../src/db';
+import { completeOnboarding, getSession, saveSession } from '../src/db';
 import App from '../App';
 
 const full = require('../assets/content.json') as Bundle;
@@ -72,6 +76,7 @@ beforeAll(() => {
 afterAll(() => jest.restoreAllMocks());
 
 beforeEach(() => {
+  mockTracks = [{ track: 'go', goal: 'refresh', position: 0 }];
   mockStore.clear();
   mockStore.set(DAY1, { localDay: DAY1, cardIds: DAY1_IDS, createdAt: 1, doneAt: null });
   (getSession as jest.Mock).mockClear();
@@ -138,5 +143,43 @@ describe('App day rollover (US4 AS2)', () => {
     expect(saveSession).toHaveBeenCalledWith(DAY2, DAY2_IDS);
     expect(buildSession).toHaveBeenCalledWith(full, expect.any(Array), expect.any(Map), DAY2, ZONE2);
     expect(screen.getAllByTestId(/^dot-/)).toHaveLength(2);
+  });
+});
+
+describe('App onboarding gate (US1)', () => {
+  beforeEach(() => {
+    today = DAY1;
+    zone = ZONE1;
+    mockStore.clear();
+    mockTracks = [];
+  });
+
+  it('opens on onboarding with no active track and builds no session (FR-001, AS1)', async () => {
+    await render(<App />);
+    expect(screen.getByTestId('track-go')).toBeTruthy();
+    expect(screen.queryByTestId('card')).toBeNull();
+    expect(saveSession).not.toHaveBeenCalled();
+    expect(buildSession).not.toHaveBeenCalled();
+  });
+
+  it('builds today’s session from the picks on confirm and shows its first card (AS4)', async () => {
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('track-kubernetes'));
+    await fireEvent.press(screen.getByTestId('continue'));
+    await fireEvent.press(screen.getByTestId('goal-learn'));
+    await fireEvent.press(screen.getByTestId('confirm'));
+
+    expect(completeOnboarding).toHaveBeenCalledWith([{ track: 'kubernetes', goal: 'learn' }], expect.any(Date), ZONE1);
+    expect(buildSession).toHaveBeenCalledWith(full, [{ track: 'kubernetes', goal: 'learn', position: 0 }], expect.any(Map), DAY1, ZONE1);
+    expect(saveSession).toHaveBeenCalledWith(DAY1, DAY2_IDS);
+    expect(screen.getByTestId('card')).toBeTruthy();
+    expect(screen.getAllByTestId(/^dot-/)).toHaveLength(2);
+  });
+
+  it('opens onboarding when every active track is gone from the bundle (retired-track edge case)', async () => {
+    mockTracks = [{ track: 'retired-track', goal: 'learn', position: 0 }];
+    await render(<App />);
+    expect(screen.getByTestId('track-go')).toBeTruthy();
+    expect(saveSession).not.toHaveBeenCalled();
   });
 });

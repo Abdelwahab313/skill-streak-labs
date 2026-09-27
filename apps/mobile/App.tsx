@@ -4,8 +4,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { buildSession, localDay, type Bundle } from 'core';
 import { fonts } from './src/theme';
-import { getActiveTracks, getCardStates, getSession, openDb, saveSession, type Session as SessionRow } from './src/db';
+import { completeOnboarding, getActiveTracks, getCardStates, getSession, openDb, saveSession, type Session as SessionRow } from './src/db';
 import { Done, NothingDue } from './src/screens/Done';
+import { Onboarding, type Pick } from './src/screens/Onboarding';
 import { Session } from './src/screens/Session';
 
 const bundle = require('./assets/content.json') as Bundle;
@@ -23,11 +24,16 @@ function currentTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
+/** Active tracks still in the bundle; a retired track's row stays but is ignored (data-model.md). */
+function effectiveTracks() {
+  return getActiveTracks().filter((t) => bundle.tracks.includes(t.track));
+}
+
 /** The session row for `day`, built and saved on first open of that day. */
 function loadDay(day: string, timeZone: string): SessionRow {
   const existing = getSession(day);
   if (existing) return existing;
-  saveSession(day, buildSession(bundle, getActiveTracks(), getCardStates(), day, timeZone));
+  saveSession(day, buildSession(bundle, effectiveTracks(), getCardStates(), day, timeZone));
   return getSession(day)!;
 }
 
@@ -43,15 +49,17 @@ export default function App() {
     [fonts.mono]: require('./assets/fonts/JetBrainsMono_400Regular.ttf'),
     [fonts.monoSemiBold]: require('./assets/fonts/JetBrainsMono_600SemiBold.ttf'),
   });
-  const [today, setToday] = useState(loadToday);
+  // No effective track means onboarding (FR-001); no session is built until it is confirmed.
+  const [today, setToday] = useState<Today | null>(() => (effectiveTracks().length === 0 ? null : loadToday()));
   // The day finished in this run; a day loaded with `doneAt` set is done regardless.
   const [doneDay, setDoneDay] = useState<string | null>(null);
-  const { session, timeZone } = today;
 
   // US4 AS2: on foreground, if local midnight (or a zone change) moved the calendar day,
   // switch to that day's session. The previous day's row is left as it is: `done_at`
   // stays null when it was unfinished, and its card_state updates already happened.
   useEffect(() => {
+    if (today === null) return;
+    const { session, timeZone } = today;
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       const zone = currentTimeZone();
@@ -60,9 +68,24 @@ export default function App() {
       setToday({ session: day === session.localDay ? session : loadDay(day, zone), timeZone: zone });
     });
     return () => sub.remove();
-  }, [session, timeZone]);
+  }, [today]);
 
   if (!fontsLoaded) return null;
+
+  if (today === null) {
+    const confirm = (picks: Pick[]) => {
+      completeOnboarding(picks, new Date(), currentTimeZone());
+      setToday(loadToday());
+    };
+    return (
+      <>
+        <Onboarding tracks={bundle.tracks} onConfirm={confirm} />
+        <StatusBar style="light" />
+      </>
+    );
+  }
+
+  const { session, timeZone } = today;
 
   const done = session.doneAt !== null || doneDay === session.localDay;
 
