@@ -37,6 +37,11 @@ appId: com.skillstreak.mobile
                     id: card
                 label: answer one card through whichever input it has, then next
                 commands:
+                  # Maestro sees on-screen elements only and ids are regexes: bring the
+                  # card's input into view first (long code pushes it below the fold).
+                  - scrollUntilVisible:
+                      element:
+                        id: "option-A|step-A|typed|reveal"
                   - runFlow:
                       when:
                         visible:
@@ -82,6 +87,9 @@ appId: com.skillstreak.mobile
                             commands:
                               - tapOn:
                                   id: step-F
+                        - scrollUntilVisible:
+                            element:
+                              id: submit
                         - tapOn:
                             id: submit
                   - runFlow:
@@ -93,6 +101,9 @@ appId: com.skillstreak.mobile
                             id: typed
                         - inputText: "x"
                         - hideKeyboard
+                        - scrollUntilVisible:
+                            element:
+                              id: submit
                         - tapOn:
                             id: submit
                   - runFlow:
@@ -102,8 +113,14 @@ appId: com.skillstreak.mobile
                       commands:
                         - tapOn:
                             id: reveal
+                        - scrollUntilVisible:
+                            element:
+                              id: pass
                         - tapOn:
                             id: pass
+                  - scrollUntilVisible:
+                      element:
+                        id: next
                   - tapOn:
                       id: next
                   - evalScript: ${output.answered = output.answered + 1}
