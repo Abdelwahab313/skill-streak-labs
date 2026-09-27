@@ -1,0 +1,142 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AppState } from 'react-native';
+import type { Bundle } from 'core';
+import type { Session as SessionRow } from '../src/db';
+
+// An in-memory `session` table so the test can see what App reads and writes.
+const mockStore = new Map<string, SessionRow>();
+
+jest.mock('../src/db', () => ({
+  openDb: jest.fn(),
+  getActiveTracks: jest.fn(() => [{ track: 'go', goal: 'refresh', position: 0 }]),
+  getCardStates: jest.fn(() => new Map()),
+  getSession: jest.fn((day: string) => mockStore.get(day) ?? null),
+  saveSession: jest.fn((day: string, cardIds: string[]) => {
+    mockStore.set(day, { localDay: day, cardIds, createdAt: 1, doneAt: null });
+  }),
+  answer: jest.fn(() => ({ reviewId: 1, done: false })),
+  getReviews: jest.fn(() => []),
+}));
+
+// The clock: `localDay` is what App asks for the calendar day, so the test moves the day by
+// changing what it returns. `buildSession` is fixed so the new day's card list is known.
+jest.mock('core', () => ({
+  ...jest.requireActual('core'),
+  localDay: jest.fn(),
+  buildSession: jest.fn(),
+}));
+
+jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
+
+// See session.test.tsx: the libraries' own jest mocks, reduced motion on.
+jest.mock('react-native-worklets', () => require('react-native-worklets/lib/module/mock'));
+jest.mock('react-native-reanimated', () => ({
+  ...require('react-native-reanimated/mock'),
+  useReducedMotion: () => true,
+}));
+
+import { buildSession, localDay } from 'core';
+import { getSession, saveSession } from '../src/db';
+import App from '../App';
+
+const full = require('../assets/content.json') as Bundle;
+
+// Real cards from the bundle so Session renders them (same ids as session.test.tsx).
+const DAY1_IDS = ['go-L2-01-interfaces-q01', 'go-L2-01-interfaces-q04', 'go-L2-01-interfaces-q02'];
+const DAY2_IDS = ['go-L2-01-interfaces-q04', 'go-L2-01-interfaces-q02'];
+const DAY1 = '2026-09-27';
+const DAY2 = '2026-09-28';
+const ZONE1 = 'Europe/Berlin';
+const ZONE2 = 'Pacific/Auckland';
+
+let today = DAY1;
+let zone = ZONE1;
+
+/** The listener App registered most recently (it re-subscribes when the session changes). */
+async function foreground(state: 'background' | 'active') {
+  const calls = (AppState.addEventListener as jest.Mock).mock.calls.filter(([type]) => type === 'change');
+  const listener = calls[calls.length - 1]![1] as (s: string) => void;
+  await act(async () => listener(state));
+}
+
+beforeAll(() => {
+  const ids = new Set(full.cards.map((c) => c.id));
+  for (const id of [...DAY1_IDS, ...DAY2_IDS]) expect(ids.has(id)).toBe(true);
+  jest.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(() => ({ timeZone: zone }) as Intl.ResolvedDateTimeFormatOptions);
+  jest.spyOn(AppState, 'addEventListener');
+  (localDay as jest.Mock).mockImplementation(() => today);
+  (buildSession as jest.Mock).mockImplementation(() => DAY2_IDS);
+  jest.spyOn(console, 'log').mockImplementation(() => {});
+});
+
+afterAll(() => jest.restoreAllMocks());
+
+beforeEach(() => {
+  mockStore.clear();
+  mockStore.set(DAY1, { localDay: DAY1, cardIds: DAY1_IDS, createdAt: 1, doneAt: null });
+  (getSession as jest.Mock).mockClear();
+  (saveSession as jest.Mock).mockClear();
+  (buildSession as jest.Mock).mockClear();
+  (localDay as jest.Mock).mockClear();
+});
+
+describe('App day rollover (US4 AS2)', () => {
+  it('builds the new day’s session on foreground after midnight and leaves yesterday’s row alone', async () => {
+    today = DAY1;
+    zone = ZONE1;
+    await render(<App />);
+    expect(getSession).toHaveBeenCalledWith(DAY1);
+    expect(saveSession).not.toHaveBeenCalled();
+    expect(screen.getAllByTestId(/^dot-/)).toHaveLength(3);
+
+    // Some progress on day 1, then the app goes to the background.
+    await fireEvent.press(screen.getByTestId('option-A'));
+    expect(screen.getByTestId('verdict')).toBeTruthy();
+    await foreground('background');
+    expect(saveSession).not.toHaveBeenCalled();
+
+    // Midnight passes while backgrounded.
+    today = DAY2;
+    await foreground('active');
+
+    expect(saveSession).toHaveBeenCalledTimes(1);
+    expect(saveSession).toHaveBeenCalledWith(DAY2, DAY2_IDS);
+    expect(buildSession).toHaveBeenCalledWith(full, expect.any(Array), expect.any(Map), DAY2, ZONE1);
+    expect(getSession).toHaveBeenLastCalledWith(DAY2);
+    // Yesterday: unfinished, untouched.
+    expect(mockStore.get(DAY1)).toEqual({ localDay: DAY1, cardIds: DAY1_IDS, createdAt: 1, doneAt: null });
+
+    // The new day's Session starts from scratch.
+    expect(screen.getAllByTestId(/^dot-/)).toHaveLength(2);
+    expect(screen.queryByTestId('verdict')).toBeNull();
+  });
+
+  it('does nothing on foreground when the day is unchanged', async () => {
+    today = DAY1;
+    zone = ZONE1;
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('option-A'));
+    await foreground('background');
+    await foreground('active');
+    expect(saveSession).not.toHaveBeenCalled();
+    expect(screen.getByTestId('verdict')).toBeTruthy();
+    expect(screen.getAllByTestId(/^dot-/)).toHaveLength(3);
+  });
+
+  it('re-reads the time zone on foreground so a zone change while backgrounded counts', async () => {
+    today = DAY1;
+    zone = ZONE1;
+    await render(<App />);
+    expect(localDay).toHaveBeenLastCalledWith(expect.any(Date), ZONE1);
+
+    // Landed in a zone where it is already tomorrow.
+    zone = ZONE2;
+    today = DAY2;
+    await foreground('active');
+
+    expect(localDay).toHaveBeenLastCalledWith(expect.any(Date), ZONE2);
+    expect(saveSession).toHaveBeenCalledWith(DAY2, DAY2_IDS);
+    expect(buildSession).toHaveBeenCalledWith(full, expect.any(Array), expect.any(Map), DAY2, ZONE2);
+    expect(screen.getAllByTestId(/^dot-/)).toHaveLength(2);
+  });
+});
