@@ -1,0 +1,119 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { Bundle } from 'core';
+import type { Review } from '../src/db';
+
+jest.mock('../src/db', () => ({
+  answer: jest.fn(() => ({ reviewId: 1, done: false })),
+  getReviews: jest.fn((): Review[] => []),
+}));
+
+// The libraries' own jest mocks (the real modules need the native worklets runtime; see
+// docs.swmansion.com "Testing with Jest"), with reduced motion on: Done renders its final
+// state with no animation (T022 Verify).
+jest.mock('react-native-worklets', () => require('react-native-worklets/lib/module/mock'));
+jest.mock('react-native-reanimated', () => ({
+  ...require('react-native-reanimated/mock'),
+  useReducedMotion: () => true,
+}));
+
+import { answer, getReviews } from '../src/db';
+import { Done, NothingDue } from '../src/screens/Done';
+import { Session } from '../src/screens/Session';
+
+const full = require('../assets/content.json') as Bundle;
+
+// One card per input mode from the real bundle (order is exercised in inputs.test.tsx).
+const IDS = {
+  options: 'go-L2-01-interfaces-q01', // answer.key 'C'
+  typed: 'go-L2-01-interfaces-q04', // accepted ['type']
+  reveal: 'go-L2-01-interfaces-q02',
+};
+const cardIds = [IDS.options, IDS.typed, IDS.reveal];
+const bundle: Bundle = { ...full, cards: full.cards.filter((c) => cardIds.includes(c.id)) };
+const TZ = 'Europe/Berlin';
+const DAY = '2026-09-27';
+
+beforeAll(() => {
+  const byId = new Map(bundle.cards.map((c) => [c.id, c]));
+  expect(byId.get(IDS.options)).toMatchObject({ input: 'options', answer: { key: 'C' } });
+  expect(byId.get(IDS.typed)).toMatchObject({ input: 'typed', answer: { accepted: ['type'] } });
+  expect(byId.get(IDS.reveal)).toMatchObject({ input: 'reveal' });
+});
+
+describe('Session', () => {
+  it('answers each card through its input, records the verdicts, and hands off after the last next', async () => {
+    const onDone = jest.fn();
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds }} timeZone={TZ} onDone={onDone} />);
+    expect(screen.getByTestId('card')).toBeTruthy();
+    expect(screen.getAllByTestId(/^dot-/)).toHaveLength(3);
+
+    // 1: options, wrong answer.
+    await fireEvent.press(screen.getByTestId('option-A'));
+    expect(screen.getByTestId('verdict')).toHaveTextContent('fail');
+    expect(screen.getByTestId('diff-correct')).toHaveTextContent('+ C');
+    expect(log).toHaveBeenCalledWith('verdict_ms', expect.any(Number));
+    await fireEvent.press(screen.getByTestId('next'));
+    expect(onDone).not.toHaveBeenCalled();
+
+    // 2: typed, right answer.
+    expect(screen.queryByTestId('verdict')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('typed'), ' type ');
+    await fireEvent.press(screen.getByTestId('submit'));
+    expect(screen.getByTestId('verdict')).toHaveTextContent('pass');
+    await fireEvent.press(screen.getByTestId('next'));
+
+    // 3: reveal, self-graded pass.
+    await fireEvent.press(screen.getByTestId('reveal'));
+    await fireEvent.press(screen.getByTestId('pass'));
+    expect(screen.getByTestId('verdict')).toHaveTextContent('pass');
+    expect(onDone).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('next'));
+    expect(onDone).toHaveBeenCalledTimes(1);
+
+    expect(answer).toHaveBeenCalledTimes(3);
+    const calls = (answer as jest.Mock).mock.calls.map(([a]) => a);
+    expect(calls[0]).toMatchObject({ cardId: IDS.options, track: 'go', localDay: DAY, verdict: 'fail', selfGraded: false, timeZone: TZ });
+    expect(calls[1]).toMatchObject({ cardId: IDS.typed, verdict: 'pass', selfGraded: false });
+    expect(calls[2]).toMatchObject({ cardId: IDS.reveal, verdict: 'pass', selfGraded: true });
+    for (const c of calls) {
+      expect(c.msTaken).toBeGreaterThanOrEqual(0);
+      expect(c.now).toBeInstanceOf(Date);
+    }
+    log.mockRestore();
+  });
+});
+
+describe('Done', () => {
+  it('shows the summary line from the day’s reviews and the next-session time', async () => {
+    const t0 = Date.parse('2026-09-27T10:00:00Z');
+    const review = (over: Partial<Review>): Review => ({
+      id: 1,
+      cardId: 'x',
+      localDay: DAY,
+      answeredAt: t0,
+      verdict: 'pass',
+      overruled: false,
+      selfGraded: false,
+      msTaken: 0,
+      cardBefore: null,
+      ...over,
+    });
+    (getReviews as jest.Mock).mockReturnValueOnce([
+      review({ id: 1, answeredAt: t0 + 5_000, msTaken: 5_000 }), // session started at t0
+      review({ id: 2, answeredAt: t0 + 60_000, verdict: 'fail' }),
+      review({ id: 3, answeredAt: t0 + 125_000, verdict: 'pass', overruled: true }),
+    ]);
+    await render(<Done localDay={DAY} timeZone={TZ} />);
+    expect(getReviews).toHaveBeenCalledWith(DAY);
+    expect(screen.getByTestId('summary')).toHaveTextContent('real 2:05 · 67% first-attempt');
+    expect(screen.getByTestId('seal')).toHaveTextContent('✔ exit 0');
+    expect(screen.getByTestId('next-session')).toHaveTextContent(/^next session opens at \w{3} 00:00$/);
+  });
+
+  it('renders the nothing-due state', async () => {
+    await render(<NothingDue timeZone={TZ} />);
+    expect(screen.getByTestId('nothing-due')).toHaveTextContent('nothing due today');
+    expect(screen.getByTestId('next-session')).toHaveTextContent(/^next session opens at/);
+  });
+});
