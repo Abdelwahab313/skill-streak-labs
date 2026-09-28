@@ -339,7 +339,7 @@ apps/mobile/test/{migrations,sync}.test.ts  # extended / new
 | Supabase new projects run Postgres 15 or 17 | Verified: ctx7 `/supabase/supabase`, 2026-09-28; the project's actual major is checked at creation |
 | Apple 5.1.1(v) requires in-app deletion when accounts can be created | Verified: developer.apple.com/app-store/review/guidelines, 2026-09-28 |
 | Connecting as `postgres` bypasses the deny-all RLS | Assumed; quickstart step checks it |
-| An overrule always precedes the next review of the same card | Assumed from the 001 reveal flow (`Session.tsx:97`); SC-001 fixture checks the replay |
+| An overrule always precedes the next review of the same card | Verified 2026-09-28: the 001 reveal flow offers it only before the next card (`Session.tsx:97`), and `packages/core/test/replay.test.ts` "rebuilds the fixture card states from its reviews (SC-001, FR-011)" passes on the fixture's 3 overrules |
 | Debug Android builds allow cleartext HTTP to `10.0.2.2` | Assumed; checked at first on-device sync |
 | A 90-day export is a few hundred KB | Assumed from research.md section 1 row size |
 | Supabase CLI local stack runs unused services | Assumed; not measured |
