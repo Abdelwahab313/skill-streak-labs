@@ -47,7 +47,7 @@ func asBool(v any) bool {
 	return false
 }
 
-func wireReview(r map[string]any) map[string]any {
+func fixtureReview(r map[string]any) map[string]any {
 	return map[string]any{
 		"id": r["uid"], "card_id": r["card_id"], "track": r["track"], "local_day": r["local_day"],
 		"answered_at": r["answered_at"], "verdict": r["verdict"], "overruled": asBool(r["overruled"]),
@@ -56,7 +56,7 @@ func wireReview(r map[string]any) map[string]any {
 	}
 }
 
-func wireSession(t *testing.T, s map[string]any) map[string]any {
+func fixtureSession(t *testing.T, s map[string]any) map[string]any {
 	var ids []string
 	if err := json.Unmarshal([]byte(s["card_ids"].(string)), &ids); err != nil {
 		t.Fatal(err)
@@ -67,11 +67,30 @@ func wireSession(t *testing.T, s map[string]any) map[string]any {
 	}
 }
 
-func wireEvent(e map[string]any) map[string]any {
+func fixtureEvent(e map[string]any) map[string]any {
 	return map[string]any{
 		"id": e["uid"], "kind": e["kind"], "track": e["track"], "old_goal": e["old_goal"],
 		"new_goal": e["new_goal"], "at": e["at"], "local_day": e["local_day"],
 	}
+}
+
+// withFreshIDs copies the fixture with new row ids, so a second learner can upload it.
+func (f fixture) withFreshIDs() fixture {
+	remap := func(rows []map[string]any) []map[string]any {
+		out := make([]map[string]any, len(rows))
+		for i, r := range rows {
+			c := map[string]any{}
+			for k, v := range r {
+				c[k] = v
+			}
+			c["uid"] = newID()
+			out[i] = c
+		}
+		return out
+	}
+	f.Reviews, f.Sessions, f.TrackEvents = remap(f.Reviews), remap(f.Sessions), remap(f.TrackEvents)
+	f.InstallID = newID()
+	return f
 }
 
 // batches splits the fixture into POST /v1/sync bodies with at most size items per array.
@@ -79,13 +98,13 @@ func wireEvent(e map[string]any) map[string]any {
 func (f fixture) batches(t *testing.T, size int) []map[string]any {
 	var reviews, sessions, events []any
 	for _, r := range f.Reviews {
-		reviews = append(reviews, wireReview(r))
+		reviews = append(reviews, fixtureReview(r))
 	}
 	for _, s := range f.Sessions {
-		sessions = append(sessions, wireSession(t, s))
+		sessions = append(sessions, fixtureSession(t, s))
 	}
 	for _, e := range f.TrackEvents {
-		events = append(events, wireEvent(e))
+		events = append(events, fixtureEvent(e))
 	}
 	chunk := func(all []any, i int) []any {
 		lo, hi := i*size, (i+1)*size
@@ -146,6 +165,10 @@ func TestSync(t *testing.T) {
 
 	t.Run("SC-002 idempotent upload", func(t *testing.T) {
 		for _, size := range []int{500, 50} {
+			fx := fx
+			if size != 500 {
+				fx = fx.withFreshIDs()
+			}
 			learner := newID()
 			tok := signUp(t, h, f, learner, fx.InstallID)
 			batches := fx.batches(t, size)
@@ -311,7 +334,7 @@ func TestSync(t *testing.T) {
 			"bad day":        func(r map[string]any) { r["local_day"] = "2026-13-40" },
 			"negative ms":    func(r map[string]any) { r["ms_taken"] = -1 },
 			"empty card id":  func(r map[string]any) { r["card_id"] = "" },
-			"overrule no at": func(r map[string]any) { r["overruled"] = true },
+			"overruled fail": func(r map[string]any) { r["overruled"], r["verdict"] = true, "fail" },
 		}
 		for name, mutate := range bad {
 			b := emptyBatch(newID())

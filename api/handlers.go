@@ -3,8 +3,12 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"log"
+	"math"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/MicahParks/keyfunc/v3"
 	"github.com/golang-jwt/jwt/v5"
@@ -124,8 +128,255 @@ func (s *server) putMe(w http.ResponseWriter, r *http.Request, learner pgtype.UU
 	})
 }
 
+const (
+	maxSyncBody  = 1 << 20
+	maxSyncItems = 500
+)
+
+type wireReview struct {
+	ID            string  `json:"id"`
+	CardID        string  `json:"card_id"`
+	Track         string  `json:"track"`
+	LocalDay      string  `json:"local_day"`
+	AnsweredAt    int64   `json:"answered_at"`
+	Verdict       string  `json:"verdict"`
+	Overruled     bool    `json:"overruled"`
+	OverruledAt   *int64  `json:"overruled_at"`
+	SelfGraded    bool    `json:"self_graded"`
+	MsTaken       int64   `json:"ms_taken"`
+	BundleVersion *string `json:"bundle_version"`
+}
+
+type wireSession struct {
+	ID        string   `json:"id"`
+	LocalDay  string   `json:"local_day"`
+	CardIDs   []string `json:"card_ids"`
+	CreatedAt int64    `json:"created_at"`
+	DoneAt    *int64   `json:"done_at"`
+	TimeZone  *string  `json:"time_zone"`
+}
+
+type wireEvent struct {
+	ID       string  `json:"id"`
+	Kind     string  `json:"kind"`
+	Track    string  `json:"track"`
+	OldGoal  *string `json:"old_goal"`
+	NewGoal  *string `json:"new_goal"`
+	At       int64   `json:"at"`
+	LocalDay string  `json:"local_day"`
+}
+
+type wireActiveTrack struct {
+	Track    string `json:"track"`
+	Goal     string `json:"goal"`
+	Position int32  `json:"position"`
+}
+
+type syncRequest struct {
+	InstallID string `json:"install_id"`
+	TimeZone  *struct {
+		Zone  string `json:"zone"`
+		Since int64  `json:"since"`
+	} `json:"time_zone"`
+	ActiveTracks []wireActiveTrack `json:"active_tracks"`
+	Reviews      []wireReview      `json:"reviews"`
+	Sessions     []wireSession     `json:"sessions"`
+	TrackEvents  []wireEvent       `json:"track_events"`
+}
+
+var (
+	goals      = map[string]bool{"learn": true, "refresh": true, "polish": true}
+	eventKinds = map[string]bool{"onboarding_complete": true, "goal_change": true, "track_add": true, "track_remove": true}
+)
+
+func ms(v int64) pgtype.Timestamptz {
+	return pgtype.Timestamptz{Time: time.UnixMilli(v).UTC(), Valid: true}
+}
+
+func msPtr(v *int64) pgtype.Timestamptz {
+	if v == nil {
+		return pgtype.Timestamptz{}
+	}
+	return ms(*v)
+}
+
+func text(v *string) pgtype.Text {
+	if v == nil {
+		return pgtype.Text{}
+	}
+	return pgtype.Text{String: *v, Valid: true}
+}
+
+func day(s string) (pgtype.Date, bool) {
+	t, err := time.Parse(time.DateOnly, s)
+	if err != nil {
+		return pgtype.Date{}, false
+	}
+	return pgtype.Date{Time: t, Valid: true}, true
+}
+
+func goalOK(g *string) bool { return g == nil || goals[*g] }
+
+// syncParams validates the request and converts it to query params; ok is false on any invalid item.
+type syncParams struct {
+	install  pgtype.UUID
+	reviews  []sqlc.UpsertReviewParams
+	sessions []sqlc.UpsertSessionParams
+	events   []sqlc.InsertTrackEventParams
+	tracks   []sqlc.InsertActiveTrackParams
+}
+
+func (req syncRequest) params(learner pgtype.UUID) (syncParams, bool) {
+	var p syncParams
+	var ok bool
+	if p.install, ok = parseUUID(req.InstallID); !ok {
+		return p, false
+	}
+	if len(req.Reviews) > maxSyncItems || len(req.Sessions) > maxSyncItems ||
+		len(req.TrackEvents) > maxSyncItems || len(req.ActiveTracks) > maxSyncItems {
+		return p, false
+	}
+	if req.TimeZone != nil && (req.TimeZone.Zone == "" || req.TimeZone.Since <= 0) {
+		return p, false
+	}
+	for _, r := range req.Reviews {
+		id, ok1 := parseUUID(r.ID)
+		d, ok2 := day(r.LocalDay)
+		valid := ok1 && ok2 && r.CardID != "" && r.Track != "" && r.AnsweredAt > 0 &&
+			(r.Verdict == "pass" || r.Verdict == "fail") && (!r.Overruled || r.Verdict == "pass") &&
+			r.MsTaken >= 0 && r.MsTaken <= math.MaxInt32
+		if !valid {
+			return p, false
+		}
+		p.reviews = append(p.reviews, sqlc.UpsertReviewParams{
+			ID: id, LearnerID: learner, InstallID: p.install, CardID: r.CardID, Track: r.Track,
+			LocalDay: d, AnsweredAt: ms(r.AnsweredAt), Verdict: r.Verdict, Overruled: r.Overruled,
+			OverruledAt: msPtr(r.OverruledAt), SelfGraded: r.SelfGraded, MsTaken: int32(r.MsTaken),
+			BundleVersion: text(r.BundleVersion),
+		})
+	}
+	for _, s := range req.Sessions {
+		id, ok1 := parseUUID(s.ID)
+		d, ok2 := day(s.LocalDay)
+		if !ok1 || !ok2 || s.CreatedAt <= 0 {
+			return p, false
+		}
+		cards := s.CardIDs
+		if cards == nil {
+			cards = []string{}
+		}
+		p.sessions = append(p.sessions, sqlc.UpsertSessionParams{
+			ID: id, LearnerID: learner, InstallID: p.install, LocalDay: d, CardIds: cards,
+			CreatedAt: ms(s.CreatedAt), DoneAt: msPtr(s.DoneAt), TimeZone: text(s.TimeZone),
+		})
+	}
+	for _, e := range req.TrackEvents {
+		id, ok1 := parseUUID(e.ID)
+		d, ok2 := day(e.LocalDay)
+		if !ok1 || !ok2 || !eventKinds[e.Kind] || e.Track == "" || e.At <= 0 || !goalOK(e.OldGoal) || !goalOK(e.NewGoal) {
+			return p, false
+		}
+		p.events = append(p.events, sqlc.InsertTrackEventParams{
+			ID: id, LearnerID: learner, InstallID: p.install, Kind: e.Kind, Track: e.Track,
+			OldGoal: text(e.OldGoal), NewGoal: text(e.NewGoal), At: ms(e.At), LocalDay: d,
+		})
+	}
+	seen := map[string]bool{}
+	for _, t := range req.ActiveTracks {
+		if t.Track == "" || !goals[t.Goal] || t.Position < 0 || seen[t.Track] {
+			return p, false
+		}
+		seen[t.Track] = true
+		p.tracks = append(p.tracks, sqlc.InsertActiveTrackParams{
+			LearnerID: learner, Track: t.Track, Goal: t.Goal, Position: t.Position,
+		})
+	}
+	return p, true
+}
+
+// batchErr collects the first error from a sqlc :batchexec result.
+func batchErr(exec func(func(int, error))) error {
+	var first error
+	exec(func(_ int, err error) {
+		if err != nil && first == nil {
+			first = err
+		}
+	})
+	return first
+}
+
 func (s *server) postSync(w http.ResponseWriter, r *http.Request, learner pgtype.UUID) {
-	writeError(w, http.StatusNotImplemented, "not_implemented")
+	var req syncRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxSyncBody)).Decode(&req); err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeError(w, http.StatusRequestEntityTooLarge, "too_large")
+			return
+		}
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	p, ok := req.params(learner)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+
+	platform := r.Header.Get("X-Platform")
+	platformText := pgtype.Text{String: platform, Valid: platform == "ios" || platform == "android"}
+	appVersion := r.Header.Get("X-App-Version")
+
+	ctx := r.Context()
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		if err := q.LockLearner(ctx, uuid.UUID(learner.Bytes).String()); err != nil {
+			return err
+		}
+		if err := q.LinkInstallIfUnlinked(ctx, sqlc.LinkInstallIfUnlinkedParams{InstallID: p.install, LearnerID: learner}); err != nil {
+			return err
+		}
+		if err := batchErr(q.UpsertReview(ctx, p.reviews).Exec); err != nil {
+			return err
+		}
+		if len(p.reviews) > 0 {
+			if err := q.RecomputeDuplicates(ctx, learner); err != nil {
+				return err
+			}
+		}
+		if err := batchErr(q.UpsertSession(ctx, p.sessions).Exec); err != nil {
+			return err
+		}
+		if err := batchErr(q.InsertTrackEvent(ctx, p.events).Exec); err != nil {
+			return err
+		}
+		if req.ActiveTracks != nil {
+			if err := q.DeleteActiveTracks(ctx, learner); err != nil {
+				return err
+			}
+			if err := batchErr(q.InsertActiveTrack(ctx, p.tracks).Exec); err != nil {
+				return err
+			}
+		}
+		if req.TimeZone != nil {
+			if err := q.InsertTimezoneChange(ctx, sqlc.InsertTimezoneChangeParams{
+				LearnerID: learner, TimeZone: req.TimeZone.Zone, EffectiveFrom: ms(req.TimeZone.Since),
+			}); err != nil {
+				return err
+			}
+			if err := q.SetLearnerTimeZone(ctx, learner); err != nil {
+				return err
+			}
+		}
+		return q.UpdateLearnerSync(ctx, sqlc.UpdateLearnerSyncParams{
+			AppVersion: pgtype.Text{String: appVersion, Valid: appVersion != ""}, Platform: platformText, ID: learner,
+		})
+	})
+	if err != nil {
+		log.Printf("sync %s: %v", uuid.UUID(learner.Bytes), err)
+		writeError(w, http.StatusInternalServerError, "server_error")
+		return
+	}
+	writeJSON(w, http.StatusOK, struct{}{})
 }
 
 func (s *server) getExport(w http.ResponseWriter, r *http.Request, learner pgtype.UUID) {
