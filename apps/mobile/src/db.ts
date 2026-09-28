@@ -1,6 +1,11 @@
 import { openDatabaseSync } from 'expo-sqlite';
 import { localDay as localDayOf, schedule, type Input, type Verdict } from 'core';
 
+/** SQL expression for a random version-4 UUID; evaluated per row, so usable in `UPDATE` and `INSERT`. */
+export const UUID_SQL = `(lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
+  substr(lower(hex(randomblob(2))), 2) || '-' || substr('89ab', 1 + (abs(random()) % 4), 1) ||
+  substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))))`;
+
 // Schema migrations, applied in order past `PRAGMA user_version`. Append-only: a shipped
 // entry is never edited; a fix is a new entry. Tables per specs/1-mvp/002-goal-picker/data-model.md.
 export const MIGRATIONS: string[] = [
@@ -52,6 +57,29 @@ CREATE TABLE track_event (
 );
 
 DELETE FROM active_track;
+`,
+  // 3: global ids, sync flags and the install id (specs/1-mvp/003-api-sync/data-model.md "Migration 3").
+  // SQLite rejects an expression default on ADD COLUMN, so uid is added nullable, backfilled, then indexed.
+  `
+ALTER TABLE review ADD COLUMN uid TEXT;
+ALTER TABLE review ADD COLUMN bundle_version TEXT;
+ALTER TABLE review ADD COLUMN overruled_at INTEGER;
+ALTER TABLE review ADD COLUMN synced INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE session ADD COLUMN uid TEXT;
+ALTER TABLE session ADD COLUMN time_zone TEXT;
+ALTER TABLE session ADD COLUMN synced INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE track_event ADD COLUMN uid TEXT;
+ALTER TABLE track_event ADD COLUMN synced INTEGER NOT NULL DEFAULT 0;
+
+UPDATE review SET uid = ${UUID_SQL};
+UPDATE session SET uid = ${UUID_SQL};
+UPDATE track_event SET uid = ${UUID_SQL};
+CREATE UNIQUE INDEX review_uid ON review (uid);
+CREATE UNIQUE INDEX session_uid ON session (uid);
+CREATE UNIQUE INDEX track_event_uid ON track_event (uid);
+
+CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+INSERT INTO kv (key, value) VALUES ('install_id', ${UUID_SQL});
 `,
 ];
 
