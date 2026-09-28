@@ -366,25 +366,27 @@ id: system-design-L3-06-idempotency-retries-q08
 format: order-steps
 difficulty: 3
 tags: [idempotency-keys, server-design]
-source: https://docs.stripe.com/api/idempotent_requests
-last-verified: 2026-09-26
+source: https://www.ietf.org/archive/id/draft-ietf-httpapi-idempotency-key-header-07.txt
+last-verified: 2026-09-28
 status: verified
 ```
 
 ### Stem
 
 Order the server-side handling of a mutating API request protected by an
-idempotency key.
+idempotency key, when two retries of the same request can arrive at once.
 
 ### Steps
 
 - A) Read the Idempotency-Key header from the request
-- B) Look the key up in the idempotency store
-- C) On a hit, return the stored response without re-executing
-- D) On a miss, execute the operation and persist its response atomically
-  with the key
-- E) Return the response; later retries with this key now take the hit
-  path
+- B) Atomically claim the key: insert it as in-progress under a unique
+  constraint
+- C) On a conflict, return the stored response, or 409 while the first
+  request is still in progress
+- D) On a successful claim, execute the operation and store its response
+  on the claimed row
+- E) Return the response; later retries with this key now take the
+  conflict path
 
 ### Answer
 
@@ -392,11 +394,13 @@ A, B, C, D, E
 
 ### Why
 
-The lookup must precede execution (that's the whole dedup), and the
-result must be stored *atomically* with the key — writing them separately
-reopens the original crash window between "executed" and "recorded".
-Stripe prunes keys once they are "at least 24 hours old", bounding the
-store (Stripe API docs: idempotent requests).
+The claim must precede execution and be a single atomic write. A separate
+"look up, then execute" lets two concurrent retries both miss the lookup and
+both execute. With a unique-constraint insert, exactly one request wins the
+claim, and the other conflicts. The draft has a retry that arrives "while
+the original request is still being processed" answered with "HTTP 409".
+Stripe prunes keys once they are "at least 24 hours old", which bounds the
+store.
 
 ## system-design-L3-06-idempotency-retries-q09
 
