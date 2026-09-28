@@ -1,14 +1,29 @@
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, StyleSheet, Text, View } from 'react-native';
+import { addNetworkStateListener } from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { buildSession, localDay, type Bundle } from 'core';
-import { fonts } from './src/theme';
-import { completeOnboarding, getActiveTracks, getCardStates, getSession, openDb, saveSession, type Session as SessionRow } from './src/db';
+import { accessToken, signOut } from './src/auth';
+import { colors, fonts } from './src/theme';
+import {
+  completeOnboarding,
+  getActiveTracks,
+  getCardStates,
+  getKv,
+  getSession,
+  hasLocalData,
+  openDb,
+  saveSession,
+  setKv,
+  type Session as SessionRow,
+} from './src/db';
+import { decideAfterSignIn, getSyncStatus, noteTimeZone, putMe, restore, syncNow } from './src/sync';
 import { Done, NothingDue } from './src/screens/Done';
 import { Onboarding, type Pick } from './src/screens/Onboarding';
 import { Profile } from './src/screens/Profile';
 import { Session } from './src/screens/Session';
+import { SignIn } from './src/screens/SignIn';
 import { Tracks } from './src/screens/Tracks';
 
 const bundle = require('./assets/content.json') as Bundle;
@@ -67,17 +82,39 @@ export default function App() {
   const [doneDay, setDoneDay] = useState<string | null>(null);
   // Screens swap by state, no router. Leaving profile or tracks re-reads nothing, so today's
   // built session stays as it is (FR-006).
-  const [view, setView] = useState<'today' | 'profile' | 'tracks'>('today');
+  const [view, setView] = useState<'today' | 'profile' | 'tracks' | 'signin'>('today');
+  // Where SignIn returns to, on `not now` or after signing in.
+  const [signinFrom, setSigninFrom] = useState<'today' | 'profile'>('today');
+  const [updateRequired, setUpdateRequired] = useState(false);
+
+  // FR-014: every trigger starts a sync without awaiting it, so nothing on screen waits on the network.
+  const sync = () => {
+    syncNow().then(() => setUpdateRequired(getSyncStatus() === 'update_required'));
+  };
+
+  // App open: record the zone (FR-013), sync, and sync again whenever the internet comes back.
+  useEffect(() => {
+    noteTimeZone(currentTimeZone(), new Date());
+    sync();
+    let reachable: boolean | undefined;
+    const sub = addNetworkStateListener(({ isInternetReachable }) => {
+      if (isInternetReachable && reachable === false) sync();
+      reachable = isInternetReachable;
+    });
+    return () => sub.remove();
+  }, []);
 
   // US4 AS2: on foreground, if local midnight (or a zone change) moved the calendar day,
   // switch to that day's session. The previous day's row is left as it is: `done_at`
   // stays null when it was unfinished, and its card_state updates already happened.
   useEffect(() => {
-    if (today === null) return;
-    const { session, timeZone } = today;
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       const zone = currentTimeZone();
+      noteTimeZone(zone, new Date());
+      sync();
+      if (today === null) return;
+      const { session, timeZone } = today;
       const day = localDay(new Date(), zone);
       if (day === session.localDay && zone === timeZone) return;
       setToday({ session: day === session.localDay ? session : loadDay(day, zone), timeZone: zone });
@@ -100,6 +137,40 @@ export default function App() {
 
   if (!fontsLoaded) return null;
 
+  // plan.md "After sign-in": link this install to the account, then upload, restore, or ask.
+  const afterSignIn = async () => {
+    let me;
+    try {
+      me = await putMe();
+    } catch (e) {
+      // Without a learner row every sync would be refused, so do not stay half signed in.
+      await signOut().catch(() => {});
+      throw e;
+    }
+    const action = decideAfterSignIn(hasLocalData(), me, getKv('learner_id'));
+    if (action === 'restore') {
+      await restore(me.learner_id);
+      setDoneDay(null);
+      setToday(effectiveTracks().length === 0 ? null : loadToday());
+    } else {
+      // 'keep_which' uploads too until the KeepWhich screen exists.
+      setKv('learner_id', me.learner_id);
+      sync();
+    }
+    setView(signinFrom);
+  };
+
+  // FR-002: after a daily session is done, a signed-out learner is asked once per local day.
+  const promptSignIn = async (day: string) => {
+    if (getKv('signin_prompt_day') === day) return;
+    if (await accessToken().catch(() => null)) return;
+    setKv('signin_prompt_day', day);
+    setSigninFrom('today');
+    setView('signin');
+  };
+
+  const signIn = view === 'signin' ? <SignIn onSignedIn={afterSignIn} onDismiss={() => setView(signinFrom)} /> : null;
+
   if (today === null) {
     const confirm = (picks: Pick[]) => {
       completeOnboarding(picks, new Date(), currentTimeZone());
@@ -120,7 +191,8 @@ export default function App() {
   const openProfile = () => setView('profile');
 
   let screen;
-  if (view === 'profile') screen = <Profile onTracks={() => setView('tracks')} onBack={() => setView('today')} />;
+  if (signIn) screen = signIn;
+  else if (view === 'profile') screen = <Profile onTracks={() => setView('tracks')} onBack={() => setView('today')} />;
   else if (view === 'tracks') screen = <Tracks bundleTracks={bundle.tracks} onBack={() => setView('profile')} />;
   else if (session.cardIds.length === 0) screen = <NothingDue timeZone={timeZone} onProfile={openProfile} />;
   else if (done) screen = <Done localDay={session.localDay} timeZone={timeZone} onProfile={openProfile} />;
@@ -132,7 +204,11 @@ export default function App() {
         bundle={bundle}
         session={session}
         timeZone={timeZone}
-        onDone={() => setDoneDay(session.localDay)}
+        onDone={() => {
+          setDoneDay(session.localDay);
+          sync();
+          promptSignIn(session.localDay);
+        }}
         onProfile={openProfile}
       />
     );
@@ -141,7 +217,17 @@ export default function App() {
   return (
     <>
       {screen}
+      {updateRequired && (
+        <View testID="update-required" style={styles.notice}>
+          <Text style={styles.noticeText}>update the app to keep your progress backed up</Text>
+        </View>
+      )}
       <StatusBar style="light" />
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  notice: { position: 'absolute', left: 20, right: 20, bottom: 24, borderWidth: 1, borderColor: colors.amber, borderRadius: 6, backgroundColor: colors.canvas, padding: 12 },
+  noticeText: { fontFamily: fonts.mono, fontSize: 13, lineHeight: 18, color: colors.amber },
+});

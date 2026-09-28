@@ -6,6 +6,8 @@ import type { Session as SessionRow } from '../src/db';
 // An in-memory `session` table so the test can see what App reads and writes.
 const mockStore = new Map<string, SessionRow>();
 let mockTracks: { track: string; goal: string; position: number }[] = [];
+const mockKv = new Map<string, string>();
+const mockReviews = new Map<string, object[]>();
 
 jest.mock('../src/db', () => ({
   openDb: jest.fn(),
@@ -24,7 +26,36 @@ jest.mock('../src/db', () => ({
     mockStore.set(day, { localDay: day, cardIds, createdAt: 1, doneAt: null });
   }),
   answer: jest.fn(() => ({ reviewId: 1, done: false })),
-  getReviews: jest.fn(() => []),
+  getReviews: jest.fn((day: string) => mockReviews.get(day) ?? []),
+  getKv: jest.fn((key: string) => mockKv.get(key) ?? null),
+  setKv: jest.fn((key: string, value: string) => void mockKv.set(key, value)),
+  hasLocalData: jest.fn(() => true),
+}));
+
+jest.mock('../src/auth', () => ({
+  accessToken: jest.fn(async () => null),
+  signOut: jest.fn(async () => {}),
+  sendEmailCode: jest.fn(async () => {}),
+  verifyEmailCode: jest.fn(async () => {}),
+  signInWithApple: jest.fn(async () => true),
+  signInWithGoogle: jest.fn(async () => true),
+}));
+
+// The real decision and timezone logic over the mocked db; network calls are stubs.
+jest.mock('../src/sync', () => ({
+  ...jest.requireActual('../src/sync'),
+  syncNow: jest.fn(() => Promise.resolve()),
+  getSyncStatus: jest.fn(() => 'ok'),
+  putMe: jest.fn(),
+  restore: jest.fn(async () => {}),
+}));
+
+let mockReachable: ((e: { isInternetReachable?: boolean }) => void) | null = null;
+jest.mock('expo-network', () => ({
+  addNetworkStateListener: jest.fn((listener: (e: { isInternetReachable?: boolean }) => void) => {
+    mockReachable = listener;
+    return { remove: jest.fn() };
+  }),
 }));
 
 // The clock: `localDay` is what App asks for the calendar day, so the test moves the day by
@@ -45,7 +76,9 @@ jest.mock('react-native-reanimated', () => ({
 }));
 
 import { buildSession, localDay } from 'core';
-import { completeOnboarding, getSession, saveSession, setGoal } from '../src/db';
+import { completeOnboarding, getSession, hasLocalData, saveSession, setGoal } from '../src/db';
+import { accessToken, signOut } from '../src/auth';
+import { getSyncStatus, putMe, restore, syncNow } from '../src/sync';
 import App from '../App';
 
 const full = require('../assets/content.json') as Bundle;
@@ -82,6 +115,8 @@ afterAll(() => jest.restoreAllMocks());
 
 beforeEach(() => {
   mockTracks = [{ track: 'go', goal: 'refresh', position: 0 }];
+  mockKv.clear();
+  mockReviews.clear();
   mockStore.clear();
   mockStore.set(DAY1, { localDay: DAY1, cardIds: DAY1_IDS, createdAt: 1, doneAt: null });
   (getSession as jest.Mock).mockClear();
@@ -250,5 +285,145 @@ describe('App missing-card guard (retired-track edge case)', () => {
     await render(<App />);
     expect(screen.getByTestId('nothing-due')).toBeTruthy();
     expect(screen.queryByTestId('card')).toBeNull();
+  });
+});
+
+describe('sign-in prompt and sync (FR-002, FR-003, FR-013, FR-014)', () => {
+  const review = (cardId: string) => ({ cardId, verdict: 'pass', overruled: false, answeredAt: 2_000, msTaken: 1_000 });
+  /** Every card of `day` already answered, so Session hands off to Done on mount: the session becomes done. */
+  const answeredDay = (day: string, ids: string[]) => {
+    mockStore.set(day, { localDay: day, cardIds: ids, createdAt: 1, doneAt: null });
+    mockReviews.set(day, ids.map(review));
+  };
+
+  beforeEach(() => {
+    today = DAY1;
+    zone = ZONE1;
+    (accessToken as jest.Mock).mockResolvedValue(null);
+    (syncNow as jest.Mock).mockClear();
+    (syncNow as jest.Mock).mockImplementation(() => Promise.resolve());
+  });
+
+  it('prompts after the first session done, and not now returns to Done', async () => {
+    answeredDay(DAY1, DAY1_IDS);
+    await render(<App />);
+    expect(await screen.findByTestId('signin-not-now')).toBeTruthy();
+    expect(mockKv.get('signin_prompt_day')).toBe(DAY1);
+
+    await fireEvent.press(screen.getByTestId('signin-not-now'));
+    expect(screen.getByTestId('seal')).toBeTruthy();
+  });
+
+  it('does not prompt again the same day', async () => {
+    mockKv.set('signin_prompt_day', DAY1);
+    answeredDay(DAY1, DAY1_IDS);
+    await render(<App />);
+    await act(async () => {});
+    expect(screen.queryByTestId('signin-not-now')).toBeNull();
+    expect(screen.getByTestId('seal')).toBeTruthy();
+  });
+
+  it('prompts again the next day', async () => {
+    mockKv.set('signin_prompt_day', DAY1);
+    today = DAY2;
+    answeredDay(DAY2, DAY2_IDS);
+    await render(<App />);
+    expect(await screen.findByTestId('signin-not-now')).toBeTruthy();
+    expect(mockKv.get('signin_prompt_day')).toBe(DAY2);
+  });
+
+  it('does not prompt a signed-in learner', async () => {
+    (accessToken as jest.Mock).mockResolvedValue('token');
+    answeredDay(DAY1, DAY1_IDS);
+    await render(<App />);
+    await act(async () => {});
+    expect(screen.queryByTestId('signin-not-now')).toBeNull();
+    expect(screen.getByTestId('seal')).toBeTruthy();
+  });
+
+  it('never prompts during onboarding', async () => {
+    mockTracks = [];
+    await render(<App />);
+    await act(async () => {});
+    expect(screen.queryByTestId('signin-not-now')).toBeNull();
+    await fireEvent.press(screen.getByTestId('track-kubernetes'));
+    await fireEvent.press(screen.getByTestId('continue'));
+    await fireEvent.press(screen.getByTestId('goal-learn'));
+    await fireEvent.press(screen.getByTestId('confirm'));
+    await act(async () => {});
+    expect(screen.queryByTestId('signin-not-now')).toBeNull();
+    expect(screen.getByTestId('card')).toBeTruthy();
+  });
+
+  it('answers while a sync never finishes (FR-003)', async () => {
+    (syncNow as jest.Mock).mockImplementation(() => new Promise(() => {}));
+    await render(<App />);
+    expect(syncNow).toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('option-A'));
+    expect(screen.getByTestId('verdict')).toBeTruthy();
+  });
+
+  it('syncs at open, on foreground, when the internet comes back, and on done (FR-014)', async () => {
+    answeredDay(DAY1, DAY1_IDS);
+    await render(<App />);
+    await screen.findByTestId('signin-not-now');
+    const atOpenAndDone = (syncNow as jest.Mock).mock.calls.length;
+    expect(atOpenAndDone).toBe(2);
+
+    await foreground('active');
+    expect(syncNow).toHaveBeenCalledTimes(3);
+
+    await act(async () => mockReachable!({ isInternetReachable: false }));
+    await act(async () => mockReachable!({ isInternetReachable: true }));
+    expect(syncNow).toHaveBeenCalledTimes(4);
+  });
+
+  it('records a new zone in kv on foreground (FR-013)', async () => {
+    await render(<App />);
+    expect(mockKv.get('tz')).toBe(ZONE1);
+    zone = ZONE2;
+    await foreground('active');
+    expect(mockKv.get('tz')).toBe(ZONE2);
+    expect(Number(mockKv.get('tz_since'))).toBeGreaterThan(0);
+  });
+
+  it('shows the update notice when the API refuses this version', async () => {
+    (getSyncStatus as jest.Mock).mockReturnValueOnce('update_required');
+    await render(<App />);
+    expect(await screen.findByTestId('update-required')).toBeTruthy();
+  });
+
+  it('after sign-in links the install and uploads when the account is empty', async () => {
+    answeredDay(DAY1, DAY1_IDS);
+    (putMe as jest.Mock).mockResolvedValue({ learner_id: 'learner-1', summary: { days_done: 0, active_tracks: [] } });
+    await render(<App />);
+    await screen.findByTestId('signin-google');
+    (syncNow as jest.Mock).mockClear();
+    (accessToken as jest.Mock).mockResolvedValue('token');
+    await fireEvent.press(screen.getByTestId('signin-google'));
+    expect(putMe).toHaveBeenCalled();
+    expect(mockKv.get('learner_id')).toBe('learner-1');
+    expect(syncNow).toHaveBeenCalled();
+    expect(screen.getByTestId('seal')).toBeTruthy();
+  });
+
+  it('after sign-in on an empty phone restores the account', async () => {
+    answeredDay(DAY1, DAY1_IDS);
+    (hasLocalData as jest.Mock).mockReturnValueOnce(false);
+    (putMe as jest.Mock).mockResolvedValue({ learner_id: 'learner-2', summary: { days_done: 4, active_tracks: ['go'] } });
+    await render(<App />);
+    await screen.findByTestId('signin-google');
+    await fireEvent.press(screen.getByTestId('signin-google'));
+    expect(restore).toHaveBeenCalledWith('learner-2');
+  });
+
+  it('signs out again and stays on SignIn when PUT /v1/me fails', async () => {
+    answeredDay(DAY1, DAY1_IDS);
+    (putMe as jest.Mock).mockRejectedValue(new Error('offline'));
+    await render(<App />);
+    await screen.findByTestId('signin-google');
+    await fireEvent.press(screen.getByTestId('signin-google'));
+    expect(signOut).toHaveBeenCalled();
+    expect(screen.getByTestId('signin-error')).toBeTruthy();
   });
 });

@@ -4,7 +4,8 @@ import { sendEmailCode, signInWithApple, signInWithGoogle, verifyEmailCode } fro
 import { colors, fonts, ring } from '../theme';
 
 export interface SignInProps {
-  onSignedIn: () => void;
+  /** Runs after the provider signs in; a throw shows an error and keeps the learner here. */
+  onSignedIn: () => void | Promise<void>;
   /** `not now`: back to where the learner came from; nothing is saved. */
   onDismiss: () => void;
 }
@@ -18,7 +19,7 @@ export function SignIn({ onSignedIn, onDismiss }: SignInProps) {
   const [busy, setBusy] = useState(false);
 
   const attempt = async (work: () => Promise<boolean | void>, failure: string) => {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     setError(null);
     try {
@@ -32,9 +33,11 @@ export function SignIn({ onSignedIn, onDismiss }: SignInProps) {
     return false;
   };
 
-  const social = async (signIn: () => Promise<boolean>) => {
-    if ((await attempt(signIn, 'sign-in failed, try again')) !== false) onSignedIn();
-  };
+  const social = (signIn: () => Promise<boolean>) =>
+    attempt(async () => {
+      if (!(await signIn())) return false;
+      await onSignedIn();
+    }, 'sign-in failed, try again');
 
   const send = async () => {
     const address = email.trim();
@@ -45,7 +48,8 @@ export function SignIn({ onSignedIn, onDismiss }: SignInProps) {
   };
 
   const verify = async () => {
-    if ((await attempt(() => verifyEmailCode(email, code.trim()), 'that code did not work, check it or send a new one')) !== false) onSignedIn();
+    if ((await attempt(() => verifyEmailCode(email, code.trim()), 'that code did not work, check it or send a new one')) === false) return;
+    await attempt(async () => onSignedIn(), 'the server did not answer, send a new code and try again');
   };
 
   return (
