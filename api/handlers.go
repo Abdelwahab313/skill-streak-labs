@@ -8,6 +8,8 @@ import (
 
 	"github.com/MicahParks/keyfunc/v3"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -69,8 +71,57 @@ func (s *server) healthz(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("ok"))
 }
 
+func parseUUID(s string) (pgtype.UUID, bool) {
+	id, err := uuid.Parse(s)
+	if err != nil {
+		return pgtype.UUID{}, false
+	}
+	return pgtype.UUID{Bytes: id, Valid: true}, true
+}
+
 func (s *server) putMe(w http.ResponseWriter, r *http.Request, learner pgtype.UUID) {
-	writeError(w, http.StatusNotImplemented, "not_implemented")
+	var req struct {
+		InstallID string `json:"install_id"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	install, ok := parseUUID(req.InstallID)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+
+	ctx := r.Context()
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		if err := q.CreateLearner(ctx, learner); err != nil {
+			return err
+		}
+		return q.LinkInstall(ctx, sqlc.LinkInstallParams{InstallID: install, LearnerID: learner})
+	})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "server_error")
+		return
+	}
+	days, err := s.q.DaysDone(ctx, learner)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "server_error")
+		return
+	}
+	tracks, err := s.q.ActiveTrackNames(ctx, learner)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "server_error")
+		return
+	}
+	if tracks == nil {
+		tracks = []string{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"learner_id": uuid.UUID(learner.Bytes).String(),
+		"summary":    map[string]any{"days_done": days, "active_tracks": tracks},
+	})
 }
 
 func (s *server) postSync(w http.ResponseWriter, r *http.Request, learner pgtype.UUID) {
