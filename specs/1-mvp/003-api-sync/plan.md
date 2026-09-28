@@ -97,7 +97,9 @@ section 6 proposed `api/`).
   legacy HS256 signing (verified 2026-09-28, ctx7 `/supabase/supabase`
   `guides/auth/jwts.mdx`), so project setup switches it to asymmetric signing
   keys (quickstart step 2). The middleware also loads the `learner` row for
-  every route except `PUT /v1/me`; a missing row is `401 account_gone`.
+  every route except `PUT /v1/me` and `DELETE /v1/me`; a missing row is
+  `401 account_gone`. `DELETE /v1/me` skips the check so a retry after a 502
+  still reaches the Supabase admin delete.
 - **Sync handler**: decode with `http.MaxBytesReader` (1 MiB), validate,
   then one transaction: `pg_advisory_xact_lock(hashtextextended(learner_id::text, 0))`,
   upsert install, batch upserts (`:batchexec`, one round trip per table;

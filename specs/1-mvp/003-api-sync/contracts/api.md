@@ -30,7 +30,7 @@ app stops syncing and shows the "update the app" notice (spec edge case).
 | --- | --- | --- |
 | 400 | `bad_request` | logs; keeps rows unsynced |
 | 401 | `unauthenticated` | refreshes the session once, then asks to sign in again |
-| 401 | `account_gone` | token valid but no `learner` row (deleted elsewhere): signs out, keeps local data |
+| 401 | `account_gone` | token valid but no `learner` row (deleted elsewhere): signs out, keeps local data. Not returned by `PUT /v1/me` or `DELETE /v1/me` |
 | 413 | `too_large` | halves the batch and retries |
 | 426 | `app_too_old` | stops sync, shows notice |
 | 5xx | `server_error` | retries with back-off |

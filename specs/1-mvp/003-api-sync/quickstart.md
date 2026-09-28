@@ -18,6 +18,13 @@ export SUPABASE_URL=https://<dev-ref>.supabase.co SUPABASE_SECRET_KEY=sb_secret_
 curl -s localhost:8080/healthz          # 200
 ```
 
+API tests start their own Postgres with testcontainers. With OrbStack, testcontainers ignores the Docker context, so set the socket first:
+
+```bash
+export DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock
+go -C api test -race ./...
+```
+
 ## 2. Supabase dev project (once)
 
 1. Auth → signing keys: switch to asymmetric keys; confirm
