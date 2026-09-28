@@ -30,6 +30,8 @@ jest.mock('../src/db', () => ({
   getKv: jest.fn((key: string) => mockKv.get(key) ?? null),
   setKv: jest.fn((key: string, value: string) => void mockKv.set(key, value)),
   hasLocalData: jest.fn(() => true),
+  localSummary: jest.fn(() => ({ daysDone: 1, activeTracks: ['go'] })),
+  markAllUnsynced: jest.fn(),
 }));
 
 jest.mock('../src/auth', () => ({
@@ -50,6 +52,7 @@ jest.mock('../src/sync', () => ({
   getSyncStatus: jest.fn(() => 'ok'),
   putMe: jest.fn(),
   restore: jest.fn(async () => {}),
+  deleteData: jest.fn(async () => {}),
 }));
 
 let mockReachable: ((e: { isInternetReachable?: boolean }) => void) | null = null;
@@ -486,5 +489,35 @@ describe('restore from onboarding (US3 AS1)', () => {
     await fireEvent.press(screen.getByTestId('onboarding-signin'));
     await fireEvent.press(screen.getByTestId('signin-not-now'));
     expect(screen.getByTestId('track-go')).toBeTruthy();
+  });
+});
+
+describe('KeepWhich after sign-in (FR-012)', () => {
+  beforeEach(() => {
+    today = DAY1;
+    zone = ZONE1;
+    (accessToken as jest.Mock).mockResolvedValue(null);
+    (syncNow as jest.Mock).mockClear();
+    (restore as jest.Mock).mockReset();
+    (restore as jest.Mock).mockResolvedValue(undefined);
+  });
+
+  it('asks when both sides have data and uploads nothing until the learner picks', async () => {
+    mockKv.set('learner_id', 'someone-else');
+    (putMe as jest.Mock).mockResolvedValue({ learner_id: 'learner-4', summary: { days_done: 9, active_tracks: ['go'] } });
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('avatar'));
+    await fireEvent.press(screen.getByTestId('profile-account'));
+    (syncNow as jest.Mock).mockClear();
+    await fireEvent.press(screen.getByTestId('signin-google'));
+    expect(screen.getByTestId('keep-phone')).toBeTruthy();
+
+    await foreground('active');
+    expect(syncNow).not.toHaveBeenCalled();
+    expect(mockKv.get('learner_id')).toBe('someone-else');
+
+    await fireEvent.press(screen.getByTestId('keep-account'));
+    expect(restore).toHaveBeenCalledWith('learner-4');
+    expect(screen.getByTestId('profile-tracks')).toBeTruthy();
   });
 });

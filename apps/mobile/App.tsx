@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { addNetworkStateListener } from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
@@ -19,8 +19,9 @@ import {
   setKv,
   type Session as SessionRow,
 } from './src/db';
-import { decideAfterSignIn, getSyncStatus, noteTimeZone, putMe, restore, syncNow } from './src/sync';
+import { decideAfterSignIn, getSyncStatus, noteTimeZone, putMe, restore, syncNow, type Me } from './src/sync';
 import { Done, NothingDue } from './src/screens/Done';
+import { KeepWhich, type Kept } from './src/screens/KeepWhich';
 import { Onboarding, type Pick } from './src/screens/Onboarding';
 import { Profile } from './src/screens/Profile';
 import { Session } from './src/screens/Session';
@@ -83,10 +84,13 @@ export default function App() {
   const [doneDay, setDoneDay] = useState<string | null>(null);
   // Screens swap by state, no router. Leaving profile or tracks re-reads nothing, so today's
   // built session stays as it is (FR-006).
-  const [view, setView] = useState<'today' | 'profile' | 'tracks' | 'signin'>('today');
+  const [view, setView] = useState<'today' | 'profile' | 'tracks' | 'signin' | 'keepwhich'>('today');
   // Where SignIn returns to, on `not now` or after signing in.
   const [signinFrom, setSigninFrom] = useState<'today' | 'profile'>('today');
   const [updateRequired, setUpdateRequired] = useState(false);
+  // FR-012: while the learner chooses, nothing is uploaded to the account.
+  const [keepFor, setKeepFor] = useState<Me | null>(null);
+  const choosing = useRef(false);
   const [email, setEmail] = useState<string | null>(null);
 
   useEffect(() => {
@@ -97,6 +101,7 @@ export default function App() {
 
   // FR-014: every trigger starts a sync without awaiting it, so nothing on screen waits on the network.
   const sync = () => {
+    if (choosing.current) return;
     syncNow().then(() => setUpdateRequired(getSyncStatus() === 'update_required'));
   };
 
@@ -160,10 +165,24 @@ export default function App() {
       await restore(me.learner_id);
       setDoneDay(null);
       setToday(effectiveTracks().length === 0 ? null : loadToday());
+    } else if (action === 'keep_which') {
+      choosing.current = true;
+      setKeepFor(me);
+      setView('keepwhich');
+      return;
     } else {
-      // 'keep_which' uploads too until the KeepWhich screen exists.
       setKv('learner_id', me.learner_id);
       sync();
+    }
+    setView(signinFrom);
+  };
+
+  const afterKeep = (kept: Kept) => {
+    choosing.current = false;
+    setKeepFor(null);
+    if (kept === 'account') {
+      setDoneDay(null);
+      setToday(effectiveTracks().length === 0 ? null : loadToday());
     }
     setView(signinFrom);
   };
@@ -177,7 +196,12 @@ export default function App() {
     setView('signin');
   };
 
-  const signIn = view === 'signin' ? <SignIn onSignedIn={afterSignIn} onDismiss={() => setView(signinFrom)} /> : null;
+  const signIn =
+    view === 'signin' ? (
+      <SignIn onSignedIn={afterSignIn} onDismiss={() => setView(signinFrom)} />
+    ) : view === 'keepwhich' && keepFor ? (
+      <KeepWhich me={keepFor} onDone={afterKeep} />
+    ) : null;
 
   if (today === null) {
     const confirm = (picks: Pick[]) => {

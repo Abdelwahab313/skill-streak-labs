@@ -45,6 +45,7 @@ import {
   getTrackEvents,
   hasLocalData,
   localSummary,
+  markAllUnsynced,
   markSynced,
   openDb,
   pendingBatch,
@@ -320,6 +321,18 @@ describe('sync helpers (003)', () => {
     expect(again.reviews.map((r) => r.card_id).sort()).toEqual(['m1', 'm2']);
     expect(again.sessions.map((x) => x.local_day)).toEqual([day]);
     expect(again.track_events).toEqual([]);
+  });
+
+  it('markAllUnsynced queues every review, session and track event again (FR-012 "this phone")', () => {
+    markSynced(pendingBatch(100_000));
+    expect(pendingBatch(100_000)).toEqual({ reviews: [], sessions: [], track_events: [] });
+    markAllUnsynced();
+    const count = (t: string) => raw.getFirstSync<{ n: number }>(`SELECT count(*) AS n FROM ${t}`)!.n;
+    const again = pendingBatch(100_000);
+    expect(again.reviews).toHaveLength(count('review'));
+    expect(again.sessions).toHaveLength(count('session'));
+    expect(again.track_events).toHaveLength(count('track_event'));
+    expect(count('review')).toBeGreaterThan(0);
   });
 
   it('localSummary and hasLocalData describe what is on the phone', () => {

@@ -472,6 +472,13 @@ export function markSynced(batch: Batch): void {
   });
 }
 
+/** FR-012 "this phone": after the account's rows are deleted, every local row is uploaded again. */
+export function markAllUnsynced(): void {
+  db.withTransactionSync(() => {
+    ['review', 'session', 'track_event'].forEach((t) => db.runSync(`UPDATE ${t} SET synced = 0`));
+  });
+}
+
 /** What the phone holds, for the FR-012 "keep which" comparison. */
 export function localSummary(): { daysDone: number; activeTracks: string[] } {
   const daysDone = db.getFirstSync<{ n: number }>('SELECT count(DISTINCT local_day) AS n FROM session WHERE done_at IS NOT NULL')!.n;
