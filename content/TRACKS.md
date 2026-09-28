@@ -792,26 +792,26 @@ Tracks: `api-contracts` 25% · `failure-handling` 25% · `data-changes` 20% ·
 
 | Lesson id | Title | Level | Track | Target Q | Status |
 | --- | --- | :---: | --- | :---: | --- |
-| backend-engineering-L1-01-http-semantics | HTTP semantics for APIs | L1 | api-contracts | 12 | planned |
-| backend-engineering-L1-02-timeouts-retries-basics | Timeouts & retries basics | L1 | failure-handling | 12 | planned |
-| backend-engineering-L1-03-indexes-and-queries | Indexes & the queries they serve | L1 | performance | 12 | planned |
-| backend-engineering-L2-01-pagination-strategies | Pagination: offset vs cursor | L2 | api-contracts | 12 | planned |
-| backend-engineering-L2-02-error-contracts | Error contracts clients can act on | L2 | api-contracts | 12 | planned |
-| backend-engineering-L2-03-caching-basics | Caching: cache-aside & TTLs | L2 | performance | 12 | planned |
-| backend-engineering-L2-04-authn-authz-basics | Authentication vs authorization | L2 | access-security | 12 | planned |
-| backend-engineering-L2-05-background-jobs | Moving work to background jobs | L2 | failure-handling | 12 | planned |
+| backend-engineering-L1-01-http-semantics | HTTP semantics for APIs | L1 | api-contracts | 12 | verified |
+| backend-engineering-L1-02-timeouts-retries-basics | Timeouts & retries basics | L1 | failure-handling | 12 | verified |
+| backend-engineering-L1-03-indexes-and-queries | Indexes & the queries they serve | L1 | performance | 12 | verified |
+| backend-engineering-L2-01-pagination-strategies | Pagination: offset vs cursor | L2 | api-contracts | 12 | verified |
+| backend-engineering-L2-02-error-contracts | Error contracts clients can act on | L2 | api-contracts | 12 | verified |
+| backend-engineering-L2-03-caching-basics | Caching: cache-aside & TTLs | L2 | performance | 12 | verified |
+| backend-engineering-L2-04-authn-authz-basics | Authentication vs authorization | L2 | access-security | 12 | verified |
+| backend-engineering-L2-05-background-jobs | Moving work to background jobs | L2 | failure-handling | 12 | verified |
 | backend-engineering-L3-01-idempotent-retries | Idempotent retries | L3 | failure-handling | 12 | verified |
-| backend-engineering-L3-02-zero-downtime-migrations | Zero-downtime schema migrations | L3 | data-changes | 12 | planned |
-| backend-engineering-L3-03-backfills-large-tables | Backfilling large tables | L3 | data-changes | 12 | planned |
-| backend-engineering-L3-04-api-versioning | API versioning & deprecation | L3 | api-contracts | 12 | planned |
-| backend-engineering-L3-05-n-plus-one-queries | N+1 queries & batching | L3 | performance | 12 | planned |
-| backend-engineering-L3-06-rate-limiting-abuse | Rate limiting & abuse control | L3 | access-security | 12 | planned |
-| backend-engineering-L4-01-transactional-outbox | Transactional outbox & dual writes | L4 | failure-handling | 12 | planned |
-| backend-engineering-L4-02-cache-invalidation | Cache invalidation under writes | L4 | performance | 12 | planned |
-| backend-engineering-L4-03-schema-evolution-events | Evolving event schemas | L4 | data-changes | 12 | planned |
-| backend-engineering-BR-01-sync-or-async-defense | Sync or async: defend your choice | BR | failure-handling | 10 | planned |
-| backend-engineering-BR-02-migration-strategy-defense | Migration strategy: defend your choice | BR | data-changes | 10 | planned |
-| backend-engineering-BR-03-breaking-change-what-breaks | Breaking API changes: what breaks | BR | api-contracts | 10 | planned |
+| backend-engineering-L3-02-zero-downtime-migrations | Zero-downtime schema migrations | L3 | data-changes | 12 | verified |
+| backend-engineering-L3-03-backfills-large-tables | Backfilling large tables | L3 | data-changes | 12 | verified |
+| backend-engineering-L3-04-api-versioning | API versioning & deprecation | L3 | api-contracts | 12 | verified |
+| backend-engineering-L3-05-n-plus-one-queries | N+1 queries & batching | L3 | performance | 12 | verified |
+| backend-engineering-L3-06-rate-limiting-abuse | Rate limiting & abuse control | L3 | access-security | 12 | verified |
+| backend-engineering-L4-01-transactional-outbox | Transactional outbox & dual writes | L4 | failure-handling | 12 | verified |
+| backend-engineering-L4-02-cache-invalidation | Cache invalidation under writes | L4 | performance | 12 | verified |
+| backend-engineering-L4-03-schema-evolution-events | Evolving event schemas | L4 | data-changes | 12 | verified |
+| backend-engineering-BR-01-sync-or-async-defense | Sync or async: defend your choice | BR | failure-handling | 10 | verified |
+| backend-engineering-BR-02-migration-strategy-defense | Migration strategy: defend your choice | BR | data-changes | 10 | verified |
+| backend-engineering-BR-03-breaking-change-what-breaks | Breaking API changes: what breaks | BR | api-contracts | 10 | verified |
 
 ---
 
