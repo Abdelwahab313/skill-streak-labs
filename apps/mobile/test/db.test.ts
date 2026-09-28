@@ -41,8 +41,16 @@ import {
   getCardStates,
   getReviews,
   getSession,
+  getKv,
   getTrackEvents,
+  hasLocalData,
+  localSummary,
+  markSynced,
   openDb,
+  pendingBatch,
+  replaceAll,
+  setKv,
+  type ExportData,
   overrule,
   removeTrack,
   saveSession,
@@ -255,5 +263,126 @@ describe('sync state (003)', () => {
       expect(r.synced).toBe(0);
     });
     expect(new Set(rows.map((r) => r.uid)).size).toBe(rows.length);
+  });
+});
+
+describe('sync helpers (003)', () => {
+  type Row = Record<string, string | number | null>;
+
+  it('getKv and setKv read and overwrite a key; install_id is set by migration 3', () => {
+    expect(getKv('install_id')).toMatch(UUID_V4);
+    expect(getKv('learner_id')).toBeNull();
+    setKv('learner_id', 'x');
+    setKv('learner_id', 'y');
+    expect(getKv('learner_id')).toBe('y');
+  });
+
+  it('pendingBatch returns unsynced rows in the POST /v1/sync shape, at most `limit` per table', () => {
+    const batch = pendingBatch(2);
+    expect(batch.reviews).toHaveLength(2);
+    expect(batch.sessions).toHaveLength(2);
+    expect(batch.track_events).toHaveLength(2);
+    const r = batch.reviews[0];
+    expect(r).toEqual({
+      id: expect.stringMatching(UUID_V4),
+      card_id: expect.any(String),
+      track: 'go',
+      local_day: expect.any(String),
+      answered_at: expect.any(Number),
+      verdict: expect.stringMatching(/^(pass|fail)$/),
+      overruled: expect.any(Boolean),
+      overruled_at: null,
+      self_graded: expect.any(Boolean),
+      ms_taken: expect.any(Number),
+      bundle_version: 'b1',
+    });
+    expect(Array.isArray(batch.sessions[0].card_ids)).toBe(true);
+    expect(batch.sessions[0].time_zone).toBe(TZ);
+    expect(pendingBatch(500).reviews.length).toBeGreaterThan(2);
+  });
+
+  it('markSynced marks sent rows, but not a review overruled or a session done since they were read', () => {
+    const day = '2026-10-06';
+    const at = new Date('2026-10-06T10:00:00Z');
+    saveSession(day, ['m1', 'm2'], TZ);
+    answer({ ...base, cardId: 'm1', localDay: day, verdict: 'fail', now: at });
+    const batch = pendingBatch(500);
+    const failed = getReviews(day)[0];
+
+    overrule(failed.id, 'typed', new Date(at.getTime() + 1000));
+    answer({ ...base, cardId: 'm2', localDay: day, verdict: 'pass', now: at });
+    markSynced(batch);
+
+    const synced = (sql: string, ...p: (string | number)[]) => raw.getFirstSync<Row>(sql, ...p)!.synced;
+    expect(synced('SELECT synced FROM review WHERE id = ?', failed.id)).toBe(0);
+    expect(synced('SELECT synced FROM session WHERE local_day = ?', day)).toBe(0);
+    const again = pendingBatch(500);
+    expect(again.reviews.map((r) => r.card_id).sort()).toEqual(['m1', 'm2']);
+    expect(again.sessions.map((x) => x.local_day)).toEqual([day]);
+    expect(again.track_events).toEqual([]);
+  });
+
+  it('localSummary and hasLocalData describe what is on the phone', () => {
+    expect(hasLocalData()).toBe(true);
+    const s = localSummary();
+    expect(s.activeTracks).toEqual(getActiveTracks().map((t) => t.track));
+    expect(s.daysDone).toBe(raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM session WHERE done_at IS NOT NULL')!.n);
+  });
+
+  describe('replaceAll', () => {
+    const fs = process.getBuiltinModule('node:fs');
+    const fx = JSON.parse(fs.readFileSync(`${__dirname}/../../../api/testdata/history-30d.json`, 'utf8'));
+    const toExport = (): ExportData => ({
+      time_zone: fx.zones.at(-1).zone,
+      active_tracks: fx.active_tracks,
+      reviews: fx.reviews.map((r: Row) => ({
+        id: r.uid, card_id: r.card_id, track: r.track, local_day: r.local_day, answered_at: r.answered_at,
+        verdict: r.verdict, overruled: r.overruled === 1, overruled_at: r.overruled_at, self_graded: r.self_graded === 1,
+        ms_taken: r.ms_taken, bundle_version: r.bundle_version,
+      })),
+      sessions: fx.sessions.map((x: Row) => ({
+        id: x.uid, local_day: x.local_day, card_ids: JSON.parse(x.card_ids as string), created_at: x.created_at,
+        done_at: x.done_at, time_zone: x.time_zone,
+      })),
+      track_events: fx.track_events.map(({ uid, ...e }: Row) => ({ id: uid, ...e })),
+    });
+
+    it('rolls everything back when a row fails mid-restore', () => {
+      const before = { reviews: pendingBatch(10_000), states: getCardStates(), tracks: getActiveTracks(), learner: getKv('learner_id') };
+      const bad = toExport();
+      // Fails on the CHECK of the active_track insert, after the deletes and the review inserts.
+      bad.active_tracks = [{ track: 'go', goal: 'master' as 'learn', position: 0 }];
+      expect(() => replaceAll(bad, 'learner-1')).toThrow();
+      expect(pendingBatch(10_000)).toEqual(before.reviews);
+      expect(getCardStates()).toEqual(before.states);
+      expect(getActiveTracks()).toEqual(before.tracks);
+      expect(getKv('learner_id')).toBe(before.learner);
+    });
+
+    it('restores the fixture: card_state, active tracks and done days match, rows synced, install_id kept', () => {
+      const installId = getKv('install_id');
+      const exp = toExport();
+      // A second, not-done session on a done day, as a second device would upload; the done one is kept.
+      const dup = { ...exp.sessions[0], id: '00000000-0000-4000-8000-000000000001', done_at: null, created_at: 0 };
+      exp.sessions.push(dup);
+
+      replaceAll(exp, 'learner-1');
+
+      const states = raw.getAllSync<{ card_id: string; track: string; due: number; fsrs: string }>('SELECT * FROM card_state');
+      expect(Object.fromEntries(states.map(({ card_id, ...rest }) => [card_id, rest]))).toEqual(fx.expected.card_states);
+      expect(getActiveTracks()).toEqual(fx.active_tracks);
+      const done = raw.getAllSync<{ local_day: string }>('SELECT local_day FROM session WHERE done_at IS NOT NULL ORDER BY 1');
+      expect(done.map((d) => d.local_day)).toEqual(fx.expected.done_days);
+      expect(raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM session')!.n).toBe(fx.sessions.length);
+      expect(pendingBatch(10_000)).toEqual({ reviews: [], sessions: [], track_events: [] });
+      expect(raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM review')!.n).toBe(fx.reviews.length);
+      const befores = raw.getAllSync<{ uid: string; card_before: string | null }>('SELECT uid, card_before FROM review');
+      expect(Object.fromEntries(befores.map((r) => [r.uid, r.card_before]))).toEqual(
+        Object.fromEntries(fx.reviews.map((r: Row) => [r.uid, r.card_before])),
+      );
+      expect(getKv('install_id')).toBe(installId);
+      expect(getKv('learner_id')).toBe('learner-1');
+      expect(localSummary()).toEqual({ daysDone: fx.expected.done_days.length, activeTracks: fx.active_tracks.map((t: Row) => t.track) });
+    });
   });
 });

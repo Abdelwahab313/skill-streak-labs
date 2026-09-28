@@ -1,5 +1,5 @@
 import { openDatabaseSync } from 'expo-sqlite';
-import { localDay as localDayOf, schedule, type Input, type Verdict } from 'core';
+import { localDay as localDayOf, replay, schedule, type Input, type Verdict } from 'core';
 
 /** SQL expression for a random version-4 UUID; evaluated per row, so usable in `UPDATE` and `INSERT`. */
 export const UUID_SQL = `(lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
@@ -376,4 +376,162 @@ export function getTrackEvents(): TrackEvent[] {
       'SELECT * FROM track_event ORDER BY id',
     )
     .map((r) => ({ id: r.id, kind: r.kind, track: r.track, oldGoal: r.old_goal, newGoal: r.new_goal, at: r.at, localDay: r.local_day }));
+}
+
+// Sync (specs/1-mvp/003-api-sync/contracts/api.md). Wire shapes are the API's, snake_case.
+
+export interface WireReview {
+  id: string;
+  card_id: string;
+  track: string;
+  local_day: string;
+  answered_at: number;
+  verdict: Verdict;
+  overruled: boolean;
+  overruled_at: number | null;
+  self_graded: boolean;
+  ms_taken: number;
+  bundle_version: string | null;
+}
+
+export interface WireSession {
+  id: string;
+  local_day: string;
+  card_ids: string[];
+  created_at: number;
+  done_at: number | null;
+  time_zone: string | null;
+}
+
+export interface WireTrackEvent {
+  id: string;
+  kind: TrackEventKind;
+  track: string;
+  old_goal: Goal | null;
+  new_goal: Goal | null;
+  at: number;
+  local_day: string;
+}
+
+/** Unsynced rows, as the `reviews`, `sessions` and `track_events` of `POST /v1/sync`. */
+export interface Batch {
+  reviews: WireReview[];
+  sessions: WireSession[];
+  track_events: WireTrackEvent[];
+}
+
+/** Body of `GET /v1/me/export`. */
+export interface ExportData extends Batch {
+  active_tracks: ActiveTrack[];
+  time_zone: string | null;
+}
+
+export function getKv(key: string): string | null {
+  return db.getFirstSync<{ value: string }>('SELECT value FROM kv WHERE key = ?', key)?.value ?? null;
+}
+
+export function setKv(key: string, value: string): void {
+  db.runSync('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, value);
+}
+
+/** Up to `limit` unsynced rows per table, oldest first. */
+export function pendingBatch(limit: number): Batch {
+  const reviews = db
+    .getAllSync<{
+      uid: string; card_id: string; track: string; local_day: string; answered_at: number; verdict: Verdict;
+      overruled: number; overruled_at: number | null; self_graded: number; ms_taken: number; bundle_version: string | null;
+    }>(
+      `SELECT r.uid, r.card_id, c.track, r.local_day, r.answered_at, r.verdict, r.overruled, r.overruled_at,
+              r.self_graded, r.ms_taken, r.bundle_version
+       FROM review r JOIN card_state c ON c.card_id = r.card_id
+       WHERE r.synced = 0 ORDER BY r.id LIMIT ?`,
+      limit,
+    )
+    .map(({ uid, overruled, self_graded, ...r }) => ({ id: uid, ...r, overruled: overruled === 1, self_graded: self_graded === 1 }));
+  const sessions = db
+    .getAllSync<{ uid: string; local_day: string; card_ids: string; created_at: number; done_at: number | null; time_zone: string | null }>(
+      'SELECT uid, local_day, card_ids, created_at, done_at, time_zone FROM session WHERE synced = 0 ORDER BY created_at LIMIT ?',
+      limit,
+    )
+    .map(({ uid, card_ids, ...x }) => ({ id: uid, ...x, card_ids: JSON.parse(card_ids) }));
+  const track_events = db
+    .getAllSync<{ uid: string; kind: TrackEventKind; track: string; old_goal: Goal | null; new_goal: Goal | null; at: number; local_day: string }>(
+      'SELECT uid, kind, track, old_goal, new_goal, at, local_day FROM track_event WHERE synced = 0 ORDER BY id LIMIT ?',
+      limit,
+    )
+    .map(({ uid, ...e }) => ({ id: uid, ...e }));
+  return { reviews, sessions, track_events };
+}
+
+/** After a 200 for `batch`: marks its rows synced unless they changed since `pendingBatch` read them. */
+export function markSynced(batch: Batch): void {
+  db.withTransactionSync(() => {
+    batch.reviews.forEach((r) => db.runSync('UPDATE review SET synced = 1 WHERE uid = ? AND overruled = ?', r.id, r.overruled ? 1 : 0));
+    batch.sessions.forEach((x) => db.runSync('UPDATE session SET synced = 1 WHERE uid = ? AND done_at IS ?', x.id, x.done_at));
+    batch.track_events.forEach((e) => db.runSync('UPDATE track_event SET synced = 1 WHERE uid = ?', e.id));
+  });
+}
+
+/** What the phone holds, for the FR-012 "keep which" comparison. */
+export function localSummary(): { daysDone: number; activeTracks: string[] } {
+  const daysDone = db.getFirstSync<{ n: number }>('SELECT count(DISTINCT local_day) AS n FROM session WHERE done_at IS NOT NULL')!.n;
+  return { daysDone, activeTracks: getActiveTracks().map((t) => t.track) };
+}
+
+export function hasLocalData(): boolean {
+  return db.getFirstSync('SELECT 1 FROM review UNION ALL SELECT 1 FROM active_track LIMIT 1') !== null;
+}
+
+/**
+ * Restore (data-model.md "Restore"): in one transaction, replaces the learner's rows with
+ * `data`, marked synced, rebuilds `card_state` and `card_before` with core `replay`, and
+ * records `learnerId`. `install_id` and the timezone keys stay.
+ */
+export function replaceAll(data: ExportData, learnerId: string): void {
+  const { cards, before } = replay(
+    data.reviews.map((r) => ({
+      uid: r.id, cardId: r.card_id, verdict: r.verdict, answeredAt: r.answered_at, overruled: r.overruled, overruledAt: r.overruled_at,
+    })),
+  );
+  const trackOf = new Map(data.reviews.map((r) => [r.card_id, r.track]));
+
+  // One session per local day: the done one, else the earliest.
+  const sessions = new Map<string, WireSession>();
+  for (const x of data.sessions) {
+    const kept = sessions.get(x.local_day);
+    const undone = (y: WireSession) => (y.done_at === null ? 1 : 0);
+    if (!kept || undone(x) < undone(kept) || (undone(x) === undone(kept) && x.created_at < kept.created_at)) sessions.set(x.local_day, x);
+  }
+
+  db.withTransactionSync(() => {
+    ['review', 'session', 'card_state', 'active_track', 'track_event'].forEach((t) => db.runSync(`DELETE FROM ${t}`));
+    for (const r of data.reviews) {
+      const b = before.get(r.id);
+      db.runSync(
+        `INSERT INTO review (uid, card_id, local_day, answered_at, verdict, overruled, overruled_at, self_graded, ms_taken, card_before, bundle_version, synced)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+        r.id, r.card_id, r.local_day, r.answered_at, r.verdict, r.overruled ? 1 : 0, r.overruled_at, r.self_graded ? 1 : 0,
+        r.ms_taken, b ? JSON.stringify(b) : null, r.bundle_version,
+      );
+    }
+    for (const [cardId, card] of cards) {
+      db.runSync('INSERT INTO card_state (card_id, track, due, fsrs) VALUES (?, ?, ?, ?)', cardId, trackOf.get(cardId)!, card.due.getTime(), JSON.stringify(card));
+    }
+    for (const x of sessions.values()) {
+      db.runSync(
+        'INSERT INTO session (uid, local_day, card_ids, created_at, done_at, time_zone, synced) VALUES (?, ?, ?, ?, ?, ?, 1)',
+        x.id, x.local_day, JSON.stringify(x.card_ids), x.created_at, x.done_at, x.time_zone,
+      );
+    }
+    for (const t of data.active_tracks) {
+      db.runSync('INSERT INTO active_track (track, goal, position) VALUES (?, ?, ?)', t.track, t.goal, t.position);
+    }
+    for (const e of data.track_events) {
+      db.runSync(
+        'INSERT INTO track_event (uid, kind, track, old_goal, new_goal, at, local_day, synced) VALUES (?, ?, ?, ?, ?, ?, ?, 1)',
+        e.id, e.kind, e.track, e.old_goal, e.new_goal, e.at, e.local_day,
+      );
+    }
+    setKv('learner_id', learnerId);
+  });
 }
