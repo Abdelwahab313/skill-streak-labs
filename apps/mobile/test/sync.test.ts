@@ -84,6 +84,10 @@ const fetchMock = jest.fn(async (url: string, init: { method?: string; headers: 
   return { ok: status >= 200 && status < 300, status, json: async () => body };
 });
 
+function setAppState(state: string) {
+  Object.defineProperty(AppState, 'currentState', { value: state, writable: true, configurable: true });
+}
+
 function seed() {
   completeOnboarding([{ track: 'go', goal: 'refresh' }], noon, TZ);
   saveSession(DAY, ['go-a', 'go-b'], TZ);
@@ -107,7 +111,7 @@ beforeEach(() => {
   calls = [];
   replies = [reply(200)];
   jest.clearAllMocks();
-  jest.replaceProperty(AppState, 'currentState', 'active');
+  setAppState('active');
 });
 
 afterEach(() => {
@@ -232,7 +236,7 @@ describe('syncNow', () => {
     seed();
     replies = [reply(500)];
     await syncNow();
-    jest.replaceProperty(AppState, 'currentState', 'background');
+    setAppState('background');
     await jest.advanceTimersByTimeAsync(120_000);
     expect(calls).toHaveLength(1);
   });
