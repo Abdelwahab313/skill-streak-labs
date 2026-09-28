@@ -52,7 +52,9 @@ import {
 const TZ = 'Europe/Berlin';
 const DAY = '2026-09-27';
 const noon = new Date('2026-09-27T10:00:00Z'); // 12:00 in Berlin (CEST)
-const base = { track: 'go', localDay: DAY, selfGraded: false, msTaken: 1500, timeZone: TZ } as const;
+const base = { track: 'go', localDay: DAY, selfGraded: false, msTaken: 1500, timeZone: TZ, bundleVersion: 'b1' } as const;
+const raw = openDatabaseSync('skillstreak.db');
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 beforeAll(() => openDb());
 
@@ -65,7 +67,7 @@ describe('db', () => {
 
   it('saves and reads back a session', () => {
     expect(getSession(DAY)).toBeNull();
-    saveSession(DAY, ['a', 'b']);
+    saveSession(DAY, ['a', 'b'], TZ);
     expect(getSession(DAY)).toMatchObject({ localDay: DAY, cardIds: ['a', 'b'], doneAt: null });
   });
 
@@ -98,7 +100,7 @@ describe('db', () => {
     // A later day: the card's stored state is what the new review starts from.
     const nextDay = '2026-09-28';
     const stateA = getCardStates().get('a')!;
-    saveSession(nextDay, ['a']);
+    saveSession(nextDay, ['a'], TZ);
     const later = new Date('2026-09-28T10:00:00Z');
     expect(answer({ ...base, cardId: 'a', localDay: nextDay, verdict: 'pass', now: later })).toEqual({ reviewId: 3, done: true });
     expect(getReviews(nextDay)[0].cardBefore).toBe(stateA.fsrs);
@@ -107,7 +109,7 @@ describe('db', () => {
 
   it('leaves done_at null when the last answer lands after local midnight', () => {
     const day = '2026-09-29';
-    saveSession(day, ['c']);
+    saveSession(day, ['c'], TZ);
     // 00:30 Berlin on the 30th: the session day has rolled over.
     const afterMidnight = new Date('2026-09-29T22:30:00Z');
     expect(answer({ ...base, cardId: 'c', localDay: day, verdict: 'pass', now: afterMidnight })).toEqual({ reviewId: 4, done: false });
@@ -121,7 +123,7 @@ describe('db', () => {
     const later = new Date('2026-10-01T10:05:00Z');
 
     it('turns a typed fail into a pass and re-derives card_state from card_before', () => {
-      saveSession(day, ['a', 'd']);
+      saveSession(day, ['a', 'd'], TZ);
       // 'a' has been answered before, so this review carries a non-null card_before.
       const { reviewId } = answer({ ...base, cardId: 'a', localDay: day, verdict: 'fail', now: at })!;
       const cardBefore = getReviews(day)[0].cardBefore!;
@@ -151,7 +153,7 @@ describe('db', () => {
       expect(getCardStates().get('d')).toEqual(passed.state);
 
       const failDay = '2026-10-02';
-      saveSession(failDay, ['e']);
+      saveSession(failDay, ['e'], TZ);
       const optionsFail = answer({ ...base, cardId: 'e', localDay: failDay, verdict: 'fail', now: new Date('2026-10-02T10:00:00Z') })!;
       const failed = { review: getReviews(failDay)[0], state: getCardStates().get('e') };
       expect(overrule(optionsFail.reviewId, 'options', later)).toBe(false);
@@ -207,5 +209,51 @@ describe('track choices', () => {
     expect(() => completeOnboarding([{ track: 'rust', goal: 'learn' }, { track: 'rust', goal: 'polish' }], noon, TZ)).toThrow();
     expect(getActiveTracks()).toEqual(tracks);
     expect(getTrackEvents()).toHaveLength(count);
+  });
+});
+
+describe('sync state (003)', () => {
+  const day = '2026-10-05';
+  const at = new Date('2026-10-05T10:00:00Z');
+  type Row = Record<string, string | number | null>;
+  const reviewRow = (id: number) => raw.getFirstSync<Row>('SELECT uid, bundle_version, overruled_at, synced FROM review WHERE id = ?', id)!;
+  const sessionRow = (d: string) => raw.getFirstSync<Row>('SELECT uid, time_zone, synced, done_at FROM session WHERE local_day = ?', d)!;
+
+  it('saveSession stores a uid, the zone and synced = 0', () => {
+    saveSession(day, ['s1', 's2'], TZ);
+    expect(sessionRow(day)).toMatchObject({ time_zone: TZ, synced: 0 });
+    expect(sessionRow(day).uid).toMatch(UUID_V4);
+  });
+
+  it('answer stores uid, bundle_version and synced = 0, and a done flips the session back to unsynced', () => {
+    const { reviewId } = answer({ ...base, cardId: 's1', localDay: day, verdict: 'fail', now: at })!;
+    expect(reviewRow(reviewId)).toMatchObject({ bundle_version: 'b1', overruled_at: null, synced: 0 });
+    expect(reviewRow(reviewId).uid).toMatch(UUID_V4);
+
+    raw.runSync('UPDATE session SET synced = 1 WHERE local_day = ?', day);
+    expect(answer({ ...base, cardId: 's2', localDay: day, verdict: 'pass', now: at })!.done).toBe(true);
+    expect(sessionRow(day)).toMatchObject({ synced: 0, done_at: at.getTime() });
+  });
+
+  it('overrule of a synced review sets overruled_at and synced = 0', () => {
+    const id = getReviews(day)[0].id;
+    raw.runSync('UPDATE review SET synced = 1 WHERE id = ?', id);
+    const later = new Date(at.getTime() + 30_000);
+    expect(overrule(id, 'typed', later)).toBe(true);
+    expect(reviewRow(id)).toMatchObject({ overruled_at: later.getTime(), synced: 0 });
+  });
+
+  it('track functions insert a uid on every event', () => {
+    addTrack('rust', 'learn', at, TZ);
+    setGoal('rust', 'polish', at, TZ);
+    removeTrack('rust', at, TZ);
+    completeOnboarding([{ track: 'go', goal: 'learn' }], at, TZ);
+    const rows = raw.getAllSync<{ uid: string | null; synced: number }>('SELECT uid, synced FROM track_event');
+    expect(rows.length).toBeGreaterThan(0);
+    rows.forEach((r) => {
+      expect(r.uid).toMatch(UUID_V4);
+      expect(r.synced).toBe(0);
+    });
+    expect(new Set(rows.map((r) => r.uid)).size).toBe(rows.length);
   });
 });

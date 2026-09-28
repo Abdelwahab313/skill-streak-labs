@@ -146,6 +146,8 @@ export interface AnswerArgs {
   now: Date;
   /** IANA zone used to decide whether `now` is still on the session's day, e.g. `Intl.DateTimeFormat().resolvedOptions().timeZone`. */
   timeZone: string;
+  /** Content bundle version the card came from. */
+  bundleVersion: string;
 }
 
 export interface AnswerResult {
@@ -180,13 +182,14 @@ export function getSession(localDay: string): Session | null {
   return r && { localDay: r.local_day, cardIds: JSON.parse(r.card_ids), createdAt: r.created_at, doneAt: r.done_at };
 }
 
-/** Fixes the day's card list. Throws if a session for `localDay` already exists. */
-export function saveSession(localDay: string, cardIds: string[]): void {
+/** Fixes the day's card list, built in `timeZone`. Throws if a session for `localDay` already exists. */
+export function saveSession(localDay: string, cardIds: string[], timeZone: string): void {
   db.runSync(
-    'INSERT INTO session (local_day, card_ids, created_at) VALUES (?, ?, ?)',
+    `INSERT INTO session (uid, local_day, card_ids, created_at, time_zone, synced) VALUES (${UUID_SQL}, ?, ?, ?, ?, 0)`,
     localDay,
     JSON.stringify(cardIds),
     Date.now(),
+    timeZone,
   );
 }
 
@@ -240,8 +243,8 @@ export function answer(a: AnswerArgs): AnswerResult | null {
     const cardBefore = before ? before.fsrs : null;
 
     const { lastInsertRowId } = db.runSync(
-      `INSERT INTO review (card_id, local_day, answered_at, verdict, self_graded, ms_taken, card_before)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO review (uid, card_id, local_day, answered_at, verdict, self_graded, ms_taken, card_before, bundle_version, synced)
+       VALUES (${UUID_SQL}, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       a.cardId,
       a.localDay,
       a.now.getTime(),
@@ -249,6 +252,7 @@ export function answer(a: AnswerArgs): AnswerResult | null {
       a.selfGraded ? 1 : 0,
       a.msTaken,
       cardBefore,
+      a.bundleVersion,
     );
 
     const after = schedule(cardBefore ? parseFsrs(cardBefore) : null, a.verdict, a.now);
@@ -268,7 +272,7 @@ export function answer(a: AnswerArgs): AnswerResult | null {
         db.getAllSync<{ card_id: string }>('SELECT card_id FROM review WHERE local_day = ?', a.localDay).map((r) => r.card_id),
       );
       if (session.cardIds.every((id) => answered.has(id))) {
-        db.runSync('UPDATE session SET done_at = ? WHERE local_day = ?', a.now.getTime(), a.localDay);
+        db.runSync('UPDATE session SET done_at = ?, synced = 0 WHERE local_day = ?', a.now.getTime(), a.localDay);
         done = true;
       }
     }
@@ -292,7 +296,7 @@ export function overrule(reviewId: number, input: Input, now: Date): boolean {
 
     const after = schedule(r.card_before ? parseFsrs(r.card_before) : null, 'pass', now);
     db.runSync('UPDATE card_state SET due = ?, fsrs = ? WHERE card_id = ?', after.due.getTime(), JSON.stringify(after), r.card_id);
-    db.runSync("UPDATE review SET verdict = 'pass', overruled = 1 WHERE id = ?", reviewId);
+    db.runSync("UPDATE review SET verdict = 'pass', overruled = 1, overruled_at = ?, synced = 0 WHERE id = ?", now.getTime(), reviewId);
     written = true;
   });
   return written;
@@ -313,7 +317,7 @@ export interface TrackEvent {
 
 function logEvent(kind: TrackEventKind, track: string, oldGoal: Goal | null, newGoal: Goal | null, now: Date, timeZone: string): void {
   db.runSync(
-    'INSERT INTO track_event (kind, track, old_goal, new_goal, at, local_day) VALUES (?, ?, ?, ?, ?, ?)',
+    `INSERT INTO track_event (uid, kind, track, old_goal, new_goal, at, local_day, synced) VALUES (${UUID_SQL}, ?, ?, ?, ?, ?, ?, 0)`,
     kind,
     track,
     oldGoal,

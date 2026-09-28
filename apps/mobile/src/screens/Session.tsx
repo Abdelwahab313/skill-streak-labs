@@ -86,6 +86,7 @@ export function Session({ bundle, session, timeZone, onDone, onProfile }: Sessio
       msTaken: now.getTime() - shownAt.current,
       now,
       timeZone,
+      bundleVersion: bundle.version,
     });
     setVerdicts((v) => v.map((x, i) => (i === index ? verdict : x)));
     setAnswered({ verdict, response, reviewId: result?.reviewId ?? null });

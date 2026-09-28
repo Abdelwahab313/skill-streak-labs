@@ -110,7 +110,7 @@ describe('App day rollover (US4 AS2)', () => {
     await foreground('active');
 
     expect(saveSession).toHaveBeenCalledTimes(1);
-    expect(saveSession).toHaveBeenCalledWith(DAY2, DAY2_IDS);
+    expect(saveSession).toHaveBeenCalledWith(DAY2, DAY2_IDS, ZONE1);
     expect(buildSession).toHaveBeenCalledWith(full, expect.any(Array), expect.any(Map), DAY2, ZONE1);
     expect(getSession).toHaveBeenLastCalledWith(DAY2);
     // Yesterday: unfinished, untouched.
@@ -145,7 +145,7 @@ describe('App day rollover (US4 AS2)', () => {
     await foreground('active');
 
     expect(localDay).toHaveBeenLastCalledWith(expect.any(Date), ZONE2);
-    expect(saveSession).toHaveBeenCalledWith(DAY2, DAY2_IDS);
+    expect(saveSession).toHaveBeenCalledWith(DAY2, DAY2_IDS, ZONE2);
     expect(buildSession).toHaveBeenCalledWith(full, expect.any(Array), expect.any(Map), DAY2, ZONE2);
     expect(screen.getAllByTestId(/^dot-/)).toHaveLength(2);
   });
@@ -176,7 +176,7 @@ describe('App onboarding gate (US1)', () => {
 
     expect(completeOnboarding).toHaveBeenCalledWith([{ track: 'kubernetes', goal: 'learn' }], expect.any(Date), ZONE1);
     expect(buildSession).toHaveBeenCalledWith(full, [{ track: 'kubernetes', goal: 'learn', position: 0 }], expect.any(Map), DAY1, ZONE1);
-    expect(saveSession).toHaveBeenCalledWith(DAY1, DAY2_IDS);
+    expect(saveSession).toHaveBeenCalledWith(DAY1, DAY2_IDS, ZONE1);
     expect(screen.getByTestId('card')).toBeTruthy();
     expect(screen.getAllByTestId(/^dot-/)).toHaveLength(2);
   });

@@ -45,7 +45,7 @@ function effectiveTracks() {
 function loadDay(day: string, timeZone: string): SessionRow {
   const existing = getSession(day);
   if (existing) return existing;
-  saveSession(day, buildSession(bundle, effectiveTracks(), getCardStates(), day, timeZone));
+  saveSession(day, buildSession(bundle, effectiveTracks(), getCardStates(), day, timeZone), timeZone);
   return getSession(day)!;
 }
 
