@@ -693,7 +693,7 @@ is the bug.
 
 ### Handle
 
-> replaces the file; >> appends to it.
+`>` replaces the file; `>>` appends to it.
 
 ### Verified-output
 Run against a scratch copy of a three-line fstab:

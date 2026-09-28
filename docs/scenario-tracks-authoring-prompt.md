@@ -149,6 +149,8 @@ this file.
   `verified`, or `drafted` with the reason stated.
 - Run `python3 scripts/build_content.py --check content/backend-engineering/*.md content/frontend-engineering/*.md content/sre/*.md`.
   Every question must convert.
+- Run `python3 scripts/export_questions.py` to regenerate `exports/`. It
+  must succeed, with one question row per authored question.
 - Run `python3 scripts/build_content.py` once, to confirm the launch bundle
   still builds without the held tracks, then
   `git checkout -- apps/mobile/assets/content.json` if only the version

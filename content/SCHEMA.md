@@ -301,6 +301,36 @@ Reveal order in the app: verdict → `### Why` → `### Why not` → `### Handle
   (`1: … 2: …`), plus `### Why` covering the whole case and `### Handle`.
 - **`predict-output`** stays valid; new items use `predict-run`.
 
+## JSON export
+
+Markdown stays the source of truth. `scripts/export_questions.py` writes every
+lesson and question, in all formats and all tracks (held ones included), to
+`exports/lessons.json` and `exports/questions.json`. Each file is a JSON array
+with one row per line. `--check` exits 1 when the committed exports are stale.
+Text fields use the Block shape from the bundle contract
+(`specs/1-mvp/001-daily-loop/contracts/content-bundle.md`), plus
+`{"table": {"header": [spans], "rows": [[spans]]}}` for pipe tables.
+
+Lesson row: `id`, `track` (skill slug), `domain`, `level`, `lesson` (ordinal),
+`title`, `status`, `schema`, `version_pin`, `question_count`, `updated`.
+
+Question row. `id` is the card id that `review.card_id` stores.
+
+| Column | Contents |
+| --- | --- |
+| `id`, `lesson_id`, `track`, `domain`, `level`, `lesson`, `q` | identity; `track` is the skill slug |
+| `format`, `input`, `grading` | `input` is the MVP input for launch formats, else null; `grading` is one of `key`, `sequence`, `typed`, `self`, `line`, `diff-line`, `same-or-not`, `lines-in-order`, `per-step` |
+| `status`, `difficulty`, `tags`, `intent`, `title`, `trap`, `variant_of`, `min_version`, `also`, `source`, `last_verified` | metadata fields |
+| `stem` | Blocks |
+| `body` | pre-answer sections by snake_case name: `code`, `config`, `scenario`, `output`, `diff`, `lines`, `decoys`, `frames`, `goroutines`, `goal`, `expected`, `code_a`, `code_b`, `bug` |
+| `choices` | lettered lists `options`, `steps`, `comments` and `explanations`, each item `{key, text}` |
+| `answer` | `raw` Blocks, plus as graded: `key`, `accepted`, `line`, `same`, or `steps` (case-file, `{n, answer}`) |
+| `reveal` | `why`, `why_not`, `handle`, `deeper`, `probe`, `verified_output`, and `tradeoffs` (`{key, verdict, text}`) |
+| `case_steps` | case-file only: `{n, title, format, <snake_case sub-sections>}` |
+
+Scalars map to columns; `stem`, `body`, `choices`, `answer`, `reveal` and
+`case_steps` map to `jsonb`.
+
 ## Per-lesson tracking table
 
 `TRACKS.md` carries one table per skill; this is the format (agents update

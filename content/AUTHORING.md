@@ -264,3 +264,5 @@ quality claim faster than a missing lesson.
 3. Verify: open every `source` URL, confirm the claim, run/trace every code
    snippet, set `last-verified`, flip questions to `verified`.
 4. Flip the TRACKS.md row to `verified`. `published` is a human decision.
+5. Regenerate the JSON export with `python3 scripts/export_questions.py`
+   (see `SCHEMA.md` → "JSON export").

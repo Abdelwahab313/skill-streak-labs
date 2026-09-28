@@ -74,6 +74,6 @@ Rules:
 - **Content** (`content/`) already has its spec: `content/SCHEMA.md`,
   `content/AUTHORING.md`, `content/TRACKS.md`. Run
   `python3 scripts/validate_content.py` after any content edit; never ship content
-  that fails it.
+  that fails it. Then regenerate `exports/` with `python3 scripts/export_questions.py`.
 - **Mockups** (`mockups/`) are grooming artifacts for exploring design, not product
   code. Decisions that come out of them go into the relevant `spec.md` or `plan.md`.

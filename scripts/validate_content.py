@@ -88,11 +88,25 @@ def parse_questions(text, lesson_id):
         qid, body = parts[i], parts[i + 1]
         ym = re.search(r"```yaml\n(.*?)\n```", body, re.S)
         meta = parse_yaml_block(ym.group(1)) if ym else {}
-        sections = {}
-        for sm in re.finditer(r"^### (.+?)\s*\n(.*?)(?=^### |\Z)", body, re.S | re.M):
-            sections[sm.group(1).strip()] = sm.group(2).strip()
-        questions.append({"id": qid, "meta": meta, "sections": sections})
+        questions.append({"id": qid, "meta": meta, "sections": split_sections(body)})
     return questions
+
+
+def split_sections(body):
+    """`### ` headings outside code fences; tool output inside a fence may contain `### ` lines."""
+    sections, name, buf, fence = {}, None, [], False
+    for line in body.splitlines(keepends=True):
+        if line.startswith("```"):
+            fence = not fence
+        if not fence and line.startswith("### "):
+            if name is not None:
+                sections[name] = "".join(buf).strip()
+            name, buf = line[4:].strip(), []
+        elif name is not None:
+            buf.append(line)
+    if name is not None:
+        sections[name] = "".join(buf).strip()
+    return sections
 
 
 def option_lines(section_text):
