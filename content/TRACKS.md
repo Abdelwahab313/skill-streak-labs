@@ -877,26 +877,26 @@ Tracks: `slos-budgets` 25% · `capacity-cost` 20% · `alerting-observability`
 
 | Lesson id | Title | Level | Track | Target Q | Status |
 | --- | --- | :---: | --- | :---: | --- |
-| sre-L1-01-sli-slo-basics | SLIs & SLOs | L1 | slos-budgets | 12 | planned |
-| sre-L1-02-golden-signals | The four golden signals | L1 | alerting-observability | 12 | planned |
-| sre-L1-03-incident-roles | Incident roles | L1 | incident-response | 12 | planned |
-| sre-L2-01-error-budget-policy | Error budget policy | L2 | slos-budgets | 12 | planned |
-| sre-L2-02-symptom-based-alerts | Alerting on symptoms | L2 | alerting-observability | 12 | planned |
-| sre-L2-03-canary-releases | Canary releases | L2 | release-safety | 12 | planned |
-| sre-L2-04-capacity-headroom | Capacity & headroom | L2 | capacity-cost | 12 | planned |
-| sre-L2-05-blameless-postmortems | Blameless postmortems | L2 | postmortems-toil | 12 | planned |
+| sre-L1-01-sli-slo-basics | SLIs & SLOs | L1 | slos-budgets | 12 | verified |
+| sre-L1-02-golden-signals | The four golden signals | L1 | alerting-observability | 12 | verified |
+| sre-L1-03-incident-roles | Incident roles | L1 | incident-response | 12 | verified |
+| sre-L2-01-error-budget-policy | Error budget policy | L2 | slos-budgets | 12 | verified |
+| sre-L2-02-symptom-based-alerts | Alerting on symptoms | L2 | alerting-observability | 12 | verified |
+| sre-L2-03-canary-releases | Canary releases | L2 | release-safety | 12 | verified |
+| sre-L2-04-capacity-headroom | Capacity & headroom | L2 | capacity-cost | 12 | verified |
+| sre-L2-05-blameless-postmortems | Blameless postmortems | L2 | postmortems-toil | 12 | verified |
 | sre-L3-01-error-budget-burn | Error budget burn & burn-rate alerts | L3 | slos-budgets | 12 | verified |
-| sre-L3-02-rollback-or-roll-forward | Rollback or roll forward | L3 | release-safety | 12 | planned |
-| sre-L3-03-incident-triage | Incident triage: mitigate first | L3 | incident-response | 12 | planned |
-| sre-L3-04-dashboards-and-traces | Dashboards, logs & traces in an incident | L3 | alerting-observability | 12 | planned |
-| sre-L3-05-load-shedding | Load shedding & graceful degradation | L3 | capacity-cost | 12 | planned |
-| sre-L3-06-toil-reduction | Measuring & reducing toil | L3 | postmortems-toil | 12 | planned |
-| sre-L4-01-cascading-failures | Cascading failures | L4 | capacity-cost | 12 | planned |
-| sre-L4-02-slo-for-dependencies | SLOs across dependencies | L4 | slos-budgets | 12 | planned |
-| sre-L4-03-progressive-delivery-automation | Automated progressive delivery | L4 | release-safety | 12 | planned |
-| sre-BR-01-slo-target-defense | SLO targets: defend your choice | BR | slos-budgets | 10 | planned |
-| sre-BR-02-incident-command-what-breaks | Incident command: what breaks | BR | incident-response | 10 | planned |
-| sre-BR-03-reliability-investment-defense | Reliability investment: defend your choice | BR | capacity-cost | 10 | planned |
+| sre-L3-02-rollback-or-roll-forward | Rollback or roll forward | L3 | release-safety | 12 | verified |
+| sre-L3-03-incident-triage | Incident triage: mitigate first | L3 | incident-response | 12 | verified |
+| sre-L3-04-dashboards-and-traces | Dashboards, logs & traces in an incident | L3 | alerting-observability | 12 | verified |
+| sre-L3-05-load-shedding | Load shedding & graceful degradation | L3 | capacity-cost | 12 | verified |
+| sre-L3-06-toil-reduction | Measuring & reducing toil | L3 | postmortems-toil | 12 | verified |
+| sre-L4-01-cascading-failures | Cascading failures | L4 | capacity-cost | 12 | verified |
+| sre-L4-02-slo-for-dependencies | SLOs across dependencies | L4 | slos-budgets | 12 | verified |
+| sre-L4-03-progressive-delivery-automation | Automated progressive delivery | L4 | release-safety | 12 | verified |
+| sre-BR-01-slo-target-defense | SLO targets: defend your choice | BR | slos-budgets | 10 | verified |
+| sre-BR-02-incident-command-what-breaks | Incident command: what breaks | BR | incident-response | 10 | verified |
+| sre-BR-03-reliability-investment-defense | Reliability investment: defend your choice | BR | capacity-cost | 10 | verified |
 
 ---
 
