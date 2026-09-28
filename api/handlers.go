@@ -379,12 +379,117 @@ func (s *server) postSync(w http.ResponseWriter, r *http.Request, learner pgtype
 	writeJSON(w, http.StatusOK, struct{}{})
 }
 
+func uuidString(u pgtype.UUID) string { return uuid.UUID(u.Bytes).String() }
+
+func dayString(d pgtype.Date) string { return d.Time.Format(time.DateOnly) }
+
+func msOf(t pgtype.Timestamptz) *int64 {
+	if !t.Valid {
+		return nil
+	}
+	v := t.Time.UnixMilli()
+	return &v
+}
+
+func textOf(t pgtype.Text) *string {
+	if !t.Valid {
+		return nil
+	}
+	return &t.String
+}
+
+type exportResponse struct {
+	ActiveTracks []wireActiveTrack `json:"active_tracks"`
+	Reviews      []wireReview      `json:"reviews"`
+	Sessions     []wireSession     `json:"sessions"`
+	TrackEvents  []wireEvent       `json:"track_events"`
+	TimeZone     *string           `json:"time_zone"`
+}
+
 func (s *server) getExport(w http.ResponseWriter, r *http.Request, learner pgtype.UUID) {
-	writeError(w, http.StatusNotImplemented, "not_implemented")
+	ctx := r.Context()
+	out := exportResponse{
+		ActiveTracks: []wireActiveTrack{}, Reviews: []wireReview{},
+		Sessions: []wireSession{}, TrackEvents: []wireEvent{},
+	}
+	err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		tracks, err := q.ExportActiveTracks(ctx, learner)
+		if err != nil {
+			return err
+		}
+		for _, t := range tracks {
+			out.ActiveTracks = append(out.ActiveTracks, wireActiveTrack{Track: t.Track, Goal: t.Goal, Position: t.Position})
+		}
+		reviews, err := q.ExportReviews(ctx, learner)
+		if err != nil {
+			return err
+		}
+		for _, rv := range reviews {
+			out.Reviews = append(out.Reviews, wireReview{
+				ID: uuidString(rv.ID), CardID: rv.CardID, Track: rv.Track, LocalDay: dayString(rv.LocalDay),
+				AnsweredAt: rv.AnsweredAt.Time.UnixMilli(), Verdict: rv.Verdict, Overruled: rv.Overruled,
+				OverruledAt: msOf(rv.OverruledAt), SelfGraded: rv.SelfGraded, MsTaken: int64(rv.MsTaken),
+				BundleVersion: textOf(rv.BundleVersion),
+			})
+		}
+		sessions, err := q.ExportSessions(ctx, learner)
+		if err != nil {
+			return err
+		}
+		for _, se := range sessions {
+			out.Sessions = append(out.Sessions, wireSession{
+				ID: uuidString(se.ID), LocalDay: dayString(se.LocalDay), CardIDs: se.CardIds,
+				CreatedAt: se.CreatedAt.Time.UnixMilli(), DoneAt: msOf(se.DoneAt), TimeZone: textOf(se.TimeZone),
+			})
+		}
+		events, err := q.ExportTrackEvents(ctx, learner)
+		if err != nil {
+			return err
+		}
+		for _, e := range events {
+			out.TrackEvents = append(out.TrackEvents, wireEvent{
+				ID: uuidString(e.ID), Kind: e.Kind, Track: e.Track, OldGoal: textOf(e.OldGoal),
+				NewGoal: textOf(e.NewGoal), At: e.At.Time.UnixMilli(), LocalDay: dayString(e.LocalDay),
+			})
+		}
+		zone, err := q.LearnerTimeZone(ctx, learner)
+		if err != nil {
+			return err
+		}
+		out.TimeZone = textOf(zone)
+		return nil
+	})
+	if err != nil {
+		log.Printf("export %s: %v", uuidString(learner), err)
+		writeError(w, http.StatusInternalServerError, "server_error")
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *server) deleteData(w http.ResponseWriter, r *http.Request, learner pgtype.UUID) {
-	writeError(w, http.StatusNotImplemented, "not_implemented")
+	ctx := r.Context()
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		if err := q.LockLearner(ctx, uuidString(learner)); err != nil {
+			return err
+		}
+		for _, del := range []func(context.Context, pgtype.UUID) error{
+			q.DeleteReviews, q.DeleteSessions, q.DeleteTrackEvents, q.DeleteActiveTracks, q.DeleteTimezoneChanges,
+		} {
+			if err := del(ctx, learner); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		log.Printf("delete data %s: %v", uuidString(learner), err)
+		writeError(w, http.StatusInternalServerError, "server_error")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *server) deleteMe(w http.ResponseWriter, r *http.Request, learner pgtype.UUID) {
