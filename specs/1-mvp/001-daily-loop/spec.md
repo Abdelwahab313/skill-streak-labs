@@ -238,8 +238,12 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
 - **SC-004**: No answer is lost across 20 forced kills at random points in a
   session.
 - **SC-005**: A scripted 60-day review log, replayed through `py-fsrs` (FSRS-6)
-  with the same parameters, gives the same due date for every review as the
-  core does.
+  with the same parameters, gives the same stability and difficulty for every
+  review as the core does (within a relative 1e-6), and the same due date once
+  ts-fsrs's rating-spacing rule is applied to py-fsrs's four candidate
+  intervals (again ≤ hard, hard ≥ again + 1, good ≥ hard + 1,
+  easy ≥ good + 1; research.md R3). The FSRS math is checked by an
+  independent implementation; the spacing step is ts-fsrs's own.
 
 ## Non-goals
 

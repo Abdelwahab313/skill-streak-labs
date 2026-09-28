@@ -74,9 +74,10 @@ claim comes from; anything marked UNVERIFIED is resolved by a task.
   stability and difficulty to a relative 1e-6 (ts-fsrs rounds the decay factor,
   retrievability, stability and difficulty to 8 dp each step; drift after 20
   reviews is about 3e-8 relative) and the due date against py-fsrs's four
-  candidate intervals with the ordering rule applied. Result 2026-09-27:
-  720 reviews of 117 cards, 0 due mismatches, 0 memory-state mismatches;
-  473/720 dues equal py-fsrs's bare interval.
+  candidate intervals with the ordering rule applied. Result 2026-09-28 at
+  `5927dd4` (sessions include 002's 2 reserved new-card slots): 720 reviews
+  of 160 cards, 0 due mismatches, 0 memory-state mismatches; 502/720 dues
+  equal py-fsrs's bare interval.
 
 ## R4. App platform: Expo SDK 57
 

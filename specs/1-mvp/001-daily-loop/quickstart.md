@@ -28,6 +28,6 @@ pnpm --filter mobile start                # Expo dev server; press i or a
 | 6 | Reveal cards | Open a `command-recall` card | "Reveal" shows the answer; the pass and fail buttons grade it |
 | 7 | US4 and SC-004: kill-safety | `maestro test apps/mobile/e2e/kill-mid-session.yaml` | 20 kills at random points, no answer lost, and each resume is at the first unanswered card |
 | 8 | SC-002: every card works | `pnpm --filter core test -- bundle` and `pnpm --filter mobile test -- render-all` All 4,086 cards render without an error, and every auto-graded card passes its own key |
-| 9 | SC-005: reference parity | `python3 scripts/fsrs_parity.py` | 60 simulated days of due dates match `py-fsrs` exactly |
+| 9 | SC-005: reference parity | `pnpm --filter core exec tsx scripts/simulate.ts > /tmp/fsrs-log.json && python3 scripts/fsrs_parity.py /tmp/fsrs-log.json` | Exits 0: every review's stability and difficulty match `py-fsrs` within a relative 1e-6, and every due date matches `py-fsrs`'s interval after the ts-fsrs rating-spacing rule; 0 mismatches |
 | 10 | SC-003: latency | A release build on a mid-range Android phone; read the `verdict_ms` log line | Under 100 ms at p95 across one session |
 | 11 | SC-001: session length | 5 people other than the builder each do one session | Median of 5 minutes or less (done by the user, not automated) |
