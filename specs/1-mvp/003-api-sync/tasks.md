@@ -181,7 +181,7 @@ block only the live and on-device sign-in checks named below.
 ## Phase 9: Polish & cross-cutting
 
 - [ ] T041 [P] Kill-safety regression on the dev build: `maestro test apps/mobile/e2e/kill-mid-session.yaml` and `maestro test apps/mobile/e2e/onboarding.yaml` (onboarding now shows the sign-in link; adjust the flow only if a selector moved). **Verify**: both pass on the AVD (001 SC-004 unchanged).
-- [ ] T042 Full suites and types. **Verify**: `pnpm -r test` passes; `pnpm --filter core exec tsc --noEmit` and `pnpm --filter mobile exec tsc --noEmit` exit 0; `go -C api vet ./...` and `go -C api test ./...` pass; `python3 scripts/validate_content.py` is clean.
+- [x] T042 Full suites and types. **Verify**: `pnpm -r test` passes; `pnpm --filter core exec tsc --noEmit` and `pnpm --filter mobile exec tsc --noEmit` exit 0; `go -C api vet ./...` and `go -C api test ./...` pass; `python3 scripts/validate_content.py` is clean.
 - [ ] T043 Final check: walk every FR-001…FR-017, SC-001…SC-007, each user story's acceptance scenarios and each edge case in spec.md against the build and the task verifications above, using the coverage table below, and write the result as a "Final check" table like 002's. **Verify**: every item traced to a passing task or marked pending-user with its blocking task; any gap becomes a new task here before 003 is called done.
 
 ---
