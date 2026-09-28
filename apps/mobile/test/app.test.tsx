@@ -32,6 +32,11 @@ jest.mock('../src/db', () => ({
   hasLocalData: jest.fn(() => true),
   localSummary: jest.fn(() => ({ daysDone: 1, activeTracks: ['go'] })),
   markAllUnsynced: jest.fn(),
+  pendingBatch: jest.fn(() => ({ reviews: [], sessions: [], track_events: [] })),
+  wipeLocal: jest.fn(() => {
+    mockTracks = [];
+    mockStore.clear();
+  }),
 }));
 
 jest.mock('../src/auth', () => ({
@@ -53,6 +58,7 @@ jest.mock('../src/sync', () => ({
   putMe: jest.fn(),
   restore: jest.fn(async () => {}),
   deleteData: jest.fn(async () => {}),
+  deleteAccount: jest.fn(async () => {}),
 }));
 
 let mockReachable: ((e: { isInternetReachable?: boolean }) => void) | null = null;
@@ -119,6 +125,7 @@ beforeAll(() => {
 afterAll(() => jest.restoreAllMocks());
 
 beforeEach(() => {
+  (currentEmail as jest.Mock).mockResolvedValue(null);
   mockTracks = [{ track: 'go', goal: 'refresh', position: 0 }];
   mockKv.clear();
   mockReviews.clear();
@@ -519,5 +526,34 @@ describe('KeepWhich after sign-in (FR-012)', () => {
     await fireEvent.press(screen.getByTestId('keep-account'));
     expect(restore).toHaveBeenCalledWith('learner-4');
     expect(screen.getByTestId('profile-tracks')).toBeTruthy();
+  });
+});
+
+describe('Account from the profile (US4)', () => {
+  beforeEach(() => {
+    today = DAY1;
+    zone = ZONE1;
+    (currentEmail as jest.Mock).mockResolvedValue('ada@example.com');
+  });
+
+  it('opens Account when signed in; sign-out returns to the profile signed out', async () => {
+    await render(<App />);
+    await act(async () => {});
+    await fireEvent.press(screen.getByTestId('avatar'));
+    await fireEvent.press(screen.getByTestId('profile-account'));
+    expect(screen.getByTestId('account-email')).toHaveTextContent('ada@example.com');
+    await fireEvent.press(screen.getByTestId('sign-out'));
+    expect(signOut).toHaveBeenCalled();
+    expect(screen.getByTestId('profile-account')).toHaveTextContent(/sign in to back up your progress/);
+  });
+
+  it('delete returns to onboarding', async () => {
+    await render(<App />);
+    await act(async () => {});
+    await fireEvent.press(screen.getByTestId('avatar'));
+    await fireEvent.press(screen.getByTestId('profile-account'));
+    await fireEvent.press(screen.getByTestId('delete-account'));
+    await fireEvent.press(screen.getByTestId('delete-account-confirm'));
+    expect(screen.getByTestId('track-go')).toBeTruthy();
   });
 });

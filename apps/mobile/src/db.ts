@@ -479,6 +479,14 @@ export function markAllUnsynced(): void {
   });
 }
 
+/** After account deletion (FR-006): back to a fresh install, except the install id (FR-017). */
+export function wipeLocal(): void {
+  db.withTransactionSync(() => {
+    ['review', 'session', 'card_state', 'active_track', 'track_event'].forEach((t) => db.runSync(`DELETE FROM ${t}`));
+    db.runSync("DELETE FROM kv WHERE key <> 'install_id'");
+  });
+}
+
 /** What the phone holds, for the FR-012 "keep which" comparison. */
 export function localSummary(): { daysDone: number; activeTracks: string[] } {
   const daysDone = db.getFirstSync<{ n: number }>('SELECT count(DISTINCT local_day) AS n FROM session WHERE done_at IS NOT NULL')!.n;

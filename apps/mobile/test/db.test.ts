@@ -46,6 +46,7 @@ import {
   hasLocalData,
   localSummary,
   markAllUnsynced,
+  wipeLocal,
   markSynced,
   openDb,
   pendingBatch,
@@ -397,5 +398,19 @@ describe('sync helpers (003)', () => {
       expect(getKv('learner_id')).toBe('learner-1');
       expect(localSummary()).toEqual({ daysDone: fx.expected.done_days.length, activeTracks: fx.active_tracks.map((t: Row) => t.track) });
     });
+  });
+});
+
+describe('wipeLocal (FR-006)', () => {
+  it('empties every table and kv except install_id', () => {
+    const installId = getKv('install_id');
+    setKv('learner_id', 'learner-1');
+    expect(hasLocalData()).toBe(true);
+    wipeLocal();
+    for (const t of ['review', 'session', 'card_state', 'active_track', 'track_event']) {
+      expect(raw.getFirstSync<{ n: number }>(`SELECT count(*) AS n FROM ${t}`)!.n).toBe(0);
+    }
+    expect(raw.getAllSync<{ key: string }>('SELECT key FROM kv')).toEqual([{ key: 'install_id' }]);
+    expect(getKv('install_id')).toBe(installId);
   });
 });

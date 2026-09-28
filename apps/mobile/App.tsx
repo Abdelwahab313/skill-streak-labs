@@ -20,6 +20,7 @@ import {
   type Session as SessionRow,
 } from './src/db';
 import { decideAfterSignIn, getSyncStatus, noteTimeZone, putMe, restore, syncNow, type Me } from './src/sync';
+import { Account } from './src/screens/Account';
 import { Done, NothingDue } from './src/screens/Done';
 import { KeepWhich, type Kept } from './src/screens/KeepWhich';
 import { Onboarding, type Pick } from './src/screens/Onboarding';
@@ -84,7 +85,7 @@ export default function App() {
   const [doneDay, setDoneDay] = useState<string | null>(null);
   // Screens swap by state, no router. Leaving profile or tracks re-reads nothing, so today's
   // built session stays as it is (FR-006).
-  const [view, setView] = useState<'today' | 'profile' | 'tracks' | 'signin' | 'keepwhich'>('today');
+  const [view, setView] = useState<'today' | 'profile' | 'tracks' | 'signin' | 'keepwhich' | 'account'>('today');
   // Where SignIn returns to, on `not now` or after signing in.
   const [signinFrom, setSigninFrom] = useState<'today' | 'profile'>('today');
   const [updateRequired, setUpdateRequired] = useState(false);
@@ -227,15 +228,35 @@ export default function App() {
   const openProfile = () => setView('profile');
 
   let screen;
-  // Signed in: the Account screen (T037). Until then the row opens SignIn either way.
   const openAccount = () => {
+    if (email) return setView('account');
     setSigninFrom('profile');
     setView('signin');
+  };
+
+  // FR-006: after deletion the phone is a fresh install, so onboarding opens.
+  const afterDelete = () => {
+    setEmail(null);
+    setDoneDay(null);
+    setToday(null);
+    setView('today');
   };
 
   if (signIn) screen = signIn;
   else if (view === 'profile')
     screen = <Profile onTracks={() => setView('tracks')} onAccount={openAccount} email={email} onBack={() => setView('today')} />;
+  else if (view === 'account' && email)
+    screen = (
+      <Account
+        email={email}
+        onBack={() => setView('profile')}
+        onSignedOut={() => {
+          setEmail(null);
+          setView('profile');
+        }}
+        onDeleted={afterDelete}
+      />
+    );
   else if (view === 'tracks') screen = <Tracks bundleTracks={bundle.tracks} onBack={() => setView('profile')} />;
   else if (session.cardIds.length === 0) screen = <NothingDue timeZone={timeZone} onProfile={openProfile} />;
   else if (done) screen = <Done localDay={session.localDay} timeZone={timeZone} onProfile={openProfile} />;
