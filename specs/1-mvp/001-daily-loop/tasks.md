@@ -164,3 +164,41 @@ T024–T026 (US2, core only)   T027 (US3 grade tests)
 3. US2: scheduling proven against `py-fsrs`.
 4. US3 and US4: fairness and kill-safety.
 5. Polish: SC measurements, then the final FR/SC walk (T037).
+
+## Final check (T037)
+
+Walked 2026-09-28 at `44a1af7`. Suites: core 42/42, mobile 71/71 (render-all 4,086 cards), both `tsc --noEmit` exit 0, `validate_content.py` 356/356, parity 720 reviews with 0 mismatches. Test evidence is the assertion in the file; on-device evidence is the task commit.
+
+| Item | Evidence | Status |
+| --- | --- | --- |
+| FR-001 one session per local day, due first, 10 + 2 new | `session.test.ts:159,224,229,234,239`; `day.test.ts:8,37` | pass |
+| FR-002 new cards in lesson order from the goal's level, alternating tracks | `session.test.ts:43,97,110,177` | pass |
+| FR-003 8 formats rendered, others excluded | `LAUNCH_FORMATS` `scripts/build_content.py:24,219`; `bundle.test.ts:11` (4,086); `render-all.test.tsx:64,87` | pass |
+| FR-004 grading by key, sequence, whitespace-tolerant typed, self-graded reveal | `grade.test.ts:12,19,26,33,41,54`; `db.test.ts:72`; T029 `e676e96` | pass |
+| FR-005 overrule once, counts as pass | `db.test.ts:123,139,146`; `session.test.tsx:91,107` | pass |
+| FR-006 FSRS, fail = Again, pass = Good | `packages/core/src/fsrs.ts:8`; `fsrs.test.ts:10,16`; parity (SC-005) | pass |
+| FR-007 verdict, diff on fail, sections in order | `inputs.test.tsx:135,149` | pass |
+| FR-008 persist per answer, resume at first unanswered | `db.test.ts:72,86`; `session.test.tsx:135,158`; T032 Maestro `ca9382c` | pass |
+| FR-009 done only if last answer before local midnight | `db.test.ts:93,108` | pass |
+| FR-010 summary and done-for-today | `session.test.tsx:169,195` | pass |
+| FR-011 offline, content bundled | no network call in `apps/mobile/src`; content `require()` of `assets/content.json`; on-device T023 `4fb9a45` | pass |
+| FR-012 goal start levels, skipped levels never introduced, BR after L4 | `session.test.ts:43,53,128` | pass |
+| FR-013 verified status and intent filter | `build_content.py:219`; `session.test.ts:75` | pass |
+| FR-014 Terminal Prestige, 1.2 s payoff skipped under reduced motion | `theme.ts:28` (`payoff: 1200`); `Done.tsx:124-129` | pass |
+| SC-001 median session ≤ 5 min, 5 outside people | T036 open | pending-user |
+| SC-002 every card renders and self-grades | `render-all.test.tsx:64,87`; `grade.test.ts:60` | pass |
+| SC-003 verdict < 100 ms p95 on a mid-range phone | `verdict_ms` log at `Session.tsx:63`; T035 open | pending |
+| SC-004 20 forced kills lose nothing | T032 `ca9382c` (Maestro pass on AVD) | pass |
+| SC-005 py-fsrs parity after ts-fsrs rating spacing | `scripts/fsrs_parity.py` run 2026-09-28, 0 mismatches (research.md R3) | pass |
+| US1 AS1–AS5 | `app.test.tsx:170`; `session.test.tsx:48,169`; `inputs.test.tsx:135`; T023 `4fb9a45` | pass |
+| US2 AS1–AS4 | `schedule.test.ts:44,53`; `session.test.ts:159,177,224` | pass |
+| US3 AS1–AS4 | `grade.test.ts:33,41,54`; `session.test.tsx:91`; `inputs.test.tsx:121` | pass |
+| US4 AS1–AS2 | `session.test.tsx:135`; `app.test.tsx:94`; `db.test.ts:108`; T030 `b666c77`, T031 `c3076c6` | pass |
+| Edge: nothing to show | `session.test.ts:146`; `session.test.tsx:195` | pass |
+| Edge: time zone change mid-day | `app.test.tsx:136`; `day.test.ts:8` | pass |
+| Edge: formats not rendered, retired or unverified content | `build_content.py:219`; `app.test.tsx:238,248` | pass |
+| Edge: goal filtering by intent | `session.test.ts:75` | pass |
+| Edge: double submit | `db.test.ts:86`; `inputs.test.tsx:68,109` | pass |
+| Edge: long code scrolls horizontally | `Blocks.tsx:31` (`ScrollView horizontal`) | pass |
+
+Result: 27 pass, 1 pending-user (SC-001, closed by T036), 1 pending (SC-003, closed by T035). research.md still has one UNVERIFIED line (R7 cold start, closed by T034). T037 stays open until T034–T036 are done; no new gaps found.
