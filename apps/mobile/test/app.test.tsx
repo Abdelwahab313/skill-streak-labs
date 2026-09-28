@@ -457,3 +457,34 @@ describe('account row and avatar (FR-002 "any time from the profile menu")', () 
     expect(screen.getByTestId('profile-account')).toHaveTextContent(/ada@example\.com/);
   });
 });
+
+describe('restore from onboarding (US3 AS1)', () => {
+  beforeEach(() => {
+    today = DAY1;
+    zone = ZONE1;
+    mockTracks = [];
+    mockStore.clear();
+  });
+
+  it('signs in from onboarding and a restore leads to today’s session, not onboarding', async () => {
+    (hasLocalData as jest.Mock).mockReturnValueOnce(false);
+    (putMe as jest.Mock).mockResolvedValue({ learner_id: 'learner-3', summary: { days_done: 5, active_tracks: ['go'] } });
+    (restore as jest.Mock).mockImplementation(async () => {
+      mockTracks = [{ track: 'go', goal: 'refresh', position: 0 }];
+    });
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('onboarding-signin'));
+    expect(screen.getByTestId('signin-google')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('signin-google'));
+    expect(restore).toHaveBeenCalledWith('learner-3');
+    expect(screen.queryByTestId('track-go')).toBeNull();
+    expect(screen.getByTestId('card')).toBeTruthy();
+  });
+
+  it('not now from onboarding returns to onboarding', async () => {
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('onboarding-signin'));
+    await fireEvent.press(screen.getByTestId('signin-not-now'));
+    expect(screen.getByTestId('track-go')).toBeTruthy();
+  });
+});

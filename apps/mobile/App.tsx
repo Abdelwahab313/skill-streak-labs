@@ -184,9 +184,13 @@ export default function App() {
       completeOnboarding(picks, new Date(), currentTimeZone());
       setToday(loadToday());
     };
+    const openSignIn = () => {
+      setSigninFrom('today');
+      setView('signin');
+    };
     return (
       <>
-        <Onboarding tracks={bundle.tracks} onConfirm={confirm} />
+        {signIn ?? <Onboarding tracks={bundle.tracks} onConfirm={confirm} onSignIn={openSignIn} />}
         <StatusBar style="light" />
       </>
     );

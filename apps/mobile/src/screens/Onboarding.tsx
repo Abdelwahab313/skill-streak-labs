@@ -16,9 +16,11 @@ export interface OnboardingProps {
   tracks: string[];
   /** Called once with every pick, in pick order. Nothing is saved before this (spec edge case). */
   onConfirm: (picks: Pick[]) => void;
+  /** US3: a learner with an account restores it instead of picking again. */
+  onSignIn?: () => void;
 }
 
-export function Onboarding({ tracks, onConfirm }: OnboardingProps) {
+export function Onboarding({ tracks, onConfirm, onSignIn }: OnboardingProps) {
   const [picked, setPicked] = useState<string[]>([]);
   const [atCap, setAtCap] = useState(false);
   const [step, setStep] = useState<'tracks' | 'goals'>('tracks');
@@ -78,6 +80,11 @@ export function Onboarding({ tracks, onConfirm }: OnboardingProps) {
           >
             <Text style={[styles.buttonText, picked.length === 0 && styles.buttonTextOff]}>continue</Text>
           </Pressable>
+          {onSignIn && (
+            <Pressable testID="onboarding-signin" accessibilityRole="button" onPress={onSignIn} style={styles.back}>
+              <Text style={styles.backText}>have an account? sign in</Text>
+            </Pressable>
+          )}
         </View>
       </View>
     );

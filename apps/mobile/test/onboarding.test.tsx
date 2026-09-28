@@ -69,3 +69,12 @@ describe('Onboarding', () => {
     ]);
   });
 });
+
+describe('Onboarding sign-in link (US3 AS1)', () => {
+  it('opens sign-in from step 1', async () => {
+    const onSignIn = jest.fn();
+    await render(<Onboarding tracks={bundle.tracks} onConfirm={jest.fn()} onSignIn={onSignIn} />);
+    await fireEvent.press(screen.getByTestId('onboarding-signin'));
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+  });
+});
