@@ -34,6 +34,8 @@ jest.mock('../src/db', () => ({
 
 jest.mock('../src/auth', () => ({
   accessToken: jest.fn(async () => null),
+  currentEmail: jest.fn(async () => null),
+  onAuthChange: jest.fn(() => () => {}),
   signOut: jest.fn(async () => {}),
   sendEmailCode: jest.fn(async () => {}),
   verifyEmailCode: jest.fn(async () => {}),
@@ -77,7 +79,7 @@ jest.mock('react-native-reanimated', () => ({
 
 import { buildSession, localDay } from 'core';
 import { completeOnboarding, getSession, hasLocalData, saveSession, setGoal } from '../src/db';
-import { accessToken, signOut } from '../src/auth';
+import { accessToken, currentEmail, signOut } from '../src/auth';
 import { getSyncStatus, putMe, restore, syncNow } from '../src/sync';
 import App from '../App';
 
@@ -425,5 +427,33 @@ describe('sign-in prompt and sync (FR-002, FR-003, FR-013, FR-014)', () => {
     await fireEvent.press(screen.getByTestId('signin-google'));
     expect(signOut).toHaveBeenCalled();
     expect(screen.getByTestId('signin-error')).toBeTruthy();
+  });
+});
+
+describe('account row and avatar (FR-002 "any time from the profile menu")', () => {
+  beforeEach(() => {
+    today = DAY1;
+    zone = ZONE1;
+    (currentEmail as jest.Mock).mockResolvedValue(null);
+  });
+
+  it('opens SignIn from the account row when signed out, and not now returns to the profile', async () => {
+    await render(<App />);
+    expect(screen.getByTestId('avatar-glyph')).toHaveTextContent('~');
+    await fireEvent.press(screen.getByTestId('avatar'));
+    expect(screen.getByTestId('profile-account')).toHaveTextContent(/sign in to back up your progress/);
+    await fireEvent.press(screen.getByTestId('profile-account'));
+    expect(screen.getByTestId('signin-google')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('signin-not-now'));
+    expect(screen.getByTestId('profile-tracks')).toBeTruthy();
+  });
+
+  it('shows the account email in the row and its first letter on the avatar when signed in', async () => {
+    (currentEmail as jest.Mock).mockResolvedValue('ada@example.com');
+    await render(<App />);
+    await act(async () => {});
+    expect(screen.getByTestId('avatar-glyph')).toHaveTextContent('A');
+    await fireEvent.press(screen.getByTestId('avatar'));
+    expect(screen.getByTestId('profile-account')).toHaveTextContent(/ada@example\.com/);
   });
 });

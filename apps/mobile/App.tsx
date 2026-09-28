@@ -4,7 +4,8 @@ import { addNetworkStateListener } from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { buildSession, localDay, type Bundle } from 'core';
-import { accessToken, signOut } from './src/auth';
+import { accessToken, currentEmail, onAuthChange, signOut } from './src/auth';
+import { AccountEmail } from './src/components/Avatar';
 import { colors, fonts } from './src/theme';
 import {
   completeOnboarding,
@@ -86,6 +87,13 @@ export default function App() {
   // Where SignIn returns to, on `not now` or after signing in.
   const [signinFrom, setSigninFrom] = useState<'today' | 'profile'>('today');
   const [updateRequired, setUpdateRequired] = useState(false);
+  const [email, setEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    const read = () => currentEmail().then(setEmail, () => setEmail(null));
+    read();
+    return onAuthChange(read);
+  }, []);
 
   // FR-014: every trigger starts a sync without awaiting it, so nothing on screen waits on the network.
   const sync = () => {
@@ -191,8 +199,15 @@ export default function App() {
   const openProfile = () => setView('profile');
 
   let screen;
+  // Signed in: the Account screen (T037). Until then the row opens SignIn either way.
+  const openAccount = () => {
+    setSigninFrom('profile');
+    setView('signin');
+  };
+
   if (signIn) screen = signIn;
-  else if (view === 'profile') screen = <Profile onTracks={() => setView('tracks')} onBack={() => setView('today')} />;
+  else if (view === 'profile')
+    screen = <Profile onTracks={() => setView('tracks')} onAccount={openAccount} email={email} onBack={() => setView('today')} />;
   else if (view === 'tracks') screen = <Tracks bundleTracks={bundle.tracks} onBack={() => setView('profile')} />;
   else if (session.cardIds.length === 0) screen = <NothingDue timeZone={timeZone} onProfile={openProfile} />;
   else if (done) screen = <Done localDay={session.localDay} timeZone={timeZone} onProfile={openProfile} />;
@@ -215,7 +230,7 @@ export default function App() {
   }
 
   return (
-    <>
+    <AccountEmail.Provider value={email}>
       {screen}
       {updateRequired && (
         <View testID="update-required" style={styles.notice}>
@@ -223,7 +238,7 @@ export default function App() {
         </View>
       )}
       <StatusBar style="light" />
-    </>
+    </AccountEmail.Provider>
   );
 }
 

@@ -3,11 +3,15 @@ import { colors, fonts, ring } from '../theme';
 
 export interface ProfileProps {
   onTracks: () => void;
+  /** Signed out: SignIn. Signed in: the Account screen. */
+  onAccount: () => void;
+  /** The signed-in account's email, or null. */
+  email: string | null;
   onBack: () => void;
 }
 
 /** The profile menu (FR-012). Later features add their rows here (account 003, reminder 004). */
-export function Profile({ onTracks, onBack }: ProfileProps) {
+export function Profile({ onTracks, onAccount, email, onBack }: ProfileProps) {
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
@@ -24,6 +28,16 @@ export function Profile({ onTracks, onBack }: ProfileProps) {
           </View>
           <Text style={styles.value}>›</Text>
         </Pressable>
+        <View style={styles.divider} />
+        <Pressable testID="profile-account" accessibilityRole="button" onPress={onAccount} style={styles.row}>
+          <View style={styles.rowText}>
+            <Text style={styles.label}>account</Text>
+            <Text style={styles.sub} numberOfLines={1}>
+              {email ?? 'sign in to back up your progress'}
+            </Text>
+          </View>
+          <Text style={styles.value}>›</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -36,6 +50,8 @@ const styles = StyleSheet.create({
   closeText: { fontFamily: fonts.sans, fontSize: 20, lineHeight: 24, color: colors.textMuted },
   heading: { fontFamily: fonts.sansSemiBold, fontSize: 17, lineHeight: 24, color: colors.text },
   card: { ...ring, marginHorizontal: 20, borderRadius: 8, backgroundColor: colors.surface, paddingHorizontal: 16, paddingVertical: 4 },
+  divider: { height: 1, backgroundColor: colors.hairline },
+  rowText: { flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 12 },
   label: { fontFamily: fonts.mono, fontSize: 15, lineHeight: 22, color: colors.text },
   sub: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 16, color: colors.textMuted },
