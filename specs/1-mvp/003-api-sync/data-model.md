@@ -45,6 +45,7 @@ Appended to `MIGRATIONS` in `apps/mobile/src/db.ts` (append-only, forward-only;
 | `tz` / `tz_since` | current IANA zone and when the device first saw it (epoch ms) | every foreground where the zone differs |
 | `tz_sent` | last zone the server confirmed | sync |
 | `signin_prompt_day` | local day the sign-in prompt was last shown | prompt (FR-002) |
+| `update_required` | app version the API refused with `426 app_too_old`; a newer installed version clears it | sync |
 
 ### Writes that change sync state
 
