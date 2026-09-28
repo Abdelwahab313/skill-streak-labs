@@ -41,7 +41,7 @@ func newServer(ctx context.Context, pool *pgxpool.Pool, cfg config) (*server, er
 		keyfunc:       k.Keyfunc,
 		issuer:        base + "/auth/v1",
 		minAppVersion: cfg.MinAppVersion,
-		supabase:      &supabaseAdmin{baseURL: base, secretKey: cfg.SupabaseSecretKey, client: http.DefaultClient},
+		supabase:      &supabaseAdmin{baseURL: base, secretKey: cfg.SupabaseSecretKey, client: &http.Client{Timeout: 10 * time.Second}},
 	}, nil
 }
 
@@ -52,7 +52,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("POST /v1/sync", s.authed(false, s.postSync))
 	mux.Handle("GET /v1/me/export", s.authed(false, s.getExport))
 	mux.Handle("DELETE /v1/me/data", s.authed(false, s.deleteData))
-	mux.Handle("DELETE /v1/me", s.authed(false, s.deleteMe))
+	mux.Handle("DELETE /v1/me", s.authed(true, s.deleteMe))
 	return mux
 }
 
@@ -492,6 +492,19 @@ func (s *server) deleteData(w http.ResponseWriter, r *http.Request, learner pgty
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// deleteMe hard-deletes the learner (FK cascades), then the Supabase user. It
+// runs without a learner row so a retry after a failed auth delete still works.
 func (s *server) deleteMe(w http.ResponseWriter, r *http.Request, learner pgtype.UUID) {
-	writeError(w, http.StatusNotImplemented, "not_implemented")
+	ctx := r.Context()
+	if err := s.q.DeleteLearner(ctx, learner); err != nil {
+		log.Printf("delete learner %s: %v", uuidString(learner), err)
+		writeError(w, http.StatusInternalServerError, "server_error")
+		return
+	}
+	if err := s.supabase.deleteUser(ctx, uuidString(learner)); err != nil {
+		log.Printf("delete auth user %s: %v", uuidString(learner), err)
+		writeError(w, http.StatusBadGateway, "server_error")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
