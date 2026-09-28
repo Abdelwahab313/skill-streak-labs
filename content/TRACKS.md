@@ -835,26 +835,26 @@ reported on the authoring date, checked at authoring time.
 
 | Lesson id | Title | Level | Track | Target Q | Status |
 | --- | --- | :---: | --- | :---: | --- |
-| frontend-engineering-L1-01-rendering-basics | Rendering basics: CSR, SSR, static | L1 | rendering-state | 12 | planned |
-| frontend-engineering-L1-02-core-web-vitals | Core Web Vitals | L1 | performance | 12 | planned |
-| frontend-engineering-L1-03-semantic-html-a11y | Semantic HTML & accessibility | L1 | accessibility | 12 | planned |
-| frontend-engineering-L2-01-state-placement | Where state lives | L2 | rendering-state | 12 | planned |
-| frontend-engineering-L2-02-data-fetching-caching | Data fetching & client caching | L2 | data-fetching | 12 | planned |
-| frontend-engineering-L2-03-images-fonts-loading | Loading images & fonts | L2 | performance | 12 | planned |
-| frontend-engineering-L2-04-forms-validation | Forms & validation | L2 | rendering-state | 12 | planned |
-| frontend-engineering-L2-05-keyboard-focus | Keyboard access & focus | L2 | accessibility | 12 | planned |
+| frontend-engineering-L1-01-rendering-basics | Rendering basics: CSR, SSR, static | L1 | rendering-state | 12 | verified |
+| frontend-engineering-L1-02-core-web-vitals | Core Web Vitals | L1 | performance | 12 | verified |
+| frontend-engineering-L1-03-semantic-html-a11y | Semantic HTML & accessibility | L1 | accessibility | 12 | verified |
+| frontend-engineering-L2-01-state-placement | Where state lives | L2 | rendering-state | 12 | verified |
+| frontend-engineering-L2-02-data-fetching-caching | Data fetching & client caching | L2 | data-fetching | 12 | verified |
+| frontend-engineering-L2-03-images-fonts-loading | Loading images & fonts | L2 | performance | 12 | verified |
+| frontend-engineering-L2-04-forms-validation | Forms & validation | L2 | rendering-state | 12 | verified |
+| frontend-engineering-L2-05-keyboard-focus | Keyboard access & focus | L2 | accessibility | 12 | verified |
 | frontend-engineering-L3-01-optimistic-ui-rollback | Optimistic UI & rollback | L3 | data-fetching | 12 | verified |
-| frontend-engineering-L3-02-hydration-ssr-tradeoffs | Hydration & SSR tradeoffs | L3 | rendering-state | 12 | planned |
-| frontend-engineering-L3-03-lcp-regression | Fixing an LCP regression | L3 | performance | 12 | planned |
-| frontend-engineering-L3-04-bundle-splitting | Bundle size & code splitting | L3 | performance | 12 | planned |
-| frontend-engineering-L3-05-accessible-dialogs | Accessible dialogs & overlays | L3 | accessibility | 12 | planned |
-| frontend-engineering-L3-06-feature-flag-rollout | Feature-flag rollouts | L3 | delivery | 12 | planned |
-| frontend-engineering-L4-01-inp-long-tasks | INP & long tasks | L4 | performance | 12 | planned |
-| frontend-engineering-L4-02-cache-consistency | Client cache consistency | L4 | data-fetching | 12 | planned |
-| frontend-engineering-L4-03-error-monitoring | Frontend error monitoring | L4 | delivery | 12 | planned |
-| frontend-engineering-BR-01-rendering-strategy-defense | Rendering strategy: defend your choice | BR | rendering-state | 10 | planned |
-| frontend-engineering-BR-02-state-architecture-defense | State architecture: defend your choice | BR | rendering-state | 10 | planned |
-| frontend-engineering-BR-03-frontend-release-what-breaks | Frontend releases: what breaks | BR | delivery | 10 | planned |
+| frontend-engineering-L3-02-hydration-ssr-tradeoffs | Hydration & SSR tradeoffs | L3 | rendering-state | 12 | verified |
+| frontend-engineering-L3-03-lcp-regression | Fixing an LCP regression | L3 | performance | 12 | verified |
+| frontend-engineering-L3-04-bundle-splitting | Bundle size & code splitting | L3 | performance | 12 | verified |
+| frontend-engineering-L3-05-accessible-dialogs | Accessible dialogs & overlays | L3 | accessibility | 12 | verified |
+| frontend-engineering-L3-06-feature-flag-rollout | Feature-flag rollouts | L3 | delivery | 12 | verified |
+| frontend-engineering-L4-01-inp-long-tasks | INP & long tasks | L4 | performance | 12 | verified |
+| frontend-engineering-L4-02-cache-consistency | Client cache consistency | L4 | data-fetching | 12 | verified |
+| frontend-engineering-L4-03-error-monitoring | Frontend error monitoring | L4 | delivery | 12 | verified |
+| frontend-engineering-BR-01-rendering-strategy-defense | Rendering strategy: defend your choice | BR | rendering-state | 10 | verified |
+| frontend-engineering-BR-02-state-architecture-defense | State architecture: defend your choice | BR | rendering-state | 10 | verified |
+| frontend-engineering-BR-03-frontend-release-what-breaks | Frontend releases: what breaks | BR | delivery | 10 | verified |
 
 ---
 
