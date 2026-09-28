@@ -80,13 +80,16 @@ never cut.
 
 ## Kill limit
 
-This summarises [ADR-0002](../../docs/adr/0002-mvp-soft-kill-limit.md).
+This summarises [ADR-0002](../../docs/adr/0002-mvp-soft-kill-limit.md) as
+amended by [ADR-0008](../../docs/adr/0008-uncapped-cohort-fixed-checkpoint.md).
 
-- **Cohort:** 50 recruited learners. The founder and anyone who joined as a
-  personal favour don't count.
-- **Missed** if D30 active is below 10% **or** week-1 completion is below 40%.
-- **Checkpoint:** the day the 50th cohort learner reaches day 30. If the cohort
-  is still under 50 eight weeks after beta launch, that alone counts as a miss.
+- **Checkpoint:** beta launch plus 8 weeks, a fixed date.
+- **Cohort:** every recruited learner who reached day 0 on a beta install and
+  whose day 30 falls on or before the checkpoint. There is no cap. The founder
+  and anyone who joined as a personal favour don't count. Learners whose day 30
+  falls after the checkpoint are reported separately, outside the verdict.
+- **Missed** if D30 active is below 10% **or** week-1 completion is below 40%,
+  both over the cohort, **or** if the cohort has fewer than 50 learners.
 - **After a miss:**
   - a decision ADR is due within 7 days: continue, pivot, or kill;
   - continuing needs a falsifiable continue hypothesis;
@@ -149,16 +152,18 @@ These run alongside the build rather than at their feature's slot.
 - **Recruitment channel.** Owner: the user. Deferred on 2026-09-28: 003
   proceeds without a named channel and the channel is settled in 009. The
   user accepted the risk that this leaves little slack before the checkpoint,
-  since the 50-learner cohort is the highest-cost assumption (see Claims).
+  since reaching a 50-learner beta cohort is the highest-cost assumption
+  (see Claims).
 - **Supabase or self-hosted Postgres and auth.** Decided 2026-09-28:
   Supabase as managed Postgres and auth only
   ([ADR-0006](../../docs/adr/0006-supabase-postgres-and-auth.md)).
 
 ## Risks
 
-- **Recruiting 50 learners within 8 weeks.** This is the most likely way to
-  miss, because a thin cohort counts as a miss. `009` needs a named channel
-  before beta launch.
+- **Recruiting 50 learners whose day 0 falls within 26 days of beta
+  launch** ([ADR-0008](../../docs/adr/0008-uncapped-cohort-fixed-checkpoint.md)).
+  This is the most likely way to miss, because a beta cohort under 50 counts
+  as a miss. `009` needs a named channel before beta launch.
 - **The 12-week build.** The mobile interface is about 40% of the work and the
   native widget is duplicated for iOS and Android. The fixed cut order is the
   mitigation.
@@ -179,7 +184,7 @@ These run alongside the build rather than at their feature's slot.
 | Stack: RN (Expo), Go (`pgx` + `sqlc`), Postgres, FSRS in TS only | Verified: `docs/idea.md:105-113`, 2026-09-27 |
 | README 8–12 week estimate | Verified that README says it (`README.md:119`); assumed still realistic after scope changes |
 | The 12-week build fits a solo side-project pace | Assumed |
-| 50 recruited learners are reachable within 8 weeks of launch | Assumed. Highest-cost assumption; `009` must turn it into a plan |
+| 50 recruited learners reach day 0 within 26 days of launch | Assumed. Highest-cost assumption; `009` must turn it into a plan |
 | App stores require privacy policy and support URLs | Assumed; verify when `007` is specced |
 | External TestFlight testers need Beta App Review before install | Assumed; verify when `009` is specced, since it affects the launch date |
 | Kill-limit metrics can be computed from server review logs plus a second analytics source | Assumed; `005` must provide both sources |

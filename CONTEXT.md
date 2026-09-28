@@ -67,7 +67,7 @@ The moment the first recruited learner can install the app through a test channe
 _Avoid_: Release, go-live
 
 **Beta cohort**:
-The first 50 recruited learners of the MVP, measured against the kill limit. It excludes the founder and anyone asked to join as a personal favour.
+The recruited learners the MVP's kill limit measures: everyone who reached day 0 on a beta install and whose day 30 falls on or before the checkpoint. It excludes the founder and anyone asked to join as a personal favour. It must hold at least 50 learners.
 _Avoid_: Testers, early adopters
 
 **Daily session**:
@@ -95,7 +95,7 @@ The metric thresholds that a stage must clear at its checkpoint. Missing any one
 _Avoid_: Kill criteria (when meaning the soft limit), KPI target
 
 **Checkpoint**:
-The single fixed moment when the kill limit is measured. For the MVP this is the day the 50th beta-cohort learner reaches day 30, or 8 weeks after beta launch if the cohort is not full by then.
+The single fixed moment when the kill limit is measured. For the MVP this is the date 8 weeks after beta launch.
 _Avoid_: Review date, check-in
 
 **Continue hypothesis**:

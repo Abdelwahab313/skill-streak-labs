@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, amended by ADR-0008
 ---
 
 # MVP kill limit is soft, with a fixed review rule
@@ -7,6 +7,8 @@ status: accepted
 With the pre-build gate dropped ([ADR-0001](./0001-drop-pre-build-gate.md)), the MVP needs a stop condition. It has a solo decider and a large sunk content investment. We chose a soft kill limit: a miss triggers a review instead of an automatic stop. We then wrote the review rule tightly enough that sunk cost cannot keep the project going forever. Decided 2026-09-27.
 
 ## Rule
+
+Rules 1–2 are amended by [ADR-0008](./0008-uncapped-cohort-fixed-checkpoint.md): the cohort is uncapped and the checkpoint is beta launch plus 8 weeks.
 
 1. **Kill limit.** The beta cohort is 50 recruited learners. The limit is missed if D30 active is below 10% or week-1 completion is below 40%. Missing either metric is enough. The metrics are defined exactly in `CONTEXT.md`: D30 active is exact-day, and week-1 completion is at least 4 of days 0–6.
 2. **Checkpoint.** The limit is measured once, on the day the 50th user reaches day 30. If the cohort has fewer than 50 users 8 weeks after beta launch, that counts as a miss.

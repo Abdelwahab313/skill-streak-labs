@@ -13,7 +13,7 @@ All web sources were fetched on 2026-09-27 unless another date is stated.
 | Go API (`pgx` + `sqlc`) on Postgres owns auth, review-log sync, authoritative streak and timezone, push scheduling | V: `specs/1-mvp/stage.md:32-33`, `docs/idea.md:105-107` |
 | FSRS runs only in the TS `core` package; the server never reschedules | V: `docs/idea.md:107`, `specs/1-mvp/001-daily-loop/plan.md:62` |
 | The app works fully offline; SQLite on the device | V: `specs/1-mvp/001-daily-loop/plan.md:38,51` |
-| Cohort is 50 recruited learners; plan for up to 500 | V: `specs/1-mvp/stage.md:85`; 500 upper bound from the task brief |
+| Beta cohort is uncapped, minimum 50 learners; plan for up to 500 | V: `docs/adr/0008-uncapped-cohort-fixed-checkpoint.md`; 500 upper bound from the task brief |
 | Beta launch by 2026-12-20, solo builder | V: `docs/adr/0004-mvp-build-timebox.md` |
 | Optional work email at signup; only the domain is stored | V: `specs/1-mvp/stage.md:38` |
 | No web target for the loop, so auth runs in the Expo app only | V: `specs/1-mvp/stage.md:48` |

@@ -259,9 +259,10 @@ the same sign-in method creates a new, empty account.
 - **FR-017**: On first launch the app creates a random install id, stored on
   the device, never derived from device or personal identifiers, and kept
   across sign-in and sign-out. Every upload carries it, and the server links it
-  to the learner at sign-in. 003 uploads nothing for a learner who never signs
-  in; counting unsigned cohort learners is 005's job, using the install id to
-  join its own source to server records without double counting.
+  to the learner at sign-in. Every 003 upload requires an account, so 003
+  uploads nothing account-free; 005 adds account-free install-only done
+  records keyed by the install id, and joins them to a learner's records
+  through this link without double counting a day.
 
 - **FR-016**: The server schema leaves room for, but 003 does not build: the
   authoritative streak and push token and schedule (004), metric queries and a
