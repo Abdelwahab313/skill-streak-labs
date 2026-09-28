@@ -95,7 +95,7 @@ The metric thresholds that a stage must clear at its checkpoint. Missing any one
 _Avoid_: Kill criteria (when meaning the soft limit), KPI target
 
 **Checkpoint**:
-The single fixed moment when the kill limit is measured. For the MVP this is the day the 50th beta-cohort user reaches day 30, or 8 weeks after beta launch if the cohort is not full by then.
+The single fixed moment when the kill limit is measured. For the MVP this is the day the 50th beta-cohort learner reaches day 30, or 8 weeks after beta launch if the cohort is not full by then.
 _Avoid_: Review date, check-in
 
 **Continue hypothesis**:
