@@ -127,9 +127,13 @@ func serve(ctx context.Context, cfg config) error {
 		return errors.New("pending migrations: run `api migrate` first")
 	}
 
+	api, err := newServer(ctx, pool, cfg)
+	if err != nil {
+		return err
+	}
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           routes(pool),
+		Handler:           api.routes(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {
@@ -143,17 +147,4 @@ func serve(ctx context.Context, cfg config) error {
 		return err
 	}
 	return nil
-}
-
-func routes(pool *pgxpool.Pool) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		var one int
-		if err := pool.QueryRow(r.Context(), "SELECT 1").Scan(&one); err != nil {
-			http.Error(w, "db unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		w.Write([]byte("ok"))
-	})
-	return mux
 }
