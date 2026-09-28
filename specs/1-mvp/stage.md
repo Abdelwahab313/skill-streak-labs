@@ -146,11 +146,13 @@ in a grill:
 
 These run alongside the build rather than at their feature's slot.
 
-- **Recruitment channel.** Owner: the user. Due before 003 starts. The
-  50-learner cohort is the highest-cost assumption (see Claims), and leaving
-  the channel to 009 would leave no slack before the checkpoint.
-- **Supabase or self-hosted Postgres and auth.** Researched during 002,
-  decided before 003's `plan.md`, because it blocks 003, 004 and 005.
+- **Recruitment channel.** Owner: the user. Deferred on 2026-09-28: 003
+  proceeds without a named channel and the channel is settled in 009. The
+  user accepted the risk that this leaves little slack before the checkpoint,
+  since the 50-learner cohort is the highest-cost assumption (see Claims).
+- **Supabase or self-hosted Postgres and auth.** Decided 2026-09-28:
+  Supabase as managed Postgres and auth only
+  ([ADR-0006](../../docs/adr/0006-supabase-postgres-and-auth.md)).
 
 ## Risks
 
