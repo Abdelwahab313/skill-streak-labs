@@ -150,5 +150,13 @@ appId: com.skillstreak.mobile
           when:
             true: ${output.answered >= 12}
           commands:
+            # 003 FR-002: a finished day may first show the once-a-day sign-in prompt.
+            - runFlow:
+                when:
+                  visible:
+                    id: signin-not-now
+                commands:
+                  - tapOn:
+                      id: signin-not-now
             - assertVisible:
                 id: seal
