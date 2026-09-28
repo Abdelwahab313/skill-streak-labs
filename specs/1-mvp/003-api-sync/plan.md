@@ -196,7 +196,9 @@ review) and `before` for `review.card_before`.
 - **SignIn screen** (`src/screens/SignIn.tsx`): Apple (iOS), Google, email;
   email goes to a code-entry step on the same screen. Look per `theme.ts`, as
   002 (1px rings, no shadows, hard cuts).
-- **After sign-in** the app calls `PUT /v1/me` and decides:
+- **After sign-in** the app calls `PUT /v1/me`. If that call fails, the app
+  signs out again and shows an error, since every later sync would be refused
+  as `account_gone`. On success it decides:
 
   | Local data | Server `days_done`/tracks | `kv.learner_id` | Action |
   | --- | --- | --- | --- |
@@ -207,7 +209,8 @@ review) and `before` for `review.card_before`.
 
 - **KeepWhich** (`src/screens/KeepWhich.tsx`) shows both summaries.
   "This phone" → `DELETE /v1/me/data`, set every row `synced = 0`, sync.
-  "The account" → restore. Nothing changes until the learner picks one.
+  "The account" → restore. Nothing changes until the learner picks one, and
+  sync is paused while the screen is open so no row reaches the account first.
 - **Onboarding** step 1 gets a `have an account? sign in` link (US3 AS1). A
   restore fills `active_track`, so the gate in `App.tsx` passes.
 - **Profile** gets an `account` row: signed out → SignIn; signed in → the
@@ -215,7 +218,8 @@ review) and `before` for `review.card_before`.
   `delete account` (two-step confirm). Sign-out runs `syncNow()` first, reports
   unsynced rows if any remain, then `supabase.auth.signOut()`; local data and
   `kv.learner_id` stay (FR-006). Delete calls `DELETE /v1/me`, then signs out,
-  wipes the local database (all tables, `kv` except `install_id`) and returns
+  wipes the local database with `wipeLocal()` in `db.ts` (all tables, `kv`
+  except `install_id`) and returns
   to onboarding.
 - **Avatar** shows the first letter of the account email when signed in
   (the 002 plan left this to 003).
