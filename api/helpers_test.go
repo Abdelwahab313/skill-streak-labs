@@ -109,6 +109,7 @@ func newTestAPIWith(t *testing.T, minAppVersion string, ph *fakePostHog) (http.H
 		SupabaseURL:       f.URL,
 		SupabaseSecretKey: testSecretKey,
 		MinAppVersion:     minAppVersion,
+		SiteURL:           testSiteURL,
 	}
 	if ph != nil {
 		cfg.PostHogHost, cfg.PostHogProjectID, cfg.PostHogKey = ph.URL, testPostHogProject, testPostHogKey
