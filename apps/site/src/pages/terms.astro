@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import Legal from '../components/Legal.astro';
+import { SUPPORT_EMAIL } from '../components/Footer.astro';
+
+// One section per item of the terms checklist in
+// specs/1-mvp/007-static-site/plan.md. `(T003)` marks owner-supplied values.
+const updated = '2026-09-29';
+const draft = true;
+---
+
+<Base title="Terms of use — SkillStreak" description="What you agree to when you use the SkillStreak beta: a service that may change or end, content checked by people but not guaranteed, your data stays yours.">
+  <Legal title="Terms of use" updated={updated} draft={draft}>
+    <p>These are the terms for using SkillStreak during its beta. They are short because the product is small. By installing the app or using this website you agree to them.</p>
+
+    <h2 id="beta">1. This is a beta</h2>
+    <p>SkillStreak is unfinished. Features can change, pause or disappear, questions can be added or withdrawn, and the whole service may end. The founder can close the beta, or remove a tester from it, at any time and without giving a reason. If the beta does not reach the numbers it was set up to test, it may stop; you would be told by email if we have your address, and you can always export your data first.</p>
+
+    <h2 id="who">2. Who may use it</h2>
+    <p>You must be at least (T003: minimum age) years old. One account per person; do not create accounts for other people or share yours.</p>
+
+    <h2 id="content">3. The questions</h2>
+    <p>Every question is written and checked by people, with a source, and is checked again on a schedule. Even so, questions can be wrong or go out of date, because tools change. SkillStreak is a practice tool, not professional, safety or certification advice; do not rely on a question to make a decision that matters. If you find a wrong question, report it with its id through <a href="/support/">support</a> and it will be fixed or withdrawn.</p>
+
+    <h2 id="data">4. Your data</h2>
+    <p>What you answer and when stays yours. You can delete it at any time from the app or through <a href="/delete-account/">the deletion page</a>. How it is handled is set out in the <a href="/privacy/">privacy policy</a>, which is part of these terms.</p>
+
+    <h2 id="not-allowed">5. What is not allowed</h2>
+    <ul>
+      <li>Copying, scraping or redistributing the question bank, in whole or in part.</li>
+      <li>Probing, overloading or otherwise abusing the API the app talks to.</li>
+      <li>Sharing the beta build, or an invite, with people outside the beta.</li>
+      <li>Answering with a script or a bot; the streak is meant to be yours.</li>
+    </ul>
+    <p>Doing any of these can end your access.</p>
+
+    <h2 id="no-fee">6. No fee, no warranty</h2>
+    <p>The beta is free. The service is provided as it is, with no warranty of any kind: it may be unavailable, lose data or be wrong. To the extent the law allows, the founder is not liable for any loss arising from using it. Nothing here limits liability that cannot be limited by law.</p>
+
+    <h2 id="law">7. Law and contact</h2>
+    <p>These terms are governed by the law of (T003: governing law), and disputes go to the courts of (T003: venue). Questions about these terms go to <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>. When these terms change, the date at the top changes; the history is kept in the project's source repository.</p>
+  </Legal>
+</Base>
