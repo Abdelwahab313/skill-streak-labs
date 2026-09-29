@@ -71,8 +71,9 @@ Node tests (`pnpm --filter core test`, mobile `render-all`) stay the check that
 `content.json` still works.
 
 **Scale/Scope**: 1 migration; 5 tables; 22 JSON Schema files plus one shared
-definitions file; 1 CLI with 11 subcommands over 5 modules; 1 one-shot import
-module deleted at cutover; about 10 test files. Deleted at cutover: 419 lesson
+definitions file; 1 CLI (`bank.py`, 13 subcommands) over 4 modules
+(`bank_doc`, `bank_rules`, `bank_db`, `bank_bundle`); 1 one-shot import
+module deleted at cutover; 11 test files. Deleted at cutover: 419 lesson
 files, 12 INDEX files, the lesson tables in TRACKS.md, `exports/`,
 `build_content.py`, `validate_content.py`, `export_questions.py`,
 `rekey_strip.py`, `exports.test.ts`.
