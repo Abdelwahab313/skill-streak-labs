@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found — SkillStreak" description="There is no page at this address." noindex>
+  <section class="nf">
+    <p class="code" aria-hidden="true">✘ exit 404</p>
+    <h1>No page at this address</h1>
+    <p>The link may be old or mistyped. Try the <a href="/">home page</a> or the <a href="/support/">support page</a>.</p>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    padding: 64px 0 40px;
+    max-width: 56ch;
+  }
+  .code {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--error);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+  p {
+    color: var(--text-2);
+  }
+  p a {
+    color: var(--accent);
+  }
+</style>

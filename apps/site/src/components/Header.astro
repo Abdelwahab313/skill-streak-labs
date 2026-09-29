@@ -1,0 +1,78 @@
+---
+---
+
+<header class="nav">
+  <a class="brand" href="/">
+    <span class="mark" aria-hidden="true">▚</span>
+    <span class="word">SkillStreak</span>
+  </a>
+  <nav class="nav-right" aria-label="Site">
+    <a class="nav-link" href="/support/">support</a>
+    <a class="nav-cta" href="/beta/">beta</a>
+  </nav>
+</header>
+
+<style>
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 26px 0 22px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+  }
+  .mark {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--r-sm);
+    flex: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    display: grid;
+    place-items: center;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .word {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+  .nav-link {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-2);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+  .nav-link:hover {
+    color: var(--text);
+  }
+  .nav-cta {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    text-decoration: none;
+    border: 1px solid rgba(61, 214, 140, 0.35);
+    border-radius: var(--r-sm);
+    padding: 8px 14px;
+    background: var(--surface);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .nav-cta:hover {
+    border-color: var(--accent-ring);
+    background: var(--accent-tint);
+  }
+</style>

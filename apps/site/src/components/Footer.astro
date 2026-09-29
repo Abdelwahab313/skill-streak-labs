@@ -1,0 +1,48 @@
+---
+// Placeholders until the owner fills them in: the founder's name (tasks.md T003)
+// and the support mailbox (T004).
+export const FOUNDER_NAME = 'the founder';
+export const SUPPORT_EMAIL = 'support@skillstreak.invalid';
+---
+
+<footer class="footer">
+  <p class="who">SkillStreak is run by {FOUNDER_NAME}.</p>
+  <nav class="links" aria-label="Legal and support">
+    <a href="/privacy/">privacy</a>
+    <a href="/terms/">terms</a>
+    <a href="/support/">support</a>
+    <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>
+  </nav>
+</footer>
+
+<style>
+  .footer {
+    border-top: 1px solid var(--line);
+    margin-top: 72px;
+    padding: 26px 0 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .who {
+    margin: 0;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+  }
+  .links a {
+    color: var(--text-2);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+  .links a:hover {
+    color: var(--text);
+  }
+</style>

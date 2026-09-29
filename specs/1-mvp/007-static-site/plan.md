@@ -360,8 +360,8 @@ apps/mobile/test/app.test.tsx         # one case
 | `.npmrc` sets `node-linker=hoisted` | Verified: `.npmrc`, 2026-09-29; no effect expected on Astro, checked at T006 |
 | `astro check` needs `@astrojs/check` and `typescript`; exits 1 on errors | Verified: ctx7 `/withastro/docs`, 2026-09-29 |
 | Astro bundles `<script>` blocks and inlines nothing else by default | Verified: ctx7 `/withastro/docs` (client-side-scripts), 2026-09-29 |
-| `build.inlineStylesheets: 'never'` keeps all CSS external | Assumed; T007 checks `dist/` for `<style>` tags and falls back to `'unsafe-inline'` in `style-src` if any remain |
-| `@fontsource/*` packages ship woff2 with `unicode-range` and need no Astro flag | Assumed from the packages' documented shape; T007 checks the emitted files and T019 measures their size |
+| `build.inlineStylesheets: 'never'` keeps all CSS external | Verified: `grep -c "<style" apps/site/dist/index.html` is 0 after T007's build, so the CSP keeps `style-src 'self'`, 2026-09-29 |
+| `@fontsource/*` packages ship woff2 with `unicode-range` and need no Astro flag | Verified: T007's build emits 33 woff2 files under `dist/_astro/` and all 39 `@font-face` rules in `dist/_astro/*.css` carry a `unicode-range`, no Astro flag set, 2026-09-29; T019 measures their transfer size |
 | Cloudflare Pages Free: 500 builds/month, 1 concurrent, 20,000 files, 25 MiB per file; direct upload and Git integration; custom root dir for monorepos | Verified: ctx7 `/websites/developers_cloudflare_pages`, 2026-09-29 |
 | Cloudflare Pages honours a `_headers` file in the output directory | Verified indirectly (an Astro integration exists solely to write one for Pages; ctx7 listing 2026-09-29); T021 checks the live headers |
 | `wrangler pages deploy <dir> --project-name <name>` is the direct-upload command | Assumed; T021 confirms |
