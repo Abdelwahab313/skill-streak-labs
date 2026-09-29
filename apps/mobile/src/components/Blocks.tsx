@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCopy } from 'app';
 import type { Block, Span } from 'core';
-import { colors, fonts, ring } from '../theme';
+import { colors, radius, ring, space, typeStyle } from '../theme';
 
 function Spans({ spans }: { spans: Span[] }) {
   return spans.map((s, i) =>
@@ -14,13 +15,15 @@ function Spans({ spans }: { spans: Span[] }) {
   );
 }
 
-export function Blocks({ blocks }: { blocks: Block[] }) {
+export function Blocks({ blocks, muted }: { blocks: Block[]; muted?: boolean }) {
+  const { t } = useCopy();
+  const text = [styles.text, muted && styles.muted];
   return (
     <View style={styles.stack}>
       {blocks.map((block, i) => {
         if ('p' in block) {
           return (
-            <Text key={i} style={styles.text}>
+            <Text key={i} style={text}>
               <Spans spans={block.p} />
             </Text>
           );
@@ -37,8 +40,8 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
           <View key={i} style={styles.stack}>
             {block.ul.map((item, j) => (
               <View key={j} style={styles.item}>
-                <Text style={styles.bullet}>-</Text>
-                <Text style={[styles.text, styles.itemText]}>
+                <Text style={styles.bullet}>{t('glyph.bullet')}</Text>
+                <Text style={[...text, styles.itemText]}>
                   <Spans spans={item} />
                 </Text>
               </View>
@@ -51,13 +54,14 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 8 },
-  text: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 24, color: colors.text },
-  inlineCode: { fontFamily: fonts.mono, fontSize: 14, color: colors.text, backgroundColor: colors.surface },
-  codeBox: { ...ring, backgroundColor: colors.surface, borderRadius: 6 },
-  codeContent: { padding: 12 },
-  code: { fontFamily: fonts.mono, fontSize: 13, lineHeight: 20, color: colors.text },
-  item: { flexDirection: 'row', gap: 8 },
-  bullet: { fontFamily: fonts.mono, fontSize: 16, lineHeight: 24, color: colors.textMuted },
+  stack: { gap: space[3] },
+  text: { ...typeStyle('body'), color: colors.text },
+  muted: { color: colors.textMuted },
+  inlineCode: { ...typeStyle('inlineCode'), lineHeight: undefined, color: colors.text, backgroundColor: colors.surface },
+  codeBox: { ...ring, backgroundColor: colors.surface, borderRadius: radius.md },
+  codeContent: { padding: space[5] },
+  code: { ...typeStyle('code'), color: colors.text },
+  item: { flexDirection: 'row', gap: space[3] },
+  bullet: { ...typeStyle('body', 'mono'), color: colors.textMuted },
   itemText: { flex: 1 },
 });

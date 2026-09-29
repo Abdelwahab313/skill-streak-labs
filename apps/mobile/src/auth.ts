@@ -14,6 +14,9 @@ const storage = {
   removeItem: (key: string) => SecureStore.deleteItemAsync(key),
 };
 
+/** Sign-in methods this platform offers, in display order (Apple guideline 4.8: Apple wherever Google is, on iOS). */
+export const methods: ('apple' | 'google' | 'email')[] = Platform.OS === 'ios' ? ['apple', 'google', 'email'] : ['google', 'email'];
+
 let supabase: SupabaseClient | null = null;
 
 // Created on first use so the app still starts, signed out, in a build without Supabase config.
