@@ -104,7 +104,9 @@ confirm one row.
    **Then** the browser returns to `/beta` with an error shown and no row is
    stored (FR-011).
 5. **Given** JavaScript is disabled, **When** the visitor submits, **Then**
-   scenarios 1–4 hold unchanged (FR-002).
+   scenarios 1, 2 and 4 hold unchanged; only the `source` of scenario 3 is
+   not captured, because a static page cannot read `?src=` without a
+   script (FR-002, FR-010).
 6. **Given** the visitor wants off the list, **When** they read `/support`,
    **Then** it tells them how to ask, and the founder can delete the row
    (FR-012).
@@ -314,8 +316,10 @@ and confirm the deletion page states what to send and what happens next.
 
 - **FR-010**: `/beta` shows one form: an email field (`type="email"`,
   `required`, `autocomplete="email"`), a hidden honeypot field, a hidden
-  `source` field filled from the page's `?src=` query when present, and one
-  submit button. The form is a plain HTML `POST` with
+  `source` field that the page's script fills from `?src=` when present
+  (empty without JavaScript; a known limit, and 009 may add a static
+  per-channel page if it needs script-free attribution), and one submit
+  button. The form is a plain HTML `POST` with
   `application/x-www-form-urlencoded` to `<API origin>/v1/beta/signup`, set
   at build time from `PUBLIC_API_URL`. Under the form, one line says what the
   email is used for (the beta invite and beta-only messages), links to
