@@ -1,0 +1,49 @@
+---
+// Wrapper for the prose pages: one h1, the "Last updated" line, the draft
+// line while the legal review (tasks.md T003) is open, and the reading measure.
+interface Props {
+  title: string;
+  updated: string; // YYYY-MM-DD, equal to the date of the last commit touching the page
+  draft?: boolean;
+}
+const { title, updated, draft = false } = Astro.props;
+---
+
+<article class="prose legal">
+  <h1>{title}</h1>
+  <p class="meta">Last updated {updated}</p>
+  {draft && <p class="draft">Draft: under review before the beta opens. The text can still change.</p>}
+  <slot />
+</article>
+
+<style>
+  .legal {
+    padding: 40px 0 24px;
+  }
+  h1 {
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: 10px;
+  }
+  .meta {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .draft {
+    margin-top: 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--amber);
+    border: 1px solid rgba(245, 166, 35, 0.45);
+    border-radius: var(--r-sm);
+    padding: 8px 12px;
+    display: inline-block;
+  }
+  .meta + :global(h2),
+  .draft + :global(h2) {
+    margin-top: 36px;
+  }
+</style>

@@ -1,0 +1,76 @@
+---
+import Base from '../layouts/Base.astro';
+import Legal from '../components/Legal.astro';
+import { SUPPORT_EMAIL } from '../components/Footer.astro';
+
+// Written from the data inventory in specs/1-mvp/007-static-site/plan.md.
+// One section per inventory row (1–12), then the sections the plan lists
+// under the table. `(T003)` marks a value only the owner can supply.
+const updated = '2026-09-29';
+const draft = true;
+---
+
+<Base title="Privacy policy — SkillStreak" description="What SkillStreak collects, why, where it is stored, how long it is kept and how to have it deleted.">
+  <Legal title="Privacy policy" updated={updated} draft={draft}>
+    <p>This page says what the SkillStreak app and this website collect about you, why, where it goes, how long it stays and how to have it removed. It is written to be read, not skimmed; every section is one kind of data.</p>
+
+    <h2 id="controller">Who is responsible</h2>
+    <p>SkillStreak is run by (T003: controller's name), (T003: postal or legal contact). You can reach the person responsible for your data at <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>. There is no company behind the beta, no advertising partner and no data broker.</p>
+
+    <h2 id="install-id">1. The install id</h2>
+    <p>When the app first opens it makes up a random id for that copy of the app. It is not derived from your device, your phone number or any advertising identifier. It is the key that joins that copy's records on our server and it is the id the app uses with our analytics provider. It is stored in our Postgres database on Supabase (T003: project region) and at PostHog Cloud EU. It stays until you delete your account, which marks the install as erased; a copy that never signs in keeps only this id and its done days. Uninstalling the app ends any new data from it.</p>
+
+    <h2 id="sign-in">2. Sign-in identity</h2>
+    <p>Signing in is optional. If you do, we hold the email address you sign in with, or, for Apple and Google sign-in, the account id they give us and the email they share with us. It exists so you have an account and can restore your data on a new phone. It is held by Supabase Auth, which processes it for us (T003: region), until you delete your account, in the app or by email (see <a href="/delete-account/">deleting your account</a>).</p>
+
+    <h2 id="reviews">3. Reviews, sessions and tracks</h2>
+    <p>While you are signed in the app sends, in the background, each answer you give (the card id, the day, the time, whether it passed, and how long it took), each daily session, changes to the tracks you study and the goal you chose for each, and your list of active tracks. This is what sync, restore and the streak are built from, and what the beta's engagement numbers are computed from. It goes to our own Postgres database through our API server (T003: API host and region) and stays until you delete your account.</p>
+
+    <h2 id="time-zone">4. Time zone</h2>
+    <p>On sync the app sends the IANA name of your time zone, such as <code>Europe/Berlin</code>, and we keep the history of changes. It is how the server knows what "today" means for you and when a streak day ends. Stored in our Postgres database until you delete your account.</p>
+
+    <h2 id="app-version">5. App version and platform</h2>
+    <p>On sync the app tells the server its version, whether it runs on iOS or Android, and the server records the time of the last sync and the time each record arrived. This is for support and for detecting clocks that are wrong. Stored in our Postgres database until you delete your account.</p>
+
+    <h2 id="done-days">6. Done days without an account</h2>
+    <p>After each daily session is finished, signed in or not, the app sends the day, the time and the time zone, keyed by the install id from section 1. Without it we could not count learners who never sign in. It stays in our Postgres database until the install is marked erased. If the install is later linked to an account, deleting that account erases it. For an install that never signs in, these rows are not tied to a person.</p>
+
+    <h2 id="analytics">7. Analytics</h2>
+    <p>Analytics is on by default and there is no switch in the app to turn it off. It exists so the beta's numbers can be counted a second time, independently of our own server, and checked against it. The app sends two events to PostHog, using PostHog Cloud EU (T003: confirm Frankfurt region), which processes them for us:</p>
+    <ul>
+      <li><code>daily_session_done</code> with the local day, the time and the time zone;</li>
+      <li><code>install_linked</code> with the learner id, sent once when an install signs in.</li>
+    </ul>
+    <p>Both are keyed by the install id. PostHog's SDK also attaches the device model, the operating system version and the app version. The events carry no email, no name and no free text, and PostHog is configured not to store your IP address. Nothing else is sent: no screen views, no taps, no session recordings. When you delete your account, the app's deletion asks PostHog to delete the events of every install that was erased.</p>
+
+    <h2 id="payer-signals">8. Interest in a paid version</h2>
+    <p>The app shows two cards, "Pro" and "Bring your team", that lead nowhere yet. If you tap one we record the tap. If you then type an email to be told when it exists, we store that email. If, when signing up, you type a work email, we store only its domain (the part after the @), never the address. Signed in or not, this is keyed by the install id. It is our evidence of who would pay for SkillStreak. Stored in our Postgres database until you delete your account or the beta ends, whichever is first.</p>
+
+    <h2 id="beta-list">9. The beta sign-up list</h2>
+    <p>If you enter your email on this website's <a href="/beta/">beta page</a>, we store the email, the link it came from (for example <code>team</code>) and the time. It is used only to send you the beta invite and messages about the beta. It is not linked to any app data. It stays in our Postgres database until you ask to be removed, by writing to <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a> (see <a href="/support/">support</a>), or until the list is retired at the end of the beta, whichever is first. No confirmation email is sent and the list is never given to anyone.</p>
+
+    <h2 id="support-mail">10. Support emails</h2>
+    <p>If you write to us, your email and what you wrote stay in the founder's mailbox (T003: mail provider) for as long as the conversation needs, and are deleted on request.</p>
+
+    <h2 id="website">11. Visiting this website</h2>
+    <p>This website sets no cookies, runs no analytics and loads nothing from third parties: the fonts, styles and the small script that powers the sample question are all served from this site. The host, Cloudflare Pages, may keep short-lived access logs as part of serving the pages; we do not read them for anything about you. The only data this site sends anywhere is the beta form in section 9, and only when you submit it.</p>
+
+    <h2 id="reminders">12. Reminders</h2>
+    <p>If you turn the daily reminder on, the app stores per account whether it is on and the time you chose, and per install a push token from Apple's or Google's push service, the platform, the install's last known time zone and when the token was last seen. This is what lets the app cancel today's reminder on one phone when you finish the session on another. The token is held in our Postgres database (and by the push provider 004 chooses: Apple and Google's push services, possibly through Expo's push service) until you turn reminders off or delete your account, which deletes the setting and the tokens of every erased install.</p>
+
+    <h2 id="rights">Your rights</h2>
+    <p>You can ask for a copy of your data, have it corrected, have it deleted, or object to how it is used. You can also complain to the data protection authority where you live. To do any of these, write to <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a> from the email you signed in with. Deletion is also available in the app without writing to anyone.</p>
+
+    <h2 id="no-selling">No selling, no advertising</h2>
+    <p>We do not sell your data, share it with advertisers, or use it to build a profile of you for anyone. The processors named on this page (Supabase, PostHog, the app stores' push services and the site host) act only on our instructions.</p>
+
+    <h2 id="age">Age</h2>
+    <p>SkillStreak is for adults. You must be at least (T003: minimum age) to use it.</p>
+
+    <h2 id="deletion">Deleting your data</h2>
+    <p>In the app: Profile › Account › Delete account, with two confirmations. The account and every server row are deleted at once and for good, and PostHog deletion is requested. By email: write to <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a> with the subject "Delete my account" from the sign-in email; it is carried out within 30 days and normally within 7. The full steps are on <a href="/delete-account/">the deletion page</a>. Data on your own phone is removed when you uninstall the app.</p>
+
+    <h2 id="changes">Changes</h2>
+    <p>When this page changes, the date at the top changes with it. The history of every version is kept in the project's source repository.</p>
+  </Legal>
+</Base>

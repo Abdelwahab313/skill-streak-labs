@@ -214,7 +214,7 @@ the mapping.
 | 9 | Beta sign-up email and the link source | on the site's form | the beta invite and beta-only messages | our Postgres | until requested or the beta list is retired at the checkpoint | email request via `/support` | 007 FR-011, FR-012 |
 | 10 | Support emails | when the learner writes | replying | the founder's mailbox (provider T003) | as long as the thread is needed | on request | 007 FR-008 |
 | 11 | Site visits | on every page | none by us: no cookies, no analytics | the host may keep short-lived access logs (Cloudflare; assumed) | host's default | n/a | 007 FR-005 |
-| 12 | *Pending 004*: push token and chosen reminder time | when the learner turns reminders on | the daily reminder | our Postgres; Apple/Google push services | until turned off or deletion | in-app | fill from 004's spec before publishing (T010) |
+| 12 | Reminders: per learner, reminder on/off and the minute of day; per install, the push token, platform, last known zone and when the token was last seen | when the learner turns reminders on; token sent with the install record whether signed in or not | the daily reminder, and cancelling it on one phone when the session is done on another | our Postgres; Apple's and Google's push services, and the relay provider 004's open ADR picks (Expo Push Service is the candidate) | until reminders are turned off or the account is deleted | in-app deletion deletes the setting and the tokens of every erased install | 004 spec FR-012, FR-014; 004 data-model.md `push_token` (spec still a draft on 2026-09-29; the provider line on `/privacy` is re-read when the 004 ADR closes) |
 
 Also stated on the page: the controller's name and contact (T003), the
 learner's rights (access, correction, deletion, objection, complaint to a
