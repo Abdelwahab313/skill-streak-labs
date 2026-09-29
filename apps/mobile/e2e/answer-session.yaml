@@ -1,0 +1,33 @@
+# 005 T025/T026: a fresh install (new install id) onboards with go/refresh and answers its whole
+# 12-card session, which makes the day done and triggers the install-only upload (FR-003).
+# Each answer logs `verdict_ms` (Session.tsx); read it from `adb logcat` for SC-009.
+#
+# Run: maestro test apps/mobile/e2e/answer-session.yaml
+appId: com.skillstreak.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: track-go
+- tapOn:
+    id: continue
+- tapOn:
+    id: goal-refresh
+- tapOn:
+    id: confirm
+- assertVisible:
+    id: card
+- repeat:
+    times: 12
+    commands:
+      - runFlow: answer-card.yaml
+# 003 FR-002: a finished day may first show the once-a-day sign-in prompt.
+- runFlow:
+    when:
+      visible:
+        id: signin-not-now
+    commands:
+      - tapOn:
+          id: signin-not-now
+- assertVisible:
+    id: "seal|nothing-due"

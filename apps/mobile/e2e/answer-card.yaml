@@ -1,0 +1,90 @@
+# Answers the card on screen through whichever input it has, then taps next.
+# Shared by kill-mid-session-style flows and answer-session.yaml (005 SC-009 timing runs).
+# Maestro sees on-screen elements only and ids are regexes: bring the card's input into
+# view first (long code pushes it below the fold).
+appId: com.skillstreak.mobile
+---
+- scrollUntilVisible:
+    element:
+      id: "option-A|step-A|typed|reveal"
+- runFlow:
+    when:
+      visible:
+        id: option-A
+    commands:
+      - tapOn:
+          id: option-A
+- runFlow:
+    when:
+      visible:
+        id: step-A
+    commands:
+      # Place every step (any order is an answer); bundle max is 6 steps.
+      - tapOn:
+          id: step-A
+      - tapOn:
+          id: step-B
+      - runFlow:
+          when:
+            visible:
+              id: step-C
+          commands:
+            - tapOn:
+                id: step-C
+      - runFlow:
+          when:
+            visible:
+              id: step-D
+          commands:
+            - tapOn:
+                id: step-D
+      - runFlow:
+          when:
+            visible:
+              id: step-E
+          commands:
+            - tapOn:
+                id: step-E
+      - runFlow:
+          when:
+            visible:
+              id: step-F
+          commands:
+            - tapOn:
+                id: step-F
+      - scrollUntilVisible:
+          element:
+            id: submit
+      - tapOn:
+          id: submit
+- runFlow:
+    when:
+      visible:
+        id: typed
+    commands:
+      - tapOn:
+          id: typed
+      - inputText: "x"
+      - hideKeyboard
+      - scrollUntilVisible:
+          element:
+            id: submit
+      - tapOn:
+          id: submit
+- runFlow:
+    when:
+      visible:
+        id: reveal
+    commands:
+      - tapOn:
+          id: reveal
+      - scrollUntilVisible:
+          element:
+            id: pass
+      - tapOn:
+          id: pass
+- scrollUntilVisible:
+    element:
+      id: next
+- tapOn:
+    id: next

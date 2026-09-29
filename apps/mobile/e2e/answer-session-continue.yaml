@@ -1,0 +1,25 @@
+# 005 T025 check 2: relaunch the existing install (state kept) on a new emulator day and
+# answer every card of that day's session. Used after answer-session.yaml with airplane
+# mode on and the emulator clock moved forward one day.
+#
+# Run: maestro test apps/mobile/e2e/answer-session-continue.yaml
+appId: com.skillstreak.mobile
+---
+- launchApp
+- assertVisible:
+    id: card
+- repeat:
+    while:
+      visible:
+        id: card
+    commands:
+      - runFlow: answer-card.yaml
+- runFlow:
+    when:
+      visible:
+        id: signin-not-now
+    commands:
+      - tapOn:
+          id: signin-not-now
+- assertVisible:
+    id: "seal|nothing-due"

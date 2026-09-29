@@ -257,9 +257,12 @@ struct and one golden test covers the text.
   `update_required` check (an app the server has refused as too old sends
   nothing, install records included) and before the learner batch:
   1. for each `uncapturedDoneDays()` row: `captureDayDone(row)`, then
-     `markCaptured(uid)`. This is FR-017's "first sync trigger after the day
-     is done", exactly once per day. It is local only: the SDK queues the
-     event and sends it itself (FR-019);
+     `markCaptured(local_day)`. This is FR-017's "start of the first sync run
+     after the day is done", exactly once per day. A trigger that arrives
+     while a sync is in flight (for example a request hanging on a
+     black-holed network) is a no-op by 003's single flight, so the capture
+     waits for the next run. It is local only: the SDK queues the event and
+     sends it itself (FR-019);
   2. `POST /v1/install/sync` with `pendingInstallBatch(500)`, through the
      existing `request()` with a new `auth = false` option that skips the
      token and the `Authorization` header. It uses the same 413-halving, 5xx

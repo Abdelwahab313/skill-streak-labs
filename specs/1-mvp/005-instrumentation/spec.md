@@ -404,8 +404,10 @@ hand-computed values.
   persons. Each install that sends events has a PostHog person, so that FR-026
   can delete its events.
 - **FR-017**: The app sends exactly two events:
-  - `daily_session_done`, once per done day, captured at the first sync
-    trigger (003 FR-014) after the daily session is done, with
+  - `daily_session_done`, once per done day, captured at the start of the
+    first sync run after the daily session is done (a 003 FR-014 trigger that
+    finds a sync already in flight is a no-op, as in 003, so the capture waits
+    for the next run), with
     `local_day`, `done_at` and `time_zone`, the same values as the
     install-only record (FR-001);
   - `install_linked`, after each successful sign-in (003 `PUT /v1/me`), with
@@ -610,4 +612,6 @@ hand-computed values.
 | SDK default properties (device model, OS and app version) are not personal data | Assumed |
 | Default-on analytics with disclosure in the privacy policy and beta invite, no toggle, is legally adequate for EU learners | Assumed; not checked by anyone qualified |
 | Emails can be resolved to learner ids through the identity provider's admin API when the report runs | Assumed; verify in `plan.md` against Supabase docs |
-| Kill-limit metrics can be computed from the server plus a second analytics source | Assumed until SC-001 and SC-002 pass (`stage.md`, Claims) |
+| Kill-limit metrics can be computed from the server plus a second analytics source | Verified: `api/metrics_test.go` (`TestMeasureCohort60`, `TestReconcileSingleDifference`) and `api/report_test.go` (`TestReportCohort60`) pass on `api/testdata/cohort-60.json`, 2026-09-29 |
+| SC-009: verdict time is unaffected by an unreachable API and PostHog | Verified on the AVD `skillstreak`, dev build, 2026-09-29: median `verdict_ms` over 24 answers each, API reachable 59.5 ms, API port black-holed on the device (`iptables … --dport 8080 -j DROP`, requests hang; PostHog client keyless so it sends nothing) 75.5 ms; difference 16 ms, within 50 ms. Airplane mode could not be used: the debug dev client cannot load its bundle from Metro with it on |
+| FR-003 offline: install-only records arrive once the network returns | Verified on the AVD, 2026-09-29: two days done with the API port black-holed (emulator clock moved one day), both rows on the server 5 s after the rule was removed and the app reopened |
