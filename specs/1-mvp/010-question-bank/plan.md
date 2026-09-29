@@ -148,13 +148,17 @@ migration:
 
 - Tables: `change_set` (id, `file_sha256`, author, reason, publisher,
   `published_at`, `seq` identity), `track` (slug, held, `version_pin`,
-  `domain_weights` jsonb, `change_set_id`, `updated_at`), `lesson` (id, track,
-  domain, level, `lesson_no`, title, status incl. `planned` and `retired`,
-  `target_q`, `schema_version`, `version_pin`, `change_set_id`, `updated_at`;
-  id pattern check; unique `(track, level, lesson_no)`), `question` (spec
-  FR-002 columns, `q_no`, `doc`, `sha256`, `change_set_id`, `updated_at`; format
-  and status checks; id = lesson id + `-qNN`; `variant_of` self-FK
-  `DEFERRABLE INITIALLY DEFERRED`), `cross_listing` (question, lesson).
+  `domain_weights` jsonb, `sha256`, `change_set_id`, `updated_at`), `lesson`
+  (id, track, domain, level, `lesson_no`, title, status incl. `planned` and
+  `retired`, `target_q`, `schema_version`, `version_pin`, `sha256`,
+  `change_set_id`, `updated_at`; id pattern check; unique `(track, level,
+  lesson_no)`), `question` (spec FR-002 columns, `q_no`, `doc`, `sha256`,
+  `change_set_id`, `updated_at`; format and status checks; id = lesson id +
+  `-qNN`; `variant_of` self-FK `DEFERRABLE INITIALLY DEFERRED`),
+  `cross_listing` (question, lesson). Every row kind carries `sha256` so a
+  `lesson` or `track` entry has a base like a question and `rebuild --verify`
+  compares `(id, sha256)` on all three. `change_set_id` is null on draft rows
+  that came from an unpublished change set.
 - Indexes: GIN on `question.tags`; `(format, status)`.
 - No `ON DELETE` anywhere; `cross_listing` is the only table rows leave.
 - Roles: `content_reader` (usage, select, default select) and
