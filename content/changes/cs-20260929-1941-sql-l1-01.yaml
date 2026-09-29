@@ -1,0 +1,842 @@
+id: cs-20260929-1941-sql-l1-01
+author: abdelwahab
+reason: Author sql-L1-01-nulls-three-valued
+created: '2026-09-29T19:41:00Z'
+entries:
+  - op: put
+    id: sql-L1-01-nulls-three-valued-q01
+    base: new
+    question:
+      id: sql-L1-01-nulls-three-valued-q01
+      lesson_id: sql-L1-01-nulls-three-valued
+      format: predict-output
+      status: verified
+      difficulty: 1
+      tags:
+        - null-comparison
+        - is-null
+        - cross-engine
+      trap: true
+      source: https://www.postgresql.org/docs/17/functions-comparison.html
+      last_verified: '2026-09-29'
+      stem: The support dashboard's "users without a phone number" tile has read 0 since launch, although support knows Grace has none. What does the count return on PostgreSQL 17, MySQL 8.4 and SQLite 3.51?
+      body:
+        code:
+          - type: code
+            lang: sql
+            text: |-
+              CREATE TABLE users (id int PRIMARY KEY, name varchar(40) NOT NULL, phone varchar(20));
+              INSERT INTO users VALUES (1, 'Ada', '555-0100'), (2, 'Grace', NULL), (3, 'Linus', '555-0199');
+              SELECT count(*) AS missing_phone FROM users WHERE phone = NULL;
+      choices:
+        options:
+          A: 1 on all three engines
+          B: 1 on MySQL and SQLite, an error on PostgreSQL
+          C: 0 on all three engines
+          D: 0 on PostgreSQL, 1 on MySQL and SQLite
+      answer:
+        key: C
+      reveal:
+        why: "Comparison operators \"yield null (signifying unknown), not true or false, when either input is null\", so `phone = NULL` is unknown for every row, Grace's included, and `WHERE` keeps only rows whose condition is true. The docs say it outright: \"Do not write expression = NULL because NULL is not equal to NULL\". MySQL and SQLite follow the same rule, and `phone IS NULL` is the test that returns 1 on all three."
+        why_not:
+          - type: ul
+            items:
+              - A) Reads `= NULL` as an equality that a NULL phone satisfies; NULL is not equal to NULL, so no row is true.
+              - B) Expects PostgreSQL to reject the comparison; it parses on all three engines and simply yields unknown.
+              - D) Assumes MySQL and SQLite relax the rule; both returned 0 in the run.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PostgreSQL:
+               missing_phone 
+              ---------------
+                           0
+              (1 row)
+
+              MySQL:
+              +---------------+
+              | missing_phone |
+              +---------------+
+              |             0 |
+              +---------------+
+              SQLite:
+              missing_phone
+              -------------
+              0            
+              --- same query with WHERE phone IS NULL: 1 on PostgreSQL, MySQL and SQLite
+          - type: p
+            text: docker postgres:17 (PostgreSQL 17.11, psql `\pset null NULL`), docker mysql:8.4 (8.4.5), SQLite 3.51.0 CLI (`.nullvalue NULL`).
+  - op: put
+    id: sql-L1-01-nulls-three-valued-q02
+    base: new
+    question:
+      id: sql-L1-01-nulls-three-valued-q02
+      lesson_id: sql-L1-01-nulls-three-valued
+      format: fill-blank
+      status: verified
+      difficulty: 1
+      tags:
+        - coalesce
+        - null-default
+        - portable-sql
+      source: https://www.postgresql.org/docs/17/functions-conditional.html
+      last_verified: '2026-09-29'
+      stem: The support report now lists every user, and the product owner wants `unknown` instead of an empty cell where the phone is missing. Fill the blank with the one function that runs unchanged on PostgreSQL 17, MySQL 8.4 and SQLite 3.51.
+      body:
+        code:
+          - type: code
+            lang: sql
+            text: |-
+              CREATE TABLE users (id int PRIMARY KEY, name varchar(40) NOT NULL, phone varchar(20));
+              INSERT INTO users VALUES (1, 'Ada', '555-0100'), (2, 'Grace', NULL);
+              SELECT name, ____(phone, 'unknown') AS phone FROM users ORDER BY id;
+      answer:
+        accepted:
+          - COALESCE
+          - coalesce
+        text: '`COALESCE` (accepted: `coalesce`)'
+      reveal:
+        why: '`COALESCE` "returns the first of its arguments that is not null", so a stored phone wins and `unknown` fills the gap; it takes any number of fallbacks. MySQL and SQLite also ship `IFNULL(a, b)`, but PostgreSQL 17 has no such function (the run fails with "function ifnull(unknown, unknown) does not exist"), so `COALESCE` is the portable spelling.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PostgreSQL:
+               name  |  phone   
+              -------+----------
+               Ada   | 555-0100
+               Grace | unknown
+              (2 rows)
+
+              MySQL:
+              +-------+----------+
+              | name  | phone    |
+              +-------+----------+
+              | Ada   | 555-0100 |
+              | Grace | unknown  |
+              +-------+----------+
+              SQLite:
+              name   phone   
+              -----  --------
+              Ada    555-0100
+              Grace  unknown 
+              --- SELECT IFNULL(NULL, 'x') on PostgreSQL:
+              ERROR:  function ifnull(unknown, unknown) does not exist
+          - type: p
+            text: docker postgres:17 (PostgreSQL 17.11), docker mysql:8.4 (8.4.5), SQLite 3.51.0 CLI, blank filled with `COALESCE`; `IFNULL(NULL, 'x')` returned `x` on MySQL and SQLite.
+  - op: put
+    id: sql-L1-01-nulls-three-valued-q03
+    base: new
+    question:
+      id: sql-L1-01-nulls-three-valued-q03
+      lesson_id: sql-L1-01-nulls-three-valued
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - count-star
+        - aggregates-skip-null
+        - avg
+      source: https://www.postgresql.org/docs/17/functions-aggregate.html
+      last_verified: '2026-09-29'
+      stem: A review widget computes the three numbers below, and a teammate insists the average must be 2.67 because there are three reviews. What does the query return, as reviews, rated and the average, on all three engines?
+      body:
+        code:
+          - type: code
+            lang: sql
+            text: |-
+              CREATE TABLE reviews (id int PRIMARY KEY, stars int);
+              INSERT INTO reviews VALUES (1, 5), (2, 3), (3, NULL);
+              SELECT count(*) AS reviews, count(stars) AS rated, avg(stars) AS avg_stars FROM reviews;
+      choices:
+        options:
+          A: 3, 3 and 2.67
+          B: 3, 2 and 4
+          C: 2, 2 and 4
+          D: 3, 2 and NULL
+      answer:
+        key: B
+      reveal:
+        why: '`count(*)` "computes the number of input rows" while `count(stars)` counts "input rows in which the input value is not null", and `avg` is "the average (arithmetic mean) of all the non-null input values", so 8 / 2 = 4. The unrated review is a row but never enters the average; nothing turns its NULL into 0. MySQL states the same rule ("aggregate functions ignore NULL values") and SQLite matched in the run; only the display of 4 differs.'
+        why_not:
+          - type: ul
+            items:
+              - A) Treats the missing rating as 0, so it is both counted as rated and averaged in as 8 / 3.
+              - C) Has `count(*)` skip the row with a NULL; only `count(stars)` looks at the column.
+              - D) Expects NULL to poison the aggregate the way it poisons `stars + 1`; aggregates skip NULL inputs instead.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PostgreSQL:
+               reviews | rated |     avg_stars      
+              ---------+-------+--------------------
+                     3 |     2 | 4.0000000000000000
+              (1 row)
+
+              MySQL:
+              +---------+-------+-----------+
+              | reviews | rated | avg_stars |
+              +---------+-------+-----------+
+              |       3 |     2 |    4.0000 |
+              +---------+-------+-----------+
+              SQLite:
+              reviews  rated  avg_stars
+              -------  -----  ---------
+              3        2      4.0      
+          - type: p
+            text: docker postgres:17 (PostgreSQL 17.11), docker mysql:8.4 (8.4.5), SQLite 3.51.0 CLI; second derivation `python3 -c 'print((5+3)/2, (5+3)/3)'` gives 4.0 2.6666666666666665.
+  - op: put
+    id: sql-L1-01-nulls-three-valued-q04
+    base: new
+    question:
+      id: sql-L1-01-nulls-three-valued-q04
+      lesson_id: sql-L1-01-nulls-three-valued
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - not-equal
+        - is-null
+        - three-valued-logic
+      source: https://www.postgresql.org/docs/17/functions-comparison.html
+      last_verified: '2026-09-29'
+      stem: Finance's "invoices not yet paid" list shows only invoice 2, yet invoice 3 has no status at all and is unpaid. Which `WHERE` clause lists both 2 and 3 on PostgreSQL 17, MySQL 8.4 and SQLite 3.51?
+      body:
+        code:
+          - type: code
+            lang: sql
+            text: |-
+              CREATE TABLE invoices (id int PRIMARY KEY, status varchar(10));
+              INSERT INTO invoices VALUES (1, 'paid'), (2, 'open'), (3, NULL);
+              SELECT id FROM invoices WHERE status <> 'paid' ORDER BY id;
+              -- returns 2 only
+      choices:
+        options:
+          A: "`WHERE status != 'paid'`"
+          B: "`WHERE NOT (status = 'paid')`"
+          C: "`WHERE COALESCE(status, 'paid') <> 'paid'`"
+          D: "`WHERE status <> 'paid' OR status IS NULL`"
+      answer:
+        key: D
+      reveal:
+        why: "\"`7 = NULL` yields null, as does `7 <> NULL`\": the row with no status is unknown under `<>`, not true, and `WHERE` discards it. Adding `OR status IS NULL` makes that row true (unknown `OR` true is true) and leaves the others unchanged. PostgreSQL 17 and SQLite 3.51 can say the same in one predicate, `status IS DISTINCT FROM 'paid'`, but MySQL 8.4 has no such operator, so the `OR` form is the portable one."
+        why_not:
+          - type: ul
+            items:
+              - A) `!=` is the same operator under another spelling and still yields unknown for a NULL status.
+              - B) `NOT` of unknown is unknown, so negating the comparison changes nothing for invoice 3.
+              - C) Turns a missing status into `paid` before comparing, so invoice 3 is excluded on purpose.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PostgreSQL (original, then A, B, C, D):
+               id 
+              ----
+                2
+              (1 row)
+
+               id 
+              ----
+                2
+              (1 row)
+
+               id 
+              ----
+                2
+              (1 row)
+
+               id 
+              ----
+                2
+              (1 row)
+
+               id 
+              ----
+                2
+                3
+              (2 rows)
+
+              MySQL (D; the original and A, B, C each returned the single row 2):
+              +----+
+              | id |
+              +----+
+              |  2 |
+              |  3 |
+              +----+
+              SQLite (D; the original and A, B, C each returned the single row 2):
+              id
+              --
+              2 
+              3 
+          - type: p
+            text: docker postgres:17 (PostgreSQL 17.11), docker mysql:8.4 (8.4.5), SQLite 3.51.0 CLI.
+  - op: put
+    id: sql-L1-01-nulls-three-valued-q05
+    base: new
+    question:
+      id: sql-L1-01-nulls-three-valued-q05
+      lesson_id: sql-L1-01-nulls-three-valued
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - not-in
+        - not-exists
+        - null-subquery
+      source: https://www.postgresql.org/docs/17/functions-subquery.html
+      last_verified: '2026-09-29'
+      stem: The "customers who never ordered" export came back empty the week guest checkout started storing orders without a customer. Which rewrite lists Grace and Linus on PostgreSQL 17, MySQL 8.4 and SQLite 3.51?
+      body:
+        code:
+          - type: code
+            lang: sql
+            text: |-
+              CREATE TABLE customers (id int PRIMARY KEY, name varchar(40) NOT NULL);
+              CREATE TABLE orders (id int PRIMARY KEY, customer_id int);
+              INSERT INTO customers VALUES (1, 'Ada'), (2, 'Grace'), (3, 'Linus');
+              INSERT INTO orders VALUES (10, 1), (11, NULL);
+              SELECT c.name FROM customers c
+              WHERE c.id NOT IN (SELECT customer_id FROM orders) ORDER BY c.id;
+              -- returns no rows
+      choices:
+        options:
+          A: '`WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)`'
+          B: '`WHERE NOT (c.id IN (SELECT customer_id FROM orders))`'
+          C: '`WHERE c.id NOT IN (SELECT DISTINCT customer_id FROM orders)`'
+          D: '`LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id = NULL`'
+      answer:
+        key: A
+      reveal:
+        why: '`NOT IN` is null when "there are no equal right-hand values and at least one right-hand row yields null", so once a guest order puts a NULL in the list, every customer without a match evaluates to unknown and `WHERE` drops them. `NOT EXISTS` asks whether a matching row exists, and a NULL `customer_id` never matches anything, so Grace and Linus come back on all three engines. Filtering the NULL out of the subquery (`WHERE customer_id IS NOT NULL`) also works.'
+        why_not:
+          - type: ul
+            items:
+              - B) The same membership test with the negation moved outside; `NOT` of unknown is unknown.
+              - C) `DISTINCT` collapses duplicates but keeps the one NULL that makes the result unknown.
+              - D) An anti-join written with `= NULL`, which is never true, so it returns no rows at all.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PostgreSQL (original, then B, C, D, A):
+               name 
+              ------
+              (0 rows)
+
+               name 
+              ------
+              (0 rows)
+
+               name 
+              ------
+              (0 rows)
+
+               name 
+              ------
+              (0 rows)
+
+               name  
+              -------
+               Grace
+               Linus
+              (2 rows)
+
+              MySQL (A; the original and B, C, D each returned an empty set):
+              +-------+
+              | name  |
+              +-------+
+              | Grace |
+              | Linus |
+              +-------+
+              SQLite (A; the original and B, C, D each returned no rows):
+              name 
+              -----
+              Grace
+              Linus
+          - type: p
+            text: docker postgres:17 (PostgreSQL 17.11), docker mysql:8.4 (8.4.5), SQLite 3.51.0 CLI.
+  - op: put
+    id: sql-L1-01-nulls-three-valued-q06
+    base: new
+    question:
+      id: sql-L1-01-nulls-three-valued-q06
+      lesson_id: sql-L1-01-nulls-three-valued
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - three-valued-logic
+        - or-with-null
+        - where-filter
+      source: https://www.postgresql.org/docs/17/functions-logical.html
+      last_verified: '2026-09-29'
+      stem: The reminder job picks tasks that are done or due before October 1, and `done` is NULL on tasks imported before the flag existed. Which ids does the query return on PostgreSQL 17, MySQL 8.4 and SQLite 3.51?
+      body:
+        code:
+          - type: code
+            lang: sql
+            text: |-
+              CREATE TABLE tasks (id int PRIMARY KEY, done int, due date NOT NULL);
+              INSERT INTO tasks VALUES (1, 1, '2026-10-05'), (2, NULL, '2026-09-20'),
+                                      (3, NULL, '2026-10-05'), (4, 0, '2026-10-05');
+              SELECT id FROM tasks WHERE done = 1 OR due < '2026-10-01' ORDER BY id;
+      choices:
+        options:
+          A: 1 only
+          B: 1 and 2
+          C: 1, 2 and 3
+          D: no rows
+      answer:
+        key: B
+      reveal:
+        why: 'SQL "uses a three-valued logic system with true, false, and null": in the `OR` truth table, `NULL OR TRUE` is `TRUE` and `NULL OR FALSE` is `NULL`. Task 2 is unknown on `done = 1` but its due date makes the `OR` true, so it is kept; task 3 is unknown on one side and false on the other, stays unknown, and `WHERE` keeps only rows whose condition is true.'
+        why_not:
+          - type: ul
+            items:
+              - A) Lets the NULL flag poison the whole condition; `OR` with a true side is true whatever the other side is.
+              - C) Keeps task 3 by treating unknown like true in `WHERE`; only true rows survive the filter.
+              - D) Assumes one NULL flag makes every row unknown; tasks 1 and 4 have a flag, and task 2 is rescued by its date.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PostgreSQL:
+               id 
+              ----
+                1
+                2
+              (2 rows)
+
+              MySQL:
+              +----+
+              | id |
+              +----+
+              |  1 |
+              |  2 |
+              +----+
+              SQLite:
+              id
+              --
+              1 
+              2 
+          - type: p
+            text: docker postgres:17 (PostgreSQL 17.11), docker mysql:8.4 (8.4.5), SQLite 3.51.0 CLI.
+  - op: put
+    id: sql-L1-01-nulls-three-valued-q07
+    base: new
+    question:
+      id: sql-L1-01-nulls-three-valued-q07
+      lesson_id: sql-L1-01-nulls-three-valued
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - case-expression
+        - is-null
+        - cross-engine
+      source: https://www.sqlite.org/lang_expr.html
+      last_verified: '2026-09-29'
+      stem: A shipments screen should read `unassigned` for parcels with no carrier, but the review build shows an empty cell for parcel 2. Which rewrite of the `CASE` prints `unassigned` on PostgreSQL 17, MySQL 8.4 and SQLite 3.51?
+      body:
+        code:
+          - type: code
+            lang: sql
+            text: |-
+              CREATE TABLE shipments (id int PRIMARY KEY, carrier varchar(20));
+              INSERT INTO shipments VALUES (1, 'DHL'), (2, NULL);
+              SELECT id, CASE carrier WHEN NULL THEN 'unassigned' ELSE carrier END AS carrier
+              FROM shipments ORDER BY id;
+              -- parcel 2 still shows NULL
+      choices:
+        options:
+          A: "`CASE carrier WHEN 'NULL' THEN 'unassigned' ELSE carrier END`"
+          B: "`CASE (carrier = NULL) WHEN TRUE THEN 'unassigned' ELSE carrier END`"
+          C: "`CASE WHEN carrier = '' THEN 'unassigned' ELSE carrier END`"
+          D: "`CASE WHEN carrier IS NULL THEN 'unassigned' ELSE carrier END`"
+      answer:
+        key: D
+      reveal:
+        why: "The simple `CASE carrier WHEN x` form compares `carrier` to each `WHEN` value with `=`, and `carrier = NULL` is never true, so the SQLite docs spell out the consequence: \"if the base expression is NULL then the result of the CASE is always the result of evaluating the ELSE expression\". PostgreSQL and MySQL do the same in the run. Only the searched form can ask `IS NULL`; `COALESCE(carrier, 'unassigned')` is the shorter equivalent."
+        why_not:
+          - type: ul
+            items:
+              - A) Compares the carrier to the four-letter string `NULL`, which no row holds.
+              - B) `carrier = NULL` is unknown, never `TRUE`, so the branch cannot fire.
+              - C) An empty string is a value; parcel 2 has none, so `= ''''` is unknown too.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PostgreSQL (original, then A, B, C, D):
+               id | carrier 
+              ----+---------
+                1 | DHL
+                2 | NULL
+              (2 rows)
+
+               id | carrier 
+              ----+---------
+                1 | DHL
+                2 | NULL
+              (2 rows)
+
+               id | carrier 
+              ----+---------
+                1 | DHL
+                2 | NULL
+              (2 rows)
+
+               id | carrier 
+              ----+---------
+                1 | DHL
+                2 | NULL
+              (2 rows)
+
+               id |  carrier   
+              ----+------------
+                1 | DHL
+                2 | unassigned
+              (2 rows)
+
+              MySQL (D; the original and A, B, C each printed NULL for parcel 2):
+              +----+------------+
+              | id | carrier    |
+              +----+------------+
+              |  1 | DHL        |
+              |  2 | unassigned |
+              +----+------------+
+              SQLite (D; the original and A, B, C each printed NULL for parcel 2):
+              id  carrier   
+              --  ----------
+              1   DHL       
+              2   unassigned
+          - type: p
+            text: docker postgres:17 (PostgreSQL 17.11, psql `\pset null NULL`), docker mysql:8.4 (8.4.5), SQLite 3.51.0 CLI (`.nullvalue NULL`).
+  - op: put
+    id: sql-L1-01-nulls-three-valued-q08
+    base: new
+    question:
+      id: sql-L1-01-nulls-three-valued-q08
+      lesson_id: sql-L1-01-nulls-three-valued
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - is-distinct-from
+        - null-safe-equal
+        - cross-engine
+      source: https://dev.mysql.com/doc/refman/8.4/en/comparison-operators.html
+      last_verified: '2026-09-29'
+      stem: A price-sync job on PostgreSQL 17 reports SKUs whose price changed with the predicate below, and the job now has to run on MySQL 8.4 and on the app's SQLite 3.51 database as well. What happens when the query runs unchanged on the two new engines?
+      body:
+        scenario:
+          - type: code
+            lang: sql
+            text: |-
+              CREATE TABLE prices (sku varchar(10) PRIMARY KEY, cents int);
+              CREATE TABLE prices_new (sku varchar(10) PRIMARY KEY, cents int);
+              INSERT INTO prices VALUES ('A', 100), ('B', NULL), ('C', 300);
+              INSERT INTO prices_new VALUES ('A', 100), ('B', NULL), ('C', 350);
+              SELECT p.sku FROM prices p JOIN prices_new n ON n.sku = p.sku
+              WHERE p.cents IS DISTINCT FROM n.cents ORDER BY p.sku;
+      choices:
+        options:
+          A: Both run it, but a SKU whose price is NULL in both tables is reported as changed
+          B: Both reject it, because the predicate is a PostgreSQL extension to SQL
+          C: MySQL rejects it with a syntax error; SQLite 3.51 runs it unchanged
+          D: MySQL runs it unchanged; SQLite rejects it, having only `IS` and `IS NOT`
+      answer:
+        key: C
+      reveal:
+        why: MySQL 8.4 has no `IS DISTINCT FROM`; its null-safe operator is `<=>`, which the manual calls "equivalent to the standard SQL IS NOT DISTINCT FROM operator", so the port is `WHERE NOT (p.cents <=> n.cents)`. SQLite treats `IS DISTINCT FROM` as "an alternative spelling" of its `IS NOT` (added in 3.39.0), so 3.51 runs the query as written. All three forms compare NULL as a value, so SKU B, NULL on both sides, is not reported and only C comes back.
+        why_not:
+          - type: ul
+            items:
+              - A) Describes `<>`, which is unknown when a price is NULL; the null-safe forms treat two NULLs as equal.
+              - B) The predicate is standard SQL; MySQL is the engine that lacks it, and SQLite accepts it.
+              - 'D) Swaps the engines: SQLite has both `IS NOT` and the standard spelling, MySQL has neither.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PostgreSQL:
+               sku 
+              -----
+               C
+              (1 row)
+
+              MySQL:
+              ERROR 1064 (42000) at line 7: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'DISTINCT FROM n.cents ORDER BY p.sku' at line 1
+              MySQL, WHERE NOT (p.cents <=> n.cents):
+              +-----+
+              | sku |
+              +-----+
+              | C   |
+              +-----+
+              SQLite:
+              sku
+              ---
+              C  
+              SQLite, WHERE p.cents IS NOT n.cents:
+              sku
+              ---
+              C  
+          - type: p
+            text: docker postgres:17 (PostgreSQL 17.11), docker mysql:8.4 (8.4.5), SQLite 3.51.0 CLI.
+  - op: put
+    id: sql-L1-01-nulls-three-valued-q09
+    base: new
+    question:
+      id: sql-L1-01-nulls-three-valued-q09
+      lesson_id: sql-L1-01-nulls-three-valued
+      format: predict-output
+      status: verified
+      difficulty: 1
+      tags:
+        - null-propagation
+        - arithmetic
+        - coalesce
+      source: https://dev.mysql.com/doc/refman/8.4/en/problems-with-null.html
+      last_verified: '2026-09-29'
+      stem: A packing slip computes `total` as below, and the shipping fee is set only after the parcel is weighed. What is `total` for order 2 on PostgreSQL 17, MySQL 8.4 and SQLite 3.51?
+      body:
+        code:
+          - type: code
+            lang: sql
+            text: |-
+              CREATE TABLE orders (id int PRIMARY KEY, amount int NOT NULL, shipping int);
+              INSERT INTO orders VALUES (1, 100, 5), (2, 80, NULL);
+              SELECT id, amount + shipping AS total FROM orders ORDER BY id;
+      choices:
+        options:
+          A: '`NULL`'
+          B: '`80`'
+          C: the row is left out of the result
+          D: an error, since NULL cannot be added to an integer
+      answer:
+        key: A
+      reveal:
+        why: '"An expression that contains NULL always produces a NULL value unless otherwise indicated in the documentation for the operators and functions involved", and `+` is no exception, so an unknown fee makes the total unknown on all three engines. The row still appears, because expressions in the select list never filter. `amount + COALESCE(shipping, 0)` is the fix when an unset fee should count as zero.'
+        why_not:
+          - type: ul
+            items:
+              - B) Treats NULL as 0; SQL has no default value for unknown, `COALESCE` has to supply one.
+              - C) Only `WHERE` discards rows; a NULL produced in the select list is shown as NULL.
+              - D) Carries over the habit of typed languages; SQL arithmetic accepts NULL and returns NULL.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PostgreSQL:
+               id | total 
+              ----+-------
+                1 |   105
+                2 |  NULL
+              (2 rows)
+
+              MySQL:
+              +----+-------+
+              | id | total |
+              +----+-------+
+              |  1 |   105 |
+              |  2 |  NULL |
+              +----+-------+
+              SQLite:
+              id  total
+              --  -----
+              1   105  
+              2   NULL 
+          - type: p
+            text: docker postgres:17 (PostgreSQL 17.11, psql `\pset null NULL`), docker mysql:8.4 (8.4.5), SQLite 3.51.0 CLI (`.nullvalue NULL`).
+  - op: put
+    id: sql-L1-01-nulls-three-valued-q10
+    base: new
+    question:
+      id: sql-L1-01-nulls-three-valued-q10
+      lesson_id: sql-L1-01-nulls-three-valued
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - group-by
+        - null-grouping
+        - cross-engine
+      source: https://dev.mysql.com/doc/refman/8.4/en/working-with-null.html
+      last_verified: '2026-09-29'
+      stem: A signups-by-country tile groups users, and two of them have no country yet. What does the query return on PostgreSQL 17, MySQL 8.4 and SQLite 3.51?
+      body:
+        code:
+          - type: code
+            lang: sql
+            text: |-
+              CREATE TABLE users (id int PRIMARY KEY, country varchar(2));
+              INSERT INTO users VALUES (1, 'DE'), (2, NULL), (3, 'DE'), (4, NULL), (5, 'DE');
+              SELECT country, count(*) AS n FROM users GROUP BY country ORDER BY n DESC;
+      choices:
+        options:
+          A: 'two rows: `DE` 3 and `NULL` 2'
+          B: 'three rows: `DE` 3, `NULL` 1 and `NULL` 1'
+          C: 'one row: `DE` 3, since NULL rows form no group'
+          D: 'an error: a NULL value cannot be grouped'
+      answer:
+        key: A
+      reveal:
+        why: "\"Two NULL values are regarded as equal in a GROUP BY\", so grouping collects every unknown country into one group even though `NULL = NULL` is never true in `WHERE`; `GROUP BY`, `DISTINCT` and `UNION` use this not-distinct test instead of `=`. PostgreSQL and SQLite returned the same two rows in the run. Label that group with `COALESCE(country, 'unknown')` when the tile needs a name."
+        why_not:
+          - type: ul
+            items:
+              - B) Applies the `WHERE` rule that NULL never equals NULL to grouping; grouping uses the not-distinct test.
+              - C) Expects grouping to drop NULL keys the way aggregates skip NULL inputs; only aggregated values are skipped.
+              - D) NULL is a legal grouping value on all three engines; no engine raised an error.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PostgreSQL:
+               country | n 
+              ---------+---
+               DE      | 3
+               NULL    | 2
+              (2 rows)
+
+              MySQL:
+              +---------+---+
+              | country | n |
+              +---------+---+
+              | DE      | 3 |
+              | NULL    | 2 |
+              +---------+---+
+              SQLite:
+              country  n
+              -------  -
+              DE       3
+              NULL     2
+          - type: p
+            text: docker postgres:17 (PostgreSQL 17.11, psql `\pset null NULL`), docker mysql:8.4 (8.4.5), SQLite 3.51.0 CLI (`.nullvalue NULL`).
+  - op: put
+    id: sql-L1-01-nulls-three-valued-q11
+    base: new
+    question:
+      id: sql-L1-01-nulls-three-valued-q11
+      lesson_id: sql-L1-01-nulls-three-valued
+      format: order-steps
+      status: verified
+      difficulty: 2
+      tags:
+        - not-null-constraint
+        - backfill
+        - schema-change
+      source: https://www.postgresql.org/docs/17/sql-altertable.html
+      last_verified: '2026-09-29'
+      stem: You are adding a required `locale` column to `users` on PostgreSQL 17 (the MySQL 8.4 replica of the service does the same) while signups keep arriving. Order the steps so the `NOT NULL` constraint goes on without failing.
+      choices:
+        steps:
+          A: "Backfill the existing rows: `UPDATE users SET locale = 'en' WHERE locale IS NULL`, in batches"
+          B: 'Add the column without a constraint: `ALTER TABLE users ADD COLUMN locale varchar(10)`'
+          C: 'Add the constraint: `ALTER TABLE users ALTER COLUMN locale SET NOT NULL` (MySQL: `MODIFY locale varchar(10) NOT NULL`)'
+          D: Deploy the app change that writes `locale` on every new signup
+          E: 'Check the table is clean: `SELECT count(*) FROM users WHERE locale IS NULL`, expecting 0'
+      answer:
+        sequence: B, D, A, E, C
+        text: B, D, A, E, C
+      reveal:
+        why: "`SET NOT NULL` \"may only be applied to a column provided none of the records in the table contain a NULL value for the column\", checked \"by scanning the entire table\", and MySQL's `MODIFY ... NOT NULL` fails the same way (error 1138, \"Invalid use of NULL value\") under its default strict mode. The column must exist before anything writes it (B first); the app has to stop creating NULLs before the backfill (D before A), or signups between the backfill and the constraint reintroduce them; the count (E) proves the table is clean right before the constraint goes on (C). SQLite 3.51 has no `ALTER COLUMN` at all (the run reports a syntax error), so there the table is rebuilt instead."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PostgreSQL, SET NOT NULL with two NULL rows, then backfill, count, SET NOT NULL again:
+              ALTER TABLE
+              ERROR:  column "locale" of relation "users" contains null values
+              UPDATE 2
+               still_null 
+              ------------
+                        0
+              (1 row)
+
+              ALTER TABLE
+              MySQL, MODIFY ... NOT NULL with two NULL rows, then backfill, count, MODIFY again:
+              ERROR 1138 (22004) at line 5: Invalid use of NULL value
+              +------------+
+              | still_null |
+              +------------+
+              |          0 |
+              +------------+
+              SQLite, ALTER TABLE users ALTER COLUMN locale SET NOT NULL:
+              Parse error near line 5: near "ALTER": syntax error
+          - type: p
+            text: docker postgres:17 (PostgreSQL 17.11), docker mysql:8.4 (8.4.5, default sql_mode with STRICT_TRANS_TABLES), SQLite 3.51.0 CLI; the second ALTER on MySQL printed nothing, which is success in the mysql client.
+  - op: put
+    id: sql-L1-01-nulls-three-valued-q12
+    base: new
+    question:
+      id: sql-L1-01-nulls-three-valued-q12
+      lesson_id: sql-L1-01-nulls-three-valued
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - three-valued-logic
+        - not-unknown
+        - where-filter
+      source: https://www.postgresql.org/docs/17/queries-table-expressions.html
+      last_verified: '2026-09-29'
+      stem: Invoice 3 has a NULL `status`. In `WHERE NOT (status = 'paid')`, what does the condition evaluate to for that row, and what does `WHERE` do with the row?
+      choices:
+        options:
+          A: true, and the row is kept
+          B: unknown, and the row is discarded
+          C: false, and the row is discarded
+          D: unknown, and the row is kept
+      answer:
+        key: B
+      reveal:
+        why: "`status = 'paid'` is unknown when `status` is NULL, and the truth table for `NOT` maps null to null. `WHERE` then keeps a row only \"if the result of the condition is true, otherwise (i.e., if the result is false or null) it is discarded\". That is why negating a comparison never brings the NULL rows back; only `IS NULL` (or a null-safe operator) does."
+        why_not:
+          - type: ul
+            items:
+              - A) Two-valued habit, where `NOT` of "not true" is true; in SQL, `NOT` of unknown stays unknown.
+              - C) Treats a comparison with NULL as false; it is unknown, and the third value is what makes `NOT` unable to flip it.
+              - D) Assumes `WHERE` removes only false rows; it removes unknown ones too, which is the whole trap.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PostgreSQL, SELECT id, NOT (status = 'paid') AS cond FROM invoices; then the WHERE form:
+               id | cond 
+              ----+------
+                3 | NULL
+              (1 row)
+
+               id 
+              ----
+              (0 rows)
+
+              MySQL:
+              +----+------+
+              | id | cond |
+              +----+------+
+              |  3 | NULL |
+              +----+------+
+              SQLite:
+              id  cond
+              --  ----
+              3   NULL
+          - type: p
+            text: docker postgres:17 (PostgreSQL 17.11, psql `\pset null NULL`), docker mysql:8.4 (8.4.5), SQLite 3.51.0 CLI (`.nullvalue NULL`); the WHERE form returned no rows on MySQL and SQLite as well; invoices holds the single row (3, NULL).
+  - op: lesson
+    id: sql-L1-01-nulls-three-valued
+    base: 0dde20b51152c9300218118ae436b157f9824f380c4a1608ba7a1ce7b7a6aa83
+    lesson:
+      id: sql-L1-01-nulls-three-valued
+      track: sql
+      domain: query-correctness
+      level: L1
+      title: NULLs and three-valued logic
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: PostgreSQL 17.11, MySQL 8.4.5, SQLite 3.51.0
