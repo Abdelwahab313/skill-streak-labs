@@ -154,9 +154,9 @@
 
   <main class="body">
     <h1>What do you need to keep sharp?</h1>
-    <p class="lede">Pick up to 4. Each gets its own goal next.</p>
+    <p class="lede">Pick up to 3. Each gets its own goal next.</p>
 
-    <div class="grid" role="group" aria-label="Skill tracks, pick up to 4" id="grid">
+    <div class="grid" role="group" aria-label="Skill tracks, pick up to 3" id="grid">
       <button class="card" aria-pressed="true">
         <span class="name">Kubernetes</span>
         <span class="stat">312 questions</span>
@@ -191,7 +191,7 @@
       </button>
     </div>
 
-    <p class="count" id="count" aria-live="polite">3 of 4 selected</p>
+    <p class="count" id="count" aria-live="polite">3 of 3 selected</p>
   </main>
 
   <div class="cta-wrap">
@@ -201,7 +201,7 @@
 
 <script>
 (function(){
-  var MAX = 4;
+  var MAX = 3; /* 002 FR-004 */
   var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
   var count = document.getElementById('count');
   var cta = document.getElementById('cta');
@@ -221,7 +221,7 @@
   cards.forEach(function(c){
     c.addEventListener('click', function(){
       var on = c.getAttribute('aria-pressed') === 'true';
-      if (!on && selectedCount() >= MAX) return; /* cap at 4 */
+      if (!on && selectedCount() >= MAX) return; /* cap at 3 */
       c.setAttribute('aria-pressed', on ? 'false' : 'true');
       render();
     });
