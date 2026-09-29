@@ -187,7 +187,7 @@ on the fixtures.
 ## Phase 8: Polish & cross-cutting
 
 - [x] T028 Full suites and types. **Verify**: `pnpm -r test` passes; `pnpm --filter core exec tsc --noEmit` and `pnpm --filter mobile exec tsc --noEmit` exit 0; `go -C api vet ./...` and `go -C api test ./...` pass (010's `api/migrations_test.go` excepted if mid-task, noted here). Result 2026-09-29: core 48/48, mobile 181/181, both `tsc` clean, `go vet` clean, `go test ./...` ok including 010's `migrations_test.go` (00001–00003 applied in order). 005 changed no content; the 010 cutover replaced `scripts/validate_content.py` with `scripts/bank.py`, so no content validator run applies here.
-- [ ] T029 Final check: walk every FR-001…FR-028, SC-001…SC-010, each user story's acceptance scenarios and each edge case in spec.md against the build and the task verifications above, using the coverage table below, and write the result as a "Final check" table at the end of this file. **Verify**: every item traced to a passing task or marked pending-user or pending-device with its blocking task; any gap becomes a new task here before 005 is called done.
+- [x] T029 Final check: walk every FR-001…FR-028, SC-001…SC-010, each user story's acceptance scenarios and each edge case in spec.md against the build and the task verifications above, using the coverage table below, and write the result as a "Final check" table at the end of this file. **Verify**: every item traced to a passing task or marked pending-user or pending-device with its blocking task; any gap becomes a new task here before 005 is called done.
 
 ---
 
@@ -309,3 +309,78 @@ Device T025–T026 → Polish T028–T029; Live T027 when keys arrive
 | Edge: days done before this feature ships | T016, T017 (migration 4), T006/T011 (pre-launch day 0 not a candidate) |
 | Edge: dev and test installs | T001, T018 (disabled without key), T027 |
 | Edge: sessions saved before 003 | T007 (b), T016, T020 (`time_zone: null`) |
+
+## Final check (T029, 2026-09-29)
+
+Every spec item traced to a passing task verification, or marked pending with
+the task that unblocks it. "Automated" means the named Go or jest test passed
+in T028's full run.
+
+| Item | Status |
+| --- | --- |
+| FR-001 | Verified: T004 migration, T007/T008 `TestInstall` (one row per install and day, null zone stored, re-send ignored) |
+| FR-002 | Verified: T007/T008 `TestInstall` (every invalid field → 400, nothing stored; 426 before storing) |
+| FR-003 | Verified: T017/T021 `sync.test.ts` (signed out, after sign-out, pre-005 days backfilled by migration 4), on device T025 checks 1 and 2 |
+| FR-004 | Verified: T007 `TestSignInAfterUnsignedDays` (install rows untouched and still keyed by the install after sign-in; the link is the only join) |
+| FR-005 | Verified: T005 `ServerDoneRows` key, T012 `posthogDoneRows` (latest `install_linked`), `TestMeasureCohort60` (account switch, two devices, reinstall) |
+| FR-006 | Verified: T007 (4 distinct days over 8 rows), `TestMeasureCohort60` (two devices count once) |
+| FR-007 | Verified: `TestMeasureCohort60` (DST nights, LA → Auckland skipped date, civil-date arithmetic) |
+| FR-008 | Verified: `TestMeasureCohort60` (pre-launch, excluded, erased out; day 30 on the checkpoint in), `TestMeasureCohort55` |
+| FR-009 | Verified: T013/T014 `TestExclude` (lower-cased, kind inferred, idempotent add, remove not-found, list shows account match, rows survive account deletion), `TestReportCohort60` (email- and install-excluded learners out of both sources) |
+| FR-010 | Verified: `TestMeasureCohort55` and `TestReportCohort60` (checkpoint = launch + 56, `--launch` required) |
+| FR-011 | Verified: `TestMeasureCohort60` (D30, W1 counts equal hand-written values), `TestMeasureCohort55` (under 50 is a miss), `TestVerdictOnlyAfterCheckpoint` |
+| FR-012 | Verified: `TestReportDeterministic` (equal structs, golden text, bad flags and missing env rejected); no endpoint or schedule exists |
+| FR-013 | Verified: `TestMeasureCohort60`/`TestReportCohort60` ("sources agree" on the fixture) |
+| FR-014 | Verified: `TestReconcileSingleDifference` (one named difference per change; verdict rendered "unagreed" in `render`) |
+| FR-015 | Verified: `TestMeasureCohort60` flags equal the fixture's three hand-placed learners; `TestReportCohort60` |
+| FR-016 | Code half verified: T018/T019 `analytics.test.ts` (constructor options, disabled without a key, distinct id = install id, no identify/alias). Two projects and tokens **pending-user**: T001, T002 |
+| FR-017 | Verified: T020/T021 `sync.test.ts` (once per day, restored sessions not captured), T022 `app.test.tsx` (`install_linked` after `PUT /v1/me`), mock property whitelist (T015) |
+| FR-018 | Code half verified: mock rejects any property outside the two lists; `disableGeoip: true`. Project IP discard **pending-user**: T001, T027 check 4 |
+| FR-019 | Verified: `analytics.test.ts` (nothing throws), SC-009 on device (T026) |
+| FR-020 | Verified against the fake: `TestReportCohort60` (query API rows → metrics, paging). Live response shape **pending-user**: T027 check 2 |
+| FR-021 | Verified: `TestInstall` (three kinds, lower-cased, same-id re-send no-op, no token), `sync.test.ts` (signals sent with the install batch, never to PostHog: mock would reject the event) |
+| FR-022 | Verified: T016/T017 `db.test.ts` (`recordFakeDoorTap`, `recordInvite`, `recordWorkDomain`) |
+| FR-023 | Verified: `TestPayerFigures` (tapper counts once, case-insensitive emails, latest domain per key, non-cohort signals ignored) |
+| FR-024 | Verified: `render` labels the block single-sourced (`TestReportCohort60` asserts the text) |
+| FR-025 | Verified: T009/T010 `TestDelete` SC-006 (rows gone in the same transaction, installs erased, erased install's later upload stored) |
+| FR-026 | Verified against the fake: `TestDelete` (one `bulk_delete`, both ids, `delete_events: true`, bearer key). Live acceptance **pending-user**: T027 check 3 |
+| FR-027 | Verified: `TestDelete` SC-010 (500, timeout, `deletion_errors` → 204 and pending; later delete clears), `TestReportRetriesPending` |
+| FR-028 | Verified: T023 `account.test.tsx` (flush → delete → drop order; nothing dropped on failure). Live event deletion **pending-user**: T027 check 5 |
+| SC-001 | Verified: `TestMeasureCohort60` (pure) and `TestReportCohort60` (Postgres + fake PostHog) on `cohort-60.json` |
+| SC-002 | Verified: `TestReconcileSingleDifference` (every cohort key × days 0–6, 30 × both sources × remove/add) |
+| SC-003 | Verified: `TestInstall` SC-003 case |
+| SC-004 | Verified: `TestSignInAfterUnsignedDays` (server), `sync.test.ts` SC-004 case (device) |
+| SC-005 | Verified: manual mock rules over the whole suite plus `violations` assertions (T015, T024) |
+| SC-006 | Verified: `TestDelete` SC-006 case; report excludes erased installs (`TestMeasureCohort60` erased scenario) |
+| SC-007 | Verified: `TestMeasureCohort55` |
+| SC-008 | Verified: `TestPayerFigures` |
+| SC-009 | Verified on device: T026 (59.5 ms vs 75.5 ms medians, n = 24 each) |
+| SC-010 | Verified: `TestDelete` SC-010 case, `TestReportRetriesPending` |
+| US1 AS1–AS3 | Verified: `TestInstall`, `sync.test.ts`, T025 checks 1–2 |
+| US2 AS1–AS5 | Verified: `TestMeasureCohort55` (AS1, AS3, AS4), `TestVerdictOnlyAfterCheckpoint` (AS2), `TestReportDeterministic` (AS5) |
+| US3 AS1–AS3 | Verified: `TestMeasureCohort60` (AS1, AS3), `TestReconcileSingleDifference` (AS2) |
+| US4 AS1–AS3 | Verified automated: `TestDelete`, `TestReportRetriesPending`, `account.test.tsx`. On device **pending-user**: T025 check 4 (needs 003 T001) |
+| US5 AS1–AS3 | Verified: `TestInstall` FR-021 case, `TestPayerFigures` |
+| Edge: DST transition | Verified: `TestMeasureCohort60` (`dst_new_york`, `dst_berlin`) |
+| Edge: timezone change around day 30 | Verified: `TestMeasureCohort60` (`tz_change_day29`, d30 false) |
+| Edge: day 30 on the checkpoint date | Verified: `TestMeasureCohort60` (`day30_on_checkpoint`) |
+| Edge: reinstall | Verified: `TestMeasureCohort60` (`reinstall_old`/`reinstall_new`, two keys) |
+| Edge: two devices | Verified: `TestMeasureCohort60` (`two_devices`), `TestSignInAfterUnsignedDays` |
+| Edge: clock skew | Verified: `TestMeasureCohort60` flag (`clock_skew`), number unchanged |
+| Edge: sign-in after days of unsigned use | Verified: `TestSignInAfterUnsignedDays`, `sync.test.ts` SC-004 case, `TestMeasureCohort60` (`signin_after_4_days`) |
+| Edge: account switch on one install | Verified: `TestMeasureCohort60` (`account_switch`, key = latest learner in both sources) |
+| Edge: account deletion | Verified: `TestDelete`, `TestMeasureCohort60` (`erased`), `account.test.tsx` |
+| Edge: PostHog deletion fails | Verified: `TestDelete` SC-010, `TestReportRetriesPending` |
+| Edge: events still queued at deletion | Verified: `account.test.tsx` (flush first, queue dropped after 204 only) |
+| Edge: signed out, or sign-in expired | Verified: `sync.test.ts` (install upload runs signed out and after sign-out) |
+| Edge: PostHog outage or long offline period | Verified: `analytics.test.ts` (never throws), T026 (unreachable network); queue persistence from SDK source (research.md 3) |
+| Edge: record still in flight at the checkpoint | Verified: `TestMeasureCohort60` flag (`possibly_pending`) |
+| Edge: beta cohort under 50 | Verified: `TestMeasureCohort55` |
+| Edge: personal-favour joiners | Verified: `TestExclude` and `TestReportCohort60` (excluded by email) |
+| Edge: forged uploads | Verified: `TestReconcileSingleDifference` (learner only on one side → cohort difference) |
+| Edge: days done before this feature ships | Verified: `migrations.test.ts` (v3 → v4 marks done days captured, unsent), `TestMeasureCohort60` (`pre_launch` not a candidate) |
+| Edge: dev and test installs | Code half verified: `analytics.test.ts` (disabled without a key). Separate projects **pending-user**: T001 |
+| Edge: sessions saved before 003 | Verified: `TestInstall` null-zone case, `sync.test.ts` (`time_zone: null`), `TestMeasureCohort60` (`null_zone_day0`) |
+
+Gaps found by the walk: none needing a new task. Open items are the
+user-owned T001–T003 and T027, and T025 check 4 (needs 003 T001).
