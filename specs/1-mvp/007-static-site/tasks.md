@@ -1,0 +1,222 @@
+# Tasks: Static Site
+
+**Input**: `specs/1-mvp/007-static-site/` — [spec.md](./spec.md),
+[plan.md](./plan.md), [research.md](./research.md),
+[contracts/api.md](./contracts/api.md)
+
+**Status**: Approved 2026-09-29
+
+**Tests**: included. SC-001, SC-002 and SC-004 are automated; SC-003 and
+SC-006 run in Playwright; SC-005 and SC-008 are recorded walk-throughs;
+SC-007 runs against the live site. Every task names its **Verify** step
+(CLAUDE.md).
+
+**Rules**: work on `main`, one commit per finished task. Tick a task only
+after its **Verify** step passes. If a task has to diverge from the spec,
+update `spec.md` in place first. When a task turns an Assumed row in
+plan.md Claims into a measurement, update that row in place. Do not run
+`pnpm install` while another lane is editing `pnpm-lock.yaml`; T006 owns the
+lockfile change for this feature.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an
+  unfinished task)
+- **[Story]**: the spec user story (US1–US4) the task serves
+- **User-owned**: needs an account, a domain, a payment or a decision only
+  the user can make; the tasks it blocks are named in the task
+
+## Path conventions
+
+pnpm workspace: `apps/site/` (new Astro package, name `site`),
+`apps/mobile/` (Expo app). Go service in `api/`; Go commands run with
+`go -C api …`. Site commands run with `pnpm --filter site <script>`. Site
+screenshots go under `/tmp/site-shots/`. Server checks use
+`psql "$DATABASE_URL"`. The local API runs as in 003 quickstart step 1 plus
+`SITE_URL=http://localhost:4321`; the site dev server runs with
+`PUBLIC_API_URL=http://localhost:8080`.
+
+## File ownership (for parallel agents)
+
+| Owner | Files | Tasks |
+| --- | --- | --- |
+| Site scaffold | `apps/site/{package.json,astro.config.mjs,tsconfig.json,lighthouserc.json,.env.example}`, `apps/site/public/**`, `apps/site/scripts/**`, `apps/site/src/{styles,layouts,components}/**`, `pnpm-lock.yaml` | T006–T008 |
+| Site pages | `apps/site/src/pages/**` | T009–T014 |
+| API | `api/db/migrations/0000N_beta_signup.sql`, `api/db/queries/beta.sql`, `api/db/sqlc/**`, `api/beta.go`, `api/beta_test.go`, `api/delete_learner.go`, `api/delete_learner_test.go`, `api/main.go` (`SITE_URL`, command switch), `api/handlers.go` (`routes()` only) | T015–T017 |
+| Mobile link | `apps/mobile/src/config.ts`, `apps/mobile/src/screens/Profile.tsx`, `apps/mobile/test/app.test.tsx` | T018 |
+| Checks and deploy | `apps/site/lighthouserc.json` (thresholds only), `specs/1-mvp/stage.md` (one Claims row), this file | T019–T023 |
+
+Site scaffold and API start at once. Site pages start after T007. Mobile
+link is independent. User-owned tasks T001–T005 start now; they have lead
+time and block only what they name.
+
+---
+
+## Phase 1: User-owned setup (start now, in parallel with everything)
+
+**Purpose**: the domain, the host account, the legal inputs and the support
+mailbox. Nothing in Phases 2–5 waits on these; they block the live checks
+and the final publish.
+
+- [ ] T001 **User-owned.** Register the domain (README.md:32-33 still asks for it) and decide the two origins: the site (`https://<domain>`) and the API (`https://api.<domain>`, or whatever 003 T005's host allows). Write the site origin into `apps/site/astro.config.mjs` (`SITE_URL`), `apps/site/public/robots.txt` and `apps/mobile/src/config.ts`; write the API origin into `apps/site/public/_headers` (`form-action`) and `apps/site/.env.example`. **Blocks**: T021, T022. **Verify**: `grep -rn "skillstreak.invalid" apps/site apps/mobile/src` returns nothing; `dig +short <domain>` answers once T002 attaches it.
+- [ ] T002 **User-owned.** Create the Cloudflare account and the Pages project `skillstreak-site` (Free plan); run `pnpm --filter site exec wrangler login` once on the Mac; attach the custom domain from T001 in the Pages dashboard. **Blocks**: T021. **Verify**: `pnpm --filter site exec wrangler pages project list` shows `skillstreak-site`; after the domain is attached, `curl -sI https://<domain>/` returns a Cloudflare response (any status) over HTTPS.
+- [ ] T003 **User-owned.** Legal review of `/privacy` and `/terms` (after T010 and T011 exist): supply the controller's name and contact, the Supabase project region, the API host region, PostHog EU's region for the policy text, the minimum age line, the governing law and venue, whether a postal line is needed on `/support`, and whether the 30-day deletion window stands; have the text reviewed by someone qualified, or record in this task that it was published without review by the user's choice. Then set `draft: false` in both pages' front matter and, if 004 has shipped, confirm inventory row 12 is filled (T010). **Blocks**: T022 (publishing the final text) and 009's store listings. **Verify**: both pages render without the draft line; every "(T003)" placeholder in plan.md's inventory and terms checklist is replaced by the final value in place; the plan.md Claims row "PostHog Cloud EU is hosted in Frankfurt" is Verified or corrected.
+- [ ] T004 **User-owned.** Create the support mailbox (on the domain from T001, or name the existing address to use) and write it into `apps/site/src/components/Footer.astro`, `support.astro`, `delete-account.astro` and `beta/index.astro`, replacing the `support@skillstreak.invalid` placeholder. **Blocks**: T021. **Verify**: `grep -rn "skillstreak.invalid" apps/site` returns nothing; a test mail to the address arrives.
+- [ ] T005 **User-owned.** Decide whether the API host from 003 T005 sets `X-Forwarded-For`, and record it in plan.md Claims (row "The API host sets `X-Forwarded-For`"). **Blocks**: nothing in this feature; the limiter has both paths (T017). **Verify**: the Claims row reads Verified with the host name and the date.
+
+**Checkpoint**: none of Phases 2–5 depend on this phase.
+
+---
+
+## Phase 2: Foundational — site scaffold, layout, tokens, checks (owner: Site scaffold)
+
+**Purpose**: an Astro package that builds, type-checks, self-hosts its fonts, sets its headers, and can be checked for links and budget before any page has content.
+
+**⚠️ No page work (Phase 3) starts before T007 is done.**
+
+- [ ] T006 Create `apps/site/` by hand (no `npm create`, no template): `package.json` with `"name": "site"`, `"private": true`, the scripts from plan.md ("Site", `package.json scripts`), and exact-pinned dependencies `astro@7.3.5`, `@astrojs/sitemap@3.7.4`, `@fontsource/inter@5.3.0`, `@fontsource/jetbrains-mono@5.3.0` and dev dependencies `@astrojs/check@0.9.10`, `typescript@5.9.3`, `@lhci/cli@0.15.1`, `wrangler@4.143.1`; `astro.config.mjs` with `const SITE_URL = 'https://skillstreak.invalid'`, `site: SITE_URL`, `output: 'static'`, `integrations: [sitemap()]`, `build: { inlineStylesheets: 'never' }`; `tsconfig.json` extending `astro/tsconfigs/strict`; `.env.example` with `PUBLIC_API_URL=http://localhost:8080`; a placeholder `src/pages/index.astro` ("SkillStreak"). Then `pnpm install` from the repo root, once, coordinated with the other lanes (this is the only lockfile change in 007). **Verify**: `pnpm --filter site build` exits 0 and writes `apps/site/dist/index.html` and `apps/site/dist/sitemap-index.xml`; `pnpm --filter site check` exits 0; `git status --porcelain pnpm-lock.yaml` shows one modified lockfile and nothing else outside `apps/site/`.
+- [ ] T007 Create `src/styles/tokens.css` (the `:root` block from `mockups/landing.html:12-42`, base resets, `:focus-visible`, `prefers-reduced-motion` → `transition: none`, `.prose { max-width: 72ch }`; `--text-3` used only in a comment that says "borders and disabled glyphs only"), `src/layouts/Base.astro` (`<html lang="en">`; head with `<title>`, `meta description`, canonical from `Astro.site` + `Astro.url.pathname`, `<link rel="icon" href="/favicon.svg" type="image/svg+xml">`, the six Fontsource CSS imports, `tokens.css`; `<header>`, `<main>`, `<footer>` landmarks; props `title`, `description`, `noindex?`), `src/components/Header.astro` (mark `▚` + "SkillStreak"; nav links `support`, `beta`), `src/components/Footer.astro` ("SkillStreak is run by <name>." with a `FOUNDER_NAME` placeholder constant, then three separate anchors privacy, terms, support, and the support address placeholder `support@skillstreak.invalid`), `public/favicon.svg` (the SVG from `mockups/landing.html:7` as a file), `public/robots.txt`, `public/_headers` (plan.md "Site", `_headers`, with `<API origin>` as a placeholder), `src/pages/404.astro`. **Verify**: `pnpm --filter site build` exits 0; `grep -c "<style" apps/site/dist/index.html` is 0 (turns the plan.md Claims row "`build.inlineStylesheets: 'never'`…" to Verified, or records the `'unsafe-inline'` fallback in `_headers` and the row); `ls apps/site/dist/_astro/*.woff2 | wc -l` is at least 6 and every `@font-face` in `dist/_astro/*.css` has a `unicode-range` (turns the `@fontsource` Claims row to Verified); `dist/404.html`, `dist/favicon.svg`, `dist/robots.txt`, `dist/_headers` exist; `pnpm --filter site check` exits 0.
+- [ ] T008 [P] Create `scripts/check-links.mjs` per plan.md ("Site", `check-links.mjs`) with no dependencies, and `lighthouserc.json` per plan.md (`staticDistDir`, `numberOfRuns: 3`, the SC-001 assertions). Add a deliberate broken link to a scratch page, run, remove it. **Verify**: `pnpm --filter site links` exits 1 naming the broken link while it is present and 0 after; `pnpm --filter site lhci` runs against the T007 build and exits 0 or reports only assertions this scaffold cannot yet meet (a placeholder page with one `h1` should pass; record any failing assertion here with its number before moving on). Records in plan.md Claims whether `staticDistDir` discovered `404.html` and `index.html` on its own (row "lhci `staticDistDir` audits every HTML file").
+
+**Checkpoint**: an empty site that builds, type-checks, self-hosts fonts, sets headers and is measurable.
+
+---
+
+## Phase 3: User Stories 1, 3 and 4 — the pages (owner: Site pages)
+
+**Goal**: every public page with its final structure and copy (legal copy as reviewed drafts).
+
+**Independent Test**: spec US1, US3 and US4 independent tests.
+
+- [ ] T009 [US1] Create `src/components/QuestionCard.astro` and `src/components/Devices.astro`, and write `src/pages/index.astro` per spec FR-003 and plan.md ("Landing content"): claim, sub-line naming the daily 3-minute session and Learn / Refresh / Polish, "Join the beta" → `/beta`, the card for `kubernetes-L2-01-debugging-pods-q02` (stem from `content/kubernetes/kubernetes-L2-01-debugging-pods.md:78`, four options per research.md section 9, keycaps `1`–`4`, hidden exit line, an HTML comment naming the question id and noting the pick rendition), the three devices each with its own fragment (dots, ghost strip, week cells as `mockups/landing.html:353-377`), the teams line → `/beta?src=team`, and the footer. The card's `<script>`: click or keys `1`–`4` reveal the correct option, mark a wrong pick, show `✔ exit 0` / `✘ exit 1`, reset after 2.6 s; no fetch, no storage. No pricing link, no store badges, no numbers about learners, no track count. Captions use `--text-2`. **Verify**: `pnpm --filter site build && pnpm --filter site links` exit 0; `grep -c "kubernetes-L2-01-debugging-pods-q02" apps/site/dist/index.html` is at least 1; `grep -ci "pricing\|testimonial\|trusted by" apps/site/dist/index.html` is 0; Playwright at 1280×800 and 360×800: `scrollWidth <= innerWidth`, the FR-003 order in the DOM (`h1`, card, beta link, devices, teams line, footer), and pressing `1` shows the exit line with zero requests after load and `localStorage.length === 0` (FR-016); with `javaScriptEnabled: false` the stem, the four options and the beta link are visible (US1 AS3); screenshots saved to `/tmp/site-shots/index-{1280,360}.png`.
+- [ ] T010 [US3] Write `src/components/Legal.astro` (h1, "Last updated <date>", the draft line while `draft`, `.prose`) and `src/pages/privacy.astro` with front matter `updated`, `draft: true`, and one section per row of plan.md "Data inventory" in plain English (what, why, where and who, how long, how to delete), plus the sections listed under the table (controller with `(T003)` placeholders, rights, no selling or advertising, age, deletion paths, analytics on by default with the two events and "no IP address stored"). Row 12 (004): if 004's spec exists when this task runs, fill it from that spec; otherwise write the row as "Reminders: not yet available; this section is updated when reminders ship" and leave a `TODO-004` comment. **Verify**: build and links exit 0; a table in this file's Final check maps inventory rows 1–12 and each listed extra section to a heading or sentence on the page (SC-005 first half); `grep -c "Last updated" apps/site/dist/privacy/index.html` is 1; Playwright at 360 px: no horizontal scroll; screenshot saved.
+- [ ] T011 [P] [US3] Write `src/pages/terms.astro` with front matter `updated`, `draft: true`, and one section per item of plan.md "Terms checklist", `(T003)` placeholders where the checklist says so. **Verify**: build and links exit 0; the Final check table maps checklist items 1–7 to headings (SC-005 second half); "Last updated" present once; Playwright at 360 px: no horizontal scroll; screenshot saved.
+- [ ] T012 [P] [US4] Write `src/pages/support.astro` per spec FR-008: the support address as text and `mailto:` (placeholder `support@skillstreak.invalid` until T004), what to include, the reply-time line, the four short answers (sync and optional sign-in; delete the account → `/delete-account`; off the beta list; report a wrong question by its id), links to `/privacy` and `/terms`, and a commented slot for the postal line T003 may require. **Verify**: build and links exit 0; `grep -c "mailto:" apps/site/dist/support/index.html` is at least 1; `grep -c 'href="/delete-account' apps/site/dist/support/index.html` is at least 1; Playwright at 360 px: no horizontal scroll; screenshot saved.
+- [ ] T013 [P] [US4] Write `src/pages/delete-account.astro` per spec FR-009: in-app path (Profile › Account › Delete account, two confirmations), email path (from the sign-in email, subject "Delete my account"), what is deleted at once and for good, that PostHog deletion is requested, that nothing is kept, on-device data ends with uninstall, and the 30-day / normally 7-day line. Only about deletion; no other topics. **Verify**: build and links exit 0; the page's `<h1>` contains "Delete"; `grep -ci "posthog" apps/site/dist/delete-account/index.html` is at least 1; Playwright at 360 px: no horizontal scroll; screenshot saved.
+- [ ] T014 [US2] Write `src/pages/beta/index.astro` and `src/pages/beta/done.astro` per spec FR-010: the form (`method="post"`, `action={PUBLIC_API_URL + '/v1/beta/signup'}` with a front-matter throw if `PUBLIC_API_URL` is unset, `enctype` default, email input `type="email" required autocomplete="email"`, the honeypot `website` field hidden with CSS and `tabindex="-1" autocomplete="off" aria-hidden="true"`, hidden `source` input, one submit button), the purpose line with the `/privacy` link and the support address, the hidden error line, and a `<script>` that fills `source` from `?src=` and unhides the error line when `?error=1`. `done.astro` says an invite will come by email, links `/`, and passes `noindex` to the layout. **Verify**: `PUBLIC_API_URL=http://localhost:8080 pnpm --filter site build` exits 0 and an unset `PUBLIC_API_URL` makes the build fail with a message naming the variable; `grep -c 'name="robots" content="noindex"' apps/site/dist/beta/done/index.html` is 1; `grep -c 'action="http://localhost:8080/v1/beta/signup"' apps/site/dist/beta/index.html` is 1; Playwright: `/beta?src=team` sets the hidden input to `team`, `/beta?error=1` shows the error line, plain `/beta` hides it; at 360 px no horizontal scroll; screenshots saved. The end-to-end submit is T020.
+
+**Checkpoint**: every page exists with final structure; legal pages are marked drafts.
+
+---
+
+## Phase 4: User Story 2 and founder deletion — API (owner: API; parallel with Phases 2–3)
+
+**Purpose**: the one form route, its table, its config, and the founder-run deletion command. Hermetic tests with Docker Postgres.
+
+- [ ] T015 [US2] Add `api/db/migrations/0000N_beta_signup.sql` (N = the next free number at run time; check `ls api/db/migrations/`) with the table from contracts/api.md and RLS enabled with no policies; add `api/db/queries/beta.sql` with `InsertBetaSignup :exec` (`ON CONFLICT (email) DO NOTHING`) and `DeleteBetaSignup :exec`; regenerate `api/db/sqlc/`. Extend `api/migrations_test.go`: after `Up`, `beta_signup` exists with columns exactly `email, source, created_at` and `relrowsecurity` true. **Verify**: `sqlc generate -f api/sqlc.yaml` leaves `git status --porcelain api/db/sqlc` empty on a second run; `go -C api test -run TestMigrations ./...` passes.
+- [ ] T016 [US2] Create `api/beta_test.go` before the handler (testcontainers, `httptest`, `SITE_URL=http://site.test`): valid `email=Someone%40Example.com` → 303 to `http://site.test/beta/done` and one row `someone@example.com`; the same email twice more → 303 done, still one row; `email=nope` → 303 to `http://site.test/beta?error=1`, no row; `website=x` → 303 done, no row; six requests from one `X-Forwarded-For` within the window → the sixth is 303 done with no row while the first five stored (use distinct emails); the same six with no header from one `RemoteAddr` behave the same; `source=Team!` → row with `source` NULL; `source=team` → `team`; a 5 KiB body → 413; `Content-Type: application/json` → 415; the request log line contains no email; `information_schema.columns` for `beta_signup` has no column named like `ip`, `addr`, `agent`, `learner`. Also create `api/delete_learner_test.go`: seed `auth.users` and a learner with rows and two installs as 005's delete tests do; `delete-learner --dry-run <email>` prints the id, days done and 2 installs and changes no row; `delete-learner <email>` leaves 0 rows in every table with a cascading `learner_id` FK, marks both installs erased, and the stubbed Supabase admin and PostHog endpoints each received one call; an unknown email exits non-zero with "no user". **Verify**: `go -C api test -run 'TestBeta|TestDeleteLearner' ./...` runs and fails only on the missing handler and command.
+- [ ] T017 [US2] Implement `api/beta.go` (handler and limiter per contracts/api.md), `SiteURL` in `api/main.go` `loadConfig` with the boot check, the `delete-learner` command in `api/delete_learner.go` (email → `auth.users` id as 005's `api exclude` does; then the deletion function `DELETE /v1/me` uses — extract it from `api/handlers.go` into a function taking a learner id if it is not one already; `--dry-run`), and register `POST /v1/beta/signup` in `routes()` outside `authed` and outside the 005 `versionOK` wrapper (if 005's wrapper is not yet on `main`, register it as a plain route and leave a comment for the rebase). **Verify**: `go -C api test ./...` passes in full; `go -C api vet ./...` exits 0; `SITE_URL= go -C api run . serve` exits non-zero naming `SITE_URL`; plan.md Claims row "003's deletion function is callable outside the HTTP handler" is updated to what was done.
+
+**Checkpoint**: the route and the command work against Docker Postgres.
+
+---
+
+## Phase 5: Mobile link (owner: Mobile link; independent)
+
+- [ ] T018 [P] [US3] Create `apps/mobile/src/config.ts` exporting `SITE_URL = 'https://skillstreak.invalid'` (T001 replaces it) and add a `privacy` row to `apps/mobile/src/screens/Profile.tsx` (`testID="profile-privacy"`, calls `Linking.openURL(SITE_URL + '/privacy')`), in the existing row style (1 px rings, no shadows). Case in `apps/mobile/test/app.test.tsx`: pressing the row calls `Linking.openURL` with `https://skillstreak.invalid/privacy`. **Verify**: `pnpm --filter mobile test -- app` passes; `pnpm --filter mobile exec tsc --noEmit` exits 0; on the AVD dev build the row opens the browser (any page; the domain does not resolve yet).
+
+---
+
+## Phase 6: Checks, deploy, hand-offs (owner: Checks and deploy)
+
+- [ ] T019 [US1] Budget and accessibility over the full site: `pnpm --filter site build && pnpm --filter site lhci`. If a threshold fails: first trim fonts (drop the 500 weight where unused, confirm only latin files load), then fix the page; lower a threshold only with the measured number recorded in spec.md SC-001 in place and the reason here. **Verify**: `lhci autorun` exits 0 for all seven pages plus 404 with the SC-001 assertions; the measured total and script sizes for `/` are recorded in plan.md Claims (row "The SC-001 thresholds are reachable…" → Verified with the numbers).
+- [ ] T020 [US2] End to end against the local API (T014, T017): API up with `SITE_URL=http://localhost:4321`, site served by `pnpm --filter site dev` (or `astro preview`) with `PUBLIC_API_URL=http://localhost:8080`. Playwright with `javaScriptEnabled: false`: open `/beta?src=team`, submit `Someone@Example.com`, assert the final URL is `http://localhost:4321/beta/done`; then submit `nope` and assert the final URL ends with `/beta?error=1` and the page shows the error line only with JavaScript on (without it the line stays hidden, which is the accepted no-JS limit: the browser's own `type="email"` validation catches it first). **Verify**: `psql` shows one row `someone@example.com` with `source` `team` (note: with JavaScript off the hidden `source` input is empty, so run the `?src=team` case once with JavaScript on and record both); SC-003 recorded here with the date.
+- [ ] T021 Deploy and live checks, **blocked by T001, T002, T004** (and 003 T005 for the form): `pnpm --filter site check && build && links && lhci`, then `pnpm --filter site deploy`. **Verify**: `curl -sI https://<domain>/` and each of `/privacy`, `/terms`, `/support`, `/delete-account`, `/beta` return 200 with `content-security-policy`, `x-content-type-options: nosniff`, `referrer-policy: strict-origin-when-cross-origin` and `permissions-policy` headers; `/nope` returns 404; `/beta/done` returns `x-robots-tag: noindex`; `curl -s https://<domain>/sitemap-index.xml` lists the site origin; one real submit from a browser lands on `/beta/done` and `psql` on production shows the row, then delete it with the founder command (SC-007); plan.md Claims rows "`wrangler pages deploy …`" and "Cloudflare Pages honours a `_headers` file" → Verified with the date; if 003 T005 is still open, record the site as live with `/beta` returning the browser's connection error and re-run the submit when the API is up.
+- [ ] T022 Update the stage claim, **blocked by T003 for the final text, not for the row**: in `specs/1-mvp/stage.md` Claims, replace the row `| App stores require privacy policy and support URLs | Assumed; verify when `007` is specced |` with `| App stores require a privacy policy URL (both stores), a support URL with contact details (Apple), the privacy link inside the app (both), and a web page for account-deletion requests (Google Play) | Verified: 007 research.md section 1, 2026-09-29; served by `/privacy`, `/support`, `/delete-account` |`. Hand the three URLs to 009 by adding one line under stage.md's 009 candidate entry: "Store URLs from 007: `/privacy`, `/support`, `/delete-account` (Data safety form)". **Verify**: `grep -n "delete-account" specs/1-mvp/stage.md` shows both lines; no other line of stage.md changed (`git diff --stat specs/1-mvp/stage.md` shows 2 insertions, 1 deletion).
+- [ ] T023 Final check: walk every FR-001…FR-017, SC-001…SC-008, each user story's acceptance scenarios and each edge case in spec.md against the build and the task verifications above, using the coverage table below; write a "Final check" table in this file with one row per item (status pass, pending-user with the blocking task, or gap); include the SC-005 mapping tables from T010 and T011 and the SC-008 banned-tells walk over the screenshots in `/tmp/site-shots/` (one row per tell in FR-004, per page, "absent"). **Verify**: every item traced to a passing task or marked pending-user with its blocking task; any gap becomes a new task here before 007 is called done.
+
+---
+
+## Dependencies & execution order
+
+### Phases
+
+- **User-owned (T001–T005)**: start now; block only T021, T022 and the final legal text as stated.
+- **Site scaffold (T006–T008)**: T006 → T007; T008 after T006, parallel with T007.
+- **Site pages (T009–T014)**: after T007; T009 first (it defines the card and devices), then T010–T014 in any order; T010 and T011 before T003's review.
+- **API (T015–T017)**: T015 → T016 → T017; parallel with Phases 2–3.
+- **Mobile link (T018)**: any time.
+- **Checks (T019–T023)**: T019 after T014; T020 after T014 and T017; T021 after T019, T020 and the user-owned tasks; T022 after T021 (the row can be updated earlier since the research is done); T023 last.
+
+### Blocked by user-owned tasks
+
+| User-owned task | Blocks |
+| --- | --- |
+| T001 domain and origins | T021, T022 |
+| T002 Cloudflare account and project | T021 |
+| T003 legal review | final text on `/privacy`, `/terms`; 009 store listings |
+| T004 support mailbox | T021 |
+| T005 `X-Forwarded-For` | nothing; a Claims row |
+| 003 T005 API host | the live form in T021 |
+
+Everything else (T006–T020, T023) runs without any outside account.
+
+## Parallel examples
+
+```text
+# Start (3 agents + user):
+Site scaffold T006 → T007, T008    API T015 → T016 → T017    Mobile T018    User T001–T005
+
+# After T007:
+Site pages T009 → T010, T011, T012, T013, T014 (one agent, or split T010–T013 across two)
+
+# After T014 and T017:
+T019 budget    T020 end-to-end
+
+# After the user-owned tasks:
+T021 deploy → T022 stage row → T023 final check
+```
+
+## Implementation strategy
+
+1. Scaffold and API in parallel: a measurable empty site and a tested route.
+2. Pages, landing first, then legal drafts, support, deletion, beta.
+3. Budget and end-to-end locally. **Stop and validate** with T019 and T020.
+4. Hand the legal drafts to the user (T003) and deploy to the `*.pages.dev`
+   URL as soon as T002 exists, even before the domain.
+5. Final walk (T023); hand the URLs to 009 (T022).
+
+## Coverage
+
+| Spec item | Tasks |
+| --- | --- |
+| FR-001 | T007, T008, T009–T014 |
+| FR-002 | T009, T014, T019 (script size), T020 (no-JS submit) |
+| FR-003 | T009 |
+| FR-004 | T007, T009, T023 (tells walk) |
+| FR-005 | T007 (fonts), T019 (third-party count 0) |
+| FR-006 | T010, T018 (in-app link), T003 |
+| FR-007 | T011, T003 |
+| FR-008 | T012, T004 |
+| FR-009 | T013, T016, T017 (`delete-learner`) |
+| FR-010 | T014, T020 |
+| FR-011 | T015, T016, T017 |
+| FR-012 | T012 (how to get off the list), T015 (`DeleteBetaSignup`), plan.md "Founder-run commands" |
+| FR-013 | T006, T007, T008, T019 |
+| FR-014 | T007 (`_headers`, robots, 404), T014 (noindex), T021 |
+| FR-015 | T007 (landmarks, focus), T019 (accessibility 1.0) |
+| FR-016 | T009 |
+| FR-017 | T010, T011, T003 |
+| SC-001 | T008, T019 |
+| SC-002 | T006, T007, T008 |
+| SC-003 | T020 |
+| SC-004 | T016, T017 |
+| SC-005 | T010, T011, T023 |
+| SC-006 | T009–T014 (per-page Playwright), T023 |
+| SC-007 | T021 |
+| SC-008 | T023 |
+| US1 AS1–AS4 | T009, T019 |
+| US2 AS1–AS6 | T012 (AS6), T014, T016, T020 |
+| US3 AS1–AS5 | T010, T011, T013, T003 |
+| US4 AS1–AS3 | T012, T013, T017 |
+| Edge: API down at submit | T014 (support address under the form) |
+| Edge: `SITE_URL` misconfigured | T021 (live submit) |
+| Edge: bots | T016, T017 |
+| Edge: submit before the API is deployed | T021 (dependency note) |
+| Edge: case and whitespace | T016 |
+| Edge: `?src=` junk | T016 |
+| Edge: legal text changes | T010, T011 (`updated`) |
+| Edge: review not done before launch | T010, T011 (draft line), T003 |
+| Edge: JavaScript disabled | T009, T020 |
+| Edge: reduced motion | T007 |
+| Edge: reviewer before custom domain | T021 |
