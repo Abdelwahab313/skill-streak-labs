@@ -569,7 +569,7 @@ format: what-breaks
 difficulty: 3
 tags: [alignment-tax, regressions, ppo-ptx]
 source: https://arxiv.org/abs/2203.02155
-last-verified: 2026-09-26
+last-verified: 2026-09-29
 status: verified
 ```
 
@@ -603,8 +603,9 @@ C
 
 InstructGPT observed "performance regressions on public NLP datasets" and
 calls it "an example of an 'alignment tax'". Their PPO-ptx variant mixes
-pretraining gradients into PPO to fix those regressions "without
-compromising labeler preference scores".
+pretraining gradients into PPO to "greatly reduce" those regressions
+"without compromising labeler preference scores"; some (DROP, SQuADv2,
+translation) remained.
 
 ### Why not
 

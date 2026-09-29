@@ -48,7 +48,7 @@ No official certification exists; blueprint derived from the Go language spec
 (single-sourced judgment, marked **assumed**).
 
 Tracks: `language-core` 30% · `concurrency` 25% · `stdlib` 20% ·
-`internals-performance` 15% · `tooling` 10% — version pin **Go 1.23+**.
+`internals-performance` 15% · `tooling` 10% — version pin **Go 1.27**.
 
 | Lesson id | Title | Level | Track | Target Q | Status |
 | --- | --- | :---: | --- | :---: | --- |
@@ -691,7 +691,7 @@ Pin evidence (opened 2026-09-25; MCP overview re-opened 2026-09-26):
 | agentic-engineering-L3-02-mcp-server-design | MCP server design & state handles | L3 | tools-mcp | 12 | verified |
 | agentic-engineering-L3-03-long-horizon-state | Long-horizon agents: compaction & memory | L3 | agent-architecture | 12 | verified |
 | agentic-engineering-L3-04-retrieval-quality | Retrieval quality: reranking & contextual chunks | L3 | retrieval-rag | 12 | verified |
-| agentic-engineering-L3-05-agent-evals-harness | Agent evals: trials, pass@k, transcripts | L3 | evals-observability | 12 | verified |
+| agentic-engineering-L3-05-agent-evals-harness | Agent evals: trials, pass@k, transcripts | L3 | evals-observability | 14 | verified |
 | agentic-engineering-L3-06-injection-defense-depth | Prompt-injection defense in depth | L3 | security-guardrails | 12 | verified |
 | agentic-engineering-L3-07-prompt-caching-cost | Prompt caching, cost & latency | L3 | prompt-context | 12 | verified |
 | agentic-engineering-L4-01-multi-agent-orchestration | Multi-agent orchestration | L4 | agent-architecture | 12 | verified |

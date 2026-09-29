@@ -309,14 +309,14 @@ format: mcq
 difficulty: 2
 tags: [letter-counting, tokens, llm-limits]
 source: https://huggingface.co/learn/llm-course/chapter6/5
-last-verified: 2026-09-26
+last-verified: 2026-09-29
 status: verified
 ```
 
 ### Stem
 
-GPT-2's tokenizer turns `strawberry` into `['st', 'raw', 'berry']`. Why do
-token-based models often miscount the letter `r` in that word?
+GPT-2's tokenizer turns `strawberry` into `['st', 'raw', 'berry']`. Why is
+counting the letter `r` in that word hard for a token-based model?
 
 ### Options
 
@@ -342,8 +342,8 @@ boundaries the model never observes.
 
 ### Why not
 
-- A) Sampling adds variation, but even greedy decoding miscounts, because
-  the letters were never in the input.
+- A) Sampling adds variation, but greedy decoding can miscount too,
+  because the letters were never in the input.
 - C) `r` is ordinary text; control tokens are special strings like
   `<|endoftext|>`.
 - D) Decoding reproduces the tokens' text exactly; nothing merges repeated

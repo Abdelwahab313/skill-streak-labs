@@ -160,7 +160,7 @@ format: mcq
 difficulty: 1
 tags: [knowledge-cutoff, training-data]
 source: https://arxiv.org/abs/2005.14165
-last-verified: 2026-09-26
+last-verified: 2026-09-29
 status: verified
 ```
 
@@ -186,8 +186,8 @@ D
 
 ### Why
 
-A model knows only what its training data contained; GPT-3's data, for
-example, was built from Common Crawl shards "covering 2016 to 2019". Later
+A model knows only what its training data contained; GPT-3's Common
+Crawl portion, for example, came from shards "covering 2016 to 2019". Later
 events are absent from the weights, and the model can still generate
 fluent text about them.
 

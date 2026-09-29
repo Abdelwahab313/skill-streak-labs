@@ -6,8 +6,8 @@ track: evals-observability
 level: L3
 status: verified
 version-pin: "MCP 2026-07-28 / vendor docs 2026-09"
-question-count: 12
-updated: 2026-09-26
+question-count: 14
+updated: 2026-09-29
 ---
 
 ## agentic-engineering-L3-05-agent-evals-harness-q01
@@ -596,3 +596,111 @@ hallucinated grades. Calibrate against human experts before relying on it.
 - B) A finer scale adds noise without fixing ambiguity.
 - C) Scoring before reading removes the evidence the score should rest on.
 - D) An overall score adds one more ungrounded judgment.
+
+## agentic-engineering-L3-05-agent-evals-harness-q13
+
+```yaml
+id: agentic-engineering-L3-05-agent-evals-harness-q13
+skill: agentic-engineering
+level: L3
+lesson: agentic-engineering-L3-05-agent-evals-harness
+format: what-breaks
+difficulty: 4
+tags: [llm-judge, calibration, human-grading]
+source: https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
+last-verified: 2026-09-29
+status: verified
+```
+
+### Stem
+
+Judge scores for a research agent rose across three releases. Why is that
+rise not yet evidence of better reports?
+
+### Scenario
+
+An LLM judge scores each report against a written quality rubric at
+temperature 0, so rerunning it gives the same scores. The judge went into CI
+the day its prompt was written, and every release since has been graded by
+it alone.
+
+### Options
+
+- A) Nothing is missing, since a written rubric run at temperature 0 makes each of the judge's verdicts objective
+- B) Nobody has compared its grades with human experts' grades, so how far it diverges from them is unknown
+- C) One judge call per report is noisy, so it should sample five calls at higher temperature and take a vote
+- D) Averages over a few dozen reports are unstable, so a rise counts only after a thousand graded reports
+
+### Answer
+
+B
+
+### Why
+
+The post says LLM-as-judge graders should be closely calibrated with human
+experts to gain confidence that human and model grading diverge little, and
+lists calibration with human graders as a requirement of model-based graders.
+Until experts grade a sample of the same reports and the two are compared, a
+rising score can track the judge's quirks rather than quality. Once the
+judge is shown to agree, occasional human review is enough.
+
+### Why not
+
+- A) Temperature 0 makes a score repeatable, not correct.
+- C) Voting over judge calls cuts noise but keeps the same unchecked standard.
+- D) More reports shrink sampling noise, not a systematic gap from experts.
+
+## agentic-engineering-L3-05-agent-evals-harness-q14
+
+```yaml
+id: agentic-engineering-L3-05-agent-evals-harness-q14
+skill: agentic-engineering
+level: L3
+lesson: agentic-engineering-L3-05-agent-evals-harness
+format: debug-snippet
+difficulty: 3
+tags: [llm-judge, rubric-clarity, grader-consistency]
+source: https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
+last-verified: 2026-09-29
+status: verified
+```
+
+### Stem
+
+Two domain experts grade the same report with this rubric and give it 2 and
+4, and repeated judge runs on it swing just as widely. What does the post
+point to as the fix?
+
+### Code
+
+```python
+RUBRIC = """Rate how well-sourced this research report is, from 1 to 5.
+5 means well-sourced; 1 means poorly sourced.
+
+<report>{report}</report>"""
+```
+
+### Options
+
+- A) Run the judge at temperature 0, so the same report gets one repeatable score across calls
+- B) Have three judges grade each report and keep the median, so one outlier cannot move the score
+- C) Spell out what each score requires, such as how many claims must cite a retrieved source
+- D) Average the two experts' grades into a gold label of 3, then tune the judge until it agrees
+
+### Answer
+
+C
+
+### Why
+
+The post holds grader criteria to the same bar as tasks: two domain experts
+should independently reach the same verdict, and vague rubrics produce
+inconsistent judgments. "Well-sourced" leaves every reader, human or model,
+to invent the standard; stating what each score requires turns it into
+something both can check.
+
+### Why not
+
+- A) Temperature 0 makes one reading repeatable, and the experts still disagree.
+- B) A median of judges averages readings of the same vague criterion without defining it.
+- D) Averaging hides the disagreement and tunes the judge to an arbitrary midpoint.
