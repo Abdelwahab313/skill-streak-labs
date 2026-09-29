@@ -2,7 +2,7 @@
 
 **Branch**: `main` (no feature branches) | **Date**: 2026-09-28 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Draft
+**Status**: Approved 2026-09-29
 
 **Input**: Feature specification from `specs/1-mvp/005-instrumentation/spec.md` (approved 2026-09-28)
 
