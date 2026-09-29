@@ -506,10 +506,13 @@ Final values are the ones in this spec.
    `mockups/landing.html:12-42`. Final: unchanged for 007; from 012 on the CSS
    variables are generated from `docs/design/tokens.json`, and the two must
    agree (a 012 task).
-9. **stage.md candidate 11** says 011 builds after 004, but no `004-*` spec
-   folder exists on 2026-09-29. Final: 011 migrates the tree as it stands when
-   its build starts; a 004 row that lands earlier is moved with the screen, one
-   that lands later is built on the migrated screen.
+9. **stage.md candidate 11** says 011 builds after 004. On 2026-09-29
+   `specs/1-mvp/004-streak-push/` holds a plan, research, data model and
+   contracts (commit `0bd3566`, "stopped at the push provider and host ADRs")
+   and no `tasks.md`, so 004 has no code yet. Final: 011 migrates the tree as
+   it stands when its build starts; a 004 row (reminder time in Profile) that
+   lands earlier is moved with the screen, one that lands later is built on
+   the migrated screen.
 
 ## Claims
 
@@ -528,6 +531,6 @@ Final values are the ones in this spec.
 | The 005 analytics module allows exactly two events | Verified: `apps/mobile/src/analytics.ts:36-46`; 005 plan.md "Test mock", 2026-09-29 |
 | Maestro flows depend on the listed `testID`s | Verified: `apps/mobile/e2e/{kill-mid-session,onboarding,answer-card,answer-session}.yaml`, 2026-09-29 |
 | 007 T018 wording: `config.ts` `SITE_URL`, `profile-privacy` row, `Linking.openURL`, case in `app.test.tsx` | Verified: `specs/1-mvp/007-static-site/tasks.md:116`, 2026-09-29 |
-| No `004-*` spec folder exists | Verified: `ls specs/1-mvp/`, 2026-09-29 |
+| 004 is specced (plan, research, data model, contracts) but has no `tasks.md` and no code | Verified: `ls specs/1-mvp/004-streak-push/`, `git show --stat 0bd3566`, 2026-09-29 |
 | Metro resolves files outside `apps/mobile` through the `core` workspace link | Verified by use: the app runs on the AVD with `core` at `packages/core/src` (memory 2026-09-28); `docs/` reachable the same way is Assumed |
 | Learners accept the extra Check tap inside the 5-minute median | Assumed; 001 T036 re-measures |
