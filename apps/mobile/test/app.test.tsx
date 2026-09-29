@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import type { Bundle } from 'core';
 import type { Session as SessionRow } from '../src/db';
 
@@ -33,6 +33,7 @@ jest.mock('../src/db', () => ({
   localSummary: jest.fn(() => ({ daysDone: 1, activeTracks: ['go'] })),
   markAllUnsynced: jest.fn(),
   pendingBatch: jest.fn(() => ({ reviews: [], sessions: [], track_events: [] })),
+  unsyncedCount: jest.fn(() => 0),
   wipeLocal: jest.fn(() => {
     mockTracks = [];
     mockStore.clear();
@@ -55,6 +56,7 @@ jest.mock('../src/analytics', () => ({
 }));
 
 jest.mock('../src/auth', () => ({
+  methods: ['google', 'email'],
   accessToken: jest.fn(async () => null),
   currentEmail: jest.fn(async () => null),
   onAuthChange: jest.fn(() => () => {}),
@@ -164,6 +166,7 @@ describe('App day rollover (US4 AS2)', () => {
 
     // Some progress on day 1, then the app goes to the background.
     await fireEvent.press(screen.getByTestId('option-A'));
+    await fireEvent.press(screen.getByTestId('check'));
     expect(screen.getByTestId('verdict')).toBeTruthy();
     await foreground('background');
     expect(saveSession).not.toHaveBeenCalled();
@@ -189,6 +192,7 @@ describe('App day rollover (US4 AS2)', () => {
     zone = ZONE1;
     await render(<App />);
     await fireEvent.press(screen.getByTestId('option-A'));
+    await fireEvent.press(screen.getByTestId('check'));
     await foreground('background');
     await foreground('active');
     expect(saveSession).not.toHaveBeenCalled();
@@ -389,6 +393,7 @@ describe('sign-in prompt and sync (FR-002, FR-003, FR-013, FR-014)', () => {
     await render(<App />);
     expect(syncNow).toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('option-A'));
+    await fireEvent.press(screen.getByTestId('check'));
     expect(screen.getByTestId('verdict')).toBeTruthy();
   });
 
@@ -495,6 +500,50 @@ describe('account row and avatar (FR-002 "any time from the profile menu")', () 
     expect(screen.getByTestId('avatar-glyph')).toHaveTextContent('A');
     await fireEvent.press(screen.getByTestId('avatar'));
     expect(screen.getByTestId('profile-account')).toHaveTextContent(/ada@example\.com/);
+  });
+});
+
+describe('skin and privacy rows (011 FR-013, FR-020)', () => {
+  beforeEach(() => {
+    today = DAY1;
+    zone = ZONE1;
+  });
+
+  it('switching to Plain persists under kv.skin and relabels every later screen, changing nothing else (US3 AS2)', async () => {
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('option-A'));
+    await fireEvent.press(screen.getByTestId('check'));
+    expect(screen.getByTestId('verdict')).toHaveTextContent('fail');
+    await fireEvent.press(screen.getByTestId('avatar'));
+    await fireEvent.press(screen.getByTestId('skin-plain'));
+    expect(mockKv.get('skin')).toBe('plain');
+    expect(screen.getByTestId('skin-plain').props.accessibilityState).toEqual({ selected: true });
+    await fireEvent.press(screen.getByTestId('profile-back'));
+    // Profile replaced Session, so it remounts from the stored reviews (none in this mock): the same
+    // day, the same three dots, no new session; answering now reads in the Plain vocabulary.
+    expect(screen.getAllByTestId(/^dot-/)).toHaveLength(3);
+    expect(saveSession).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('option-A'));
+    await fireEvent.press(screen.getByTestId('check'));
+    expect(screen.getByTestId('verdict')).toHaveTextContent('incorrect');
+    expect(screen.getByTestId('next')).toHaveTextContent('Next');
+  });
+
+  it('starts on the stored skin', async () => {
+    mockKv.set('skin', 'plain');
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('avatar'));
+    expect(screen.getByTestId('skin-plain').props.accessibilityState).toEqual({ selected: true });
+    expect(screen.getByText('Appearance')).toBeTruthy();
+  });
+
+  it('the privacy row opens the site policy (007 T018)', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('avatar'));
+    await fireEvent.press(screen.getByTestId('profile-privacy'));
+    expect(open).toHaveBeenCalledWith('https://skillstreak.invalid/privacy');
+    open.mockRestore();
   });
 });
 
