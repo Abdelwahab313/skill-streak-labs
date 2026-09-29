@@ -35,7 +35,7 @@ jest.mock('expo-sqlite', () => {
 import { getKv, openDb } from '../src/db';
 
 type Analytics = typeof import('../src/analytics');
-type Mock = typeof import('posthog-react-native');
+type Mock = typeof import('../__mocks__/posthog-react-native');
 
 const loaded: Mock[] = [];
 
