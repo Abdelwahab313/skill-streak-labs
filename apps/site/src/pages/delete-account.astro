@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import { SUPPORT_EMAIL } from '../components/Footer.astro';
+// This page is only about deleting a SkillStreak account (Google Play's
+// account-deletion link and spec FR-009). Nothing else belongs here.
+---
+
+<Base title="Delete your account — SkillStreak" description="How to delete your SkillStreak account from inside the app or by email, what is deleted, and how quickly.">
+  <article class="prose page">
+    <h1>Delete your account</h1>
+    <p class="lead">Two ways: from the app, or by email if you no longer have it installed.</p>
+
+    <h2 id="in-app">In the app</h2>
+    <p>Open Profile › Account › Delete account. You confirm twice. The deletion happens at once.</p>
+
+    <h2 id="by-email">By email</h2>
+    <p>Write to <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a> from the email address you signed in with, with the subject <strong>Delete my account</strong>. Nothing else is needed; the address is how we find the account. It is carried out within 30 days, and normally within 7, and you get one reply when it is done.</p>
+
+    <h2 id="what">What is deleted</h2>
+    <p>The account and every record on our server that belongs to it: your sign-in identity, your answers, sessions, tracks and goals, time zone, done days, reminder setting and push tokens, and any interest you registered in a paid version. This is immediate and permanent; there is no backup to restore from. We also ask PostHog, the analytics provider, to delete the events of every copy of the app that was linked to the account.</p>
+
+    <h2 id="what-not">What is not kept</h2>
+    <p>Nothing. There is no archived copy, no "deactivated" state and no retention period. Data stored on your own phone is not on our server; it goes when you uninstall the app.</p>
+  </article>
+</Base>
+
+<style>
+  .page {
+    padding: 40px 0 24px;
+  }
+  h1 {
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: 10px;
+  }
+  .lead {
+    color: var(--text-2);
+  }
+</style>
