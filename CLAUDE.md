@@ -71,6 +71,13 @@ Rules:
 
 ### Out of the spec flow
 
+- **Content freeze (010).** Markdown content edits are frozen from 2026-09-29
+  (spec `specs/1-mvp/010-question-bank/`, tag `bank-freeze`): nothing under
+  `content/*/` changes until the bank is in Postgres. The pending items become the
+  first change sets after cutover: go, 42 non-launch items without `### Launch`;
+  go, 28 frontmatters still pinned "Go 1.23"/"1.23+"; the BR distractor repair
+  (`docs/br-distractor-audit-2026-09-28.md`); the sql and appsec fan-out after the
+  three pilots each; linux BR-03 q12 conntrack stem.
 - **Content** (`content/`) already has its spec: `content/SCHEMA.md`,
   `content/AUTHORING.md`, `content/TRACKS.md`. Run
   `python3 scripts/validate_content.py` after any content edit; never ship content
