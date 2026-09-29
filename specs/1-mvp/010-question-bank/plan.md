@@ -257,7 +257,9 @@ contract plus top-level `bank_version`; `version` stays date plus git sha.
 ### Import (one shot, `bank_import.py`, deleted at cutover)
 
 1. Tag the freeze commit `bank-freeze`. Nothing under `content/*/` changes
-   after it.
+   after it. Tagged 2026-09-29: `fbeeab67bfcf4e3b0e323e2d42d427aec12011f7`
+   (`validate_content.py` 419/419, `export_questions.py --check` up to date,
+   a fresh `build_content.py` bundle equal to the committed one, 4,417 cards).
 2. `bank.py import` builds `content/changes/cs-<date>-import.yaml` from the
    markdown at the tag, reusing `parse_questions`, `split_sections`,
    `launch_view` and export's `question_row`, then maps each row to a doc:
