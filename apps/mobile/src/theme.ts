@@ -1,12 +1,16 @@
-export const colors = {
-  canvas: '#040506',
-  surface: '#0D0E12',
-  hairline: '#1F2128',
-  text: '#E6E7EB',
-  textMuted: '#8A8F98',
-  accent: '#3DD68C',
-  error: '#FF6363',
-  amber: '#F5A623',
+// The mobile theme is docs/design/tokens.json through the app package (011 FR-015). Only the
+// Expo font file names are literal here: they name files under assets/fonts, not design values.
+import { tokens, type LabelFont } from 'app';
+
+export const colors = tokens.color;
+export const type = tokens.type;
+export const space = tokens.space;
+export const radius = tokens.radius;
+export const durations = tokens.motion;
+
+export const ring = {
+  borderWidth: tokens.ring.width,
+  borderColor: tokens.color.hairline,
 } as const;
 
 export const fonts = {
@@ -16,14 +20,17 @@ export const fonts = {
   monoSemiBold: 'JetBrainsMono_600SemiBold',
 } as const;
 
-export const ring = {
-  borderWidth: 1,
-  borderColor: colors.hairline,
-} as const;
+/** The loaded font family for a font role and weight. */
+export function fontFor(font: LabelFont, weight: 400 | 600): string {
+  if (font === 'mono') return weight === 600 ? fonts.monoSemiBold : fonts.mono;
+  return weight === 600 ? fonts.sansSemiBold : fonts.sans;
+}
 
-// Motion grammar: state changes instant, other transitions 120–180 ms, payoff ≤ 1.2 s.
-export const durations = {
-  instant: 0,
-  transition: 150,
-  payoff: 1200,
-} as const;
+type Role = keyof typeof tokens.type;
+
+/** `fontFamily`, `fontSize`, `lineHeight` (and letter spacing) for a type role; `font` overrides the role's family (skin label font). */
+export function typeStyle(role: Role, font?: LabelFont) {
+  const t = tokens.type[role];
+  const base = { fontFamily: fontFor(font ?? (t.font as LabelFont), t.weight as 400 | 600), fontSize: t.size, lineHeight: t.line };
+  return 'letterSpacing' in t ? { ...base, letterSpacing: t.letterSpacing } : base;
+}
