@@ -1,8 +1,21 @@
 // Background sync with the Go API (specs/1-mvp/003-api-sync/plan.md "Sync", contracts/api.md).
 import { AppState, Platform } from 'react-native';
 import app from '../app.json';
+import { captureDayDone } from './analytics';
 import * as auth from './auth';
-import { getActiveTracks, getKv, markSynced, pendingBatch, replaceAll, setKv, type ExportData } from './db';
+import {
+  getActiveTracks,
+  getKv,
+  markCaptured,
+  markInstallSynced,
+  markSynced,
+  pendingBatch,
+  pendingInstallBatch,
+  replaceAll,
+  setKv,
+  uncapturedDoneDays,
+  type ExportData,
+} from './db';
 
 export type SyncStatus = 'ok' | 'retrying' | 'signin_again' | 'update_required';
 export type AfterSignIn = 'upload' | 'restore' | 'keep_which';
@@ -35,22 +48,28 @@ export function getSyncStatus(): SyncStatus {
   return status;
 }
 
-async function request<T>(method: string, path: string, body?: unknown, refreshed = false): Promise<T> {
+interface RequestOptions {
+  /** `false` for the account-free route (005 `POST /v1/install/sync`): no token is read and no `Authorization` header is sent. */
+  auth?: boolean;
+}
+
+async function request<T>(method: string, path: string, body?: unknown, options: RequestOptions = {}, refreshed = false): Promise<T> {
   const base = process.env.EXPO_PUBLIC_API_URL;
-  const token = await auth.accessToken();
-  if (!base || !token) throw new ApiError(0, 'signed_out');
+  const withAuth = options.auth ?? true;
+  const token = withAuth ? await auth.accessToken() : null;
+  if (!base || (withAuth && !token)) throw new ApiError(0, 'signed_out');
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
     'X-App-Version': VERSION,
     'X-Platform': Platform.OS,
   };
+  if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   if (res.ok) return (res.status === 204 ? null : await res.json()) as T;
 
   const code: string = (await res.json().catch(() => ({}))).error ?? 'server_error';
   if (res.status === 401 && code === 'unauthenticated' && !refreshed && (await auth.refresh())) {
-    return request<T>(method, path, body, true);
+    return request<T>(method, path, body, options, true);
   }
   if (res.status === 401 && code === 'account_gone') await auth.signOut();
   if (res.status === 426) setKv('update_required', VERSION);
@@ -87,6 +106,42 @@ async function run(): Promise<void> {
     return;
   }
   clearRetry();
+
+  // 005 FR-017: hand each newly done day to the SDK exactly once. Local only; the SDK sends it itself.
+  for (const day of uncapturedDoneDays()) {
+    captureDayDone(day);
+    markCaptured(day.local_day);
+  }
+
+  // 005 FR-003, FR-021: the install-only records and payer signals go out with no token, signed in or
+  // not, with the 003 handling of 413, 5xx and 426. A 400 leaves them for a later build and lets the
+  // learner batch below still run.
+  let ilimit = BATCH;
+  for (;;) {
+    const b = pendingInstallBatch(ilimit);
+    if (b.days.length === 0 && b.signals.length === 0) break;
+    try {
+      await request('POST', '/v1/install/sync', { install_id: getKv('install_id'), ...b }, { auth: false });
+    } catch (e) {
+      if (!(e instanceof ApiError)) return scheduleRetry(); // network failure
+      if (e.status === 413 && ilimit > 1) {
+        ilimit = Math.floor(ilimit / 2);
+        continue;
+      }
+      if (e.status >= 500) return scheduleRetry();
+      if (e.status === 426) {
+        status = 'update_required';
+        return;
+      }
+      if (e.status === 400) console.warn('install sync rejected', e.code);
+      break;
+    }
+    markInstallSynced(b);
+    const full = [b.days, b.signals].some((rows) => rows.length === ilimit);
+    if (!full) break;
+  }
+
+  // 003 learner batch, unchanged: `request` throws `signed_out` without a token, and run() returns.
   let limit = BATCH;
   for (;;) {
     const batch = pendingBatch(limit);

@@ -44,7 +44,6 @@ jest.mock('../src/analytics', () => ({
 
 import { AppState } from 'react-native';
 import { openDatabaseSync } from 'expo-sqlite';
-import { violations } from 'posthog-react-native';
 import * as analytics from '../src/analytics';
 import * as auth from '../src/auth';
 import {
@@ -75,6 +74,9 @@ import {
   syncNow,
 } from '../src/sync';
 import app from '../app.json';
+
+// The manual SDK mock (apps/mobile/__mocks__), the instance the registry hands to any importer.
+const { violations } = jest.requireMock('posthog-react-native') as typeof import('../__mocks__/posthog-react-native');
 
 const TZ = 'Europe/Berlin';
 const DAY = '2026-09-28';
@@ -198,7 +200,7 @@ describe('syncNow', () => {
     await syncNow();
     expect(urls()).toEqual(['/v1/install/sync']);
     expect(calls[0].headers.Authorization).toBeUndefined();
-    expect(unsynced().review).toBe(1);
+    expect(unsynced().review).toBe(2);
     expect(installUnsynced()).toEqual({ days: 0, signals: 0 });
   });
 
@@ -469,7 +471,7 @@ describe('install upload and events (005 FR-003, FR-017, FR-021)', () => {
     expect(urls()).toEqual(['/v1/install/sync']);
     expect(getSyncStatus()).toBe('retrying');
     expect(installUnsynced().days).toBe(1);
-    expect(unsynced().review).toBe(1);
+    expect(unsynced().review).toBe(2);
 
     await jest.advanceTimersByTimeAsync(5_000);
     expect(urls()).toEqual(['/v1/install/sync', '/v1/install/sync']);
