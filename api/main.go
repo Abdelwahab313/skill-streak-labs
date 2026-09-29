@@ -58,7 +58,7 @@ func loadConfig() config {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: api serve | api migrate")
+		fmt.Fprintln(os.Stderr, "usage: api serve | api migrate | api report --launch YYYY-MM-DD [--as-of YYYY-MM-DD] | api exclude add|remove|list")
 		os.Exit(2)
 	}
 	cfg := loadConfig()
@@ -71,6 +71,10 @@ func main() {
 		err = serve(ctx, cfg)
 	case "migrate":
 		err = migrate(ctx, cfg.MigrateDatabaseURL)
+	case "report":
+		err = report(ctx, cfg, os.Args[2:])
+	case "exclude":
+		err = exclude(ctx, cfg, os.Args[2:])
 	default:
 		err = fmt.Errorf("unknown command %q", os.Args[1])
 	}

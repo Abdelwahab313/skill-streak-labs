@@ -160,9 +160,3 @@ func truncate(b []byte) string {
 	}
 	return string(b)
 }
-
-// pendingCount is the number of installs still pending PostHog deletion.
-func pendingCount(ctx context.Context, q *sqlc.Queries) (int, error) {
-	ids, err := q.PendingPosthogDeletions(ctx)
-	return len(ids), err
-}

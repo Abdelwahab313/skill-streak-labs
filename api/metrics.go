@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 	_ "time/tzdata" // the report must not depend on the host's zoneinfo
@@ -336,14 +335,4 @@ func payerFigures(rows []payerRow, cohort map[string]bool) payerResult {
 		}
 	}
 	return payerResult{ProTaps: len(pro), TeamTaps: len(team), InvitesPro: len(invPro), InvitesTeam: len(invTeam), SharedDomains: shared}
-}
-
-// sortedKeys is a small helper for deterministic output.
-func sortedKeys(m map[string]bool) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
 }
