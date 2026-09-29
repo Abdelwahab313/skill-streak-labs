@@ -34,7 +34,9 @@ Planned totals:
 | backend-engineering | 20 | 234 |
 | frontend-engineering | 20 | 234 |
 | sre | 20 | 234 |
-| **Total** | **413** | **~5,140** |
+| sql | 28 | 330 |
+| appsec | 30 | 352 |
+| **Total** | **471** | **~5,822** |
 
 Domain weights guide *lesson allocation*, approximated to whole lessons; exact
 percentages are targets for the question level over time, not hard rules.
@@ -900,6 +902,117 @@ Tracks: `slos-budgets` 25% · `capacity-cost` 20% · `alerting-observability`
 
 ---
 
+## sql
+
+Writing and debugging SQL that gives the right answer on the engine actually
+running: PostgreSQL, MySQL or SQLite. Every item starts from a job moment: a
+wrong report, a failed port, a CI failure, a review comment. Engine
+administration and PostgreSQL-only query facts belong to `postgres`
+(cross-list with `also`).
+
+Tool track: plain `### Why not`, schema 1. Every code item carries
+`### Verified-output` from a real run naming the engine and version, and a
+cross-engine item shows the output of every engine it names. Held out of the
+launch bundle until the MVP checkpoint (ADR-0003, ADR-0009). No certification
+blueprint exists; weights are editorial (**assumed**).
+
+Tracks: `engine-dialects` 40% · `analytics-patterns` 21% ·
+`query-correctness` 18% · `data-changes` 14% · `query-performance` 7%.
+
+**Version pin.** PostgreSQL 17, MySQL 8.4 LTS, SQLite 3.51 (see AUTHORING.md
+→ "Version pins"). No SQL Server: its images are amd64-only and cannot be run
+on the authoring host.
+
+| Lesson id | Title | Level | Track | Target Q | Status |
+| --- | --- | :---: | --- | :---: | --- |
+| sql-L1-01-nulls-three-valued | NULLs and three-valued logic | L1 | query-correctness | 12 | planned |
+| sql-L1-02-join-row-counts | Join row counts | L1 | query-correctness | 12 | planned |
+| sql-L1-03-arithmetic-types | Division, rounding and numeric types | L1 | engine-dialects | 12 | verified |
+| sql-L1-04-strings-concat | Strings, concat and NULL | L1 | engine-dialects | 12 | planned |
+| sql-L1-05-dates-ranges | Date ranges and BETWEEN | L1 | query-correctness | 12 | planned |
+| sql-L1-06-sorting-nulls | Sort order and NULL placement | L1 | engine-dialects | 12 | planned |
+| sql-L2-01-grouping-portability | GROUP BY across engines | L2 | engine-dialects | 12 | planned |
+| sql-L2-02-join-fan-out | Fan-out and double counting | L2 | query-correctness | 12 | planned |
+| sql-L2-03-dedupe-latest-row | Dedupe, keep the latest row | L2 | analytics-patterns | 12 | planned |
+| sql-L2-04-top-n-ties | Top-N per group and ties | L2 | analytics-patterns | 12 | planned |
+| sql-L2-05-upsert-dialects | Upserts across engines | L2 | data-changes | 12 | planned |
+| sql-L2-06-update-delete-semantics | UPDATE and DELETE semantics | L2 | data-changes | 12 | planned |
+| sql-L2-07-sqlite-on-device | SQLite on the device | L2 | engine-dialects | 12 | planned |
+| sql-L2-08-subquery-portability | Subqueries that do not port | L2 | engine-dialects | 12 | planned |
+| sql-L3-01-gaps-islands | Gaps, islands and streaks | L3 | analytics-patterns | 12 | planned |
+| sql-L3-02-sessionization | Sessions and running totals | L3 | analytics-patterns | 12 | planned |
+| sql-L3-03-recursive-hierarchies | Recursive hierarchies | L3 | analytics-patterns | 12 | planned |
+| sql-L3-04-coercion-traps | Implicit conversion traps | L3 | engine-dialects | 12 | verified |
+| sql-L3-05-timezones-reports | Time zones in daily reports | L3 | engine-dialects | 12 | planned |
+| sql-L3-06-sargable-predicates | Predicates that skip the index | L3 | query-performance | 12 | planned |
+| sql-L3-07-case-accent-uniqueness | Case, accents and uniqueness | L3 | engine-dialects | 12 | planned |
+| sql-L3-08-batch-writes-conflicts | Batch writes and conflicts | L3 | data-changes | 12 | planned |
+| sql-L4-01-explain-across-engines | Reading plans in MySQL and SQLite | L4 | query-performance | 12 | planned |
+| sql-L4-02-locking-reads-dialects | Locking reads across engines | L4 | data-changes | 12 | planned |
+| sql-L4-03-porting-queries | Porting a query between engines | L4 | engine-dialects | 12 | planned |
+| sql-BR-01-engine-migration-defense | Engine migration: defend it | BR | engine-dialects | 10 | verified |
+| sql-BR-02-report-numbers-what-breaks | Report numbers: what breaks | BR | query-correctness | 10 | planned |
+| sql-BR-03-query-shape-tradeoffs | Query shape: tradeoffs | BR | analytics-patterns | 10 | planned |
+
+---
+
+## appsec
+
+Finding and fixing security defects in code you ship: the missing check, the
+trusted input, the token that verifies itself, the dependency that turned
+hostile. Defensive only: every item is a detection or a fix, never an exploit
+chain. Tool facts belong to the tool's track (`nestjs`, `postgres`,
+`aws-cloud`, `kubernetes`, `agentic-engineering`); strategy-under-constraints
+framing belongs to `backend-engineering`. This track owns the defect in an
+artifact (a diff, a log line, an advisory) and cross-lists with `also`.
+
+Tool track: plain `### Why not`, schema 1. Held out of the launch bundle until
+the MVP checkpoint (ADR-0003, ADR-0009). No developer appsec certification
+publishes weights; weights are editorial (**assumed**), anchored to the OWASP
+Top 10:2025 ranking and the ASVS 5.0 chapters.
+
+Tracks: `access-control` 20% · `browser-and-client` 17% ·
+`input-and-injection` 15% · `tokens-and-oauth` 12% · `secrets-and-crypto` 11%
+· `supply-chain` 10% · `authn-and-sessions` 8% · `logging-and-failure` 7%.
+
+**Version pin.** Concepts unpinned; code items pin what they ran on (Node 22,
+Express 5, Python 3.12) and name it in `### Verified-output`.
+
+| Lesson id | Title | Level | Track | Target Q | Status |
+| --- | --- | :---: | --- | :---: | --- |
+| appsec-L1-01-trust-boundaries-input | Trust boundaries and untrusted input | L1 | input-and-injection | 12 | planned |
+| appsec-L1-02-sql-and-command-injection | SQL and command injection | L1 | input-and-injection | 12 | verified |
+| appsec-L1-03-where-the-check-goes | Where the access check goes | L1 | access-control | 12 | planned |
+| appsec-L1-04-session-cookies | Session cookies and their flags | L1 | authn-and-sessions | 12 | planned |
+| appsec-L1-05-security-headers | Security headers that earn their place | L1 | browser-and-client | 12 | planned |
+| appsec-L2-01-object-level-authorization | Object-level authorization | L2 | access-control | 12 | verified |
+| appsec-L2-02-mass-assignment | Mass assignment and property-level auth | L2 | access-control | 12 | planned |
+| appsec-L2-03-xss-in-rendered-content | XSS through rendered content | L2 | browser-and-client | 12 | planned |
+| appsec-L2-04-csrf-and-samesite | CSRF, SameSite and Fetch Metadata | L2 | browser-and-client | 12 | planned |
+| appsec-L2-05-cors-and-origins | CORS and origin checks | L2 | browser-and-client | 12 | planned |
+| appsec-L2-06-path-traversal-uploads | Path traversal and file uploads | L2 | input-and-injection | 12 | planned |
+| appsec-L2-07-password-storage | Password storage | L2 | secrets-and-crypto | 12 | planned |
+| appsec-L3-01-jwt-verification | Verifying JWTs | L3 | tokens-and-oauth | 12 | verified |
+| appsec-L3-02-oauth-redirects-pkce | OAuth redirects and PKCE | L3 | tokens-and-oauth | 12 | planned |
+| appsec-L3-03-ssrf-and-egress | SSRF and egress control | L3 | access-control | 12 | planned |
+| appsec-L3-04-secrets-in-code-and-logs | Secrets in code, logs and history | L3 | secrets-and-crypto | 12 | planned |
+| appsec-L3-05-dependency-advisories | Triaging dependency advisories | L3 | supply-chain | 12 | planned |
+| appsec-L3-06-session-lifecycle | Session lifecycle: fixation, rotation, logout | L3 | authn-and-sessions | 12 | planned |
+| appsec-L3-07-csp-and-trusted-types | CSP and Trusted Types | L3 | browser-and-client | 12 | planned |
+| appsec-L3-08-tenant-isolation-in-queries | Tenant isolation in queries | L3 | access-control | 12 | planned |
+| appsec-L4-01-deserialization-parsers | Deserialization and parser attacks | L4 | input-and-injection | 12 | planned |
+| appsec-L4-02-prototype-pollution | Prototype pollution and object merges | L4 | input-and-injection | 12 | planned |
+| appsec-L4-03-resource-exhaustion | ReDoS and resource exhaustion | L4 | logging-and-failure | 12 | planned |
+| appsec-L4-04-crypto-misuse | Crypto misuse: comparison, randomness, key handling | L4 | secrets-and-crypto | 12 | planned |
+| appsec-L4-05-build-and-ci-integrity | Build and CI integrity | L4 | supply-chain | 12 | planned |
+| appsec-L4-06-logging-and-detection | Logging, alerting and detection gaps | L4 | logging-and-failure | 12 | planned |
+| appsec-BR-01-access-control-design-defense | Access-control design: defend your choice | BR | access-control | 10 | planned |
+| appsec-BR-02-browser-trust-defense | Browser trust boundaries: defend your choice | BR | browser-and-client | 10 | planned |
+| appsec-BR-03-advisory-response-what-breaks | Advisory response: what breaks | BR | supply-chain | 10 | planned |
+| appsec-BR-04-token-strategy-defense | Token strategy: defend your choice | BR | tokens-and-oauth | 10 | planned |
+
+---
+
 ## Blueprint sources
 
 - CKA curriculum v1.35 domains & weights: CNCF/Linux Foundation curriculum
@@ -918,5 +1031,5 @@ Tracks: `slos-budgets` 25% · `capacity-cost` 20% · `alerting-observability`
   published weights; postgres weights above are editorial.
 - Go, system-design, algorithms, linux, rust, nestjs, data-intensive,
   agentic-engineering, ai-fundamentals, backend-engineering,
-  frontend-engineering and sre have no certification blueprint;
+  frontend-engineering, sre, sql and appsec have no certification blueprint;
   weights are editorial and marked **assumed** in each section.

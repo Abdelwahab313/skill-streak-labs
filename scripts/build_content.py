@@ -253,8 +253,8 @@ def main(argv):
         lessons = [Path(p).resolve() for p in argv[1:]]
     else:
         content_dir = Path(argv[0]) if argv else ROOT / "content"
-        # Scenario tracks stay out of the launch bundle until the MVP checkpoint (ADR-0003).
-        held = {"backend-engineering", "frontend-engineering", "sre"}
+        # Scenario tracks, sql and appsec stay out of the launch bundle until the MVP checkpoint (ADR-0003, ADR-0009).
+        held = {"backend-engineering", "frontend-engineering", "sre", "sql", "appsec"}
         # Retired tracks (ADR-0003 retire-on-rot) leave the bundle; the app then ignores them.
         retired: set[str] = set()
         lessons = sorted(p for p in content_dir.glob("*/*.md")

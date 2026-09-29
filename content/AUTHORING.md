@@ -216,6 +216,30 @@ it with `also` instead of duplicating it. Verdict mechanics are in
   the stem and constraints alone. A different pick means the constraints are
   underspecified: rewrite the item, don't argue for the key.
 
+## Tool tracks added after the freeze (sql, appsec)
+
+Schema 1 with plain `### Why not`; the per-lesson quotas above apply, with only
+launch formats (`mcq`, `what-breaks`, `debug-snippet`, `fill-blank`,
+`cloze-config`, `predict-output`, `order-steps`, `command-recall`) so every
+item renders in the MVP app. A diff under review is a `debug-snippet`; a log or
+tool output is a `predict-output` or `debug-snippet`.
+
+- **Job moments.** At L2 and above, at least half of the stems put the learner
+  in a job moment (a wrong report, a PR diff, a failing port, an advisory, a
+  pentest finding on your own app). A bare "what does this print?" is not one.
+- **Leads, not sources.** modern-sql.com, use-the-index-luke.com and the
+  PortSwigger Web Security Academy may be used to find material, never as the
+  `source` URL. OWASP WSTG may be cited only for what a finding looks like; the
+  mechanism cites a cheat sheet, RFC, spec or vendor doc.
+- **Real incidents are named.** An advisory or CVE item names it and links its
+  first-party page (GHSA, NVD, vendor advisory).
+- **Defensive only (appsec).** Items teach detection and fixes. A payload
+  appears only at the level needed to recognise the flaw in your own code; no
+  exploit chains, no real third-party targets. Reproductions run on localhost
+  in containers, with `--network none` where the item allows it.
+- **Cold re-key** (see "Scenario tracks") applies to every lesson in both
+  tracks.
+
 ## Content-rot policy
 
 DevOps content rots fast; a wrong answer about a deprecated flag destroys the
@@ -240,6 +264,8 @@ quality claim faster than a missing lesson.
 | backend-engineering | none (concepts); code pins what it ran on | e.g. PostgreSQL 17, Go 1.27, Node 22, named in `### Verified-output` |
 | frontend-engineering | none (concepts); code pins what it ran on | framework version as reported by npm on the authoring date, never recalled |
 | sre | none | practice facts cite sre.google (SRE book, workbook) |
+| sql | `PostgreSQL 17, MySQL 8.4 LTS, SQLite 3.51` | every code item is run on each engine it names and pastes the real output with the version line; dialect facts cite postgresql.org/docs/17, dev.mysql.com/doc/refman/8.4 and sqlite.org; the ISO standard is paywalled, so cite each engine's conformance page instead; the app's own SQLite is 3.50.3 (`node_modules/expo-sqlite/vendor/sqlite3/sqlite3.c`, expo-sqlite 57.0.3), so a `sql-L2-07-sqlite-on-device` item runs on that build too |
+| appsec | none (concepts); code pins what it ran on | e.g. Node 22, Express 5, Python 3.12, library versions from `npm view` / `pip index versions` on the authoring date; advisories cite their GHSA/CVE page and the fixed version |
 
 **Rules:**
 
