@@ -349,7 +349,7 @@ docs/examples/                           deleted at cutover (superseded by conte
 | ruamel.yaml 0.19.1 round-trips all 5,238 rows with code in literal blocks, byte-stable | Verified 2026-09-29, research.md section 4 |
 | Prose as strings with code spans is lossless given longer delimiters for 34 spans | Verified 2026-09-29 by span count (research.md section 2); the codec itself is verified by `import --check-rows` |
 | No host `pg_dump`/`psql`; refresh uses `COPY` | Verified 2026-09-29, `which pg_dump psql` |
-| goose accepts the `DO` block inside `StatementBegin/End` | Assumed; checked by the migration task |
+| goose accepts the `DO` block inside `StatementBegin/End` | Verified 2026-09-29: `TestContentSchema` (testcontainers) and `go -C api run . migrate` on `ss-pg` applied `00002_content.sql` with both `DO` blocks; a second run had nothing pending |
 | goose refuses a lower-numbered migration after a higher one ran | Assumed (goose default without allow-missing); avoided by the numbering above |
 | Supabase keeps a new schema off the Data API until exposed; custom logins work | Verified from docs 2026-09-29; observed only after 003 T001 |
 | Supabase login roles need passwords reset after a project move | Verified from docs 2026-09-29 |

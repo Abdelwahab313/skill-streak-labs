@@ -17,7 +17,8 @@ import psycopg2
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "scripts"
-MIGRATION = ROOT / "api" / "db" / "migrations" / "00002_content.sql"
+# 00001 for the learner tables the role test must not see; 00002 is the bank.
+MIGRATIONS = [ROOT / "api" / "db" / "migrations" / f for f in ("00001_init.sql", "00002_content.sql")]
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
@@ -35,11 +36,14 @@ def with_database(url, name):
 
 
 def migration_up():
-    text = MIGRATION.read_text()
-    m = re.search(r"-- \+goose Up\n(.*?)-- \+goose Down", text, re.S)
-    if not m:
-        raise RuntimeError(f"{MIGRATION}: no goose Up section")
-    return m.group(1)
+    """The Up sections of the migrations a bank database needs, in order."""
+    parts = []
+    for path in MIGRATIONS:
+        m = re.search(r"-- \+goose Up\n(.*?)-- \+goose Down", path.read_text(), re.S)
+        if not m:
+            raise RuntimeError(f"{path}: no goose Up section")
+        parts.append(m.group(1))
+    return "\n".join(parts)
 
 
 def create_database(prefix="bank_test"):

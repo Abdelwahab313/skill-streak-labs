@@ -282,6 +282,40 @@ quality claim faster than a missing lesson.
   replacement question with a new id.
 - Never write "in the latest version". Name the version or drop the claim.
 
+## Bank logins
+
+Migration `api/db/migrations/00002_content.sql` creates the group roles
+`content_reader` (usage and select on `content`) and `content_writer` (in
+`content_reader`; insert and update everywhere, delete on `cross_listing`
+only, so questions are retired, never deleted). Login roles are created by
+hand per environment; passwords never enter git. `bank.py` reads them from
+the environment (`DRAFT_URL`, `DRAFT_READ_URL`, `BANK_READ_URL`,
+`BANK_PUBLISH_URL`; see `specs/1-mvp/010-question-bank/plan.md`
+"Connections").
+
+Local draft copy (`ss-pg`, after `MIGRATE_DATABASE_URL=postgres://postgres:dev@localhost:5432/postgres go -C api run . migrate`):
+
+```bash
+docker exec ss-pg psql -U postgres -c "CREATE ROLE bank_agent LOGIN PASSWORD 'agent' IN ROLE content_reader;"
+docker exec ss-pg psql -U postgres -c "CREATE ROLE bank_writer LOGIN PASSWORD 'writer' IN ROLE content_writer;"
+# refresh empties the draft before copying the bank in; only the local writer may truncate
+docker exec ss-pg psql -U postgres -c "GRANT TRUNCATE ON ALL TABLES IN SCHEMA content TO bank_writer;"
+export DRAFT_URL=postgres://bank_writer:writer@localhost:5432/postgres
+export DRAFT_READ_URL=postgres://bank_agent:agent@localhost:5432/postgres
+```
+
+The bank (Supabase dev project, SQL editor, after the same migration ran
+there; through the shared pooler the username is `<role>.<project-ref>`):
+
+```sql
+CREATE ROLE bank_agent LOGIN PASSWORD '<generated>' IN ROLE content_reader;
+CREATE ROLE bank_publisher LOGIN PASSWORD '<generated>' IN ROLE content_writer;
+```
+
+`BANK_READ_URL` (as `bank_agent`) may be shared with agents; `BANK_PUBLISH_URL`
+(as `bank_publisher`) is set only in the owner's shell. Neither role can reach
+the learner tables in `public`.
+
 ## Workflow for an authoring agent
 
 1. Take your assigned rows from `TRACKS.md` (never invent lesson ids).
