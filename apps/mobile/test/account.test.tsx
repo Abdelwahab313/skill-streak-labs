@@ -4,13 +4,28 @@ const empty = { reviews: [], sessions: [], track_events: [] };
 jest.mock('../src/db', () => ({
   pendingBatch: jest.fn(() => ({ reviews: [], sessions: [], track_events: [] })),
   wipeLocal: jest.fn(),
+  // 005
+  pendingInstallBatch: jest.fn(() => ({ days: [], signals: [] })),
+  markInstallSynced: jest.fn(),
+  uncapturedDoneDays: jest.fn(() => []),
+  markCaptured: jest.fn(),
+  recordFakeDoorTap: jest.fn(),
+  recordInvite: jest.fn(),
+  recordWorkDomain: jest.fn(),
 }));
 jest.mock('../src/auth', () => ({ signOut: jest.fn(async () => {}) }));
 jest.mock('../src/sync', () => ({
   syncNow: jest.fn(() => Promise.resolve()),
   deleteAccount: jest.fn(async () => {}),
 }));
+jest.mock('../src/analytics', () => ({
+  captureDayDone: jest.fn(),
+  captureInstallLinked: jest.fn(),
+  flushAnalytics: jest.fn(async () => {}),
+  dropQueuedEvents: jest.fn(),
+}));
 
+import { dropQueuedEvents, flushAnalytics } from '../src/analytics';
 import { signOut } from '../src/auth';
 import { pendingBatch, wipeLocal } from '../src/db';
 import { Account } from '../src/screens/Account';
@@ -22,9 +37,18 @@ async function setup() {
   return props;
 }
 
+/** The deletion steps in the order they ran (FR-028: flush, delete, drop, sign out, wipe). */
+let order: string[];
+
 beforeEach(() => {
   jest.clearAllMocks();
   (pendingBatch as jest.Mock).mockReturnValue(empty);
+  order = [];
+  (flushAnalytics as jest.Mock).mockImplementation(async () => void order.push('flush'));
+  (deleteAccount as jest.Mock).mockImplementation(async () => void order.push('delete'));
+  (dropQueuedEvents as jest.Mock).mockImplementation(() => void order.push('drop'));
+  (signOut as jest.Mock).mockImplementation(async () => void order.push('signOut'));
+  (wipeLocal as jest.Mock).mockImplementation(() => void order.push('wipeLocal'));
 });
 
 describe('Account (FR-006, US4)', () => {
@@ -55,15 +79,27 @@ describe('Account (FR-006, US4)', () => {
     expect(onSignedOut).toHaveBeenCalledTimes(1);
   });
 
-  it('delete needs both confirms, then deletes the account, signs out and wipes the phone', async () => {
+  it('delete needs both confirms, then flushes events, deletes the account, drops the queue, signs out and wipes the phone, in that order (005 FR-028)', async () => {
     const { onDeleted } = await setup();
     await fireEvent.press(screen.getByTestId('delete-account'));
     expect(deleteAccount).not.toHaveBeenCalled();
+    expect(flushAnalytics).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('delete-account-confirm'));
+    expect(order).toEqual(['flush', 'delete', 'drop', 'signOut', 'wipeLocal']);
     expect(deleteAccount).toHaveBeenCalledTimes(1);
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(wipeLocal).toHaveBeenCalledTimes(1);
     expect(onDeleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('a flush that rejects does not stop the deletion (005 FR-019)', async () => {
+    (flushAnalytics as jest.Mock).mockRejectedValueOnce(new Error('posthog down'));
+    const { onDeleted } = await setup();
+    await fireEvent.press(screen.getByTestId('delete-account'));
+    await fireEvent.press(screen.getByTestId('delete-account-confirm'));
+    expect(order).toEqual(['delete', 'drop', 'signOut', 'wipeLocal']);
+    expect(onDeleted).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('account-error')).toBeNull();
   });
 
   it('cancel after the first delete step changes nothing', async () => {
@@ -74,11 +110,13 @@ describe('Account (FR-006, US4)', () => {
     expect(deleteAccount).not.toHaveBeenCalled();
   });
 
-  it('a failed DELETE /v1/me leaves local data and shows an error', async () => {
+  it('a failed DELETE /v1/me leaves local data and the event queue, and shows an error', async () => {
     (deleteAccount as jest.Mock).mockRejectedValueOnce(new Error('502'));
     const { onDeleted } = await setup();
     await fireEvent.press(screen.getByTestId('delete-account'));
     await fireEvent.press(screen.getByTestId('delete-account-confirm'));
+    expect(order).toEqual(['flush']);
+    expect(dropQueuedEvents).not.toHaveBeenCalled();
     expect(wipeLocal).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
     expect(onDeleted).not.toHaveBeenCalled();

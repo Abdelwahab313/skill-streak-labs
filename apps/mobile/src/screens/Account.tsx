@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { dropQueuedEvents, flushAnalytics } from '../analytics';
 import { signOut } from '../auth';
 import { pendingBatch, wipeLocal } from '../db';
 import { deleteAccount, syncNow } from '../sync';
@@ -58,9 +59,13 @@ export function Account({ email, onBack, onSignedOut, onDeleted }: AccountProps)
       onSignedOut();
     }, 'could not sign out, try again');
 
+  // 005 FR-028: send what is queued so the server-side deletion covers it, then drop the rest once
+  // the deletion is confirmed. A failed deletion drops nothing.
   const deleteForGood = () =>
     run(async () => {
+      await flushAnalytics().catch(() => {});
       await deleteAccount();
+      dropQueuedEvents();
       await signOut().catch(() => {});
       wipeLocal();
       onDeleted();
