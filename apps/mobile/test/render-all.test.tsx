@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react-native';
 import { Text, View } from 'react-native';
+import { shuffledOrder } from 'app';
 import type { Bundle, Card } from 'core';
 import { Blocks } from '../src/components/Blocks';
 import { OptionsInput } from '../src/components/OptionsInput';
@@ -16,17 +17,32 @@ jest.setTimeout(30_000);
 const bundle = require('../assets/content.json') as Bundle;
 const EXPECTED_CARDS = 4417; // tasks.md T033 / spec.md SC-002
 
-const INPUTS = { options: OptionsInput, order: OrderInput, typed: TypedInput, reveal: RevealInput } as const;
+const noop = () => {};
 
-// The same composition as Session.tsx's card view: title, stem, code, then the input.
+// The same composition as Session.tsx's card view: title, stem, code, then the input in its
+// selecting state (011: inputs are controlled by the flow).
 function CardView({ card }: { card: Card }) {
-  const Input = INPUTS[card.input];
+  let input;
+  switch (card.input) {
+    case 'options':
+      input = <OptionsInput card={card} chosen={null} checked={false} onSelect={noop} />;
+      break;
+    case 'order':
+      input = <OrderInput card={card} order={shuffledOrder(card.id, card.steps?.length ?? 0)} placed={[]} checked={false} onPlace={noop} onUndo={noop} />;
+      break;
+    case 'typed':
+      input = <TypedInput text="" checked={false} onType={noop} onSubmitEditing={noop} />;
+      break;
+    case 'reveal':
+      input = <RevealInput card={card} revealed checked={false} onReveal={noop} onSelfGrade={noop} />;
+      break;
+  }
   return (
     <View>
       {card.title && <Text>{card.title}</Text>}
       <Blocks blocks={card.stem} />
       {card.code && <Blocks blocks={card.code} />}
-      <Input card={card} onSubmit={() => {}} />
+      {input}
     </View>
   );
 }
@@ -72,9 +88,7 @@ describe('every bundle card renders', () => {
       try {
         const view = await render(<CardView card={card} />);
         await view.unmount();
-        const reveal = await render(
-          <Reveal card={card} verdict="fail" response={wrongResponse(card)} onNext={() => {}} />,
-        );
+        const reveal = await render(<Reveal card={card} verdict="fail" response={wrongResponse(card)} canOverrule={card.input === 'typed'} onOverrule={noop} />);
         await reveal.unmount();
         rendered++;
       } catch (e) {

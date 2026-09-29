@@ -44,31 +44,45 @@ beforeAll(() => {
 
 afterEach(() => jest.clearAllMocks());
 
+const state = (testID: string) => screen.getByTestId(testID).props.accessibilityState;
+
 describe('Session', () => {
-  it('answers each card through its input, records the verdicts, and hands off after the last next', async () => {
+  it('selects, checks, records the verdicts, and hands off after the last next (US1 AS1-AS3)', async () => {
     const onDone = jest.fn();
     const log = jest.spyOn(console, 'log').mockImplementation(() => {});
-    await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds }} timeZone={TZ} onDone={onDone} />);
+    await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds }} onDone={onDone} />);
     expect(screen.getByTestId('card')).toBeTruthy();
     expect(screen.getAllByTestId(/^dot-/)).toHaveLength(3);
 
-    // 1: options, wrong answer.
+    // 1: options. Check is disabled until a selection; a changed selection is not graded.
+    expect(state('check').disabled).toBe(true);
+    await fireEvent.press(screen.getByTestId('check'));
+    expect(answer).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('option-A'));
+    await fireEvent.press(screen.getByTestId('option-B'));
+    expect(screen.queryByTestId('verdict')).toBeNull();
+    expect(answer).not.toHaveBeenCalled();
+    expect(state('check').disabled).toBe(false);
+    await fireEvent.press(screen.getByTestId('check'));
     expect(screen.getByTestId('verdict')).toHaveTextContent('fail');
+    expect(screen.getByTestId('diff-chosen')).toHaveTextContent('- B');
     expect(screen.getByTestId('diff-correct')).toHaveTextContent('+ C');
     expect(screen.queryByTestId('overrule')).toBeNull(); // FR-005: typed cards only
+    expect(answer).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith('verdict_ms', expect.any(Number));
+    expect(screen.queryByTestId('check')).toBeNull();
     await fireEvent.press(screen.getByTestId('next'));
     expect(onDone).not.toHaveBeenCalled();
 
-    // 2: typed, right answer.
+    // 2: typed, right answer; the Check button carries the `submit` id here.
     expect(screen.queryByTestId('verdict')).toBeNull();
     await fireEvent.changeText(screen.getByTestId('typed'), ' type ');
     await fireEvent.press(screen.getByTestId('submit'));
     expect(screen.getByTestId('verdict')).toHaveTextContent('pass');
     await fireEvent.press(screen.getByTestId('next'));
 
-    // 3: reveal, self-graded pass.
+    // 3: reveal, self-graded pass; no Check button while selecting.
+    expect(screen.queryByTestId('check')).toBeNull();
     await fireEvent.press(screen.getByTestId('reveal'));
     await fireEvent.press(screen.getByTestId('pass'));
     expect(screen.getByTestId('verdict')).toHaveTextContent('pass');
@@ -78,7 +92,7 @@ describe('Session', () => {
 
     expect(answer).toHaveBeenCalledTimes(3);
     const calls = (answer as jest.Mock).mock.calls.map(([a]) => a);
-    expect(calls[0]).toMatchObject({ cardId: IDS.options, track: 'go', localDay: DAY, verdict: 'fail', selfGraded: false, timeZone: TZ });
+    expect(calls[0]).toMatchObject({ cardId: IDS.options, track: 'go', localDay: DAY, verdict: 'fail', selfGraded: false, timeZone: expect.any(String) });
     expect(calls[1]).toMatchObject({ cardId: IDS.typed, verdict: 'pass', selfGraded: false });
     expect(calls[2]).toMatchObject({ cardId: IDS.reveal, verdict: 'pass', selfGraded: true });
     for (const c of calls) {
@@ -88,9 +102,25 @@ describe('Session', () => {
     log.mockRestore();
   });
 
+  it('stores nothing when unmounted with a selection but no Check (SC-004)', async () => {
+    const view = await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds }} onDone={jest.fn()} />);
+    await fireEvent.press(screen.getByTestId('option-C'));
+    await view.unmount();
+    expect(answer).not.toHaveBeenCalled();
+  });
+
+  it('grades once on a double Check', async () => {
+    await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds }} onDone={jest.fn()} />);
+    await fireEvent.press(screen.getByTestId('option-C'));
+    const check = screen.getByTestId('check');
+    await fireEvent.press(check);
+    await fireEvent.press(check);
+    expect(answer).toHaveBeenCalledTimes(1);
+  });
+
   it('lets a typed fail be overruled to pass, once (US3 AS3)', async () => {
     (answer as jest.Mock).mockReturnValueOnce({ reviewId: 42, done: false });
-    await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds: [IDS.typed] }} timeZone={TZ} onDone={jest.fn()} />);
+    await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds: [IDS.typed] }} onDone={jest.fn()} />);
     await fireEvent.changeText(screen.getByTestId('typed'), 'struct');
     await fireEvent.press(screen.getByTestId('submit'));
     expect(screen.getByTestId('verdict')).toHaveTextContent('fail');
@@ -106,7 +136,7 @@ describe('Session', () => {
 
   it('keeps a typed fail when the db refuses the overrule', async () => {
     (overrule as jest.Mock).mockReturnValueOnce(false);
-    await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds: [IDS.typed] }} timeZone={TZ} onDone={jest.fn()} />);
+    await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds: [IDS.typed] }} onDone={jest.fn()} />);
     await fireEvent.changeText(screen.getByTestId('typed'), 'struct');
     await fireEvent.press(screen.getByTestId('submit'));
     await fireEvent.press(screen.getByTestId('overrule'));
@@ -142,7 +172,7 @@ describe('Session', () => {
         review(4, {}),
       ]);
       const onDone = jest.fn();
-      await render(<Session bundle={bundle12} session={{ localDay: DAY, cardIds: ids12 }} timeZone={TZ} onDone={onDone} />);
+      await render(<Session bundle={bundle12} session={{ localDay: DAY, cardIds: ids12 }} onDone={onDone} />);
       expect(getReviews).toHaveBeenCalledWith(DAY);
       expect(screen.getByTestId('typed')).toBeTruthy(); // card 6
       expect(screen.queryByTestId('verdict')).toBeNull();
@@ -158,7 +188,7 @@ describe('Session', () => {
     it('hands off at once when every card already has a review', async () => {
       (getReviews as jest.Mock).mockReturnValueOnce(ids12.map((_, i) => review(i, {})));
       const onDone = jest.fn();
-      await render(<Session bundle={bundle12} session={{ localDay: DAY, cardIds: ids12 }} timeZone={TZ} onDone={onDone} />);
+      await render(<Session bundle={bundle12} session={{ localDay: DAY, cardIds: ids12 }} onDone={onDone} />);
       expect(screen.queryByTestId('card')).toBeNull();
       expect(onDone).toHaveBeenCalledTimes(1);
     });
