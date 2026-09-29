@@ -91,21 +91,34 @@ func (f *fakeSupabase) token(t *testing.T, sub string, mutate func(jwt.MapClaims
 
 const testSecretKey = "sb_secret_test"
 
-// newTestAPI returns the API handler wired to the shared test database and a fake Supabase.
+// newTestAPI returns the API handler wired to the shared test database and a fake
+// Supabase, with no PostHog configured (deletions stay pending).
 func newTestAPI(t *testing.T, minAppVersion string) (http.Handler, *fakeSupabase) {
+	t.Helper()
+	h, f, _ := newTestAPIWith(t, minAppVersion, nil)
+	return h, f
+}
+
+// newTestAPIWith also wires a fake PostHog when ph is not nil, with a short client timeout.
+func newTestAPIWith(t *testing.T, minAppVersion string, ph *fakePostHog) (http.Handler, *fakeSupabase, *server) {
 	t.Helper()
 	f := newFakeSupabase(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	s, err := newServer(ctx, testPool, config{
+	cfg := config{
 		SupabaseURL:       f.URL,
 		SupabaseSecretKey: testSecretKey,
 		MinAppVersion:     minAppVersion,
-	})
+	}
+	if ph != nil {
+		cfg.PostHogHost, cfg.PostHogProjectID, cfg.PostHogKey = ph.URL, testPostHogProject, testPostHogKey
+		cfg.PostHogTimeout = 200 * time.Millisecond
+	}
+	s, err := newServer(ctx, testPool, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return s.routes(), f
+	return s.routes(), f, s
 }
 
 type response struct {
