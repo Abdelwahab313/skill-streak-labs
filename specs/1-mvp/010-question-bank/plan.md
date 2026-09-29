@@ -347,7 +347,7 @@ docs/examples/                           deleted at cutover (superseded by conte
 | Advisory lock serialises publishers | Verified 2026-09-29, research.md section 3 |
 | SHA-256 over sorted-key JSON survives jsonb | Verified 2026-09-29, 5,238 of 5,238 |
 | ruamel.yaml 0.19.1 round-trips all 5,238 rows with code in literal blocks, byte-stable | Verified 2026-09-29, research.md section 4 |
-| Prose as strings with code spans is lossless given longer delimiters for 34 spans | Verified 2026-09-29 by span count (research.md section 2); the codec itself is verified by `import --check-rows` |
+| Prose as strings with code spans is lossless given longer delimiters for 34 spans | Verified 2026-09-29 by span count (research.md section 2); codec verified by `test_import_map`, `doc_to_row(row_to_doc(row)) == row` for 5,238/5,238 rows at `bank-freeze` |
 | No host `pg_dump`/`psql`; refresh uses `COPY` | Verified 2026-09-29, `which pg_dump psql` |
 | goose accepts the `DO` block inside `StatementBegin/End` | Verified 2026-09-29: `TestContentSchema` (testcontainers) and `go -C api run . migrate` on `ss-pg` applied `00002_content.sql` with both `DO` blocks; a second run had nothing pending |
 | goose refuses a lower-numbered migration after a higher one ran | Assumed (goose default without allow-missing); avoided by the numbering above |
