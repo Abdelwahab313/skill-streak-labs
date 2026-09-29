@@ -105,6 +105,9 @@ def frozen_entries():
         if files:
             import bank_doc
             _FROZEN = bank_doc.read_changeset(Path(files[-1]))["entries"]
+            for e in _FROZEN:  # the file holds the shorthand form; tests want the canonical document
+                if e["op"] == "put":
+                    e["question"] = bank_doc.expand_question(e["question"])
         else:
             import bank_import
             _FROZEN = bank_import.import_entries()
