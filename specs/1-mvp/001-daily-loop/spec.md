@@ -190,7 +190,16 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
 - **FR-007**: After each answer the system MUST show the verdict, and for a
   fail the chosen and correct answers. It MUST then show the card's explanation
   sections in this order: Why, Why not, Handle, Deeper or Probe. Sections a card
-  doesn't have are omitted.
+  doesn't have are omitted. Verdict and explanation appear inline below the
+  input, in the same scrolling content, on every client; no sheet or overlay
+  (decided 2026-09-29).
+- **FR-015**: Option and order inputs are two-step: the learner selects, may
+  change the selection, then confirms with Check. Nothing is graded or stored
+  before Check. On a keyboard, 1 to 4 select and Enter confirms (decided
+  2026-09-29; replaces tap-commits).
+- **FR-016**: Every button is a hairline-ring button with a mono label. The
+  primary action of a screen uses the accent colour for ring and label; no
+  filled buttons (decided 2026-09-29).
 - **FR-008**: The system MUST persist every answer the moment it is given, so a
   killed app loses nothing, and MUST resume an unfinished session at its first
   unanswered card on the same day.
@@ -198,9 +207,11 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
   that day's session has been answered before local midnight.
 - **FR-010**: The system MUST show a session summary with elapsed time and
   first-attempt accuracy, and a "done for today" state until the next local day.
-- **FR-011**: The whole loop MUST work with no network connection. Content
-  ships inside the app, and answers are stored on the device (syncing them is
-  feature 003).
+- **FR-011**: The whole loop MUST work with no network connection once the
+  learner's active tracks' content is on the device. Content is a versioned
+  bundle per track, served by the API from the question bank and cached by the
+  client (ADR-0013); until 012 ships, the mobile app carries the bundle as an
+  asset. Answers are stored on the device (syncing them is feature 003).
 - **FR-012**: New cards MUST start at a level set by the learner's goal for that
   track: Learn starts at L1, Refresh at L2, Polish at L3. The levels a goal
   skips are never introduced. After L4 comes BR.
@@ -258,8 +269,8 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
 - Extra sessions after the daily one is done.
 - The confidence prompt on `trap` cards (424 cards); they are graded like any
   other card for now.
-- The plain skin, the skin toggle, and desktop keyboard answering (there is no
-  web target).
+- The plain skin and the skin toggle (owned by `011-shared-layer`), and
+  keyboard answering (owned by `012-web-client`, ADR-0011).
 - The 14 formats not rendered at launch.
 - Seeding FSRS initial difficulty from the content `difficulty` field.
   `content/SCHEMA.md:160` describes it, but `ts-fsrs` has no supported way to

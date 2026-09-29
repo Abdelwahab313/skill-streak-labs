@@ -42,6 +42,10 @@ _Avoid_: Deprecated track, archived track
 The intent a learner declares per skill: **Learn** (new to me), **Refresh** (knew it once, decayed) or **Polish** (use it daily, keep it sharp). The learner chooses it; the system never computes it.
 _Avoid_: Mode, Acquire, Keep
 
+**Skin**:
+A named vocabulary and visual dressing laid over the same screens and mechanics: **Terminal** (pass/fail, exit codes, uptime, pts) or **Plain** (correct/incorrect, streak, points). The learner picks one; a skin changes words, glyphs and colours, never what a screen does or when.
+_Avoid_: Theme, mode, persona, dark mode (a skin is not a light/dark switch)
+
 ### Paying
 
 **Individual subscriber**:
@@ -62,12 +66,20 @@ _Avoid_: Conversion, revenue metric
 A build unit of the product with an entry gate, exit criteria and kill criteria (Probe, MVP, B2B).
 _Avoid_: Phase, milestone
 
+**Client**:
+One way a learner reaches SkillStreak: the iOS app, the Android app or the web app. A learner is one learner whichever clients they use.
+_Avoid_: Platform, target, app (when meaning one of several), frontend
+
+**Install**:
+One copy of a client holding its own local record: an app on one device, or a web app in one browser profile. An install belongs to at most one learner; an install that never signs in is counted as its own learner.
+_Avoid_: Device, session (browser), profile
+
 **Beta launch**:
-The moment the first recruited learner can install the app through a test channel and complete a daily session. Store approval is not required.
+The moment the first recruited learner can complete a daily session on any beta client. Store approval is not required.
 _Avoid_: Release, go-live
 
 **Beta cohort**:
-The recruited learners the MVP's kill limit measures: everyone who reached day 0 on a beta install and whose day 30 falls on or before the checkpoint. It excludes the founder and anyone asked to join as a personal favour. It must hold at least 50 learners.
+The recruited learners the MVP's kill limit measures: everyone who reached day 0 on any beta client and whose day 30 falls on or before the checkpoint. It excludes the founder and anyone asked to join as a personal favour. It must hold at least 50 learners.
 _Avoid_: Testers, early adopters
 
 **Daily session**:

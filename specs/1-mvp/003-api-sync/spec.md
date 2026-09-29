@@ -335,8 +335,9 @@ Settled by the user on 2026-09-28.
 - Real-time multi-device use, live merging of card state across devices.
 - Server-side FSRS or any server-built daily session.
 - Guest-to-account merging beyond the explicit choice in FR-012.
-- Syncing the content bundle itself; content ships inside the app.
-- Web sign-in or any web client (stage.md, Out).
+- Serving the content bundle; owned by `012-web-client` on the 010 question
+  bank (ADR-0013).
+- Web sign-in or any web client; owned by `012-web-client` (ADR-0011).
 - Account recovery beyond what the identity provider offers.
 
 ## Assumptions

@@ -293,7 +293,8 @@ edits.
 
 - An admin UI or web editor for the bank.
 - An MCP server over `bank.py` (later, only if the CLI proves insufficient).
-- The Go API or the app reading questions from Postgres at runtime.
+- The app reading questions from Postgres directly. The API's per-track
+  bundle endpoint is owned by `012-web-client` (ADR-0013), not built here.
 - CI-run publish.
 - New question formats or renderer work.
 - The content fixes waiting behind the freeze (they become change sets after

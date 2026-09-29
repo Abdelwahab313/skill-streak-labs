@@ -40,12 +40,16 @@ dropped on 2026-09-26, so Stage 0 is skipped
   completion exactly as `CONTEXT.md` defines them.
 - **Static Astro site** with landing, privacy, terms, support and beta sign-up
   pages.
+- **Web client** with the full daily loop, onboarding, goals, sign-in and sync,
+  shipped after beta launch and before the checkpoint
+  ([ADR-0011](../../docs/adr/0011-web-client-in-stage-1.md)). Mobile and web
+  share one headless layer; each renders its own screens
+  ([ADR-0012](../../docs/adr/0012-headless-shared-layer-dom-renderer.md)).
 
 ### Out
 
 - Payments, prices and checkout of any kind.
 - Team dashboard, seats, and anything else from B2B.
-- Web version of the daily loop (no Expo web target).
 - New tracks, and non-tech skills.
 - Leaderboards, leagues, buddies, groups, LMS integration, AI tutor chat.
 
@@ -72,8 +76,9 @@ scope and launch by **2027-01-17**, or to kill the stage
 Scope is cut in this order:
 
 1. widget
-2. motion polish beyond the core quiz loop
-3. every track except the 3 most complete
+2. web client
+3. motion polish beyond the core quiz loop
+4. every track except the 3 most complete
 
 The daily loop, streak, push reminder, payer signals and instrumentation are
 never cut.
@@ -139,6 +144,13 @@ written, and the order below is the proposed build order.
     question bank moves to Postgres with change sets (ADR-0010). Built now,
     by the owner's choice on 2026-09-29, while markdown content edits are
     frozen.
+11. `011-shared-layer`: the headless package that mobile and web share
+    (ADR-0012), the two-step Check input (001 FR-015), the Plain skin and its
+    toggle, and the written design guide under `docs/design/`. Builds after
+    004 and before 006, so 006, 007 and 009 land on the shared layer once.
+12. `012-web-client`: the web daily loop on the shared layer (ADR-0011),
+    with the API's per-track bundle endpoint (ADR-0013). After beta launch,
+    before the checkpoint; second in the cut order.
 
 005 comes before 004 because it is never cut and its metrics need two
 independent sources; the widget is last because it is the first thing cut.
