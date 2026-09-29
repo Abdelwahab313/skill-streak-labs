@@ -358,6 +358,52 @@ The Output above matches a run on a tmpfs mounted with
 same `touch` error and both `df` views, byte for byte.
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A job writing thousands of tiny cache files stops with
+`touch: cannot touch '/m3/f8': No space left on device`. Both views of the
+filesystem are below — why did it fail?
+
+#### Code
+
+```
+$ df -h /m3
+Filesystem      Size  Used Avail Use% Mounted on
+tmpfs            16M     0   16M   0% /m3
+$ df -i /m3
+Filesystem     Inodes IUsed IFree IUse% Mounted on
+tmpfs               8     8     0  100% /m3
+```
+
+#### Options
+
+- A) The journal is full and must wrap around before new files can be
+  created
+- B) Every inode is in use; a new file needs one, however many blocks are
+  free
+- C) The root-reserved blocks are used up, and `df -h` never shows those as
+  used
+- D) The filesystem went read-only after an error and reports that as ENOSPC
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Journals are fixed-size rings; they wrap, they do not fill up. tmpfs has
+  none at all.
+- C) `df`'s Avail column already excludes the root reserve, so 16M available
+  rules this out.
+- D) A read-only filesystem fails with "Read-only file system", a different
+  errno than ENOSPC.
+
 ## linux-L1-03-disks-filesystems-basics-q07
 
 ```yaml
@@ -777,6 +823,43 @@ $ du -h big.img
 
 docker ubuntu:24.04 (coreutils 9.4), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+What does the second command print?
+
+#### Code
+
+```sh
+truncate -s 1G big.img
+du -h big.img
+```
+
+#### Options
+
+- A) `0 big.img`
+- B) `1.0G big.img`
+- C) `4.0K big.img`
+- D) `1.1G big.img`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) That is the file's length, which `ls -l` or `du --apparent-size`
+  shows; plain `du` counts allocated blocks, and a hole has none.
+- C) Expects every non-empty file to hold at least one block; a file that
+  is all hole holds zero.
+- D) Needs both the length view and decimal units (`--si`); `du -h` counts
+  blocks and scales by powers of 1024.
+
 ## linux-L1-03-disks-filesystems-basics-q14
 
 ```yaml
@@ -828,6 +911,42 @@ $ du -h --apparent-size big.img
 ```
 
 docker ubuntu:24.04 (coreutils 9.4), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Same fresh sparse file, different flag. What does `du` print?
+
+#### Code
+
+```sh
+truncate -s 1G big.img
+du -h --apparent-size big.img
+```
+
+#### Options
+
+- A) `0 big.img`
+- B) `1.1G big.img`
+- C) `1.0G big.img`
+- D) `1.0Gi big.img`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Reads "apparent" as "what is really there"; `--apparent-size` counts
+  the length, holes included, and plain `du` is the one that prints 0.
+- B) 1.1G is the decimal-unit reading that `--si` prints; `-h` scales by
+  powers of 1024, so 1 GiB is 1.0G.
+- D) The `Gi` suffix is what `free -h` prints; `du -h` writes a bare `G`.
 
 ## linux-L1-03-disks-filesystems-basics-q15
 
@@ -903,6 +1022,49 @@ exit=32
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+`/mnt/data` is not mounted — only `/mnt/data2` is — yet this guard prints
+"mounted, starting backup". Why does line 3 let it through?
+
+#### Code
+
+```sh
+#!/bin/bash
+# refuse to run the backup unless /mnt/data is mounted
+if mount | grep -q "/mnt/data"; then
+  echo "mounted, starting backup"
+else
+  echo "not mounted" >&2; exit 1
+fi
+```
+
+#### Options
+
+- A) `grep -q` only silences output; it exits 0 whether or not a line matched
+- B) `mount` with no arguments lists `/etc/fstab`, not what is mounted now
+- C) The `if` tests the exit status of `mount`, the first command in the pipe
+- D) `grep` finds `/mnt/data` as a substring of the `/mnt/data2` mount line
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) `grep -q` still exits 1 when nothing matches; a pattern absent from
+  every line makes the test fail.
+- B) mount(8) with no arguments lists the filesystems mounted right now,
+  which is why `/mnt/data2` appears in it.
+- C) A pipeline's status is its last command's (bash(1), without
+  `pipefail`) — here `grep`'s, not `mount`'s.
+
 ## linux-L1-03-disks-filesystems-basics-q16
 
 ```yaml
@@ -957,6 +1119,28 @@ fails — there is no filesystem to find.
 ### Handle
 
 Find it, format it, make the directory, mount it, check it.
+
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+A new disk arrived with one empty partition, `/dev/sdb1`. Put the steps in
+order to give it a filesystem and use it at `/mnt/data`.
+
+#### Steps
+
+- A) `mkdir -p /mnt/data && mount /dev/sdb1 /mnt/data`
+- B) `df -h /mnt/data`
+- C) `lsblk`
+- D) `mkfs.ext4 /dev/sdb1`
+
+#### Answer
+
+C, D, A, B
 
 ## linux-L1-03-disks-filesystems-basics-q17
 
@@ -1024,6 +1208,44 @@ tmpfs            64M     0   64M   0% /var/log/app
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6); a 40 MiB log on a 64 MiB tmpfs, held open by a background
 writer in both runs
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The service keeps `app.log` open for appending, and this cleanup frees
+nothing. Which change gives the space back without a restart?
+
+#### Code
+
+```sh
+rm /var/log/app/app.log
+df -h /var/log/app
+```
+
+#### Options
+
+- A) Run `sync` after the `rm`, so the freed blocks are flushed to disk
+- B) Use `rm -f`, so the file goes even while the service holds it open
+- C) Replace the `rm` with `truncate -s 0` on the same path
+- D) Follow the `rm` with `touch app.log`, giving the service a fresh file
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) The blocks are not waiting on a flush; the open descriptor keeps the
+  inode alive — in a run, `df` still showed 40M used after `sync`.
+- B) Plain `rm` already removed the name; `-f` only skips prompts and
+  missing-file errors, and the open descriptor still holds the blocks.
+- D) The service keeps writing through its descriptor to the old, nameless
+  inode; a new file under the same name frees nothing (40M still used).
 
 ## linux-L1-03-disks-filesystems-basics-q18
 
@@ -1095,6 +1317,46 @@ tmpfs           1.0G  200M  824M  20% /data
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6); /data is a 1 GiB tmpfs
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Without editing the function, which setup gets `check_space` to show `df`
+reporting at least 100 MB more used on `/data` than `du` finds?
+
+#### Code
+
+```sh
+check_space() {
+  df -h /data | tail -1
+  du -sh /data
+}
+```
+
+#### Options
+
+- A) Write 200 MB of files under a hidden directory, `/data/.cache`
+- B) Delete a 200 MB file on `/data` while a process holds it open
+- C) Create a 1 GB sparse file with `truncate -s 1G /data/big.img`
+- D) Give a 200 MB file on `/data` a second name with a hard link
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) `du` walks dot-directories like any other; in a run both tools
+  showed 200M.
+- C) A hole allocates no blocks, so both tools report 0 for it — the
+  filesystem's counters never move.
+- D) Both names point at one inode; `du` counts a hard-linked file once
+  and `df` sees one set of blocks — 200M each in a run.
+
 ## linux-L1-03-disks-filesystems-basics-q19
 
 ```yaml
@@ -1157,6 +1419,50 @@ step3 2.0G 10M
 
 docker ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k6) (printed with `ls -lh` size and `du -h` after
 each step)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The comment shows `ls -lh` size and `du -h` after line 1. What do the two
+report for `big.img` right after the `dd`?
+
+#### Code
+
+```sh
+truncate -s 1G big.img                                    # ls 1.0G, du 0
+dd if=/dev/zero of=big.img bs=1M count=10 conv=notrunc    # ls ?,    du ?
+```
+
+#### Options
+
+- A) `ls` 1.0G, `du` 0
+- B) `ls` 10M, `du` 10M
+- C) `ls` 1.0G, `du` 1.0G
+- D) `ls` 1.0G, `du` 10M
+
+#### Answer
+
+D
+
+#### Why
+
+`dd` with `conv=notrunc` overwrites the first 10 MiB in place, so those
+blocks are now allocated while the rest of the file stays a hole; the length
+does not change.
+
+#### Why not
+
+- A) `dd` from `/dev/zero` writes real zero-filled blocks; skipping zeros
+  as holes takes a sparse-aware writer such as `conv=sparse`.
+- B) That is `dd` without `conv=notrunc`, which cuts the output file at
+  the end of what it wrote; `notrunc` keeps the 1G length.
+- C) A write allocates only the blocks it touches; the other ~1014 MiB
+  stay a hole.
 
 ## linux-L1-03-disks-filesystems-basics-q20
 
@@ -1225,6 +1531,45 @@ The Output above matches a run that filled a 64 MiB ext4 image with one
 `dd` until it failed (`55 MiB copied`), line for line.
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A `dd` into `/mnt/data` just failed with "No space left on device". Which
+resource ran out?
+
+#### Code
+
+```
+$ df -h /mnt/data
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/loop0       56M   55M     0 100% /mnt/data
+$ df -i /mnt/data
+Filesystem     Inodes IUsed IFree IUse% Mounted on
+/dev/loop0      16384    12 16372    1% /mnt/data
+```
+
+#### Options
+
+- A) Inodes, since `df -i` is the view that explains ENOSPC on ext4
+- B) Data blocks: Avail is 0 while almost every inode is still free
+- C) Neither; a 1 MiB missing from Size means the journal is corrupt
+- D) Both at once, because each block written also uses up an inode
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Inode exhaustion shows as IUse% 100; here it is 1%.
+- C) Size excludes filesystem metadata by design; that gap is not damage.
+- D) One file uses one inode however many blocks it holds.
+
 ## linux-L1-03-disks-filesystems-basics-q21
 
 ```yaml
@@ -1282,6 +1627,44 @@ loop0     loop
 ```
 
 docker ubuntu:24.04 (privileged), util-linux 2.39.3, kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+`disk.img` holds a partition table with one partition, and `-P` asks the
+kernel to scan it. `losetup` printed `/dev/loop0`. What is the partition's
+device name in the `lsblk` tree?
+
+#### Code
+
+```sh
+losetup -f --show -P disk.img
+lsblk -o NAME,TYPE /dev/loop0
+```
+
+#### Options
+
+- A) `loop0p1`
+- B) `loop01`
+- C) `loop1`
+- D) `loop0p0`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Applies the `sda1`-style bare-digit suffix; a name that already ends
+  in a digit gets the `"%sp%d"` form with a `p`.
+- C) Treats the partition as a second loop device, as when one is attached
+  by offset; `-P` creates a partition node under `loop0`.
+- D) Partition numbers start at 1, so the first partition is `p1`.
 
 ## linux-L1-03-disks-filesystems-basics-q22
 

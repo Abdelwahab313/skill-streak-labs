@@ -60,6 +60,40 @@ separate, complementary NIC feature.
 
 NAPI polls in software; ethtool -C coalesces in hardware.
 
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+Four colleagues explain what NAPI changes about packet receive under
+load. Which explanation is conceptually wrong?
+
+#### Options
+
+- A) On the first RX interrupt the driver masks further RX interrupts and schedules a poll; the NET_RX softirq then harvests packets in batches.
+- B) NAPI is the NIC coalescing interrupts on a hardware timer, which is why you tune it with `ethtool -C`.
+- C) Each poll gets a budget; a poll that uses all of it stays scheduled and runs again instead of turning the interrupt back on.
+- D) A poll that drains the queue under budget calls napi_complete_done(), and only then does the driver unmask the IRQ.
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Accurate: drivers keep interrupts masked from scheduling until
+  polling finishes, because further interrupts are unnecessary while
+  NAPI polls. Flagging it mistakes masking for losing packets.
+- C) Accurate: a poll with work left returns exactly its budget and is
+  polled again without being rescheduled. Flagging it assumes every
+  poll ends by re-enabling the interrupt.
+- D) Accurate: the NAPI guide says the IRQ is unmasked only after a
+  successful napi_complete_done(). Flagging it assumes the core, not
+  the driver, turns interrupts back on.
+
 ## linux-L4-04-network-internals-q02
 
 ```yaml
@@ -129,6 +163,45 @@ veth pair, client pinned to CPU 2 and server to CPU 0. The listing in
 `### Output` is verbatim (CPU 3's line fell outside `head -7`).
 
 docker ubuntu:24.04 (--privileged, sysstat 12.6.1 mpstat), kernel 6.8.0-134-generic (Lima VM k6), 4 CPUs
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+During a bulk transfer over a veth pair, CPU 2 stands out. What is the
+22.61 in its `%soft` column measuring?
+
+#### Code
+
+```console
+$ mpstat -P ALL 2 1 | grep -E "Average|CPU" | head -7
+Average:     CPU    %usr   %nice    %sys %iowait    %irq   %soft  %steal  %guest  %gnice   %idle
+Average:     all    1.03    0.00   37.44    0.00    0.00    7.31    0.00    0.00    0.00   54.23
+Average:       0    2.76    0.00   77.90    0.00    0.00    5.52    0.00    0.00    0.00   13.81
+Average:       1    0.00    0.00    0.00    0.00    0.00    0.50    0.00    0.00    0.00   99.50
+Average:       2    1.51    0.00   75.88    0.00    0.00   22.61    0.00    0.00    0.00    0.00
+```
+
+#### Options
+
+- A) Time CPU 2 spent in a pinned user process, billed as system time
+- B) Time CPU 2 spent migrating tasks so caches stay warm elsewhere
+- C) Time CPU 2 spent stalled on disk I/O that mpstat mislabels here
+- D) Time CPU 2 spent servicing softirqs, such as network RX work
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Process time is billed to `%usr`/`%sys`, never to `%soft`.
+- B) Task migration is scheduler bookkeeping, not softirq time.
+- C) I/O wait has its own `%iowait` column, zero here.
 
 ## linux-L4-04-network-internals-q03
 
@@ -511,6 +584,43 @@ CPU index, input and process queue lengths).
 
 Lima VM k6 host (Ubuntu 24.04), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+CPU0's third field in /proc/net/softnet_stat is 0x00000033 and climbing
+between reads. What events is it counting?
+
+#### Code
+
+```console
+$ head -2 /proc/net/softnet_stat
+00a497a8 00000000 00000033 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+0050135a 00000000 00000008 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000001 00000000 00000000
+```
+
+#### Options
+
+- A) Times the RX softirq stopped with work left because its budget ran out
+- B) Packets dropped because the per-CPU netdev_max_backlog queue was full
+- C) CPU cycles consumed in NET_RX softirq context on that CPU so far
+- D) Packets steered onto CPU0 by RPS from other CPUs' receive queues
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Backlog-overflow drops are the second column, zero here.
+- C) All softnet_stat fields are event counters in hex, never cycle
+  counts.
+- D) RPS arrivals are `received_rps`, the tenth column.
+
 ## linux-L4-04-network-internals-q10
 
 ```yaml
@@ -836,6 +946,47 @@ tx-3
 
 docker ubuntu:24.04 (--privileged, ethtool 6.7), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+what-breaks
+
+#### Stem
+
+What does the teammate's RPS change buy?
+
+#### Scenario
+
+On a 4-CPU host, veth1 carried all its receive work on one queue until
+`ethtool -L veth1 rx 4 tx 4` gave it four RX queues, one per CPU. A
+teammate then adds `echo f > rps_cpus` on every rx queue "to spread
+load even more".
+
+#### Options
+
+- A) Little: with a queue per CPU, RPS is likely redundant overhead
+- B) Receive throughput quadruples again, as RPS stacks on the queues
+- C) The device switches its own queue hashing off once RPS is set
+- D) Packet order breaks within flows because RPS sprays each packet
+
+#### Answer
+
+A
+
+#### Why
+
+The kernel's scaling guide: if a hardware receive queue is mapped to
+each CPU, RPS is probably redundant — it only adds a software hash and a
+cross-CPU hand-off per packet. RPS earns its keep when queues are fewer
+than CPUs.
+
+#### Why not
+
+- B) There are no idle CPUs left for RPS to recruit.
+- C) RPS and queue selection are independent layers.
+- D) RPS hashes per flow, so in-flow order is preserved.
+
 ## linux-L4-04-network-internals-q14
 
 ```yaml
@@ -902,6 +1053,49 @@ on a mirror port.
 
 GRO off trades a prettier capture for CPU on every packet.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The PR says "turn GRO off fleet-wide so tcpdump stops showing fake
+giant packets". Which review comment names the real risk?
+
+#### Code
+
+```diff
+--- a/etc/systemd/system/nic-tuning.service
++++ b/etc/systemd/system/nic-tuning.service
+@@ -5,3 +5,4 @@
+ [Service]
+ Type=oneshot
+ ExecStart=/usr/sbin/ethtool -G eth0 rx 4096
++ExecStart=/usr/sbin/ethtool -K eth0 gro off
+```
+
+#### Options
+
+- A) gro off only changes what tcpdump displays; stack work is unchanged
+- B) Every received segment now pays its own stack trip: more CPU per byte
+- C) gro off also disables TSO on transmit, halving outbound throughput
+- D) ethtool -K state lives in NIC firmware, so the unit is redundant
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) The captured sizes change because the stack's input changes — the
+  saved work is exactly what disappears.
+- C) GRO is receive-side; transmit segmentation is governed separately
+  by TSO/GSO.
+- D) ethtool -K changes are runtime driver state and do not survive a
+  reboot; the unit is how they persist.
+
 ## linux-L4-04-network-internals-q15
 
 ```yaml
@@ -967,6 +1161,49 @@ cache misses for no extra parallelism — the scaling guide calls RPS
 ### Handle
 
 RSS with a queue per CPU makes RPS pure overhead.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A tuning script for a 16-CPU box whose NIC already has one RX queue per
+CPU. Which review comment names the real risk?
+
+#### Code
+
+```diff
+--- a/usr/local/sbin/net-tune.sh
++++ b/usr/local/sbin/net-tune.sh
+@@ -1,3 +1,6 @@
+ #!/bin/sh
+ # 16 CPUs; eth0 exposes 16 RX queues, one IRQ pinned per CPU
+ ethtool -L eth0 combined 16
++for q in /sys/class/net/eth0/queues/rx-*; do
++  echo ffff > "$q/rps_cpus"
++done
+```
+
+#### Options
+
+- A) With a queue per CPU, RPS is redundant and adds a cross-CPU hop
+- B) ffff is an invalid mask on 16 CPUs, so the write fails outright
+- C) rps_cpus must be set before ethtool -L or the new queues ignore it
+- D) RPS masks reorder packets within each flow, breaking TCP for all
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) ffff sets bits 0–15: all sixteen CPUs, a valid mask here.
+- C) The queue directories exist only after `ethtool -L`; setting the
+  mask afterwards is the only order that works.
+- D) RPS picks the CPU from a flow hash, so in-flow order is preserved.
 
 ## linux-L4-04-network-internals-q16
 
@@ -1045,6 +1282,52 @@ the ethtool lines and the tcpdump lines (first three data segments over
 
 docker ubuntu:24.04 (--privileged, tcpdump 4.99.4, iperf3 3.16), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The sender's capture on a 1500-MTU veth shows these lengths. A teammate
+files "kernel ignores MTU". What is actually going on?
+
+#### Code
+
+```console
+$ ethtool -k veth0 | grep -E "^(tcp-segmentation-offload|generic-segmentation-offload|generic-receive-offload|rx-gro-hw|large-receive-offload):"
+tcp-segmentation-offload: on
+generic-segmentation-offload: on
+generic-receive-offload: off
+large-receive-offload: off [fixed]
+rx-gro-hw: off [fixed]
+$ tcpdump -i veth0 -nn "tcp dst port 5201"
+19:30:27.100688 IP 10.10.0.1.37498 > 10.10.0.2.5201: Flags [P.], seq 14517:28997, ack 1, win 502, options [nop,nop,TS val 1049514044 ecr 918842718], length 14480
+19:30:27.100690 IP 10.10.0.1.37498 > 10.10.0.2.5201: Flags [P.], seq 28997:43477, ack 1, win 502, options [nop,nop,TS val 1049514044 ecr 918842718], length 14480
+19:30:27.100693 IP 10.10.0.1.37498 > 10.10.0.2.5201: Flags [P.], seq 46373:68093, ack 1, win 502, options [nop,nop,TS val 1049514044 ecr 918842718], length 21720
+```
+
+#### Options
+
+- A) The veth driver ignores its MTU, so the oversized frames really leave
+- B) tcpdump reassembles IP fragments and prints each datagram as one
+- C) The tap sees super-segments before segmentation; the wire never does
+- D) Jumbo frames were negotiated with the peer, overriding the MTU
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) The MTU still rules: each buffer carries gso_size = MSS, and any
+  path that must emit real frames segments it to that size.
+- B) tcpdump prints IP fragments individually; it never reassembles
+  them.
+- D) No such negotiation exists; MSS is advertised per connection and
+  the MTU is local.
+
 ## linux-L4-04-network-internals-q17
 
 ```yaml
@@ -1108,6 +1391,48 @@ max len: 1448
 TSO on for comparison: `max len: 65160`. docker ubuntu:24.04 (--privileged, tcpdump 4.99.4,
 iperf3 3.16), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+On a 1500-MTU veth pair carrying an iperf3 bulk transfer, TSO is
+switched off while GSO stays on. What is the largest `length` the
+sender's capture prints?
+
+#### Code
+
+```console
+# ip netns exec a ethtool -K veth0 tso off        # generic-segmentation-offload stays on
+# ip netns exec a timeout 3 tcpdump -i veth0 -nn -c 400 "tcp dst port 5201" > /tmp/c.txt &
+# ip netns exec a iperf3 -c 10.10.0.2 -t 2 > /dev/null; wait
+# grep -o "length [0-9]*" /tmp/c.txt | awk '{print $2}' | sort -n | tail -1
+```
+
+#### Options
+
+- A) `65160`
+- B) `1460`
+- C) `1500`
+- D) `1448`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) 65160 is the maximum with TSO on (verified): GSO still being on is
+  taken to mean large buffers reach the tap, but GSO segments in
+  software before it.
+- B) 1500 − 40 counts the IPv4 and TCP headers but forgets the 12-byte
+  timestamp option every segment carries.
+- C) tcpdump's `length` here is the TCP payload; 1500 is the MTU, which
+  also has to hold the headers.
+
 ## linux-L4-04-network-internals-q18
 
 ```yaml
@@ -1158,6 +1483,48 @@ max len: 8948
 ```
 
 docker ubuntu:24.04 (--privileged, tcpdump 4.99.4, iperf3 3.16), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Both ends of a veth pair move to MTU 9000, with TSO and GSO off, and an
+iperf3 bulk transfer runs. What is the largest `length` the sender's
+capture prints?
+
+#### Code
+
+```console
+# ip -n a link set veth0 mtu 9000; ip -n b link set veth1 mtu 9000
+# ip netns exec a ethtool -K veth0 tso off gso off
+# ip netns exec a timeout 3 tcpdump -i veth0 -nn -c 400 "tcp dst port 5201" > /tmp/c.txt &
+# ip netns exec a iperf3 -c 10.10.0.2 -t 2 > /dev/null; wait
+# grep -o "length [0-9]*" /tmp/c.txt | awk '{print $2}' | sort -n | tail -1
+```
+
+#### Options
+
+- A) `8960`
+- B) `8948`
+- C) `1448`
+- D) `9000`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) 9000 − 40 counts the IPv4 and TCP headers but forgets the 12-byte
+  timestamp option every segment carries.
+- C) The MSS is not pinned at the 1500-MTU value; each end advertises
+  it from its own MTU, so it grows with the jumbo MTU.
+- D) tcpdump's `length` here is the TCP payload; the MTU also has to
+  hold the headers.
 
 ## linux-L4-04-network-internals-q19
 
@@ -1231,6 +1598,50 @@ One error line per rx queue (veth1 had 4 after q13's change; one shown).
 With line 5 fixed to `rps_flow_cnt`: `rc=0`, `rps_cpus: f
 rps_flow_cnt: 2048`. docker ubuntu:24.04 (--privileged, bash 5.2.21), kernel 6.8.0-134-generic (Lima VM k6), 4 CPUs
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This script should enable RPS on CPUs 0–3, then give each queue a
+2048-entry RFS flow table. Afterwards rps_flow_cnt still reads 0. What
+is the bug?
+
+#### Code
+
+```bash
+for q in /sys/class/net/veth1/queues/rx-*; do
+  echo f > "$q/rps_cpus"
+done
+for q in /sys/class/net/veth1/queues/rx-*; do
+  echo 2048 > "$q/rps_cpus"
+done
+```
+
+#### Options
+
+- A) Line 2 writes `f`, but rps_cpus expects a CPU list such as `0-3`
+- B) Line 1 globs rx-* queues, but RPS settings live under the tx-* ones
+- C) rps_flow_cnt reads 0 until the global rps_sock_flow_entries is set
+- D) Line 5 writes the flow count to rps_cpus, which parses it as a mask
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) rps_cpus takes a hex bitmap; `f` is CPUs 0–3, and writing `0-3`
+  is rejected with `Invalid argument` (verified).
+- B) RPS is receive steering and lives under rx-N; the tx-N directories
+  hold XPS's `xps_cpus`.
+- C) rps_sock_flow_entries gates whether RFS steers, not what the file
+  holds: with the global at 0, writing 2048 to rps_flow_cnt reads back
+  2048 (verified). Here nothing ever writes rps_flow_cnt.
+
 ## linux-L4-04-network-internals-q20
 
 ```yaml
@@ -1289,6 +1700,27 @@ f
 ```
 
 Paths shortened in this listing. docker ubuntu:24.04 (--privileged), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+A teammate wrote `4` here, meaning "four CPUs". Fill the blank so rx-0's
+softirq work spreads across CPUs 0–3.
+
+#### Code
+
+```console
+# echo ____ > /sys/class/net/veth1/queues/rx-0/rps_cpus
+```
+
+#### Answer
+
+`f` (accepted: `0f`, `F`)
 
 ## linux-L4-04-network-internals-q21
 
@@ -1350,6 +1782,27 @@ c
 
 Paths shortened in this listing. docker ubuntu:24.04 (--privileged), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+A teammate wrote `23` here, meaning "CPUs 2 and 3". Fill the blank so
+rx-0 steers only to CPUs 2 and 3.
+
+#### Code
+
+```console
+# echo ____ > /sys/class/net/veth1/queues/rx-0/rps_cpus
+```
+
+#### Answer
+
+`c` (accepted: `0c`, `C`)
+
 ## linux-L4-04-network-internals-q22
 
 ```yaml
@@ -1409,6 +1862,54 @@ succeeds unmasks the IRQ — the next packet will interrupt again.
 ### Handle
 
 Under budget: complete, then unmask. At budget: keep polling.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+This poll runs with budget 64 and 150 packets waiting, so successive
+polls process 64, 64 and 22; napi_complete_done() succeeds whenever it
+is called. At the end of which poll is the RX interrupt unmasked?
+
+#### Code
+
+```c
+static int my_poll(struct napi_struct *napi, int budget)
+{
+	int work = my_rx(napi, budget);     /* handle up to budget packets */
+
+	if (work == budget)
+		return budget;                  /* more waiting: poll again */
+	if (napi_complete_done(napi, work))
+		my_unmask_rx_irq();             /* drained: interrupts back on */
+	return work;
+}
+```
+
+#### Options
+
+- A) Poll 1, since that poll took the packets that raised the interrupt
+- B) Poll 2, the first poll to leave fewer than a budget's worth waiting
+- C) Poll 3, the first poll that processes fewer packets than its budget
+- D) A fourth poll, which finds the ring empty and returns zero packets
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Unmasking after the first batch is the pre-NAPI, per-interrupt
+  model; poll 1 used its whole budget, so it returns 64 and stays
+  scheduled with interrupts masked.
+- B) The poll judges only the work it did, not what is left: poll 2
+  also processed a full 64, so it returns budget and keeps polling.
+- D) No fourth poll happens: poll 3's napi_complete_done() released
+  the instance, and the next packet raises an interrupt instead.
 
 ## linux-L4-04-network-internals-q23
 
@@ -1470,6 +1971,30 @@ length 1448
 
 Largest `length` with TSO off (GSO on, and with both off). docker ubuntu:24.04 (--privileged, tcpdump
 4.99.4, iperf3 3.16), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+Order the steps that get honest per-segment sizes from the sender's own
+capture on veth0 in namespace `a`, with peer 10.10.0.2 running
+`iperf3 -s`.
+
+#### Steps
+
+- A) `ip netns exec a iperf3 -c 10.10.0.2 -t 2 > /dev/null`
+- B) `tcpdump -r /tmp/c.pcap -nn | grep -o "length [0-9]*" | sort -k2 -n | tail -1`
+- C) `ip netns exec a ethtool -K veth0 tso off gso off`
+- D) `ip netns exec a timeout 3 tcpdump -i veth0 -nn -w /tmp/c.pcap "tcp dst port 5201" &` then `sleep 0.5`
+- E) `wait`
+
+#### Answer
+
+C, D, A, E, B
 
 ## linux-L4-04-network-internals-q24
 

@@ -848,6 +848,63 @@ With `tcp_tw_reuse = 1`, the same script printed through `request 12 ok`.
 The upstream stand-in replies, then waits for the client to close first.
 docker ubuntu:24.04 (--privileged, Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A proxy opens a fresh connection per request to one upstream and closes
+first. Your small-scale repro (`ip_local_port_range = 40000 40009`,
+`tcp_tw_reuse = 0`) dies like this. What failed?
+
+#### Code
+
+```console
+$ python3 /tmp/churn.py
+request 9 ok
+request 10 ok
+Traceback (most recent call last):
+  File "/tmp/churn.py", line 3, in <module>
+    s = socket.create_connection(('127.0.0.1', 8080))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/socket.py", line 852, in create_connection
+    raise exceptions[0]
+  File "/usr/lib/python3.12/socket.py", line 837, in create_connection
+    sock.connect(sa)
+OSError: [Errno 99] Cannot assign requested address
+```
+
+#### Options
+
+- A) connect() found no free local port for this destination 4-tuple
+- B) The upstream refused the connect because its accept queue was full
+- C) The resolver failed, so connect() received an unusable address
+- D) The process ran out of file descriptors for new client sockets
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) A refusal is ECONNREFUSED, which needs a packet exchange.
+- C) The address is a literal; no resolution happened.
+- D) Descriptor exhaustion is errno 24, EMFILE.
+
+#### Why
+
+Errno 99 is EADDRNOTAVAIL: the local side could not assign an address
+— here, a source port — before any packet left. The client closes
+first, so each used port sits in TIME-WAIT for 60 s; ten ports to one
+destination allow ten connects a minute, and the eleventh has nothing
+to assign. Today's relief is `tcp_tw_reuse=1` on the proxy (outbound
+reuse of TIME-WAIT ports); once connection pooling removes the churn,
+roll it back and watch the TIME-WAIT count toward the upstream stay
+flat at peak.
+
 ## linux-BR-03-io-network-what-breaks-q12
 
 ```yaml
@@ -921,6 +978,47 @@ which of those options needs no change on the gateway at all?
 
 Conntrack timeouts shorter than idle gaps sever live sessions.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+On a NAT gateway (nf_conntrack_tcp_loose = 0) whose clients include
+database pools that idle for 20 minutes, a PR "frees table space".
+Which review comment names the real risk?
+
+#### Code
+
+```diff
+--- a/etc/sysctl.d/70-nat-gw.conf
++++ b/etc/sysctl.d/70-nat-gw.conf
+@@ -1,2 +1,3 @@
+ net.netfilter.nf_conntrack_max = 1048576
++net.netfilter.nf_conntrack_tcp_timeout_established = 300
+ net.netfilter.nf_conntrack_udp_timeout = 30
+```
+
+#### Options
+
+- A) 300 s is still too long; established flows should expire in 60 s
+- B) Idle pooled connections lose NAT state at 5 min and die mid-session
+- C) The key is read-only at runtime, so this value is silently ignored
+- D) Shorter timeouts raise per-packet lookup cost for every flow tracked
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Shorter still makes the breakage worse, not better.
+- C) The value is writable and takes effect for tracked flows.
+- D) Timeouts change how long entries live, not how lookups are
+  performed.
+
 ## linux-BR-03-io-network-what-breaks-q13
 
 ```yaml
@@ -992,6 +1090,47 @@ what failure do you still risk for services added later?
 ### Handle
 
 Ephemeral ranges must not overlap ports your services bind.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The proxy hosts also run a metrics agent on 9100 and a sidecar on
+15001, both started after the proxy. Which review comment names the
+real risk in this change?
+
+#### Code
+
+```diff
+--- a/etc/sysctl.d/60-proxy.conf
++++ b/etc/sysctl.d/60-proxy.conf
+@@ -1,2 +1,2 @@
+-net.ipv4.ip_local_port_range = 32768 60999
++net.ipv4.ip_local_port_range = 1024 65535
+ net.ipv4.tcp_tw_reuse = 1
+```
+
+#### Options
+
+- A) Ports below 32768 need root, so outbound connects will start failing
+- B) The kernel caps the range at 60999, so the change has no effect
+- C) A wider range slows every connect(), since there are more to scan
+- D) The agent's 9100 or sidecar's 15001 can be taken by an outbound connect
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Privilege applies to binding ports below 1024; automatic source
+  ports above that need none.
+- B) The range accepts up to 65535; the change takes effect.
+- C) More free ports make a free one easier to find, not harder.
 
 ## linux-BR-03-io-network-what-breaks-q14
 
@@ -1068,6 +1207,53 @@ OSError: [Errno 99] Cannot assign requested address
 
 Traceback frames elided; full text in q11. docker ubuntu:24.04 (--privileged, Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The server waits for the client to close. Each request's socket is
+closed before the next starts. How far does the script get?
+
+#### Code
+
+```console
+# sysctl -w net.ipv4.ip_local_port_range="40000 40009" net.ipv4.tcp_tw_reuse=0
+# cat /tmp/churn.py
+import socket, time
+for i in range(1, 13):
+    s = socket.create_connection(('127.0.0.1', 8080))
+    s.sendall(b'GET / HTTP/1.0\r\n\r\n')
+    s.recv(1024)
+    s.close()
+    print('request', i, 'ok')
+    time.sleep(0.2)
+# python3 /tmp/churn.py
+```
+
+#### Options
+
+- A) `request 12 ok`, after which the script exits normally with status 0
+- B) `request 10 ok`, then `ConnectionRefusedError: [Errno 111] Connection refused`
+- C) `request 10 ok`, then `OSError: [Errno 99] Cannot assign requested address`
+- D) `request 10 ok`, then `OSError: [Errno 24] Too many open files`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) close() does not free the port: the client closed first, so each
+  4-tuple holds its port in TIME-WAIT for 60 s.
+- B) A refusal needs a SYN to reach a closed port; the eleventh connect
+  never gets a source port to send one from.
+- D) close() releases the descriptor at once; TIME-WAIT is kernel state
+  that holds a port, not an fd.
+
 ## linux-BR-03-io-network-what-breaks-q15
 
 ```yaml
@@ -1143,6 +1329,57 @@ out?
 ```
 
 docker ubuntu:24.04 (--privileged, Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Ten clients hit a listener that never calls accept(). What does the
+script print?
+
+#### Code
+
+```python
+import socket, threading
+srv = socket.socket()
+srv.bind(('127.0.0.1', 8500))
+srv.listen(4)                     # never calls accept()
+ok = []
+def client():
+    try:
+        socket.create_connection(('127.0.0.1', 8500), timeout=2)
+        ok.append(1)
+    except OSError:
+        pass
+threads = [threading.Thread(target=client) for _ in range(10)]
+for t in threads: t.start()
+for t in threads: t.join()
+print(len(ok), 'of 10 connected')
+```
+
+#### Options
+
+- A) `5 of 10 connected`
+- B) `4 of 10 connected`
+- C) `0 of 10 connected`
+- D) `10 of 10 connected`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) The backlog is not an exact seat count: Linux lets the queue hold
+  one more than the backlog before treating it as full.
+- C) The kernel completes the handshake and parks it in the accept
+  queue; connecting never waited for accept().
+- D) The queue is bounded; once it is full the remaining SYNs are
+  dropped and those clients time out after 2 s.
 
 ## linux-BR-03-io-network-what-breaks-q16
 
@@ -1235,6 +1472,54 @@ OSError: [Errno 99] Cannot assign requested address
 
 Standard-library frames elided. docker ubuntu:24.04 (--privileged, Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Under load this client dies with `OSError: [Errno 99]`, and the
+traceback points at `conn.request`. What is the real design flaw?
+
+#### Code
+
+```python
+import http.client
+
+def fetch(path):
+    conn = http.client.HTTPConnection('127.0.0.1', 8080)
+    conn.request('GET', path)
+    body = conn.getresponse().read()
+    conn.close()
+    return body
+
+for i in range(12):
+    fetch('/')
+print('all 12 fetched')
+```
+
+#### Options
+
+- A) Line 5: `conn.request` connects with no retry, so one busy port fails the call
+- B) Line 7: `conn.close()` makes this side the active closer; skip it to avoid TIME-WAIT
+- C) Line 4: every call builds a new connection, so each request burns a fresh port
+- D) Line 10: twelve back-to-back fetches outrun the range; pace the loop with a sleep
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Line 5 is where the lazy connect happens, so the traceback points
+  there; retrying cannot conjure a port the range no longer has.
+- B) Closing is correct hygiene — skipping it leaks the socket; the
+  flaw is needing a close per request at all.
+- D) The loop is just the workload; pacing only hides the problem while
+  every call still churns a new connection.
+
 ## linux-BR-03-io-network-what-breaks-q17
 
 ```yaml
@@ -1314,6 +1599,49 @@ Produced by q15's script (listen(4), ten clients, no accept); `nstat
 
 docker ubuntu:24.04 (--privileged, iproute2 6.1.0 nstat), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Right after a push burst, with tcp_syncookies=1, you read these
+counters. Which queue lost the clients?
+
+#### Code
+
+```console
+$ nstat -az TcpExtListenOverflows TcpExtListenDrops TcpExtSyncookiesSent TcpExtTCPReqQFullDrop TcpExtTCPReqQFullDoCookies
+#kernel
+TcpExtSyncookiesSent            0                  0.0
+TcpExtListenOverflows           10                 0.0
+TcpExtListenDrops               10                 0.0
+TcpExtTCPReqQFullDoCookies      0                  0.0
+TcpExtTCPReqQFullDrop           0                  0.0
+```
+
+#### Options
+
+- A) The SYN queue: half-open requests overflowed and cookies failed
+- B) The accept queue: arriving handshakes found it already full
+- C) The NIC ring: packets died before the kernel processed them
+- D) The network: upstream loss made clients give up on connecting
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) A SYN-queue overflow would move TCPReqQFullDrop or
+  TCPReqQFullDoCookies/SyncookiesSent.
+- C) NIC ring drops never reach TCP counters; they live in driver
+  statistics.
+- D) Network loss does not increment listen-overflow counters, which
+  are local drop decisions.
+
 ## linux-BR-03-io-network-what-breaks-q18
 
 ```yaml
@@ -1389,6 +1717,49 @@ time-wait: 5
 
 Last lines of each run (A's traceback frames cut). docker ubuntu:24.04 (--privileged, Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A teammate's localhost repro of the proxy's port exhaustion "doesn't
+reproduce". How does each run end?
+
+#### Code
+
+```console
+# churn.py: 12 sequential connects to 127.0.0.1:8080, client closes first
+# run A, fresh host:
+sysctl -w net.ipv4.ip_local_port_range="40000 40009" net.ipv4.tcp_tw_reuse=0
+python3 /tmp/churn.py
+# run B, fresh host:
+sysctl -w net.ipv4.ip_local_port_range="40000 40009" net.ipv4.tcp_tw_reuse=2
+python3 /tmp/churn.py
+```
+
+#### Options
+
+- A) Both runs die with Errno 99 right after `request 10 ok`; the setting changes nothing
+- B) Run A dies with Errno 99 after `request 10 ok`; run B reaches `request 12 ok`
+- C) Both runs reach `request 12 ok`, since each port is closed before the next connect
+- D) Run A reaches `request 12 ok`; run B dies with Errno 99 after `request 10 ok`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) The default 2 enables reuse for loopback traffic, and this script
+  talks to 127.0.0.1 — so run B reuses TIME-WAIT ports.
+- C) With reuse off, close() leaves each port in TIME-WAIT for 60 s;
+  ten ports allow ten connects a minute.
+- D) Reversed: 0 disables reuse, while 2 (the default) enables it for
+  loopback only.
+
 ## linux-BR-03-io-network-what-breaks-q19
 
 ```yaml
@@ -1457,6 +1828,44 @@ timestamp randomization break?
 
 tw_recycle is gone; its NAT breakage is why.
 
+### Launch
+
+#### Format
+
+what-breaks
+
+#### Stem
+
+An old runbook says "enable tcp_tw_recycle to clear TIME-WAIT fast".
+What happens when you apply it on a kernel 6.x host?
+
+#### Scenario
+
+The runbook's file, applied with `sysctl -p`:
+
+```
+net.ipv4.tcp_tw_reuse = 1
+net.ipv4.tcp_tw_recycle = 1
+net.ipv4.tcp_fin_timeout = 30
+```
+
+#### Options
+
+- A) It works, but only for connections that carry TCP timestamps
+- B) It applies silently and breaks clients behind NAT, as it always did
+- C) It is an alias for tcp_tw_reuse now, so sysctl maps the key across
+- D) The key no longer exists: sysctl errors on it and applies the rest
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Nothing can work through a key the kernel no longer has.
+- B) That was the behavior before removal; now it fails loudly.
+- C) No alias exists; tw_reuse is a separate, outbound-only mechanism.
+
 ### Verified-output
 ```
 net.ipv4.tcp_tw_reuse = 1
@@ -1522,3 +1931,49 @@ than during an attack?
 ### Handle
 
 Cookies trade TCP options for survival; never free.
+
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+Four colleagues defend keeping tcp_syncookies=1 on a public login
+service. Which explanation is conceptually wrong?
+
+#### Options
+
+- A) "A cookie encodes the connection request in the SYN-ACK's sequence
+  number, so the server holds no half-open state for it."
+- B) "Cookies engage when a listener's SYN queue overflows; they do
+  nothing when the accept queue is the one that is full."
+- C) "Cookies are a flood fallback: if they fire under legitimate peak
+  load, tune the SYN backlog rather than lean on them."
+- D) "Cookie handshakes keep window scaling and SACK intact, so letting
+  cookies absorb daily peaks is free extra capacity."
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Accurate: the request travels in the SYN-ACK's sequence number,
+  which is exactly why no half-open entry is kept.
+- B) Accurate: cookies protect the SYN queue only; accept-queue
+  overflow is outside their reach.
+- C) Accurate: the kernel docs say cookies must not be used to help
+  loaded servers stand against a legal connection rate, and point at
+  tcp_max_syn_backlog instead.
+
+#### Why
+
+The kernel documentation warns that syncookies "seriously violate TCP
+protocol" and do not allow TCP extensions: options survive only as far
+as timestamps can carry them, so cookie-mode connections can lose
+window scaling and SACK. Cookies are a flood-survival fallback, not a
+free capacity valve. The routine-load tell is TcpExtSyncookiesSent
+climbing at ordinary daily peaks, with no flood of never-completed
+half-opens behind it.

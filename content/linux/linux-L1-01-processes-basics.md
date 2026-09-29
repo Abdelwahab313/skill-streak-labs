@@ -258,6 +258,42 @@ docker ubuntu:24.04 (bash 5.2.21 builtin `kill`), kernel 6.8.0-134-generic (Lima
 
 kill -l turns numbers into names, SIG prefix dropped.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+What does this command print?
+
+#### Code
+
+```console
+$ kill -l 15
+```
+
+#### Options
+
+- A) `KILL`
+- B) `STOP`
+- C) `INT`
+- D) `TERM`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Bare `kill` sends 15, so it is tempting to call 15 "KILL"; SIGKILL is
+  9 (`kill -l 9` prints `KILL`).
+- B) "Stop the process" is loose talk for terminating it; SIGSTOP pauses
+  a process and is signal 19 on x86 and arm.
+- C) SIGINT is the interrupt Ctrl+C sends, signal 2 — a polite stop, but
+  not the one numbered 15.
+
 ## linux-L1-01-processes-basics-q06
 
 ```yaml
@@ -485,6 +521,44 @@ docker ubuntu:24.04 (bash 5.2.21), kernel 6.8.0-134-generic (Lima VM k6)
 
 jobs reads the shell's own table: number, current mark, state.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Which state word does `jobs` print for job `[1]`?
+
+#### Code
+
+```console
+$ sleep 100 &
+$ jobs
+```
+
+#### Options
+
+- A) `Sleeping`
+- B) `Running`
+- C) `Stopped`
+- D) `Detached`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) `S` (sleeping) is the kernel state `ps` reports for a waiting
+  process; `jobs` reports the shell's job state, and a live background
+  job is `Running`.
+- C) `Stopped` is the state after Ctrl+Z; a trailing `&` starts the job
+  running, not suspended.
+- D) `&` does not detach anything — the job stays in this shell's job
+  table, which is why `jobs` can list it at all.
+
 ## linux-L1-01-processes-basics-q11
 
 ```yaml
@@ -669,6 +743,42 @@ docker ubuntu:24.04 (bash 5.2.21 builtin `kill`), kernel 6.8.0-134-generic (Lima
 
 Above 128, subtract 128 and you have the signal.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A CI step died with exit status 137. What does this print?
+
+#### Code
+
+```console
+$ kill -l 137
+```
+
+#### Options
+
+- A) `KILL`
+- B) `TERM`
+- C) `SEGV`
+- D) `INT`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Timeouts usually send TERM first, but a TERM death is status 143
+  (`kill -l 143` prints `TERM`), not 137.
+- C) The segfault status is 139 (128+11, `kill -l 139` prints `SEGV`);
+  137 and 139 are easy to swap from memory.
+- D) An interrupted step exits 130 (128+2, `INT`); a status above 128 names
+  a specific signal, not "interrupted" in general.
+
 ## linux-L1-01-processes-basics-q14
 
 ```yaml
@@ -755,6 +865,49 @@ docker run --init ubuntu:24.04 (procps-ng 4.0.4), kernel 6.8.0-134-generic (Lima
 
 Zombies answer only to their parent's wait().
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A teammate pastes this and asks how to get rid of PID 10. Which action
+actually removes it?
+
+#### Code
+
+```console
+$ ps -o pid,ppid,stat,args -p 8 --ppid 8
+    PID    PPID STAT COMMAND
+      8       7 S    sleep 300
+     10       8 Z    [sleep] <defunct>
+```
+
+#### Options
+
+- A) Send `kill -9 10`, since SIGKILL cannot be ignored and ends any
+  process on the system
+- B) Leave it: the kernel sweeps up defunct entries on its own after
+  a few seconds
+- C) Send `kill -CONT 10`, since the zombie is paused and must resume to
+  finish its exit
+- D) Deal with PID 8: make it call `wait()`, or end it so init adopts
+  and reaps PID 10
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) There is no running code left to kill; the signal is simply
+  discarded, as the verified run shows.
+- B) The kernel never garbage-collects zombies by itself; it keeps the
+  status for as long as the parent might ask.
+- C) `Z` is not a stopped state (`T` is); nothing is paused.
+
 ## linux-L1-01-processes-basics-q15
 
 ```yaml
@@ -829,6 +982,47 @@ docker ubuntu:24.04 (bash 5.2.21), kernel 6.8.0-134-generic (Lima VM k6)
 
 You can write a KILL trap; it will never run.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The author says this script "always removes its lock file, however it
+dies". Which line makes a promise the kernel will not keep?
+
+#### Code
+
+```bash
+#!/bin/bash
+lock=/tmp/report.lock
+touch "$lock"
+trap 'rm -f "$lock"; exit' TERM KILL
+sleep 300 & wait
+```
+
+#### Options
+
+- A) Line 3: `touch` only updates timestamps, so no lock file is ever created
+- B) Line 5: `wait` holds the TERM trap until `sleep 300` exits on its own
+- C) Line 4: bash records the `KILL` trap, but SIGKILL never runs a handler
+- D) Line 4: single quotes keep `$lock` literal, so `rm` gets the wrong path
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) `touch` creates a missing file; the kill -9 run leaves
+  `/tmp/report.lock` on disk, so it existed.
+- B) bash(1): a trapped signal makes `wait` "return immediately", and the
+  trap runs right after — the TERM run removed the lock.
+- D) Single quotes only delay expansion until the trap fires; `$lock` is
+  set by then, which is why the TERM path removes the file.
+
 ## linux-L1-01-processes-basics-q16
 
 ```yaml
@@ -902,6 +1096,47 @@ docker ubuntu:24.04 (bash 5.2.21), kernel 6.8.0-134-generic (Lima VM k6)
 
 A stopped process holds TERM pending until someone continues it.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The comments show what `ps -o stat= -p $p` prints after each line. What
+does it print right after line 4?
+
+#### Code
+
+```bash
+sleep 300 &
+p=$!              # S
+kill -STOP $p     # T
+kill -TERM $p     # ?
+kill -CONT $p     # gone, exit status 143
+```
+
+#### Options
+
+- A) Nothing: TERM ended the process, so ps finds no such PID
+- B) `T`: the process stays stopped with the TERM still pending
+- C) `Z`: the process ended and waits for the shell to reap it
+- D) `R`: TERM wakes the stopped process to run its exit path
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) A stopped task cannot act on TERM; only SIGKILL ends a stopped
+  process at once, and the run shows `T` after line 4.
+- C) A zombie is a process that already exited; this one has not run
+  since the STOP, so it has not exited.
+- D) Only SIGCONT (or SIGKILL) gets a stopped task moving; the kernel
+  does not wake it for TERM.
+
 ## linux-L1-01-processes-basics-q17
 
 ```yaml
@@ -966,6 +1201,45 @@ docker ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k6)
 ### Handle
 
 grep matches text, not programs; pgrep -x matches names.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This stop script has worked for months. Which of these running processes
+would it also kill, even though it is not `myapp`?
+
+#### Code
+
+```bash
+#!/bin/bash
+# stop every myapp process
+ps -eo pid,args | grep myapp | grep -v grep | awk '{print $1}' | xargs -r kill
+```
+
+#### Options
+
+- A) `tail -f /tmp/myapp.log`, run by a teammate reading the log
+- B) `grep myapp`, the search stage of the script's own pipeline
+- C) `sleep 5`, a child process that `myapp` itself started
+- D) `MyApp 301`, a second build started with a capitalised name
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) `grep -v grep` drops every line containing "grep", which is exactly
+  what that stage is there for.
+- C) The pipeline matches command-line text, not ancestry; a child's
+  `args` is its own command line and contains no "myapp".
+- D) grep is case-sensitive without `-i`; in a run, `MyApp 301` survived
+  the script while the log tail died.
 
 ## linux-L1-01-processes-basics-q18
 
@@ -1119,6 +1393,44 @@ docker run --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k6)
 
 You cannot kill what already exited.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+PID 10 is a zombie whose parent (PID 8) is alive. What do the two
+commands print?
+
+#### Code
+
+```console
+$ kill -9 10
+$ ps -o stat= -p 10
+```
+
+#### Options
+
+- A) kill prints nothing; ps prints nothing, as PID 10 is gone
+- B) kill prints `(10) - No such process`; ps prints `Z`
+- C) kill prints `(10) - No such process`; ps prints nothing
+- D) kill prints nothing; ps prints `Z`, as PID 10 is still there
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) SIGKILL has nothing left to terminate in a zombie; the entry stays
+  until PID 8 reaps it.
+- B) A zombie still has a PID, so `kill` finds it and succeeds silently;
+  the signal is simply discarded.
+- C) Nothing has removed the entry yet — that takes PID 8's `wait()` or
+  PID 8's own exit.
+
 ## linux-L1-01-processes-basics-q21
 
 ```yaml
@@ -1178,3 +1490,24 @@ docker ubuntu:24.04 (procps-ng 4.0.4), kernel 6.8.0-134-generic (Lima VM k6)
 ### Handle
 
 ps -o prints only what you ask; ask for ppid.
+
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+A stray `sleep` (PID 16) turned up and you want to know what launched
+it. Fill the blank so ps adds the column that answers that.
+
+#### Code
+
+```console
+$ ps -o pid,____,comm -p 16
+```
+
+#### Answer
+
+`ppid`

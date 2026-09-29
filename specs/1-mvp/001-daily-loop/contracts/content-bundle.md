@@ -82,8 +82,11 @@ on any construct it can't map, so nothing is dropped silently.
 
 ## Invariants (checked by the build and by core tests)
 
-- `cards.length` equals the number of verified questions in the 8 formats
-  (4,086 on 2026-09-27).
+- `cards.length` equals the number of verified questions in the 8 formats,
+  plus verified questions in other formats that carry a `### Launch`
+  rendition (content/SCHEMA.md "Launch rendition"). Such a card keeps the
+  question's id and takes its `format` and fields from the rendition.
+  (4,417 on 2026-09-29).
 - Every `options` card has 4 options, and a key in A–D.
 - Every `order` key is a permutation of the step letters.
 - Every `typed` card has at least one `accepted` value, and grading that value

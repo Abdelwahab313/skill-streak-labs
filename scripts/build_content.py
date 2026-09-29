@@ -21,7 +21,7 @@ OUT = ROOT / "apps" / "mobile" / "assets" / "content.json"
 LESSON_FILE = re.compile(r".+-(L\d|BR)-\d\d-")
 OPTION_FORMATS = {"mcq", "what-breaks", "debug-snippet"}
 TYPED_FORMATS = {"fill-blank", "cloze-config"}
-LAUNCH_FORMATS = OPTION_FORMATS | TYPED_FORMATS | {"predict-output", "order-steps", "command-recall"}
+LAUNCH_FORMATS = vc.LAUNCH_FORMATS
 INPUTS = ["options", "order", "typed", "reveal"]
 LEVELS = ["L1", "L2", "L3", "L4", "BR"]
 SPAN = re.compile(r"`([^`\n]+)`")
@@ -215,25 +215,27 @@ def lesson_cards(path):
     text = path.read_text()
     fm = vc.parse_frontmatter(text)
     lesson_id = fm.get("lesson", path.stem)
-    return [card_for(fm, lesson_id, q) for q in vc.parse_questions(text, lesson_id)
-            if q["meta"].get("status") == "verified" and q["meta"].get("format") in LAUNCH_FORMATS]
+    return [card_for(fm, lesson_id, view) for q in vc.parse_questions(text, lesson_id)
+            if q["meta"].get("status") == "verified" and (view := vc.bundle_view(q))]
 
 
 def expected_count(lessons):
-    """Verified launch-format questions, counted from the raw yaml blocks rather than the parsed questions."""
+    """Verified questions in a launch format or with a `### Launch` rendition, counted from the raw
+    yaml blocks and headings rather than the parsed questions."""
     n = 0
     for p in lessons:
-        for block in re.findall(r"^```yaml\n(.*?)\n```", p.read_text(), re.S | re.M):
+        for block, body in re.findall(r"^```yaml\n(.*?)\n```(.*?)(?=^## |\Z)", p.read_text(), re.S | re.M):
             fmt = re.search(r"^format:\s*(\S+)", block, re.M)
             status = re.search(r"^status:\s*(\S+)", block, re.M)
-            n += bool(fmt and status and fmt.group(1) in LAUNCH_FORMATS and status.group(1) == "verified")
+            shown = fmt and (fmt.group(1) in LAUNCH_FORMATS or re.search(r"^### Launch\s*$", body, re.M))
+            n += bool(shown and status and status.group(1) == "verified")
     return n
 
 
 def check_invariants(cards, expected):
     problems = []
     if len(cards) != expected:
-        problems.append(f"{len(cards)} cards but {expected} verified launch-format questions")
+        problems.append(f"{len(cards)} cards but {expected} verified questions with a launch view")
     dupes = [i for i, n in Counter(c["id"] for c in cards).items() if n > 1]
     if dupes:
         problems.append(f"duplicate ids {dupes[:5]}")

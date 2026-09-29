@@ -91,8 +91,8 @@ themselves pass or fail. Typing a long command or multi-line output on a phone
 would break the 5-minute session, and those answer keys can't be graded
 reliably by machine.
 
-**Why this priority**: 27% of the launch cards (1,113 of 4,086) have no
-options to tap: 549 are typed and 564 are recall cards. Wrong fails on those
+**Why this priority**: 26% of the launch cards (1,140 of 4,417) have no
+options to tap: 575 are typed and 565 are recall cards. Wrong fails on those
 cards would feel unfair and quietly damage both trust and scheduling.
 
 **Independent Test**: answer a typed card with the accepted answer plus extra
@@ -172,8 +172,10 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
   FR-012), and MUST alternate between active tracks when filling new-card slots.
 - **FR-003**: The system MUST render and grade these 8 formats: `mcq`,
   `what-breaks`, `predict-output`, `fill-blank`, `debug-snippet`, `order-steps`,
-  `cloze-config`, `command-recall`. It MUST exclude every other format from
-  scheduling.
+  `cloze-config`, `command-recall`. A question in any other format is
+  scheduled only through its `### Launch` rendition in one of these 8
+  formats (content/SCHEMA.md "Launch rendition"), under the question's own id;
+  without one it MUST be excluded from scheduling.
 - **FR-004**: The system MUST grade option-based formats by the answer key,
   `order-steps` by exact sequence, and typed formats (`fill-blank`,
   `cloze-config`) by comparison with the answer and its listed accepted
@@ -230,7 +232,7 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
 - **SC-001**: A 12-card session takes a median of 5 minutes or less across at
   least 5 test sessions by people other than the builder. This matches the
   3–5 minute promise in `docs/idea.md:14`.
-- **SC-002**: Every one of the 4,086 launch-format cards renders without an
+- **SC-002**: Every one of the 4,417 launch-format cards renders without an
   error, and every auto-graded card's own answer key grades as a pass. This is
   checked automatically across the whole bundle.
 - **SC-003**: The verdict appears within 100 ms of submitting, on a mid-range
@@ -287,8 +289,8 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
 | Claim | Status |
 | --- | --- |
 | 4,464 questions, all `status: verified` | Verified 2026-09-27: 4,817 `status: verified` lines = 353 lessons + 4,464 questions |
-| 4,086 cards in the 8 launch formats | Verified 2026-09-27 two ways (format-line count; per-question parse) |
-| 2,737 tap-to-answer, 236 `order-steps`, 549 typed (`fill-blank`, `cloze-config`), 564 recall (`command-recall` 144, `predict-output` without options 420) | Verified 2026-09-27, per-question parse ([research R8](./research.md)) |
+| 4,417 cards in the 8 launch formats (4,088 native, 329 `### Launch` renditions of linux items) | Verified 2026-09-29 two ways: `build_content.py` card count equals its raw yaml-and-heading count |
+| 3,024 tap-to-answer, 253 `order-steps`, 575 typed (`fill-blank` 407, `cloze-config` 168), 565 recall (`command-recall` 145, `predict-output` without options 420) | Verified 2026-09-29, `input` counts in `apps/mobile/assets/content.json` |
 | 644 cards carry `intent`; 3,820 do not | Verified 2026-09-27, `grep '^intent: '` summed |
 | 424 `trap: true` cards | Verified 2026-09-27, `grep -c` |
 | Explanation order Why, Why not, Handle, Deeper | Verified: `content/SCHEMA.md:241-242` |

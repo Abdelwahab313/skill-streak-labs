@@ -90,6 +90,42 @@ kyber` too; there, writing `bfq` to a loop device was accepted
 mq-deadline kyber bfq`.
 docker ubuntu:24.04 (privileged), kernel 7.0.14-orbstack and kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A tuning runbook says to set this VM's virtio disk to `bfq`. Before
+touching anything you read the scheduler file — what does it tell you?
+
+#### Code
+
+```
+$ cat /sys/block/vda/queue/scheduler
+[none] mq-deadline kyber
+```
+
+#### Options
+
+- A) All three schedulers run together, and the bracket marks the one with top priority
+- B) `none` is active; bfq is not registered now, and writing it tries a module load
+- C) This kernel lacks blk-mq; the names listed are legacy single-queue schedulers
+- D) `none` is only the boot default, and the list is fixed until the next reboot
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) A queue has exactly one elevator at a time; the others are candidates.
+- C) mq-deadline and kyber are blk-mq schedulers; the legacy ones (cfq,
+  deadline, noop) are gone since 5.0.
+- D) Writing a listed name switches the scheduler live, no reboot.
+
 ## linux-L3-04-io-schedulers-tuning-q02
 
 ```yaml
@@ -406,6 +442,37 @@ It never touches file data: no layout change, no defragmentation.
 ### Handle
 
 fstrim and discard send the same TRIMs, just at different times.
+
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+A teammate asks why the distro enables `fstrim.timer` instead of mounting
+SSDs with `discard`. Four colleagues answer; which explanation is wrong?
+
+#### Options
+
+- A) fstrim also compacts fragmented files as it walks the free space, which inline discard never does
+- B) Inline discard sends TRIM on the delete path as blocks free; the timer batches that work off it
+- C) Both just tell the drive which blocks are unused; they differ in when they send it, not in what
+- D) A weekly batch keeps TRIM cost off every delete, and fstrim(8) calls once a week enough for most
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Correct: the same discards, issued in one scheduled batch instead of
+  alongside every delete.
+- C) Correct: both let the drive's FTL reclaim unused blocks; only the
+  timing differs.
+- D) Correct: fstrim(8) names once a week a sufficient frequency for most
+  desktop and server systems.
 
 ## linux-L3-04-io-schedulers-tuning-q08
 
@@ -766,6 +833,48 @@ tuned
 
 Four of the eight `loop*` rows shown (all identical). docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6), with `kyber-iosched` loaded (OrbStack builds kyber in; Ubuntu 6.8 ships it as a module)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The tuning script prints "tuned", but every loop device is still on
+`none`. What went wrong?
+
+#### Code
+
+```sh
+#!/bin/bash
+# switch every loop device to mq-deadline
+for q in /sys/block/loop*/queue; do
+  cat "$q/scheduler"
+done
+echo mq-deadline > /sys/block/loop*/queue/scheduler
+echo "tuned"
+```
+
+#### Options
+
+- A) The `for` glob stays one word, so the loop runs once over a literal path
+- B) The `echo ... >` write needs `tee`, since sysfs refuses shell redirection
+- C) Loop devices do not offer mq-deadline, so each scheduler write gets EINVAL
+- D) The redirect's glob matches several files, so bash rejects it as ambiguous
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Word lists in `for` may expand to many paths; the run printed one
+  scheduler line per loop device.
+- B) Redirection works in a root shell; `tee` only matters under `sudo`.
+- C) Loop devices list mq-deadline and switch to it when written one at a
+  time; the run failed with `ambiguous redirect`, not Invalid argument.
+
 ## linux-L3-04-io-schedulers-tuning-q14
 
 ```yaml
@@ -827,6 +936,29 @@ $ cat /sys/block/loop0/queue/read_ahead_kb
 ```
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+The runbook wants a 4 MiB readahead window on loop0. Fill the blank so the
+check reads back 4096.
+
+#### Code
+
+```sh
+blockdev --setra ____ /dev/loop0
+cat /sys/block/loop0/queue/read_ahead_kb
+4096
+```
+
+#### Answer
+
+`8192`
 
 ## linux-L3-04-io-schedulers-tuning-q15
 
@@ -901,6 +1033,30 @@ writes_starved
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6) (first `ls` under `none`, second after `echo mq-deadline`).
 7.0 kernels no longer list `async_depth`.
 
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+Order the lines to build a throwaway loop device, look at its scheduler
+choices, switch it to mq-deadline, inspect the new tunables, and clean up.
+
+#### Steps
+
+- A) `echo mq-deadline > /sys/block/loop0/queue/scheduler`
+- B) `truncate -s 64M /tmp/disk.img`
+- C) `ls /sys/block/loop0/queue/iosched`
+- D) `losetup -d /dev/loop0`
+- E) `losetup -f --show /tmp/disk.img`
+- F) `cat /sys/block/loop0/queue/scheduler`
+
+#### Answer
+
+B, E, F, A, C, D
+
 ## linux-L3-04-io-schedulers-tuning-q16
 
 ```yaml
@@ -965,6 +1121,46 @@ none [mq-deadline] kyber
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6), with `kyber-iosched` loaded (OrbStack builds kyber in; Ubuntu 6.8 ships it as a module); `$S` is a loop device's queue directory
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Three writes to a loop device's scheduler file, each followed by `cat`;
+the first two readings are shown as comments. What does the last `cat`
+print?
+
+#### Code
+
+```sh
+echo kyber > $S/scheduler;    cat $S/scheduler   # none mq-deadline [kyber]
+echo cfq > $S/scheduler;      cat $S/scheduler   # Invalid argument; none mq-deadline [kyber]
+echo deadline > $S/scheduler; cat $S/scheduler
+```
+
+#### Options
+
+- A) `none [mq-deadline] kyber`
+- B) `none mq-deadline [kyber]`
+- C) `[none] mq-deadline kyber`
+- D) `none mq-deadline kyber [deadline]`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Treats `deadline` as gone like `cfq`; it is registered as
+  mq-deadline's alias, so the write succeeds.
+- C) A write either selects the named scheduler or fails and leaves the
+  current one, as step 2 shows; nothing falls back to `none`.
+- D) The legacy deadline scheduler was removed in 5.0; the alias selects
+  mq-deadline, and no new entry appears.
+
 ## linux-L3-04-io-schedulers-tuning-q17
 
 ```yaml
@@ -1014,6 +1210,43 @@ idle
 ```
 
 docker ubuntu:24.04 (util-linux 2.39.3), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+What does the last command print?
+
+#### Code
+
+```sh
+ionice -c 3 sleep 5 &
+sleep 0.3
+ionice -p $!
+```
+
+#### Options
+
+- A) `idle: prio 7`, the idle class at its lowest level
+- B) `best-effort: prio 7`, idle stored as lowest best-effort
+- C) `idle`, since the idle class takes no priority level
+- D) `none: prio 0`, as sleep issues no I/O to classify
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) ionice(1): the idle class "does not take a priority argument", so no
+  level is stored or printed.
+- B) The kernel keeps idle as its own class; the run read back `idle`.
+- D) The class is set on the process when it starts, I/O or not;
+  `none: prio 0` is what a process that never asked for a class reads back.
 
 ## linux-L3-04-io-schedulers-tuning-q18
 
@@ -1083,6 +1316,45 @@ kyber: accepted -> none mq-deadline [kyber] bfq
 On kernel 7.0.14-orbstack the same loop returned `bfq: Invalid argument`
 (no bfq built). docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6), with `kyber-iosched` loaded (OrbStack builds kyber in; Ubuntu 6.8 ships it as a module)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+On a 6.x kernel whose loop0 lists `[none] mq-deadline kyber`, which call
+makes this helper fail with `write error: Invalid argument`?
+
+#### Code
+
+```sh
+set_sched() {
+  echo "$1" > /sys/block/loop0/queue/scheduler
+}
+```
+
+#### Options
+
+- A) `set_sched noop`
+- B) `set_sched deadline`
+- C) `set_sched none`
+- D) `set_sched kyber`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) `deadline` is registered as mq-deadline's alias; the write selects
+  mq-deadline.
+- C) `none` is a listed entry; writing it detaches the scheduler and
+  succeeds.
+- D) kyber is listed, so it is registered; a loop device accepts it like
+  any other queue.
+
 ## linux-L3-04-io-schedulers-tuning-q19
 
 ```yaml
@@ -1151,6 +1423,47 @@ Count mq/ directories to count hardware queues.
 The Output above is verbatim from a live run.
 Lima VM k6 host, virtio-blk data disk (vdb), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Tuning a 4-vCPU VM, you inspect blk-mq's layout for its data disk. How do
+submissions from the four CPUs reach the device?
+
+#### Code
+
+```
+$ nproc
+4
+$ ls /sys/block/vdb/mq/
+0
+$ grep . /sys/block/vdb/queue/nr_requests /sys/block/vdb/mq/0/nr_tags
+/sys/block/vdb/queue/nr_requests:256
+/sys/block/vdb/mq/0/nr_tags:256
+```
+
+#### Options
+
+- A) Four hardware queues, one per CPU, each with its own pool of 256 tags
+- B) Per-CPU software queues all feed the one hardware queue, numbered 0
+- C) One global software queue feeds all four hardware queues round-robin
+- D) No blk-mq here; the `mq` directory is a legacy single-queue alias
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) That would show four directories, `0` to `3`, under `mq/`.
+- C) Software queues are per CPU precisely to avoid a shared global queue.
+- D) The `mq` directory exists only for blk-mq devices; there is no legacy
+  path left on 6.x.
+
 ## linux-L3-04-io-schedulers-tuning-q20
 
 ```yaml
@@ -1218,6 +1531,48 @@ cgroup io controls or a lighter scheduler fit this hardware better.
 ### Handle
 
 Match the scheduler to the device's speed, not the wish.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A PR for the database fleet (NVMe, ~800K IOPS drives) adds this udev rule
+so the nightly backup "gets a fair share". Which review comment names the
+real problem?
+
+#### Code
+
+```diff
+--- /dev/null
++++ b/etc/udev/rules.d/60-iosched.rules
+@@ -0,0 +1,2 @@
++# fair share for the database and the nightly backup
++ACTION=="add|change", KERNEL=="nvme[0-9]n[0-9]", ATTR{queue/scheduler}="bfq"
+```
+
+#### Options
+
+- A) The KERNEL match also catches partitions like nvme0n1p1, which lack a queue
+- B) udev cannot write sysfs attributes; a systemd oneshot unit must do this instead
+- C) The module is named `bfq-iosched`, so the attribute value must use that name
+- D) BFQ's per-request CPU cost caps IOPS far below these drives; keep `none`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) `nvme[0-9]n[0-9]` needs the name to end right after the namespace
+  digit; `nvme0n1p1` does not match.
+- B) udev(7): `ATTR{key}` assignment is "the value that should be written
+  to a sysfs attribute of the event device".
+- C) Userspace writes the scheduler name; the kernel maps it to its module
+  itself.
 
 ## linux-L3-04-io-schedulers-tuning-q21
 
@@ -1299,6 +1654,48 @@ write through
 ```
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6); a loop device stands in for vdb
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A teammate's hardening PR touches the database volume's queue settings.
+Which review comment names the real risk?
+
+#### Code
+
+```diff
+--- a/tuning/db-volume.sh
++++ b/tuning/db-volume.sh
+@@ -1,2 +1,4 @@
+ #!/bin/sh
+ echo none > /sys/block/vdb/queue/scheduler
++# make writes safer: stop the disk caching them
++echo "write through" > /sys/block/vdb/queue/write_cache
+```
+
+#### Options
+
+- A) sysfs rejects any value containing a space, so this write fails with EINVAL
+- B) It only changes the kernel's view; the disk keeps caching and no flushes go out
+- C) write_cache is read-only on virtio disks, so the line always errors out
+- D) Every write now waits on the media, which will roughly double write latency
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) The write succeeds; v6.8 `queue_wc_store()` matches "write through"
+  and clears the kernel's write-cache flag.
+- C) The attribute is documented `[RW]`.
+- D) Latency would not change on the device side — the disk still caches;
+  only the flushes stop.
 
 ## linux-L3-04-io-schedulers-tuning-q22
 
@@ -1430,6 +1827,49 @@ mq-deadline by default (`none [mq-deadline] kyber` with kyber loaded),
 and Step 3's listing is verbatim from it.
 Lima VM k6 host, virtio-blk vdb, kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Ticket: "the nightly backup runs under `ionice -c 3` but still drags
+database latency on vdb". What does this capture from the VM explain?
+
+#### Code
+
+```
+$ cat /sys/block/vdb/queue/scheduler
+[none] mq-deadline kyber
+```
+
+#### Options
+
+- A) vdb has no scheduler at all, so the device ignores I/O priorities
+- B) `none` is active, so nothing in the kernel reads the idle class
+- C) kyber is active and treats every I/O class as the same priority
+- D) mq-deadline is active but only honors priorities for read requests
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) The file lists three available schedulers; `none` is one of them, and
+  priorities never reach the device anyway.
+- C) The brackets are on `none`, not kyber.
+- D) The brackets are on `none`; mq-deadline is only a candidate.
+
+#### Why
+
+I/O classes set by `ionice` do nothing until a scheduler reads them; under
+`none` requests dispatch in arrival order, so the idle class is recorded
+and ignored. mq-deadline keeps separate queues per class (RT/BE/IDLE), so
+switching vdb to it is what lets the backup yield.
+
 ## linux-L3-04-io-schedulers-tuning-q23
 
 ```yaml
@@ -1481,6 +1921,44 @@ best-effort: prio 7
 ```
 
 docker ubuntu:24.04 (util-linux 2.39.3), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+What does the last command print?
+
+#### Code
+
+```sh
+ionice -c 2 -n 7 sleep 5 &
+sleep 0.3
+ionice -p $!
+```
+
+#### Options
+
+- A) `idle`, since level 7 is where best-effort hands over to idle
+- B) `best-effort: prio 7`, the class followed by its level
+- C) `best-effort: prio 4`, since `-n` counts only for realtime
+- D) `none: prio 0`, as sleep issues no I/O to classify
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Best-effort keeps all eight levels, 0 to 7, inside its own class; 7 is
+  its lowest rank, not a step into idle.
+- C) ionice(1): "For realtime and best-effort, 0-7 are valid data"; 4 is
+  only the default when `-n` is omitted.
+- D) The class is set on the process when it starts, I/O or not;
+  `none: prio 0` is what a process that never asked for a class reads back.
 
 ## linux-L3-04-io-schedulers-tuning-q24
 
@@ -1545,4 +2023,40 @@ Only the brackets say which scheduler is active.
 The Output above is verbatim from a live run (`modprobe nbd`, then
 `cat /sys/block/nbd0/queue/scheduler`).
 Lima VM k6 host, kernel 6.8.0-134-generic (Lima VM k6), with `kyber-iosched` loaded (OrbStack builds kyber in; Ubuntu 6.8 ships it as a module)
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A VM's network block device reports its scheduler below. Which one is
+handling its requests?
+
+#### Code
+
+```
+$ cat /sys/block/nbd0/queue/scheduler
+none [mq-deadline] kyber
+```
+
+#### Options
+
+- A) `none`, since the first name listed is always the one currently in use
+- B) `kyber`, since the last name listed is the one most recently selected
+- C) `mq-deadline`, the bracketed name, whatever its position in the list
+- D) All three, with the kernel spreading requests across the schedulers
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Position is not the signal; `none` is listed first here and is
+  inactive, because the brackets sit elsewhere.
+- B) Nothing records selection history in the list.
+- D) One queue has one elevator at a time.
 

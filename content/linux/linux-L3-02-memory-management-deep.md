@@ -90,6 +90,54 @@ $ for n in 3800 3900 3911 3912 3950 4096; do echo -n "$n: "; ./reserve $n; done
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), MemTotal 4005556 kB, no swap, static glibc 2.39
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The host has 3.8 GiB of RAM, no swap, and `vm.overcommit_memory = 0`.
+What do the two runs print?
+
+#### Code
+
+```
+$ cat reserve.c
+#include <stdio.h>
+#include <stdlib.h>
+int main(int argc, char **argv) {
+    long mib = atol(argv[1]);
+    char *p = malloc((size_t)mib << 20);
+    if (!p) { perror("malloc"); return 1; }
+    printf("reserved %ld MiB\n", mib);
+    return 0;
+}
+$ ./reserve 3072
+$ ./reserve 8192
+```
+
+#### Options
+
+- A) `reserved 3072 MiB`, then `reserved 8192 MiB` as well
+- B) `malloc: Cannot allocate memory` from both of the runs
+- C) `reserved 3072 MiB`, then `malloc: Cannot allocate memory`
+- D) `reserved 3072 MiB`, `reserved 8192 MiB`, then the shell's `Killed`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Treats mode 0 as mode 1: the heuristic still refuses a single request
+  larger than RAM plus swap, which 8 GiB is here.
+- B) Applies strict mode's arithmetic (a ~1.9 GiB CommitLimit); the
+  heuristic lets the untouched 3 GiB reservation through.
+- D) Nothing is touched, so no page is faulted in and the OOM killer has
+  nothing to answer — and the 8 GiB request is refused up front anyway.
+
 ## linux-L3-02-memory-management-deep-q02
 
 ```yaml
@@ -454,6 +502,38 @@ before its allocation returns, putting the cost in its critical path.
 
 Direct reclaim bills the task that asked for memory.
 
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+A p99 dashboard spikes whenever free memory hits the min watermark. Four
+teammates explain why direct reclaim hurts latency; which explanation is
+wrong?
+
+#### Options
+
+- A) The allocating task reclaims pages itself, so its allocation, and the request it serves, waits for the freeing
+- B) kswapd does the same scanning asynchronously in its own thread; a request pays only when its allocator must scan
+- C) The allocation cannot return until reclaim frees pages, which can mean writing dirty pages back to disk first
+- D) Direct reclaim takes pages only from swap, slower than kswapd's page-cache reclaim, so the requester waits on disk
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Correct: past the min watermark the requesting task does the reclaim
+  itself, in its own critical path.
+- B) Correct: kswapd and direct reclaim scan the same lists; only the
+  synchrony differs.
+- C) Correct: the requester scans, unmaps and possibly writes back pages
+  before its allocation returns.
+
 ## linux-L3-02-memory-management-deep-q09
 
 ```yaml
@@ -590,6 +670,49 @@ oom_group_kill 0
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), cgroup v2, no swap; `lazy` allocates and touches 128 MiB
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A batch job needing 128 MiB ran in a cgroup with `memory.high = 64M`, no
+`memory.max` and no swap; a 20 s timeout finally stopped it. What does
+`memory.events` establish?
+
+#### Code
+
+```
+$ timeout 20 ./job; echo "rc=$?"
+rc=124
+$ cat /sys/fs/cgroup/etl/memory.events
+low 0
+high 598
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+```
+
+#### Options
+
+- A) The job crossed `memory.high` 598 times and was throttled, never killed
+- B) The job was OOM-killed at 64M; `high 598` counts its restart attempts
+- C) The `high` limit did nothing, since `max 0` shows no limit was ever hit
+- D) The job finished normally; `high` only logs a warning for monitoring
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) OOM kills appear in `oom`/`oom_kill`, both 0; nothing restarted.
+- C) `max` counts `memory.max` breaches — a limit this cgroup never had.
+- D) It did not finish: 124 is timeout's exit status, not the job's.
+
 ## linux-L3-02-memory-management-deep-q11
 
 ```yaml
@@ -724,6 +847,53 @@ $ cat /proc/sys/vm/overcommit_memory
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), no swap, overcommit_ratio 50
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+An ingest service cannot reserve 2 GiB, although `free` shows 3.6 GiB
+available. Why is the allocation failing?
+
+#### Code
+
+```
+$ ./reserve 2048
+malloc: Cannot allocate memory
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:            3911         212        3801          26          28        3699
+Swap:              0           0           0
+$ grep -E '^Commit' /proc/meminfo
+CommitLimit:     2002776 kB
+Committed_AS:      28632 kB
+$ cat /proc/sys/vm/overcommit_memory
+2
+```
+
+#### Options
+
+- A) Fragmentation: no physically contiguous 2 GiB range is left anywhere
+- B) The process hit its `RLIMIT_AS` ulimit, which caps its address space
+- C) A cgroup `memory.max` binds, and host-wide `free` cannot show it
+- D) Strict accounting: 2 GiB exceeds the 1.9 GiB `CommitLimit` outright
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) User mappings need contiguous *virtual* space only; physical
+  fragmentation does not fail them.
+- B) Possible in general, but mode 2 with a 1.9 GiB limit already explains
+  a 2 GiB refusal.
+- C) A cgroup limit kills or throttles at use; it does not refuse a
+  reservation.
+
 ## linux-L3-02-memory-management-deep-q13
 
 ```yaml
@@ -803,6 +973,63 @@ AnonHugePages:     65536 kB
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), THP `always [madvise] never`; thpfix swaps lines 10 and 11
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+THP is in `madvise` mode, yet 4 s in, this process has only 16 MiB of its
+64 MiB buffer in huge pages. What is the bug?
+
+#### Code
+
+```c
+#define _GNU_SOURCE
+#include <string.h>
+#include <unistd.h>
+#include <sys/mman.h>
+
+int main(void) {
+    size_t len = 64UL << 20;
+    char *p = mmap(NULL, len, PROT_READ | PROT_WRITE,
+                   MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    memset(p, 1, len);
+    madvise(p, len, MADV_HUGEPAGE);
+    pause();
+}
+```
+
+#### Options
+
+- A) `mmap` lacks `MAP_HUGETLB`, which THP needs before it will back a region
+- B) `pause()` parks the task, and khugepaged collapses pages only for running tasks
+- C) `madvise` comes after `memset` has already faulted every page in at 4 KiB
+- D) 64 MiB is over the per-process THP allowance, so the kernel stops at 16 MiB
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) `MAP_HUGETLB` asks for hugetlbfs's reserved pool; THP needs no flag,
+  and the fixed ordering gets 65536 kB of huge pages from this same `mmap`.
+- B) khugepaged is a background thread; the 16 MiB it did collapse accrued
+  while the process sat in `pause()`.
+- D) No allowance stopped it: with the advice first, the same 64 MiB buffer
+  is entirely huge pages (65536 kB).
+
+#### Why
+
+In `madvise` mode the fault path allocates a huge page only inside a region
+already marked `MADV_HUGEPAGE`. The `memset` faulted all 64 MiB in as 4 KiB
+pages first, so the late advice leaves conversion to khugepaged's slow
+background collapse. Calling `madvise` before `memset` gives all 64 MiB
+huge pages at fault time.
+
 ## linux-L3-02-memory-management-deep-q14
 
 ```yaml
@@ -878,6 +1105,50 @@ CommitLimit:     1048576 kB
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), MemTotal 4005556 kB, no swap
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+On a 3.8 GiB host with no swap you trace `overcommit_ratio` through two
+writes. What does the last command print?
+
+#### Code
+
+```
+# cat /proc/sys/vm/overcommit_ratio
+50
+# echo 80 > /proc/sys/vm/overcommit_ratio
+# grep CommitLimit /proc/meminfo
+CommitLimit:     3204444 kB
+# echo 1048576 > /proc/sys/vm/overcommit_kbytes
+# grep CommitLimit /proc/meminfo
+CommitLimit:     1048576 kB
+# cat /proc/sys/vm/overcommit_ratio
+```
+
+#### Options
+
+- A) `80`
+- B) `0`
+- C) `50`
+- D) `26`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Assumes kbytes merely takes precedence while the ratio keeps its
+  value; the write zeroes its rival instead.
+- C) Assumes writing kbytes resets the ratio to its default of 50.
+- D) Assumes the kernel back-computes the ratio from kbytes (1048576 of
+  4005556 kB ≈ 26%); it converts nothing, it zeroes the ratio.
+
 ## linux-L3-02-memory-management-deep-q15
 
 ```yaml
@@ -944,6 +1215,28 @@ limit: 268435456
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), `etl-job` prints its cgroup and limit; cgroup v2 with the memory controller enabled at the root
+
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+Order the lines to run `./etl-job` under a 256M hard limit, with the limit
+in force before any process joins the cgroup.
+
+#### Steps
+
+- A) `echo $$ > /sys/fs/cgroup/etl/cgroup.procs`
+- B) `exec ./etl-job`
+- C) `mkdir /sys/fs/cgroup/etl`
+- D) `echo 256M > /sys/fs/cgroup/etl/memory.max`
+
+#### Answer
+
+C, D, A, B
 
 ## linux-L3-02-memory-management-deep-q16
 
@@ -1015,6 +1308,31 @@ rc=0
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), cgroup v2, bash 5.2
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+A provisioning step's `256MB` write to `memory.max` failed and left the
+`app` cgroup unlimited. Fill the blank so the 256 MiB limit lands.
+
+#### Code
+
+```
+# echo 256MB > /sys/fs/cgroup/app/memory.max
+/run.sh: line 20: echo: write error: Invalid argument
+# echo ____ > /sys/fs/cgroup/app/memory.max
+# cat /sys/fs/cgroup/app/memory.max
+268435456
+```
+
+#### Answer
+
+`256M` (accepted: `256m`, `262144K`, `262144k`, `268435456`)
+
 ## linux-L3-02-memory-management-deep-q17
 
 ```yaml
@@ -1066,6 +1384,42 @@ Write with suffixes, read back in bytes.
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), cgroup v2
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+What does the second line print?
+
+#### Code
+
+```
+echo 100M > /sys/fs/cgroup/app/memory.high
+cat /sys/fs/cgroup/app/memory.high
+```
+
+#### Options
+
+- A) `104857600`, with M read as 2^20
+- B) `100M`, echoed back as written
+- C) `100000000`, with M read as 10^6
+- D) `102400`, reported in kibibytes
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) The kernel parses the suffix and stores a byte count; reads return
+  plain bytes, never the string written.
+- C) The suffix parser uses binary multipliers: M is 2^20, not 10^6.
+- D) cgroup v2 memory files report bytes, not the kB units of
+  `/proc/meminfo`.
 
 ## linux-L3-02-memory-management-deep-q18
 
@@ -1136,6 +1490,49 @@ goes down on the first restart after rollout. Size
 
 Strict mode needs the limit sized before it ships.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A PR tunes the API fleet's sysctls "so allocation failures happen at
+malloc, not as OOM kills". Which review comment names the risk that should
+block it?
+
+#### Code
+
+```diff
+--- a/sysctl.d/60-memory.conf
++++ b/sysctl.d/60-memory.conf
+@@ -1,2 +1,4 @@
+ # api fleet: 32 GiB RAM, no swap, 24 GiB cache malloc'd at start
+ vm.swappiness = 10
++vm.overcommit_memory = 2
++vm.max_map_count = 262144
+```
+
+#### Options
+
+- A) A max_map_count this high costs kernel memory for every process's maps; keep the default
+- B) No swap and the default 50% ratio give a 16 GiB CommitLimit; the 24 GiB cache fails at start
+- C) swappiness 10 is dead config on a swapless fleet; remove it in this same change to avoid confusion
+- D) Strict mode reweights OOM badness toward the largest committer, so the service dies first
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) A higher map-count limit costs nothing until maps are actually created;
+  common for JVM and search workloads.
+- C) A cleanup nit; it changes no behavior.
+- D) The overcommit mode does not touch victim selection; mode 2 refuses
+  allocations instead.
+
 ## linux-L3-02-memory-management-deep-q19
 
 ```yaml
@@ -1205,6 +1602,49 @@ a death the supervisor already handles.
 ### Handle
 
 Throttled workers hold work hostage; killed ones restart.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A PR for a stateless queue worker says "throttling is gentler than
+killing". Which review comment names the risk that should block it?
+
+#### Code
+
+```diff
+--- a/units/queue-worker.service
++++ b/units/queue-worker.service
+@@ -4,5 +4,5 @@
+ [Service]
+ ExecStart=/usr/bin/queue-worker --leases 64
+ Restart=always
+-MemoryMax=2G
++MemoryHigh=2G
+ TasksMax=512
+```
+
+#### Options
+
+- A) Past 2G the worker is throttled, not killed: it holds its 64 leases while crawling, and Restart=always never fires
+- B) MemoryHigh takes a percentage, not a size, so 2G is rejected and systemd runs the worker with no limit at all
+- C) TasksMax=512 is too tight for a worker holding 64 leases with a thread per lease; raise it in the same change
+- D) Without MemoryMax the worker can outgrow host RAM, since MemoryHigh is an alert threshold nothing enforces
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) `MemoryHigh=` accepts sizes with K/M/G/T suffixes as well as
+  percentages.
+- C) 512 tasks already exceeds 64 lease threads; not this change's risk.
+- D) The throttle is enforced, not advisory; growth past 2G is slowed hard.
 
 ## linux-L3-02-memory-management-deep-q20
 
@@ -1317,6 +1757,49 @@ fail-at-malloc guarantee.
 
 In strict mode, resize the ceiling, not the cache.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+After a hardening change, an ingest service on this swapless host fails at
+startup reserving its 2 GiB buffer. The team keeps strict accounting; which
+change admits the reservation?
+
+#### Code
+
+```
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:            3911         212        3801          26          28        3699
+Swap:              0           0           0
+$ grep -E '^Commit' /proc/meminfo
+CommitLimit:     2002776 kB
+Committed_AS:      28632 kB
+$ cat /proc/sys/vm/overcommit_memory
+2
+```
+
+#### Options
+
+- A) Drop the page cache so that MemAvailable rises before the start
+- B) Raise `vm.overcommit_ratio` to 80, lifting CommitLimit near 3.1 GiB
+- C) Lower `vm.min_free_kbytes` so that the kernel keeps less in reserve
+- D) Raise the service cgroup's `memory.max` well above 2 GiB instead
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Cache does not count against CommitLimit; nothing changes.
+- C) Watermarks are unrelated to commit accounting.
+- D) cgroup limits act on usage, not on reservations.
+
 ## linux-L3-02-memory-management-deep-q21
 
 ```yaml
@@ -1369,6 +1852,44 @@ reserved 8192 MiB
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), MemTotal 4005556 kB, no swap
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Same 3.8 GiB swapless host and `reserve` program (malloc the argument in
+MiB, print `reserved N MiB`), now with `vm.overcommit_memory = 1`. What does
+this print?
+
+#### Code
+
+```
+$ ./reserve 8192
+```
+
+#### Options
+
+- A) `reserved 8192 MiB`, then the shell reports `Killed`
+- B) `malloc: Cannot allocate memory`, as 8 GiB exceeds RAM
+- C) `reserved 8192 MiB`, and the program exits normally
+- D) `Segmentation fault`, as no memory backs the pointer
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Nothing is touched, so no page is faulted in and the OOM killer has
+  nothing to answer; a kill needs the memory to be used.
+- B) That is mode 0 refusing a request larger than RAM plus swap; mode 1
+  skips the check.
+- D) The program never dereferences the pointer, and untouched memory is
+  backed at first touch, not at malloc.
 
 ## linux-L3-02-memory-management-deep-q22
 
@@ -1476,6 +1997,42 @@ G means 2^30 bytes, reported in full.
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), cgroup v2
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+What does the second line print?
+
+#### Code
+
+```
+echo 1G > /sys/fs/cgroup/app/memory.max
+cat /sys/fs/cgroup/app/memory.max
+```
+
+#### Options
+
+- A) `1G`, echoed back as written
+- B) `1000000000`, with G read as 10^9
+- C) `262144`, counted in 4 KiB pages
+- D) `1073741824`, with G read as 2^30
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) The kernel parses the suffix and stores a byte count; reads return
+  plain bytes, never the string written.
+- B) The suffix parser uses binary multipliers: G is 2^30, not 10^9.
+- C) The file reports bytes, not pages; 262144 pages would be the same
+  gigabyte in the wrong unit.
 
 ## linux-L3-02-memory-management-deep-q24
 

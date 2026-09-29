@@ -218,6 +218,46 @@ tasks.
 Why can %iowait sit near zero during a real storage stall? Busy CPUs
 hide it — iowait needs *idle* time; PSI counts stalled tasks directly.
 
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+03:20 page: a 16-CPU box shows load average 41.8 while `mpstat` reports
+`%idle 91` and `%usr 2`. Which tasks does the Linux load average count?
+
+#### Options
+
+- A) Runnable tasks only, exactly as the classic Unix definition had it
+- B) Runnable tasks plus tasks in uninterruptible (D) sleep, usually on I/O
+- C) Every task that is not an idle kernel thread, regardless of its
+  current state
+- D) Runnable tasks plus every task currently sleeping inside any system
+  call
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) The runnable-only definition is the classic Unix one; Linux
+  deliberately added D-state tasks so I/O hangs surface in load.
+- C) Idle kernel threads aside, ordinary S-state sleepers never count;
+  otherwise every idle daemon would inflate load.
+- D) Interruptible sleep inside a syscall does not count either; only
+  the uninterruptible kind does.
+
+#### Why
+
+Per proc_loadavg(5), the load average counts jobs in the run queue
+(state R) or waiting for disk I/O (state D). Forty tasks hung on a
+stalled disk or a dead NFS server raise load to ~40 while the CPUs sit
+idle — high load with idle CPUs means blocked tasks, not busy ones.
+
 ## linux-L2-06-cpu-usage-tools-q03
 
 ```yaml
@@ -291,6 +331,27 @@ Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 ### Handle
 
 -P ALL swaps one misleading average row for per-CPU truth.
+
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+You suspect one core is pegged, but `mpstat 1 1` prints only the
+system-wide `all` row. Fill the blank to get one row per CPU.
+
+#### Code
+
+```console
+$ mpstat ____ 1 1
+```
+
+#### Answer
+
+`-P ALL`
 
 ## linux-L2-06-cpu-usage-tools-q04
 
@@ -372,6 +433,53 @@ is why the question keys on the 0.00 %idle shape, not exact values.
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A service is maxed out at ~8,000 req/s and the team wants a bigger
+instance. `mpstat -P ALL 1 1` on the 4-CPU host shows this steady state.
+What is the real constraint?
+
+#### Code
+
+```console
+13:54:45     CPU    %usr   %nice    %sys %iowait    %irq   %soft  %steal  %guest  %gnice   %idle
+13:54:46     all   34.60    0.00    3.03    0.00    0.00    0.25    0.00    0.00    0.00   62.12
+13:54:46       0   26.26    0.00    2.02    0.00    0.00    1.01    0.00    0.00    0.00   70.71
+13:54:46       1   90.00    0.00   10.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00
+13:54:46       2   21.65    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00   78.35
+13:54:46       3    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00  100.00
+```
+
+#### Options
+
+- A) Single-threaded workload: CPU 1 sits at zero idle while the others
+  keep slack; one core's speed caps throughput
+- B) Softirq saturation: CPU 0's %soft shows the NIC interrupt path is
+  exhausting its budget at this request rate
+- C) The all row's 62 %idle proves host capacity is fine, so the
+  bottleneck must be the clients generating the load
+- D) Memory-bandwidth saturation, which mpstat cannot see directly and
+  misattributes to %usr on the busiest core
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) ~1% softirq is routine packet processing, nowhere near interrupt
+  saturation.
+- C) The `all` average is exactly the trap this output demonstrates —
+  averaging hides that the binding resource is one core.
+- D) Memory-bandwidth stalls spread busy time across the cores doing the
+  traffic; they do not pin a single core at 0% idle with the rest slack.
+
 ## linux-L2-06-cpu-usage-tools-q05
 
 ```yaml
@@ -441,6 +549,51 @@ RSS counts shared pages in every process; PSS splits them.
 
 Where does PSS come from cheaply? `/proc/<pid>/smaps_rollup` — one
 pre-summed line per metric, far cheaper than walking `smaps`.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This script reports "RAM used by the java workers", and the total comes
+out larger than what the workers can actually be occupying. What
+inflates the number?
+
+#### Code
+
+```bash
+#!/bin/bash
+# total RAM used by the java workers, in kB
+total=0
+for pid in $(pgrep -x java); do
+  rss=$(awk '/^VmRSS/ {print $2}' /proc/"$pid"/status)
+  total=$((total + rss))
+done
+echo "${total} kB"
+```
+
+#### Options
+
+- A) Line 4: `pgrep -x java` lists every JVM thread, so each worker is summed once per thread
+- B) Line 5: VmRSS includes swapped-out pages, so memory sitting on disk is counted as RAM
+- C) Line 5: VmRSS is a page count rather than kB, so the total is inflated by the page size
+- D) Line 5: VmRSS includes shared pages such as libc, so the sum counts them once per worker
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) pgrep lists processes; thread IDs appear only with `-w`, and a run
+  against a four-thread python3 returned a single PID.
+- B) VmRSS is RssAnon + RssFile + RssShmem, all resident; swapped-out
+  anonymous memory is reported separately as VmSwap.
+- C) `/proc/<pid>/status` prints VmRSS in kB (the line ends in `kB`);
+  page counts are the unit of `/proc/<pid>/statm`.
 
 ## linux-L2-06-cpu-usage-tools-q06
 
@@ -523,6 +676,57 @@ Alert on resident or available memory, never on VIRT.
 What actually predicts an OOM kill? `MemAvailable` in `/proc/meminfo`
 (plus cgroup limits) — not any single process's column.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+After a flaky night, a teammate proposes this alerting change for the
+JVM workers (hosts have 8 GB RAM). Which review comment names the risk
+that must block the merge?
+
+#### Code
+
+```diff
+--- a/alerts/worker-memory.yml
++++ b/alerts/worker-memory.yml
+@@ -1,6 +1,6 @@
+ - name: worker-memory-pressure
+-  metric: process.resident_bytes
+-  threshold_gb: 6
++  metric: process.virtual_bytes
++  threshold_gb: 20
+   for: 10m
+   action: page
+```
+
+#### Options
+
+- A) A 20 GB threshold can never fire on an 8 GB host, so this change
+  quietly turns the page into dead code
+- B) Ten minutes of sustained breach is far too slow for memory
+  pressure; this should page on the first sample
+- C) virtual_bytes counts reserved-but-untouched address space; keep
+  paging on resident (or available) memory
+- D) The rule name no longer matches the metric being watched; rename
+  it before changing what it pages on
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Assumes virtual size is bounded by physical RAM — the exact
+  misconception the diff encodes; address space routinely exceeds RAM.
+- B) A 10-minute hold is a defensible debounce for a paging alert; speed
+  is not what breaks here.
+- D) A stale name is a nit for a follow-up, not a merge blocker; the
+  metric itself is the defect.
+
 ## linux-L2-06-cpu-usage-tools-q07
 
 ```yaml
@@ -602,6 +806,27 @@ Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
 -H gives top one row per thread, TID in the PID column.
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+A process is at 100 %CPU and you need to know which of its threads burn
+it, non-interactively. Fill the blank so top prints one row per thread.
+
+#### Code
+
+```console
+$ top -b -w 120 ____ -n 1 -p 1345
+```
+
+#### Answer
+
+`-H`
+
 ## linux-L2-06-cpu-usage-tools-q08
 
 ```yaml
@@ -676,6 +901,27 @@ Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
 -t adds a TID row per thread under the TGID total.
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+You log CPU usage of process 1345 once per second, but pidstat prints
+only the process total. Fill the blank to add one row per thread.
+
+#### Code
+
+```console
+$ pidstat ____ -p 1345 1 1
+```
+
+#### Answer
+
+`-t`
+
 ## linux-L2-06-cpu-usage-tools-q09
 
 ```yaml
@@ -746,6 +992,47 @@ Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
 The system-wide twin of this number? `/proc/pressure/cpu` — PSI's
 `some` line is precisely time tasks spent runnable but waiting.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Three CPU-bound jobs share one pinned core, so each gets ~33 %CPU. In
+which pidstat column does most of each job's remaining two-thirds show
+up?
+
+#### Code
+
+```console
+$ taskset -c 0 sha1sum /dev/zero &
+$ taskset -c 0 sha1sum /dev/zero &
+$ taskset -c 0 sha1sum /dev/zero &
+$ pidstat -C sha1sum 1 1
+```
+
+#### Options
+
+- A) `%system`, charged for the context switches among the three jobs
+- B) `%iowait`, the time each job spends off the core and not running
+- C) `%wait`, the time each job spends runnable, queued for the core
+- D) None; pidstat reports only time a task actually ran on a CPU
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Switching costs a few points of `%system` (3–4 per job in the
+  run), nowhere near two thirds.
+- B) `%iowait` is a CPU-level idle state reported by mpstat, not a
+  pidstat column, and nothing here touches disk.
+- D) pidstat's `%wait` column reports the time a task spent waiting to
+  run; the run shows 66–67 there.
 
 ## linux-L2-06-cpu-usage-tools-q10
 
@@ -886,6 +1173,50 @@ Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 ### Handle
 
 ps -L prints one row per LWP; main LWP equals PID.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+How many data rows (excluding the header) does the `ps` command print?
+
+#### Code
+
+```console
+$ cat burn.py
+import threading, time
+def burn():
+    t = time.time()
+    while time.time() - t < 60: pass
+for _ in range(3): threading.Thread(target=burn).start()
+time.sleep(60)
+$ python3 burn.py &
+$ ps -L -p $! -o pid,lwp,nlwp,comm
+```
+
+#### Options
+
+- A) `1`
+- B) `3`
+- C) `5`
+- D) `4`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) One row per process is ps without `-L`; `-L` switches it to one
+  row per thread (LWP).
+- B) The main thread is a thread too; its LWP equals the PID and it
+  gets its own row.
+- C) CPython starts no helper thread here; NLWP, the thread count,
+  reads 4 in the run.
 
 ## linux-L2-06-cpu-usage-tools-q12
 
@@ -1086,6 +1417,53 @@ loops pinned to those cores), which this variant keys on as realistic
 noise.
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Same service, weeks later: it is capped again, and background jobs now
+add noise on other cores. Which observation identifies the capacity
+ceiling?
+
+#### Code
+
+```console
+13:54:29     CPU    %usr   %nice    %sys %iowait    %irq   %soft  %steal  %guest  %gnice   %idle
+13:54:30     all   36.59    0.00    2.51    0.00    0.00    0.00    0.00    0.00    0.00   60.90
+13:54:30       0    9.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00   91.00
+13:54:30       1   90.10    0.00    9.90    0.00    0.00    0.00    0.00    0.00    0.00    0.00
+13:54:30       2   46.94    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00   53.06
+13:54:30       3    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00  100.00
+```
+
+#### Options
+
+- A) CPU 3 sits at 100 %idle: the scheduler is stranding a core, so
+  load balancing is the ceiling here
+- B) CPU 1 shows 0.00 %idle with ~90 %usr: the serial thread is pinned
+  at that single core's full capacity
+- C) The all row's 61 %idle shows spare capacity, so the ceiling must
+  sit outside this host entirely
+- D) CPU 2's 47 %usr shows work already spreading; the ceiling is
+  memory bandwidth rather than one core
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) An idle core is unused capacity, not a fault; no amount of
+  rebalancing splits one serial thread across cores.
+- C) Reading the average as headroom is the exact mistake per-CPU rows
+  exist to correct.
+- D) A core that still shows 53% idle is not a binding constraint of
+  any kind.
 
 ## linux-L2-06-cpu-usage-tools-q15
 

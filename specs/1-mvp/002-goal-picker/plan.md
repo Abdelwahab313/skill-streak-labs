@@ -56,7 +56,7 @@ return [...due, ...newCards(bundle, activeTracks, cardStates, SESSION_SIZE - due
   (`session.ts:47`), and due cards come only from `cardStates` (`session.ts:72`).
 - The docstring at `session.ts:79-83` is updated to the FR-011 rule, and
   `RESERVED_NEW` is exported from `index.ts`.
-- `newCards` runs twice, over 4,086 cards: negligible, and cheaper to read than
+- `newCards` runs twice, over 4,417 cards: negligible, and cheaper to read than
   threading a count through.
 
 ### Database (`apps/mobile/src/db.ts`)

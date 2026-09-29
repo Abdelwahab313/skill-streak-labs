@@ -120,6 +120,46 @@ Three Python listeners were bound to 127.0.0.1:5432, 0.0.0.0:80 and
 
 docker ubuntu:24.04 (iproute2 6.1.0, Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Remote clients report "postgres is down" although it is running. Based
+on the Local Address column, which listeners can another machine reach?
+
+#### Code
+
+```console
+$ ss -tln
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      128          0.0.0.0:80        0.0.0.0:*          
+LISTEN 0      128        127.0.0.1:5432      0.0.0.0:*          
+LISTEN 0      128             [::]:22           [::]:*          
+```
+
+#### Options
+
+- A) All three; a LISTEN state means the port is reachable remotely
+- B) Only port 80, because the bracketed [::] form is loopback-only
+- C) Ports 80 and 22; the 5432 listener is bound to loopback only
+- D) Only port 22, since binding 0.0.0.0 restricts access to the host
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) LISTEN describes socket state, not reachability; the bind address
+  still gates who can connect.
+- B) [::] is the IPv6 wildcard — IPv6 loopback would be [::1].
+- D) Reads the wildcard as a restriction; 0.0.0.0 means "all addresses",
+  the opposite.
+
 ## linux-L2-05-network-tools-q03
 
 ```yaml
@@ -860,6 +900,52 @@ ok
 
 docker ubuntu:24.04 (curl 8.5.0, iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+what-breaks
+
+#### Stem
+
+A teammate proposes the change below and wants to close the ticket.
+What do remote clients see after it?
+
+#### Scenario
+
+A health endpoint answers `curl http://127.0.0.1:8080/health` on its
+own host, but from that host against its eth0 address, 172.17.0.2, the
+same request fails at once:
+`curl: (7) Failed to connect to 172.17.0.2 port 8080 after 0 ms`.
+`ss -tlnp 'sport = :8080'` shows one listener, Local Address
+`127.0.0.1:8080`, owned by python3. The proposed change: allow TCP 8080
+in the host firewall.
+
+#### Options
+
+- A) Nothing changes; no socket listens on 172.17.0.2:8080 yet
+- B) They connect, because the firewall was the only real blocker
+- C) Loopback clients now break, as the rule shadows 127.0.0.1
+- D) They now time out instead of being refused immediately
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Nothing was being filtered — the RST proves packets arrived.
+- C) Allow rules add permission; they cannot take loopback away.
+- D) Timeouts come from drops; an allow rule adds none.
+
+#### Why
+
+The refusal came from the socket layer, not a filter: the only listener
+is bound to 127.0.0.1, so a connection to 172.17.0.2:8080 finds no
+socket and gets a RST. An allow rule lets packets reach a port where
+nothing listens. The fix is the bind address (`--bind 0.0.0.0` or the
+service's listen setting).
+
 ## linux-L2-05-network-tools-q14
 
 ```yaml
@@ -924,6 +1010,48 @@ CA bundle and keeping `--cacert`.
 ### Handle
 
 `-k` does not fix trust; it stops checking it.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+After the CA rotation, this PR "fixes the flapping health check". Which
+review comment names the real risk?
+
+#### Code
+
+```diff
+--- a/checks/internal-health.sh
++++ b/checks/internal-health.sh
+@@ -1,3 +1,3 @@
+ #!/bin/sh
+ # page on-call if the internal API is unhealthy
+-curl -sSf --cacert /etc/ssl/internal-ca.pem https://internal.example/health
++curl -sSfk https://internal.example/health
+```
+
+#### Options
+
+- A) -k is redundant; curl only verifies certificates for public hosts
+- B) Dropping --cacert makes curl fall back to plain HTTP on port 80
+- C) -k accepts any certificate, so an impostor host can pass as healthy
+- D) -f must go now, since -k already makes TLS failures exit nonzero
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) curl verifies every HTTPS peer against its trust store; private
+  hosts are not exempt.
+- B) The URL still says https; curl never downgrades the scheme.
+- D) `-f` is about HTTP error statuses, a different failure class that
+  still needs catching.
 
 ## linux-L2-05-network-tools-q15
 
@@ -992,6 +1120,48 @@ filter: nothing on 5432
 
 docker ubuntu:24.04 (iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This check gates a deploy on postgres being up. Which socket makes it
+print `postgres is listening` while no TCP socket listens on port 5432?
+
+#### Code
+
+```bash
+port=5432
+if ss -Htln | grep -q ":$port"; then
+  echo "postgres is listening"
+else
+  echo "nothing on $port"
+fi
+```
+
+#### Options
+
+- A) A UDP socket bound to `0.0.0.0:5432`
+- B) A TCP listener on `0.0.0.0:54321`
+- C) A TCP listener on `0.0.0.0:15432`
+- D) A Unix socket at `/tmp/.s.PGSQL.5432`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) `-t` restricts ss to TCP sockets; the UDP socket never reaches grep,
+  so the check prints `nothing on 5432`.
+- C) The text `:15432` has a 1 between the colon and 5432, so the
+  pattern `:5432` does not match it.
+- D) Unix sockets show only with `-x`; under `-t` the path never reaches
+  grep.
+
 ## linux-L2-05-network-tools-q16
 
 ```yaml
@@ -1058,6 +1228,29 @@ background, so the pipeline uses `wait $!`.
 
 docker ubuntu:24.04 (tcpdump 4.99.4, curl 8.5.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+Order these lines to capture one request to a local service on port
+8000 into a file, then read the handshake back.
+
+#### Steps
+
+- A) `curl -s -o /dev/null http://127.0.0.1:8000/`
+- B) `tcpdump -r /tmp/h.pcap -nn | head -3`
+- C) `timeout 4 tcpdump -i lo -nn -w /tmp/h.pcap 'tcp port 8000' &`
+- D) `wait $!`
+- E) `sleep 1`
+
+#### Answer
+
+C, E, A, D, B
+
 ## linux-L2-05-network-tools-q17
 
 ```yaml
@@ -1122,6 +1315,27 @@ LISTEN 0      128        127.0.0.1:5432      0.0.0.0:*    users:(("python3",pid=
 
 docker ubuntu:24.04 (iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+You need to know which process holds port 5432, but `ss -tln` prints no
+process column. Fill the blank with the flag that adds it.
+
+#### Code
+
+```console
+# ss -tln ____ 'sport = :5432'
+```
+
+#### Answer
+
+`-p` (accepted: `--processes`)
+
 ## linux-L2-05-network-tools-q18
 
 ```yaml
@@ -1174,6 +1388,44 @@ Server: `python3 -m http.server 8000`.
 
 docker ubuntu:24.04 (curl 8.5.0, Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A synthetic check logs the status of each probe. The server has no
+`/missing` path. What does this print?
+
+#### Code
+
+```console
+$ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/missing
+```
+
+#### Options
+
+- A) `200`, since the transfer itself completed without an error
+- B) `000`, since `-o /dev/null` discards the response unread
+- C) `404`, the status code of the response the server sent
+- D) `22`, curl's error code for an HTTP request that failed
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) A transfer that worked is what exit status 0 reports;
+  `%{http_code}` is the server's status, whatever it was.
+- B) `-o` only chooses where the body goes; the status is still
+  recorded. `000` appears when no response arrives at all, as with a
+  refused connect.
+- D) 22 is curl's exit code for HTTP errors of 400 and above, and only
+  with `-f`; it never replaces `%{http_code}`.
+
 ## linux-L2-05-network-tools-q19
 
 ```yaml
@@ -1223,6 +1475,42 @@ exit=7
 ```
 
 docker ubuntu:24.04 (curl 8.5.0), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Nothing listens on port 9 of this host. What does the second line of
+output read?
+
+#### Code
+
+```console
+$ curl -sS http://127.0.0.1:9/; echo "exit=$?"
+```
+
+#### Options
+
+- A) `exit=7`
+- B) `exit=6`
+- C) `exit=52`
+- D) `exit=28`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) 6 is "could not resolve host"; a literal IP needs no resolving.
+- C) 52 means a server accepted the connection and replied nothing;
+  here no connection was ever established.
+- D) 28 is an operation timeout; a refused connect fails at once, as
+  the "after 0 ms" in curl's error shows.
 
 ## linux-L2-05-network-tools-q20
 
@@ -1299,6 +1587,52 @@ Which side closes first against `python3 -m http.server` is not fixed:
 this was the sixth try, after five server-first closes. docker ubuntu:24.04
 (tcpdump 4.99.4, curl 8.5.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A teammate insists "the server always ends up in TIME-WAIT". In this
+real capture of one curl request, which side is in TIME-WAIT once
+packet 12 is sent?
+
+#### Code
+
+```
+1  127.0.0.1.44068 > 127.0.0.1.8000: Flags [S], seq 1171150618, length 0
+2  127.0.0.1.8000 > 127.0.0.1.44068: Flags [S.], seq 2658065355, ack 1171150619, length 0
+3  127.0.0.1.44068 > 127.0.0.1.8000: Flags [.], ack 1, length 0
+4  127.0.0.1.44068 > 127.0.0.1.8000: Flags [P.], seq 1:78, ack 1, length 77
+   ... 5 packets of response data and ACKs ...
+10 127.0.0.1.44068 > 127.0.0.1.8000: Flags [F.], seq 78, ack 499, length 0
+11 127.0.0.1.8000 > 127.0.0.1.44068: Flags [F.], seq 499, ack 79, length 0
+12 127.0.0.1.44068 > 127.0.0.1.8000: Flags [.], ack 500, length 0
+```
+
+#### Options
+
+- A) The server, since TIME-WAIT belongs to the listening side of a connection
+- B) Both sides, since each one sent a FIN and had it acknowledged
+- C) Neither; packet 12 takes both ends straight to CLOSED together
+- D) The client, since packet 10 made it the first side to send a FIN
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) TIME-WAIT follows who closed first, not who listened; the passive
+  closer goes from LAST-ACK to CLOSED when the final ACK arrives
+  (RFC 9293, Figure 12).
+- B) Both sides wait only in a simultaneous close, when the FINs cross;
+  here packet 11 answers packet 10 (its ack 79 covers the client's FIN).
+- C) The final ACK closes only the passive side; the active closer
+  lingers in TIME-WAIT for 2 MSL.
+
 ## linux-L2-05-network-tools-q21
 
 ```yaml
@@ -1372,6 +1706,45 @@ ipv4 connect ok ('127.0.0.1', 9000)
 
 docker ubuntu:24.04 (iproute2 6.1.0, Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A remote IPv4 client dials this host's address 10.0.4.17. Which of
+these ports can it reach?
+
+#### Code
+
+```console
+$ ss -tln
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      128        10.0.4.17:8443      0.0.0.0:*          
+LISTEN 0      128                *:9000            *:*          
+LISTEN 0      128            [::1]:6379         [::]:*          
+```
+
+#### Options
+
+- A) Only 8443, since `*` listeners accept IPv6 clients exclusively
+- B) Only 9000; an address-bound listener ignores remote clients
+- C) All three, since [::1] also covers the host's IPv4 addresses
+- D) 8443 and 9000; the `*` wildcard serves IPv4 and IPv6 alike
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) `[::]` would be IPv6-only; the bare `*` marks the dual-stack case.
+- B) Binding to a specific address restricts which address works, not
+  which clients may connect.
+- C) ::1 is loopback; it covers no external address in either family.
+
 ## linux-L2-05-network-tools-q22
 
 ```yaml
@@ -1421,6 +1794,43 @@ Without `-L`, curl reports the redirect, not its target.
 ```
 
 docker ubuntu:24.04 (curl 8.5.0, Python 3.12.3 http.server), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Same `python3 -m http.server` on port 8000; `docs` is a directory in
+its web root. What does the check print for it?
+
+#### Code
+
+```console
+$ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/docs
+```
+
+#### Options
+
+- A) `200`
+- B) `301`
+- C) `404`
+- D) `000`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) 200 is what `-L` reports after following the redirect to `/docs/`;
+  without `-L` curl stops at the redirect.
+- C) The server recognises `docs` as a directory and redirects to the
+  slashed path instead of reporting it missing.
+- D) `000` means no response arrived at all; the redirect is a complete
+  response with its own status.
 
 ## linux-L2-05-network-tools-q23
 
@@ -1472,4 +1882,41 @@ exit=6
 ```
 
 docker ubuntu:24.04 (curl 8.5.0), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+`.invalid` names never resolve. What does the second line of output
+read?
+
+#### Code
+
+```console
+$ curl -sS http://build-cache.invalid/; echo "exit=$?"
+```
+
+#### Options
+
+- A) `exit=7`
+- B) `exit=3`
+- C) `exit=6`
+- D) `exit=28`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) 7 is a failed connect; with no address resolved there was nothing
+  to connect to.
+- B) 3 is a malformed URL; `build-cache.invalid` is a well-formed host
+  name that simply never resolves.
+- D) 28 is an operation timeout; the lookup here ends in a definite
+  "not found", which curl reports as 6.
 

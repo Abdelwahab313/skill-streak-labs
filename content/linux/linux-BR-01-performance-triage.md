@@ -753,6 +753,56 @@ nice, cpu.weight, and faster cores.
 
 Averages hide the one core that sets your latency.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Capacity review: this 4-CPU host averages 74% busy, "room for one more
+service", yet its API misses its latency SLO daily. What does the
+per-CPU view say about consolidating another service here?
+
+#### Code
+
+```console
+$ mpstat -P ALL 5 1 | grep -v Average
+Linux 6.8.0-134-generic (lima-k6) 	09/26/26 	_aarch64_	(4 CPU)
+
+22:04:58     CPU    %usr   %nice    %sys %iowait    %irq   %soft  %steal  %guest  %gnice   %idle
+22:05:03     all   70.77    0.00    2.75    0.00    0.00    0.00    0.00    0.00    0.00   26.48
+22:05:03       0   65.00    0.00    0.20    0.00    0.00    0.00    0.00    0.00    0.00   34.80
+22:05:03       1   89.40    0.00   10.60    0.00    0.00    0.00    0.00    0.00    0.00    0.00
+22:05:03       2   64.40    0.00    0.20    0.00    0.00    0.00    0.00    0.00    0.00   35.40
+22:05:03       3   64.26    0.00    0.00    0.00    0.00    0.00    0.00    0.00    0.00   35.74
+```
+
+#### Options
+
+- A) The average hides CPU 1 at 0% idle, the API's serial bottleneck; a
+  new service squeezes that core further
+- B) Load is spread across every CPU, which shows healthy balancing, so
+  the host can take one more service without risk
+- C) CPU 1 is running mpstat itself, a known sysstat artifact on busy
+  hosts, so that row can safely be left out of the review
+- D) The 10.60 `%sys` on CPU 1 shows kernel overhead is what kills the
+  SLO, so where the new service lands does not matter
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Busy rows elsewhere do not help a single thread capped at one
+  core's speed.
+- C) mpstat's own cost is a rounding error, and it does not pin itself
+  to a core for five seconds of user time.
+- D) `%sys` is a ninth of CPU 1's busy time; the other 89% is user
+  work, and the core is saturated either way.
+
 ## linux-BR-01-performance-triage-q11
 
 ```yaml
@@ -835,6 +885,50 @@ its cost while it runs?
 
 Observation that stops every syscall is not free.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This is the team's "first five minutes" script for a slow API host. One
+line can deepen the incident it is meant to diagnose. Which, and why?
+
+#### Code
+
+```bash
+#!/bin/bash
+# first five minutes on a slow API host
+uptime
+dmesg -T | tail -20
+vmstat 1 5
+strace -f -p "$(pgrep -o api)" -o /tmp/api.trace &
+mpstat -P ALL 1 5
+iostat -x 1 5
+```
+
+#### Options
+
+- A) Line 4: `dmesg -T` clears the kernel ring buffer, destroying evidence the next responder needs
+- B) Line 7: `mpstat -P ALL` wakes every CPU each second, stealing cycles from the busy service
+- C) Line 6: strace stops the live service at every syscall before any evidence points at it
+- D) Line 8: `iostat -x` sends probe I/O to each disk to time it, adding load to busy devices
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Only `-c`/`-C` clear the ring buffer; `-T` just prints
+  human-readable timestamps.
+- B) mpstat reads the kernel's CPU counters under /proc; it samples,
+  it does not interrupt the service's cores.
+- D) iostat reads /proc/diskstats counters and issues no I/O of its
+  own.
+
 ## linux-BR-01-performance-triage-q12
 
 ```yaml
@@ -912,6 +1006,46 @@ and what result would make you stop blaming the disk?
 
 stat has modifiers; match the state letter, not the string.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Load is 7.34 on a 4-CPU host and writes are slow, but your D-state
+filter finds nothing. Which fix makes it list the blocked tasks?
+
+#### Code
+
+```console
+$ ps -eo pid,stat,wchan:20,comm | awk '$2=="D"'
+$ cat /proc/loadavg
+7.34 2.81 1.11 1/220 15688
+```
+
+#### Options
+
+- A) Run it as root: an unprivileged ps cannot read other users' task states
+- B) Match the first letter, `$2 ~ /^D/`: stat appends modifiers such as `s`
+- C) Sample it in a loop: D states last microseconds, so one snapshot misses
+- D) Read the fourth field of /proc/loadavg instead: it counts tasks now in D
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) /proc/PID/stat is world-readable, so an unprivileged ps shows every
+  task's state (checked: mode `-r--r--r--`, and PID 1 reads `Ss` for a
+  normal user).
+- C) Load 7.34 with slow writes means tasks sit in D for long
+  stretches; the corrected filter found 16 of them in the same second.
+- D) proc(5): the fourth field is runnable entities over existing
+  entities — it counts runnable tasks, not blocked ones.
+
 ## linux-BR-01-performance-triage-q13
 
 ```yaml
@@ -986,6 +1120,47 @@ does it still miss?
 ### Handle
 
 Mean idle hides saturation smaller than the machine.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The autoscaler adds hosts only when this gate says CPU is *not* fine.
+On a 4-CPU host, which CPU-limited service still gets 0 ("fine") from it?
+
+#### Code
+
+```bash
+cpu_ok() {                     # autoscaler gate: 0 = "CPU is fine"
+  local idle
+  idle=$(mpstat 1 1 | awk '/^Average/ {print $NF}')
+  [ "${idle%.*}" -gt 20 ]
+}
+```
+
+#### Options
+
+- A) All four cores sit at 95% busy, most of it `%sys` time spent in syscalls
+- B) Eight worker threads keep every core 90% busy, spread evenly by the scheduler
+- C) The vCPUs run 60% busy while the hypervisor steals another 30% of their time
+- D) One hot event-loop thread pegs one core while the other three idle partly
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) `%sys` is busy time like `%usr`; mean idle of about 5 fails the
+  `-gt 20` test, so the gate returns 1 and hosts are added.
+- B) Mean idle of about 10 fails the test, so the gate returns 1; even
+  saturation is exactly what an average does see.
+- C) mpstat reports `%steal` in its own column, apart from `%idle`; the
+  idle left is about 10, so the gate returns 1.
 
 ## linux-BR-01-performance-triage-q14
 
@@ -1067,6 +1242,55 @@ on that harm without the load metric?
 
 Load counts waiters of every kind; PSI measures stalls.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A PR "simplifies" the fleet's saturation page back to load average. It
+must be blocked before merge: which review comment names the real risk?
+
+#### Code
+
+```diff
+--- a/alerts/host-saturation.yml
++++ b/alerts/host-saturation.yml
+@@ -1,5 +1,5 @@
+ - name: host-saturated
+-  expr: pressure.cpu.some.avg60 > 20
++  expr: load1 / cpu_count > 1.5
+   for: 10m
+   fleet: [api, batch, nfs-clients]
+   action: page
+```
+
+#### Options
+
+- A) Ten minutes is far too slow for saturation; page on the very first
+  sample that breaches the threshold
+- B) Load counts D-state waiters, so NFS stalls page as CPU saturation;
+  PSI measured real stalls
+- C) Batch hosts should come off the fleet list, since batch work is
+  expected to saturate its hosts anyway
+- D) Paging on saturation alone is noisy; route this alert to a ticket
+  queue instead of waking anyone up
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) A 10-minute hold is a defensible debounce; speed is not what this
+  diff breaks.
+- C) Batch hosts under a PSI rule are quiet unless tasks truly stall;
+  removing them hides real starvation.
+- D) Routing is a separate policy question; the metric swap is the
+  defect.
+
 ## linux-BR-01-performance-triage-q15
 
 ```yaml
@@ -1144,6 +1368,54 @@ you measure instead to answer that question without damage?
 ### Handle
 
 Never destroy the state you are trying to diagnose.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A PR adds one step to the "database is slow" runbook. It must be
+blocked: which review comment names the real risk?
+
+#### Code
+
+```diff
+--- a/runbooks/db-slow.sh
++++ b/runbooks/db-slow.sh
+@@ -2,4 +2,5 @@
+ uptime
+ vmstat 1 5
++sync; echo 3 > /proc/sys/vm/drop_caches   # rule out stale cache
+ iostat -x 1 5
+ pidstat -d 1 5
+```
+
+#### Options
+
+- A) `uptime` adds nothing that `vmstat` does not already show; drop it
+  and save the on-call a step
+- B) `pidstat -d` needs root to read other users' I/O, so the runbook
+  fails for on-call without sudo
+- C) Dropping caches mid-incident discards the database's hot pages;
+  reads go to disk and it slows further
+- D) `iostat -x` belongs before `vmstat`, because the disk is the most
+  likely culprit on a database host
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) `uptime` is cheap and shows the load trend; removing it saves
+  nothing.
+- B) Unprivileged `pidstat -d` still reports the caller's processes;
+  this is a nit.
+- D) Order among read-only sweeps barely matters; none of them changes
+  the system.
 
 ## linux-BR-01-performance-triage-q16
 
@@ -1290,6 +1562,57 @@ change, and what would you measure to prove it?
 
 Load from a shared journal grows with every writer you add.
 
+### Launch
+
+#### Format
+
+what-breaks
+
+#### Stem
+
+What happens if the two extra instances ship onto the same volume?
+
+#### Scenario
+
+A write-heavy service host shows load 7.34 on 4 CPUs and slow commits.
+Its blocked tasks, from `ps -eo pid,stat,wchan:20,comm | awk '$2 ~ /^D/'`:
+
+```console
+  15657 Ds   wait_log_commit      fio
+  15658 Ds   wait_log_commit      fio
+  15659 Ds   wait_log_commit      fio
+  15660 Ds   btrfs_sync_log       fio
+  15661 Ds   wait_log_commit      fio
+  15662 Ds   wait_log_commit      fio
+```
+
+A teammate proposes adding two more service instances on the same
+volume "to spread the load".
+
+#### Options
+
+- A) Per-instance latency halves, because the writes are now spread over
+  three processes instead of one
+- B) Nothing changes, because the kernel gives each new process its own
+  private journal on the shared volume
+- C) More fsync writers join the same journal queue; commit latency
+  rises for every instance, old and new
+- D) Throughput doubles, because D-state waits overlap perfectly when
+  more processes issue fsyncs at once
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Spreading writers does not spread the journal; all commits funnel
+  through one log.
+- B) No per-process journal exists; writers on one filesystem (on btrfs,
+  one subvolume) share its log.
+- D) Some batching happens, but the queue deepens; latency is the
+  service's problem.
+
 ## linux-BR-01-performance-triage-q17
 
 ```yaml
@@ -1377,6 +1700,55 @@ or scale out, and what decides it?
 
 Even quarters across idle cores smell like a quota.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Four API workers each sit at ~25% CPU and ~75% `%wait`, on four
+different CPUs. The team wants to scale out; you want the cgroup first.
+Which reading best defends that?
+
+#### Code
+
+```console
+$ pidstat -u -C sha1sum 5 1
+Linux 6.8.0-134-generic (lima-k6) 	09/26/26 	_aarch64_	(4 CPU)
+
+22:06:02      UID       PID    %usr %system  %guest   %wait    %CPU   CPU  Command
+22:06:07        0     15612   21.76    2.79    0.00   75.05   24.55     0  sha1sum
+22:06:07        0     15613   22.55    2.40    0.00   74.65   24.95     1  sha1sum
+22:06:07        0     15614   22.16    2.79    0.00   74.85   24.95     2  sha1sum
+22:06:07        0     15615   22.36    2.79    0.00   74.45   25.15     3  sha1sum
+```
+
+#### Options
+
+- A) `%wait` above 50% means the host is saturated, so scaling out is
+  right and the cgroup is just a detour
+- B) The workers are blocked on disk 75% of the time, so the cgroup's
+  `io.max` is the limit to check first
+- C) A cpuset pins each worker to one CPU, and the host has no spare
+  core left to schedule the workers on
+- D) Four runnable workers on four CPUs, each held to a quarter: that is
+  the shape of one shared CPU quota
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Throttled time shows as `%wait` too; the number alone cannot tell
+  a saturated host from a capped group.
+- B) Tasks blocked on I/O sleep and do not count in `%wait`, which is
+  runnable time.
+- C) The `CPU` column shows four different CPUs; one worker per core is
+  not a shortage.
+
 ## linux-BR-01-performance-triage-q18
 
 ```yaml
@@ -1431,3 +1803,35 @@ what changes once it is confirmed?
 ### Handle
 
 Steal is capacity you lost, never capacity you have.
+
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+On a burstable cloud instance, `%steal` steps from 0 to a flat 40% after
+six hours of heavy load. Which colleague's explanation is conceptually
+wrong?
+
+#### Options
+
+- A) Steal is time the guest sat idle, so 40% steal means 40% headroom we can safely fill with more work.
+- B) A flat plateau that starts after sustained load is the credit pattern: the hypervisor now holds the vCPU to its paid baseline.
+- C) Neighbour contention comes and goes with their load; a step to a steady level tied to our own usage points back at us.
+- D) If credits are the cause, the provider's CPU-credit balance for the instance reads zero from the moment steal stepped up.
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Accurate: a plateau that begins after sustained load matches
+  credit exhaustion holding the vCPU to its baseline.
+- C) Accurate: neighbour noise fluctuates with their load, so a steady
+  step tied to our own usage points at our own credits.
+- D) Accurate: a zero credit balance at the moment of the step is the
+  provider-side confirmation of the credit theory.

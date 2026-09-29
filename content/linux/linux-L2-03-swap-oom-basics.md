@@ -143,6 +143,42 @@ Above 100, swappiness declares swap I/O cheaper than file I/O.
 When is a value above 100 actually right? — When swap is compressed RAM
 (zram/zswap), genuinely cheaper than re-reading evicted file pages from disk.
 
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+A review comment flags `vm.swappiness = 180` in your zram-swap host
+config as a typo, "because swappiness caps at 100". Who is right on a
+6.x kernel?
+
+#### Options
+
+- A) The reviewer: sysctl rejects any write above 100 with an
+  invalid-argument error, so the role fails at apply time
+- B) The reviewer: values above 100 are accepted but silently clamped back
+  to 100 the next time reclaim runs
+- C) The author: anything above the default already makes reclaim prefer
+  swap over file pages, so 180 and 100 behave identically
+- D) The author: since kernel 5.8 swappiness ranges 0–200, and values past
+  100 declare swap I/O cheaper than file I/O
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) The pre-5.8 range fossilized into folklore; on any ≥5.8 kernel the
+  write succeeds.
+- B) No clamp exists — the value is honored as the swap-versus-file cost
+  bias it encodes.
+- C) The bias keeps scaling past the default; if 180 equaled 100 the
+  extended range would be pointless.
+
 ## linux-L2-03-swap-oom-basics-q03
 
 ```yaml
@@ -240,6 +276,36 @@ no label, UUID=da5eee39-73bf-407b-a858-13808972b8ea
 ```
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+Order the commands that create and activate a 2 GiB swap file at
+`/swapfile`.
+
+#### Steps
+
+- A) `mkswap /swapfile`
+- B) `swapon /swapfile`
+- C) `chmod 600 /swapfile`
+- D) `fallocate -l 2G /swapfile`
+
+#### Answer
+
+D, C, A, B
+
+#### Why
+
+The file must exist before anything else. Permissions are tightened before
+the area is signed or used, since swap can hold any process's memory
+(`mkswap` warns on a 0644 file: "insecure permissions 0644, fix with:
+chmod 0600"). `mkswap` writes the signature that `swapon` validates, so it
+must come before activation.
 
 ## linux-L2-03-swap-oom-basics-q05
 
@@ -358,6 +424,42 @@ anon-rss is the real claim; total-vm is just address space.
 
 Why does the line print `oom_score_adj:0`? — It records the victim-selection
 bias in force at kill time; 0 means the badness score was unadjusted.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A worker in a 64 MiB memory cgroup died overnight; dmesg holds the record.
+How much physical anonymous memory was the bash process using at kill time?
+
+#### Code
+
+```
+[   67.916906] Memory cgroup out of memory: Killed process 2296 (bash) total-vm:83992kB, anon-rss:65584kB, file-rss:2816kB, shmem-rss:0kB, UID:0 pgtables:192kB oom_score_adj:0
+```
+
+#### Options
+
+- A) `83992 kB`
+- B) `65584 kB`
+- C) `2816 kB`
+- D) `192 kB`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) 83992 kB is `total-vm`, the mapped virtual address space — reading it
+  as usage is the classic OOM-report misread.
+- C) 2816 kB is `file-rss`, resident file-backed pages, not the anonymous
+  heap.
+- D) 192 kB is `pgtables`, the page-table bookkeeping overhead.
 
 ## linux-L2-03-swap-oom-basics-q07
 
@@ -515,6 +617,46 @@ The host had free RAM — why didn't the worker swap instead of dying? — With
 no swap usable by that cgroup, anonymous pages are unreclaimable; OOM is the
 only relief left.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A batch worker in a cgroup with `memory.max` = 64 MiB was killed at 03:07;
+its kill line is below. Which change fixes the kill rather than relocating
+it?
+
+#### Code
+
+```
+[   67.916906] Memory cgroup out of memory: Killed process 2296 (bash) total-vm:83992kB, anon-rss:65584kB, file-rss:2816kB, shmem-rss:0kB, UID:0 pgtables:192kB oom_score_adj:0
+```
+
+#### Options
+
+- A) Set `oom_score_adj` to -1000 on the worker so the killer is forced to
+  choose elsewhere
+- B) Raise `vm.swappiness` to 200 so reclaim pushes the worker's heap out
+  ahead of file pages
+- C) Raise the cgroup memory limit — or shrink the heap — so steady state
+  fits with headroom
+- D) Restart the worker on a nightly timer so its memory never reaches the
+  limit by 03:00
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Exemption relocates the kill onto a sibling; the pressure is untouched.
+- B) Changes which pages go first; the limit still binds with no headroom.
+- D) Masks the symptom on a schedule; any faster growth still hits the
+  limit.
+
 ## linux-L2-03-swap-oom-basics-q08
 
 ```yaml
@@ -645,6 +787,56 @@ Swap in use is live memory; swapoff must relocate it.
 
 When is `swapoff -a` the right move? — After pressure is resolved and free
 RAM comfortably exceeds the swap still in use.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A teammate PRs this change to the memory-pressure runbook; target hosts
+sit at 3 GiB of swap used with about 2 GiB of free RAM. Which review
+comment names the reason to block it?
+
+#### Code
+
+```diff
+--- a/runbooks/memory-pressure.sh
++++ b/runbooks/memory-pressure.sh
+@@ -1,3 +1,6 @@
+ #!/bin/bash
+ # First response: host swapping heavily, services degraded
+ systemctl restart app-worker
++# Stop the thrashing at the source
++swapoff -a
++echo "swap disabled" | tee -a /var/log/incident.log
+```
+
+#### Options
+
+- A) `tee -a` into /var/log needs root; without sudo the log write fails
+  silently and the incident timeline loses this entry
+- B) Restarting the worker before capturing /proc/meminfo, vmstat, and the
+  cgroup's memory.stat destroys the evidence of what was consuming memory
+- C) With swap heavily used and RAM already tight, this faults every swapped
+  page back at once — a reclaim storm, long stalls, likely OOM kills
+- D) The `-a` covers only areas listed in /etc/fstab, so runtime-added swap
+  survives and the script reports success it has not earned
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Real nit, wrong severity — a lost log line does not endanger the host;
+  runbooks run as root anyway.
+- B) Defensible process feedback, but it does not name the change that can
+  take the host down.
+- D) Misreads `-a`: swapoff disables everything in /proc/swaps, not only
+  fstab entries — and "too little coverage" is not this script's danger.
 
 ## linux-L2-03-swap-oom-basics-q10
 
@@ -898,6 +1090,45 @@ bash: line 1: echo: write error: Invalid argument
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+In one root shell whose `oom_score_adj` starts at 0, you run these
+commands. What do the last two produce?
+
+#### Code
+
+```
+# echo 500 > /proc/self/oom_score_adj
+# echo 1001 > /proc/self/oom_score_adj
+# cat /proc/self/oom_score_adj
+```
+
+#### Options
+
+- A) An `Invalid argument` error; `cat` then prints `500`
+- B) No error; `cat` prints `1000`, clamped to the maximum
+- C) No error; `cat` prints `1001`, stored as written
+- D) An `Invalid argument` error; `cat` then prints `0`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Nothing clamps: an out-of-range write fails whole, so no value lands
+  at the bound.
+- C) The valid range is -1000 to +1000; the kernel checks it and rejects
+  1001.
+- D) A rejected write changes nothing; the value does not fall back to its
+  default.
+
 ## linux-L2-03-swap-oom-basics-q14
 
 ```yaml
@@ -969,6 +1200,53 @@ grep-rc=1
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This provisioning script exits 0, yet `/proc/swaps` stays empty. What is
+the bug?
+
+#### Code
+
+```
+#!/bin/bash
+set -e
+fallocate -l 2G /swapfile
+chmod 600 /swapfile
+mkswap /swapfile
+swapon -a
+echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+```
+
+#### Options
+
+- A) Line 2: `set -e` swallows the `swapon` error, which is why the
+  script still exits 0
+- B) Line 3: `fallocate` leaves unwritten extents, which the kernel
+  will not use for swap
+- C) Line 6: `swapon -a` reads fstab before the entry exists, so it
+  activates nothing
+- D) Line 7: the fstab entry needs `sw` rather than `defaults` to be
+  picked up
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) `set -e` aborts with a non-zero status on a failing command; the run
+  returned 0 because `swapon -a` succeeded with nothing to do.
+- B) A file swapon cannot use is rejected with an error; here it was never
+  even tried, and `mkswap` on line 5 succeeds.
+- D) swapon(8): `-a` activates every fstab swap entry except those marked
+  `noauto`; `defaults` qualifies.
+
 ## linux-L2-03-swap-oom-basics-q15
 
 ```yaml
@@ -1038,6 +1316,28 @@ rc=0
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+`sysctl -p` on this file prints `invalid syntax, continuing...` yet exits
+0, so every host keeps its old swappiness. Fill the blank to fix the line.
+
+#### Code
+
+```
+# /etc/sysctl.d/99-swap.conf
+vm.swappiness ____ 100
+```
+
+#### Answer
+
+`=`
+
 ## linux-L2-03-swap-oom-basics-q16
 
 ```yaml
@@ -1102,6 +1402,48 @@ rc=1
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A teammate's helper takes the swap size as its only argument. Which
+argument makes the run fail at the `mkswap` step, not at `fallocate`?
+
+#### Code
+
+```
+add_swap() {
+  fallocate -l "$1" /swapfile &&
+  chmod 600 /swapfile &&
+  mkswap /swapfile &&
+  swapon /swapfile
+}
+```
+
+#### Options
+
+- A) `64K`
+- B) `16K`
+- C) `0K`
+- D) `40K`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) 64 KiB clears mkswap's minimum of ten 4 KiB pages (40 KiB), so
+  mkswap succeeds.
+- C) `fallocate` itself rejects a zero length ("invalid length value
+  specified"), so the run never reaches mkswap.
+- D) The minimum is inclusive: exactly 40 KiB is ten pages, and mkswap
+  accepts it.
+
 ## linux-L2-03-swap-oom-basics-q17
 
 ```yaml
@@ -1163,6 +1505,44 @@ rc=4
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The file is signed by `mkswap` but never activated. What does the second
+line print?
+
+#### Code
+
+```
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile > /dev/null
+swapoff /swapfile
+```
+
+#### Options
+
+- A) `swapoff: /swapfile: swapoff failed: No such file or directory`
+- B) `swapoff: /swapfile: swapoff failed: Device or resource busy`
+- C) Nothing: swapoff on an inactive area is a silent no-op
+- D) `swapoff: /swapfile: swapoff failed: Invalid argument`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) swapon(2): ENOENT means the path does not exist; `/swapfile` was
+  just created.
+- B) swapon(2) lists EBUSY for `swapon()` on a path already in use as
+  swap; this area was never activated.
+- C) Assumes swapoff is idempotent; the syscall returns EINVAL for a path
+  that is not currently a swap area, and swapoff reports it.
+
 ## linux-L2-03-swap-oom-basics-q18
 
 ```yaml
@@ -1220,6 +1600,42 @@ rc=1
 ```
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The swappiness range already grew once, in kernel 5.8. What does this
+print on a 6.x kernel?
+
+#### Code
+
+```
+sysctl vm.swappiness=250
+```
+
+#### Options
+
+- A) `vm.swappiness = 250`, the new value accepted
+- B) `vm.swappiness = 200`, clamped to the range's top
+- C) `vm.swappiness = 100`, clamped to the old ceiling
+- D) `sysctl: setting key "vm.swappiness": Invalid argument`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) The post-5.8 range is 0–200; 250 lies outside it and is rejected.
+- B) Nothing clamps; the out-of-range write fails with EINVAL and the old
+  value stays.
+- C) 100 was the ceiling before 5.8; on 6.x an out-of-range write is
+  rejected, not clamped.
 
 ## linux-L2-03-swap-oom-basics-q19
 
@@ -1284,6 +1700,41 @@ file-rss counts resident file-backed pages, not the heap.
 ```
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A sibling worker died in the same cgroup OOM event. How much resident
+file-backed memory did it hold at kill time?
+
+#### Code
+
+```
+[   68.177256] Memory cgroup out of memory: Killed process 2298 (bash) total-vm:83992kB, anon-rss:65464kB, file-rss:2816kB, shmem-rss:0kB, UID:0 pgtables:192kB oom_score_adj:0
+```
+
+#### Options
+
+- A) `83992 kB`
+- B) `2816 kB`
+- C) `192 kB`
+- D) `65464 kB`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) 83992 kB is `total-vm`, the mapped virtual address space.
+- C) 192 kB is `pgtables`, the page-table bookkeeping overhead.
+- D) 65464 kB is `anon-rss` — the heap, the answer to a different
+  question.
 
 ## linux-L2-03-swap-oom-basics-q20
 

@@ -609,6 +609,55 @@ procps-ng 4.0.4 `top`, kernel 6.8.0-134-generic (Lima VM k6)
 
 ni is busy time from niced processes; it yields first.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+You started six batch hash jobs with `nice -n 10`. A teammate points at
+`44.7 ni` in this snapshot and asks what it is.
+
+#### Code
+
+```console
+top - 22:04:47 up 11 min,  1 user,  load average: 5.52, 1.76, 0.65
+%Cpu(s): 45.1 us, 10.2 sy, 44.7 ni,  0.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  15561 root      20   0   10272   3180   2680 R 100.0   0.0   0:22.22 sha1sum
+  15560 root      20   0   10272   3180   2680 R 100.0   0.0   0:22.22 sha1sum
+  15563 root      30  10   10272   3232   2728 R  36.0   0.0   0:07.74 sha1sum
+  15567 root      30  10   10272   3196   2696 R  35.0   0.0   0:07.39 sha1sum
+  15566 root      30  10   10272   3196   2692 R  34.0   0.0   0:07.46 sha1sum
+  15568 root      30  10   10272   3180   2680 R  32.5   0.0   0:07.39 sha1sum
+  15564 root      30  10   10272   3196   2696 R  32.0   0.0   0:07.20 sha1sum
+  15565 root      30  10   10272   3196   2696 R  31.0   0.0   0:07.22 sha1sum
+```
+
+#### Options
+
+- A) Network interface time: `ni` counts CPU spent moving packets for
+  the host's NICs
+- B) Non-interactive time: CPU used by processes that have no terminal
+  attached
+- C) User time of processes at a positive nice value, such as these six
+  `NI 10` jobs
+- D) Idle time the scheduler keeps in reserve for higher-priority work
+  that may arrive
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) "ni = NIC" is a name guess; network softirq time shows under `si`.
+- B) Terminal attachment plays no role in CPU-state accounting.
+- D) `ni` is busy time, not idle; idle is `id`, here 0.0.
+
 ## linux-L1-05-load-monitoring-essentials-q12
 
 ```yaml
@@ -749,6 +798,49 @@ kernel 6.8.0-134-generic (Lima VM k6)
 
 Field 1 is now; field 3 is a quarter-hour ago.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This check is meant to page when the box is saturated right now, yet it
+stayed quiet through a sharp burst. What makes it late?
+
+#### Code
+
+```bash
+#!/bin/bash
+# page if the box is saturated right now
+cpus=$(nproc)
+load=$(cut -d' ' -f3 /proc/loadavg)
+if awk -v l="$load" -v c="$cpus" 'BEGIN { exit !(l > c) }'; then
+  echo "PAGE: load $load on $cpus CPUs"
+fi
+```
+
+#### Options
+
+- A) Line 4 reads field 3, the 15-minute average, which trails a burst
+- B) Line 5 compares the values as text, so "10.5" sorts below "4"
+- C) Line 5's `exit !(...)` inverts the test, so it pages only when calm
+- D) Line 4 reads a file the kernel refreshes only every 15 minutes
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) awk treats `-v` values that look numeric as numbers; in a run,
+  `l=10.5, c=4` made the test succeed.
+- C) `!(l > c)` is 0 when load exceeds the CPUs, and exit 0 is success,
+  so the `if` fires on overload — as a run confirmed.
+- D) The 1-minute field had already reached 4.24 45 s into the burst, so
+  the file was current; only the third field moves slowly.
+
 ## linux-L1-05-load-monitoring-essentials-q14
 
 ```yaml
@@ -806,6 +898,49 @@ script computes `cpus` on line 4 and then never uses it in the test.
 ### Handle
 
 A load threshold without the CPU count means nothing.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This check ships to every host in a fleet of 4- to 64-CPU machines. The
+64-CPU hosts page all day while nearly idle. What is at fault?
+
+#### Code
+
+```bash
+#!/bin/bash
+# fleet-wide saturation check (hosts have 4 to 64 CPUs)
+load=$(cut -d' ' -f1 /proc/loadavg)
+cpus=$(nproc)
+if awk -v l="$load" 'BEGIN { exit !(l > 4) }'; then
+  echo "PAGE: load $load on $cpus CPUs"
+fi
+```
+
+#### Options
+
+- A) Line 3 reads the 1-minute field, which is too jumpy to page on
+- B) Line 5 tests against a fixed 4 instead of this host's `$cpus`
+- C) Line 5 treats load as a percentage, so 4 means just 4% busy
+- D) Line 4's `nproc` counts only the CPUs this shell may run on
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) The 1-minute figure is the right one for a live check; a steadier
+  field would still cross 4 on a 64-CPU host that is barely working.
+- C) Load is a count of runnable and D-state tasks, not a percentage;
+  the fault is which count it is compared with.
+- D) The test on line 5 never reads `$cpus`, so whatever `nproc` returns
+  cannot cause the pages.
 
 ## linux-L1-05-load-monitoring-essentials-q15
 
@@ -874,6 +1009,47 @@ docker ubuntu:24.04 (procps-ng 4.0.4), kernel 6.8.0-134-generic (Lima VM k6)
 
 Only R and D count; sleeping and stopped tasks don't.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The comments show each job's `ps` state. After line 5, how many of the
+two jobs count toward the load average, and why?
+
+#### Code
+
+```bash
+sleep 300 &
+a=$!                  # A: S
+sha1sum /dev/zero &
+b=$!                  # A: S   B: R
+kill -STOP $b         # A: S   B: T
+```
+
+#### Options
+
+- A) `0`: load counts only tasks on a CPU at this very instant
+- B) `1`: stopped job B keeps its place in the CPU run queue
+- C) `0`: A is in state S and B in T, and load counts only R and D
+- D) `1`: A's `sleep` counts, since waiting in sleep is like disk I/O
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Runnable tasks still waiting for a CPU count too — that is how 64
+  workers on 4 CPUs push load toward 64.
+- B) SIGSTOP parks the task in state T, off the run queue; proc_loadavg(5)
+  counts only jobs in state R or D.
+- D) `sleep` is an interruptible sleep (S); only uninterruptible D sleep,
+  usually disk I/O, counts.
+
 ## linux-L1-05-load-monitoring-essentials-q16
 
 ```yaml
@@ -934,6 +1110,45 @@ docker ubuntu:24.04 (bash 5.2.21), kernel 6.8.0-134-generic (Lima VM k6)
 ### Handle
 
 Bash test compares integers; truncation hides the overload.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This helper decides whether a host is overloaded. Which call wrongly
+answers "not overloaded" (exit status 1)?
+
+#### Code
+
+```bash
+overloaded() {           # $1 = 1-minute load, $2 = CPU count
+  local whole=${1%%.*}
+  [ "$whole" -gt "$2" ]
+}
+```
+
+#### Options
+
+- A) `overloaded 5.00 4`
+- B) `overloaded 12.30 8`
+- C) `overloaded 3.99 4`
+- D) `overloaded 4.50 4`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) `${1%%.*}` strips the `.00`, leaving 5, and `5 -gt 4` holds — exit 0,
+  correctly overloaded.
+- B) A fraction alone does no harm: 12 is still above 8, so it exits 0.
+- C) 3.99 is below the 4 CPUs, so "not overloaded" is the right answer;
+  truncating to 3 does not change it.
 
 ## linux-L1-05-load-monitoring-essentials-q17
 
@@ -1002,6 +1217,27 @@ procps-ng 4.0.4 `top`, kernel 6.8.0-134-generic (Lima VM k6)
 
 top -o picks the sort column for one run.
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+You suspect a memory hog, but top's default snapshot is sorted by CPU and
+the hog is off-screen. Fill the blank so the rows are sorted by memory use.
+
+#### Code
+
+```console
+$ top -b -n 1 -w 100 -o ____ | sed -n '7,10p'
+```
+
+#### Answer
+
+`%MEM` (accepted: `RES`)
+
 ## linux-L1-05-load-monitoring-essentials-q18
 
 ```yaml
@@ -1059,6 +1295,44 @@ docker ubuntu:24.04 (coreutils 9.4), kernel 6.8.0-134-generic (Lima VM k6)
 ### Handle
 
 nproc counts CPUs you may use; --all counts them all.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Your triage shell was started under `taskset`. What does the second
+command print on this 4-CPU host?
+
+#### Code
+
+```console
+$ nproc
+4
+$ taskset -c 0 nproc
+```
+
+#### Options
+
+- A) `4`
+- B) `0`
+- C) `1`
+- D) `3`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) nproc honours the affinity mask; `nproc --all` is the variant that
+  still prints 4 under `taskset -c 0`.
+- B) nproc prints a count of usable CPUs, not the number of the CPU it
+  runs on; CPU 0 is the one CPU in the mask.
+- D) `-c 0` lists the CPUs to run on, not the ones to keep away from.
 
 ## linux-L1-05-load-monitoring-essentials-q19
 

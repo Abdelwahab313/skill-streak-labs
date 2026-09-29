@@ -238,7 +238,7 @@ Settled by the user on 2026-09-27.
 
 | Claim | Status |
 | --- | --- |
-| The launch bundle holds 12 tracks, 4,086 cards (agentic-engineering 342, ai-fundamentals 342, algorithms 354, aws-cloud 356, data-intensive 335, go 336, kubernetes 354, linux 267, nestjs 354, postgres 354, rust 342, system-design 350) | Verified 2026-09-27: parsed `apps/mobile/assets/content.json`; total matches stage.md's 4,086 |
+| The launch bundle holds 12 tracks, 4,417 cards (agentic-engineering 344, ai-fundamentals 342, algorithms 354, aws-cloud 356, data-intensive 335, go 336, kubernetes 354, linux 596, nestjs 354, postgres 354, rust 342, system-design 350) | Verified 2026-09-29: parsed `apps/mobile/assets/content.json`; linux includes 329 `### Launch` renditions |
 | Held tracks are excluded from the bundle | Verified: `scripts/build_content.py` `held` set, commit `8183a3f`, 2026-09-27 |
 | The dev default is `go`/`refresh`, seeded when `active_track` is empty | Verified: `apps/mobile/src/db.ts:39-41`, `plan.md:94-95`, 2026-09-27 |
 | `active_track` has `track`, `goal`, `position` | Verified: `apps/mobile/src/db.ts:33-37`, `data-model.md:52-58`, 2026-09-27 |

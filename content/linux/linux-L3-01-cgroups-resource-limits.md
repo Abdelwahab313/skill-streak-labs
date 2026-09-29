@@ -288,6 +288,44 @@ docker run --privileged --init ubuntu:24.04 (cgroup v2, cpu controller enabled i
 
 max means unlimited; the period defaults to 100 ms.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A fresh cgroup is created and nothing has been written to its CPU
+files. What does the read print?
+
+#### Code
+
+```console
+$ mkdir /sys/fs/cgroup/newgroup
+$ cat /sys/fs/cgroup/newgroup/cpu.max
+```
+
+#### Options
+
+- A) `-1 100000`
+- B) `100000 100000`
+- C) `max 100000`
+- D) `100000 max`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) -1 is how cgroup v1's `cpu.cfs_quota_us` spelled "no limit"; v2
+  writes the literal `max`.
+- B) 100000 µs of runtime per 100000 µs period would already cap the
+  group at one CPU; a new group starts unlimited.
+- D) The file is `$MAX $PERIOD`, quota first; the period is always a
+  number, and only the quota can read `max`.
+
 ## linux-L3-01-cgroups-resource-limits-q06
 
 ```yaml
@@ -742,6 +780,43 @@ docker run --privileged --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k
 
 One number updates the quota; the period stays.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The group's `cpu.max` reads `max 100000`, and only one number is
+written to it. What does the read print?
+
+#### Code
+
+```console
+$ echo 50000 > /sys/fs/cgroup/newgroup/cpu.max
+$ cat /sys/fs/cgroup/newgroup/cpu.max
+```
+
+#### Options
+
+- A) `50000 50000`
+- B) `50000 100000`
+- C) `max 50000`
+- D) `max 100000`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) One number updates only $MAX; it is not copied into the period.
+- C) The single number is the quota, not the period: "If only one
+  number is written, $MAX is updated."
+- D) The write succeeds and takes effect at once; the quota changes
+  from `max` to 50000.
+
 ## linux-L3-01-cgroups-resource-limits-q14
 
 ```yaml
@@ -820,6 +895,50 @@ docker run --privileged --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k
 
 Quota first, period second; reversed, the cap quadruples.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The nightly report was supposed to be held to half a CPU, yet it still
+starves the API. What is the bug?
+
+#### Code
+
+```bash
+#!/bin/bash
+cg=/sys/fs/cgroup/nightly
+mkdir -p "$cg"
+echo "+cpu" > /sys/fs/cgroup/cgroup.subtree_control
+echo "100000 50000" > "$cg/cpu.max"      # half a CPU
+echo $$ > "$cg/cgroup.procs"
+exec ./nightly-report
+```
+
+#### Options
+
+- A) Line 4: the root refuses `+cpu` while it holds processes, so no cap is ever set
+- B) Line 6: the shell joins after the limit is written, so the cap binds only later children
+- C) Line 7: `exec` starts a new process for the report, which begins outside the group
+- D) Line 5: `100000 50000` grants 100 ms of runtime per 50 ms period, which is two CPUs
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) The root cgroup is exempt from the no-internal-process rule (and
+  cpu is a threaded controller besides); the write succeeds and creates
+  `cpu.max` in `nightly`.
+- B) Limits apply to whoever is in the group, whenever they joined; with
+  line 5 fixed, the same order measured 0.5 CPU.
+- C) exec runs the new program in the same process ("there is no new
+  process", execve(2)), so it keeps the shell's cgroup.
+
 ## linux-L3-01-cgroups-resource-limits-q15
 
 ```yaml
@@ -889,6 +1008,55 @@ docker run --privileged --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k
 
 Moving a parent leaves its existing children where they were.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A bash shell runs these lines, with cgroups `a` and `b` already
+created. What does the last line print?
+
+#### Code
+
+```bash
+echo $$ > /sys/fs/cgroup/a/cgroup.procs
+sleep 600 &
+echo $$ > /sys/fs/cgroup/b/cgroup.procs
+echo "shell=$(cat /proc/$$/cgroup) sleep=$(cat /proc/$!/cgroup)"
+```
+
+#### Options
+
+- A) `shell=0::/b sleep=0::/b`
+- B) `shell=0::/a sleep=0::/a`
+- C) `shell=0::/b sleep=0::/a`
+- D) `shell=0::/b sleep=0::/`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) A child starts in its parent's cgroup, but migrating the parent
+  later "doesn't affect already existing descendant processes".
+- B) The shell's own move succeeds; a child left behind in `a` does not
+  block migrating the parent.
+- D) After fork, membership no longer depends on the parent; the sleep
+  stays in `a` and never drops to the root.
+
+#### Why
+
+A child starts in its parent's cgroup, but after that membership is per
+process. Writing the shell's PID to `b/cgroup.procs` moves the shell
+(all its threads) and nothing else, so the `sleep` forked earlier stays
+in `a`. The same probe run in `bash -c` printed
+`shell=0::/b sleep=0::/a` (docker run --privileged --init
+ubuntu:24.04, kernel 6.8.0-142-generic).
+
 ## linux-L3-01-cgroups-resource-limits-q16
 
 ```yaml
@@ -949,6 +1117,46 @@ docker run --privileged --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k
 ### Handle
 
 cgroup.procs moves processes; cgroup.threads is for threaded subtrees.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+You want process 55, with all its threads, in the `batch` cgroup, an
+ordinary domain cgroup. This write fails; which fix works?
+
+#### Code
+
+```console
+$ echo 55 > /sys/fs/cgroup/batch/cgroup.threads
+bash: line 28: echo: write error: Operation not supported
+```
+
+#### Options
+
+- A) Write each of 55's thread IDs to `cgroup.threads`, one write per TID
+- B) Write 55 to `batch/cgroup.procs`, which migrates all its threads at once
+- C) Enable `+cpu` in the parent's `cgroup.subtree_control`, then retry the write
+- D) Mark `batch` threaded (`echo threaded > cgroup.type`), then retry the write
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Each per-thread write fails the same way: the threads live in
+  another domain; a run got `Operation not supported` for every TID.
+- C) The refusal is about domains, not controllers; with cpu enabled in
+  the parent, the same write still failed with `Operation not
+  supported`.
+- D) Threads move only within one threaded subtree, and 55's domain is
+  elsewhere; in the run both the type change and the retried write were
+  refused.
 
 ## linux-L3-01-cgroups-resource-limits-q17
 
@@ -1016,6 +1224,45 @@ docker run --privileged --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k
 ### Handle
 
 pids.max counts the forking shell too.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A shell joins a cgroup with `pids.max` 5, then tries to start ten
+`sleep`s. How many `sleep` processes end up running?
+
+#### Code
+
+```console
+# echo 5 > /sys/fs/cgroup/p6/pids.max
+# bash -c 'echo $$ > /sys/fs/cgroup/p6/cgroup.procs
+    for i in 1 2 3 4 5 6 7 8 9 10; do sleep 600 & done; wait' &
+```
+
+#### Options
+
+- A) `4`
+- B) `5`
+- C) `10`
+- D) `0`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) The forking shell is itself a task in the group and holds one of
+  the five slots.
+- C) Children start in their parent's cgroup, so every `sleep` counts
+  against `pids.max` as it is forked.
+- D) The limit refuses individual forks once the count reaches 5; the
+  first four succeed (`pids.current` read 5 in the run).
 
 ## linux-L3-01-cgroups-resource-limits-q18
 
@@ -1092,6 +1339,53 @@ docker run --privileged --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k
 ### Handle
 
 Contended time splits by weight ratio, here 2:1.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Two sibling groups each run one busy loop, both confined to CPU 0. Over
+10 seconds they used this much CPU. What explains the split?
+
+#### Code
+
+```console
+$ cat wa/cpu.weight wa/cpuset.cpus
+200
+0
+$ cat wb/cpu.weight wb/cpuset.cpus
+100
+0
+wa usage_usec delta over 10 s: 6677275
+wb usage_usec delta over 10 s: 3338298
+```
+
+#### Options
+
+- A) wa's loop ran on twice as many cores, since weight 200 doubles the
+  CPUs the group may use
+- B) Both loops shared one contended CPU in proportion to weight, 200 to
+  100, so about 2:1
+- C) wb hit a hidden quota: weight 100 implies a one-third-CPU ceiling
+  in `cpu.max` terms
+- D) wa ran first by strict priority, and wb got CPU 0 only while the wa
+  loop was sleeping
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Weight never changes where a group may run; cpuset does, and both
+  are pinned to CPU 0.
+- C) Weight does not translate into any quota; `cpu.max` stayed `max`.
+- D) A busy loop never sleeps; strict priority would have starved wb
+  entirely, not given it a third.
 
 ## linux-L3-01-cgroups-resource-limits-q19
 
@@ -1181,6 +1475,59 @@ docker run --privileged --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k
 ### Handle
 
 usage_usec shows the cap; nr_throttled shows it biting.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Four busy workers run in cgroup `cap` (`cpu.max` `100000 100000`) on a
+4-CPU host. These two reads of `cpu.stat` are 5 s apart. What happened?
+
+#### Code
+
+```console
+$ cat /sys/fs/cgroup/cap/cpu.stat   # t=0
+usage_usec 1063699
+user_usec 943446
+system_usec 120252
+nr_periods 10
+nr_throttled 9
+throttled_usec 2690735
+$ cat /sys/fs/cgroup/cap/cpu.stat   # t=5s
+usage_usec 6064036
+user_usec 5436216
+system_usec 627819
+nr_periods 60
+nr_throttled 59
+throttled_usec 17672651
+```
+
+#### Options
+
+- A) About 4 CPUs of time: with spare cores on the host the quota
+  stretched to fit all four workers
+- B) About 1 CPU of time, but only because the workers spent most of
+  each period blocked on disk I/O
+- C) About 4 CPUs of time: `nr_throttled` counts periods that could have
+  throttled, not ones that did
+- D) About 1 CPU of time (5.0 s used in 5 s), throttled in all 50 of the
+  periods between the reads
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) A quota never stretches; that is what `cpu.weight` would do.
+- B) Busy loops do not block; the time lost is throttling, and
+  `throttled_usec` records it directly.
+- C) `nr_throttled` counts periods in which the group was actually
+  throttled.
 
 ## linux-L3-01-cgroups-resource-limits-q20
 
@@ -1309,6 +1656,51 @@ docker run --privileged --init ubuntu:24.04 (Python 3.12.3), kernel 6.8.0-134-ge
 
 pids.max counts threads, not just processes.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+After a deploy, a Python service (PID 98) logs `can't start new thread`
+while memory is fine. Why is `pids.current` 10 for this single process?
+
+#### Code
+
+```console
+$ ps -o pid,nlwp,comm -p 98
+    PID NLWP COMMAND
+    98   10 python3
+$ cd /sys/fs/cgroup/svc9; cat pids.current pids.max pids.events
+10
+10
+max 1
+```
+
+#### Options
+
+- A) The pids controller counts tasks, so each of the process's ten
+  threads holds one slot
+- B) `pids.current` keeps the ten most recent PIDs in the group,
+  including ones that exited
+- C) `pids.current` counts the file descriptors the process holds, and
+  each thread opened one
+- D) `pids.current` is the group's lifetime fork count, which the kernel
+  never decrements
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Exited tasks leave the count at once (zombies aside); nothing is
+  remembered.
+- C) File descriptors are not tasks; no cgroup controller counts them.
+- D) The value is live: it drops as tasks exit.
+
 ## linux-L3-01-cgroups-resource-limits-q21
 
 ```yaml
@@ -1377,6 +1769,51 @@ the 5x priority it had over neighbours.
 ### Handle
 
 Weight shares under contention; quota throttles even when idle.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A teammate changes the latency-critical API's drop-in "to be safe".
+Which review comment names the real risk?
+
+#### Code
+
+```diff
+--- a/api.service.d/limits.conf
++++ b/api.service.d/limits.conf
+@@ -1,3 +1,3 @@
+ [Service]
+-CPUWeight=500
++CPUQuota=200%
+ MemoryMax=4G
+```
+
+#### Options
+
+- A) systemd rejects the `G` suffix on MemoryMax; spell the size out in
+  bytes instead
+- B) CPUQuota caps the API at 2 CPUs even with idle cores; bursts will
+  stall on throttling
+- C) CPUWeight is a cgroup v1 knob that v2 hosts silently ignore, so
+  dropping it changes nothing
+- D) Resource settings in a drop-in are ignored; they only apply in the
+  main unit file
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) `MemoryMax=` accepts K, M, G and T suffixes (base 1024).
+- C) `CPUWeight=` maps to v2's `cpu.weight` directly; it is the v2
+  knob.
+- D) Drop-ins are the standard way to override resource settings.
 
 ## linux-L3-01-cgroups-resource-limits-q22
 
@@ -1449,6 +1886,54 @@ degrade gracefully at 6 G now gets killed there.
 
 memory.high slows the group; memory.max kills in it.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A cleanup PR "tightens" the cache service's memory setting. Which review
+comment names the risk that must block the merge?
+
+#### Code
+
+```diff
+--- a/deploy/cgroup-setup.sh
++++ b/deploy/cgroup-setup.sh
+@@ -3,4 +3,4 @@ cg=/sys/fs/cgroup/cache.slice
+ mkdir -p "$cg"
+-echo 6G > "$cg/memory.high"
++echo 6G > "$cg/memory.max"
+ echo 2048 > "$cg/pids.max"
+ echo "$pid" > "$cg/cgroup.procs"
+```
+
+#### Options
+
+- A) A pids.max of 2048 is far too low for a cache; raise it to max
+  before this can merge
+- B) The PID has to go in before the limits are written, or none of
+  them apply to it
+- C) At memory.max the kernel OOM-kills instead of throttling; the
+  cache slowed, now it dies
+- D) `mkdir -p` hides the case where the group already exists and still
+  has stale limits
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) 2048 tasks is generous for a cache process; this line did not
+  change.
+- B) Limits apply to members whenever they join; the order of writes
+  does not matter.
+- D) `mkdir -p` is idempotent, and every limit is rewritten on the next
+  lines anyway.
+
 ## linux-L3-01-cgroups-resource-limits-q23
 
 ```yaml
@@ -1498,3 +1983,40 @@ docker run --privileged --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k
 ### Handle
 
 Every group starts at weight 100; only ratios matter.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A fresh cgroup is created and nothing has been written to its CPU
+files. What does this print?
+
+#### Code
+
+```console
+$ cat /sys/fs/cgroup/newgroup/cpu.weight
+```
+
+#### Options
+
+- A) `1024`
+- B) `max`
+- C) `10000`
+- D) `100`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) 1024 is the nice-0 weight on the scheduler's internal scale;
+  cgroup v2 rescales that neutral value to 100.
+- B) `max` is how limit files such as `cpu.max` say "unlimited"; a
+  weight is a relative share, always a number.
+- C) 10000 is the top of the 1–10000 range; an untouched group starts
+  at the default, not the maximum.

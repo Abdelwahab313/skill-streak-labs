@@ -62,7 +62,7 @@ describe('grade', () => {
       .filter((c) => c.input !== 'reveal')
       .filter((c) => grade(c, c.input === 'typed' ? c.answer.accepted![0] : c.answer.key!) !== 'pass')
       .map((c) => c.id);
-    expect(cards.filter((c) => c.input !== 'reveal')).toHaveLength(2737 + 236 + 549);
+    expect(cards.filter((c) => c.input !== 'reveal')).toHaveLength(3024 + 253 + 575);
     expect(failing).toEqual([]);
   });
 });

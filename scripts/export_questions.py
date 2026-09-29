@@ -153,6 +153,13 @@ def question_row(fm, lesson_id, q):
                                        lettered(qid, sec["Tradeoffs"], "[A-D]"))]
     if fmt == "case-file":
         row["case_steps"] = case_steps(qid, sec)
+    row["launch"] = None
+    if "Launch" in sec:
+        lr = question_row(fm, lesson_id, vc.launch_view(q))
+        row["launch"] = {k: lr[k] for k in ("format", "input", "grading", "stem", "body", "choices", "answer")}
+        inherited = {key(s) for s in vc.LAUNCH_INHERITS}
+        row["launch"]["reveal"] = {k: v for k, v in lr["reveal"].items()
+                                   if k not in inherited or row["reveal"].get(k) != v}
     return row
 
 

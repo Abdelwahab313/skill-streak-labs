@@ -284,6 +284,38 @@ arithmetic tuning. A second job would compete for the same caches.
 
 Low IPC is stalls on a busy core, not spare capacity.
 
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+A job top shows at 100% CPU gets `perf stat`: 41.2 G cycles, 10.4 G
+instructions (0.25 insn per cycle), 60.5% of cache references missed.
+Which colleague's explanation is conceptually wrong?
+
+#### Options
+
+- A) 100% in top only means the thread was on a CPU; at 0.25 IPC most of those cycles are stalls, not work
+- B) With 60% of cache references missing, the loop waits on memory; a cache-friendly layout could raise IPC
+- C) A 4-wide core can retire four instructions per cycle, so 0.25 IPC is about 6% of its top rate
+- D) 0.25 IPC means the core is only a quarter busy, so a second job could share that core at no cost
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Correct: %CPU counts non-idle time, and stalled cycles are non-idle;
+  low IPC shows most of them retired nothing.
+- B) Correct: a high miss ratio with low IPC is the signature of a
+  memory-bound loop, and locality is the lever.
+- C) Correct: IPC is judged against the core's width; 0.25 of a possible
+  4.0 is a small fraction of its top speed.
+
 ## linux-L4-03-perf-tracing-q06
 
 ```yaml
@@ -588,6 +620,45 @@ Lima VM k6 host (Ubuntu 24.04), bpftrace 0.20.2, kernel 6.8.0-134-generic (Lima 
 
 bpftrace prints every map when it exits.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+This bpftrace one-liner runs for a while and is stopped with Ctrl+C.
+What appears on the terminal at that moment?
+
+#### Code
+
+```console
+# bpftrace -e 'tracepoint:syscalls:sys_enter_openat { @[comm] = count(); }'
+Attaching 1 probe...
+^C
+```
+
+#### Options
+
+- A) Nothing: maps are discarded unless the script has an explicit `END { print(@); }` block
+- B) A table of process names, each with the number of `openat` calls made while attached
+- C) One line per `openat` call, flushed on exit because the buffer drains only at the end
+- D) A single total of all `openat` calls, since string-keyed maps collapse into a sum
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Auto-printing needs no END block; an END block that `clear()`s a
+  map is how you suppress it.
+- C) Per-event lines require an explicit `printf` in the action; none
+  exists here.
+- D) Map keys are preserved on printing; nothing collapses distinct
+  comms into one total.
+
 ## linux-L4-03-perf-tracing-q11
 
 ```yaml
@@ -815,6 +886,31 @@ Lima VM k6 host (Ubuntu 24.04), perf 6.8.12 (linux-tools-6.8.0-134), gcc 13.3, k
 
 Without -g, perf records where, not who called.
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+This profile names the hot functions but not who called them. Fill in the
+flag that makes the re-run's report show call chains.
+
+#### Code
+
+```console
+$ perf record -o nog.data -F 99 -e cpu-clock -- ./burn-fp
+$ perf report -i nog.data --stdio | grep -v '^#' | grep -v '^$' | head -8
+    79.72%  burn-fp  burn-fp        [.] checksum
+    20.28%  burn-fp  burn-fp        [.] parse
+$ perf record -o g.data -F 99 -e cpu-clock ____ -- ./burn-fp    # re-run
+```
+
+#### Answer
+
+`-g` (accepted: `--call-graph fp`, `--call-graph dwarf`)
+
 ## linux-L4-03-perf-tracing-q14
 
 ```yaml
@@ -903,6 +999,52 @@ Lima VM k6 host (Ubuntu 24.04), tracefs, kernel 6.8.0-134-generic (Lima VM k6)
 
 set_graph_function gives the call tree; set_ftrace_filter gives one line.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This script should show `vfs_fstat` and every kernel function it calls,
+with durations. The trace shows only bare `vfs_fstat();` lines. What is the
+fault?
+
+#### Code
+
+```bash
+#!/bin/bash
+# show vfs_fstat and everything it calls, with durations
+cd /sys/kernel/tracing
+echo vfs_fstat > set_ftrace_filter
+echo function_graph > current_tracer
+echo 1 > tracing_on
+sleep 0.3
+echo 0 > tracing_on
+cat trace
+```
+
+#### Options
+
+- A) Line 5: `function_graph` logs entries alone; callees need the plain `function` tracer
+- B) Line 4: `set_ftrace_filter` traces `vfs_fstat` alone; `set_graph_function` adds callees
+- C) Line 6: `tracing_on` must be set before the tracer is chosen, or the graph starts empty
+- D) Line 9: `cat trace` keeps top-level calls only; `trace_pipe` would show nested callees
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) `function_graph` traces entry and exit with durations; the plain
+  `function` tracer is the one that logs entries only.
+- C) The same order produced the full call tree once only line 4 changed,
+  so toggling `tracing_on` after choosing the tracer is correct.
+- D) The fixed run read the same `trace` file and showed nested callees;
+  the file is not what drops them.
+
 ## linux-L4-03-perf-tracing-q15
 
 ```yaml
@@ -973,6 +1115,46 @@ Lima VM k6 host (Ubuntu 24.04), bpftrace 0.20.2, kernel 6.8.0-134-generic (Lima 
 ### Handle
 
 comm holds 15 characters; longer names never match.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This helper counts sleeps made by one service. For which service binary does
+it report zero even while the service sleeps constantly?
+
+#### Code
+
+```bash
+#!/bin/bash
+# count sleeps made by one service: ./naps.sh <binary-name>
+bpftrace -e "tracepoint:syscalls:sys_enter_clock_nanosleep
+  /comm == \"$1\"/ { @naps = count(); }"
+```
+
+#### Options
+
+- A) `payment-reconci`: at 15 characters, the terminating null pushes its last letter out
+- B) `sleep-copy`: a renamed copy of `sleep`, whose comm still reads the original `sleep`
+- C) `payment-reconciler`: past 15 characters, comm keeps only the first 15, so no match
+- D) `pay-recon`: bpftrace parses the hyphen inside the interpolated string as a minus
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Fifteen characters plus the null byte fit TASK_COMM_LEN (16); a
+  filter on `payment-reconci` counted all three sleeps.
+- B) comm comes from the name the binary was run as: a renamed copy of
+  `sleep` showed its own (truncated) name in `/proc/<pid>/comm`.
+- D) The name sits inside a string literal; the hyphenated filter on
+  `payment-reconci` matched without trouble.
 
 ## linux-L4-03-perf-tracing-q16
 
@@ -1046,6 +1228,49 @@ Lima VM k6 host (Ubuntu 24.04), bpftrace 0.20.2, kernel 6.8.0-134-generic (Lima 
 
 The start map holds exactly the operations still in flight.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Two `napper` processes start sleeping together: A for 0.5 s, B for 4 s.
+Which keys does `@start` hold just after A's exit probe fires?
+
+#### Code
+
+```text
+tracepoint:syscalls:sys_enter_clock_nanosleep /comm == "napper"/ {
+  @start[tid] = nsecs;
+}
+tracepoint:syscalls:sys_exit_clock_nanosleep /@start[tid]/ {
+  @done = count();
+  delete(@start[tid]);
+}
+```
+
+#### Options
+
+- A) B's tid alone, still holding its entry timestamp
+- B) A's and B's tids, with A's value reset to 0 by `delete`
+- C) None: A's exit deleted the one entry both sleepers shared
+- D) A's and B's tids, both still holding entry timestamps
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) `delete` removes the key; at Ctrl+C the run printed B's key alone,
+  with no zeroed entry for A.
+- C) The key is `tid`, so each sleeper has its own entry; B's was still
+  printed at Ctrl+C.
+- D) The exit probe deletes A's key as it fires; only B's key survived to
+  the printout.
+
 ## linux-L4-03-perf-tracing-q17
 
 ```yaml
@@ -1115,6 +1340,28 @@ Lima VM k6 host (Ubuntu 24.04), perf 6.8.12 (linux-tools-6.8.0-134), FlameGraph 
 
 record, script, collapse, draw — each eats the last's output.
 
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+Order the commands into a working CPU flame graph pipeline, from recording
+to SVG.
+
+#### Steps
+
+- A) `./stackcollapse-perf.pl out.perf > out.folded`
+- B) `./flamegraph.pl out.folded > flame.svg`
+- C) `perf record -F 99 -a -g -- sleep 30`
+- D) `perf script > out.perf`
+
+#### Answer
+
+C, D, A, B
+
 ## linux-L4-03-perf-tracing-q18
 
 ```yaml
@@ -1182,6 +1429,42 @@ Lima VM k6 host (Ubuntu 24.04), perf 6.8.12 (linux-tools-6.8.0-134), FlameGraph 
 ### Handle
 
 A frame is as wide as all the stacks passing through it.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+These are the folded stacks behind a flame graph. How wide is `main`'s
+frame compared with `checksum`'s?
+
+#### Code
+
+```console
+burn-fp;_start;__libc_start_main;[libc.so.6];main;checksum 3404040370
+burn-fp;_start;__libc_start_main;[libc.so.6];main;handle;parse 888888880
+```
+
+#### Options
+
+- A) main is narrower than checksum, since main's own code ran during almost none of the samples
+- B) main and checksum are equally wide, since each of them sits on one and the same stack line
+- C) main is drawn once per stack line, so it shows up as two separate narrow frames side by side
+- D) main spans the full width, covering both stacks, while checksum takes about 79% of it
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Width counts samples *containing* the frame, not samples where it
+  was the leaf; "self" time is the top edge.
+- B) `checksum` appears in one line; `main` appears in both.
+- C) Identical prefixes merge; that merge is what makes towers.
 
 ## linux-L4-03-perf-tracing-q19
 
@@ -1278,6 +1561,55 @@ Lima VM k6 host (Ubuntu 24.04), perf 6.8.12 (linux-tools-6.8.0-134), gcc 13.3, k
 
 Tail calls leave no frame; the caller is truly gone.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+In the source, `main` calls `handle`, whose body is
+`return checksum(parse(x));` (marked `noinline`, built at -O2). Why does
+`checksum`'s stack skip `handle`?
+
+#### Code
+
+```console
+    77.26%  burn-fp  burn-fp        [.] checksum
+            |
+            ---checksum
+               main
+               0xeb0b15c484c4
+               __libc_start_main
+               _start
+    22.74%  burn-fp  burn-fp        [.] parse
+            |
+            ---parse
+               handle
+               main
+```
+
+#### Options
+
+- A) `handle` ends in a tail call, so -O2 made it a jump and its frame is gone before `checksum` runs
+- B) `handle` was inlined into `main` at -O2, so no separate frame for it ever existed at runtime
+- C) At 99 Hz the sampler caught `checksum` between frames, just before `handle`'s frame was pushed
+- D) The fp unwinder skips any frame whose function body is shorter than a single cache line
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) `parse`'s stacks show `handle`, so it exists as a real function
+  (it is also marked `noinline`).
+- C) A sample records the stack as it is at that instant; nothing is
+  "between frames" for 77% of samples.
+- D) No unwinder skips frames by size; `handle` has a valid frame
+  pointer when it is on the stack.
+
 ## linux-L4-03-perf-tracing-q20
 
 ```yaml
@@ -1363,6 +1695,54 @@ Lima VM k6 host (Ubuntu 24.04), bpftrace 0.20.2, kernel 6.8.0-134-generic (Lima 
 ### Handle
 
 Leftover start keys are operations still in flight.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+You traced `sleep` latencies in milliseconds and pressed Ctrl+C. What
+does the final `@start` line mean?
+
+#### Code
+
+```console
+Attaching 2 probes...
+
+
+@ms: 
+[8, 16)                8 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|
+[16, 32)               0 |                                                    |
+[32, 64)               0 |                                                    |
+[64, 128)              0 |                                                    |
+[128, 256)             0 |                                                    |
+[256, 512)             3 |@@@@@@@@@@@@@@@@@@@                                 |
+
+@start[17759]: 1342021767838
+```
+
+#### Options
+
+- A) bpftrace leaked the entry: `delete()` runs asynchronously and lost a race with the exit
+- B) One traced sleep returned an error, so its exit probe skipped the `delete()` call
+- C) It is the histogram's overflow bucket: a latency too large for the printed range
+- D) A `sleep` was still inside nanosleep at Ctrl+C, so its exit probe never fired
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Map updates happen synchronously in the probe; there is no
+  deferred delete to race.
+- B) The exit probe fires whatever the return value; the predicate only
+  checks that `@start[tid]` exists.
+- C) Every histogram bucket prints as a row inside `@ms`; `@start` is
+  a separate map.
 
 ## linux-L4-03-perf-tracing-q21
 
@@ -1508,6 +1888,52 @@ Lima VM k6 host (Ubuntu 24.04), perf 6.8.12 (linux-tools-6.8.0-134), Python 3.12
 
 Low CPUs-utilized means go look at the waiting.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A request handler takes ~1 s for 20 requests; its CPU flame graph is thin
+and flat, and the team is about to "optimize the hot loop". What does this
+`perf stat` tell you?
+
+#### Code
+
+```console
+ Performance counter stats for 'python3 handler.py':
+             30.66 msec task-clock                       #    0.027 CPUs utilized
+                20      context-switches                 #  652.332 /sec
+       1.124118491 seconds time elapsed
+```
+
+#### Options
+
+- A) The handler ran on 3% of the host's CPUs, so it is starved by a cgroup cpuset limit set too tight
+- B) The handler was on a CPU for ~3% of its wall time; the other ~97% it was off-CPU, waiting
+- C) The handler's hot loop runs at 3% efficiency, so optimizing it will cut the latency by roughly 30x
+- D) The measurement is broken: a handler taking 1 s must show about 1.0 CPUs utilized in `perf stat`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) "CPUs utilized" is task-clock divided by wall time, not a count of
+  CPUs the task was allowed.
+- C) Speeding up 33 ms of CPU work cannot remove ~1 s of waiting.
+- D) Wall time and CPU time diverge whenever a task blocks.
+
+#### Why
+
+`CPUs utilized` is task-clock over wall time: 0.027 means the handler was
+running about 3% of the time and blocked for the rest. A CPU profile cannot
+see that waiting, so the next step is scheduler tracing (`perf sched`), and
+the fix lives in what the handler waits for, not in the CPU loop.
+
 ## linux-L4-03-perf-tracing-q22
 
 ```yaml
@@ -1577,6 +2003,48 @@ register pressure.
 ### Handle
 
 Frame pointers are cheap; blind production profiles are not.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A build PR says "drop debug flags for a leaner release". Which review comment
+names the risk you block it on?
+
+#### Code
+
+```diff
+--- a/Makefile
++++ b/Makefile
+@@ -1,3 +1,3 @@
+ CC      = gcc
+-CFLAGS  = -O2 -g -fno-omit-frame-pointer
++CFLAGS  = -O2 -fomit-frame-pointer
+ LDFLAGS = -Wl,--as-needed
+```
+
+#### Options
+
+- A) `--as-needed` drops the shared libraries perf needs to resolve symbols later at report time
+- B) Without frame pointers `perf -g` stacks break; only a costly DWARF unwind can recover them
+- C) Pin the compiler version in CC, or profiles taken across builds cannot be compared at all
+- D) `-fomit-frame-pointer` makes the binary slower, so any profile numbers will be inflated
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) `--as-needed` only skips libraries nothing references; perf
+  resolves symbols from the libraries actually loaded.
+- C) A compiler pin is a reasonable follow-up, not this PR's risk.
+- D) Omitting frame pointers frees a register and is usually a little
+  *faster*; the cost is observability, not speed.
 
 ## linux-L4-03-perf-tracing-q23
 
@@ -1662,3 +2130,47 @@ Lima VM k6 host (Ubuntu 24.04), bpftrace 0.20.2, kernel 6.8.0-134-generic (Lima 
 ### Handle
 
 Kprobes hook internals; internals move between releases.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A PR moves the team's `opens.bt` tool onto a kprobe "for more detail".
+Which review comment names the risk you block it on?
+
+#### Code
+
+```diff
+--- a/tools/opens.bt
++++ b/tools/opens.bt
+@@ -1,4 +1,4 @@
+ #!/usr/bin/env bpftrace
+-tracepoint:syscalls:sys_enter_openat
++kprobe:do_sys_openat2
+ {
+   @[comm] = count();
+```
+
+#### Options
+
+- A) `count()` is unbounded, so the map keeps growing until bpftrace runs out of memory
+- B) `/usr/bin/env` breaks under sudo's secure_path, so the tool cannot start as root
+- C) `do_sys_openat2` is an internal function that any release may rename, re-sign or inline
+- D) kprobes cost ten times what tracepoints do, so on busy hosts this change stalls opens
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) `@[comm]` has one key per process name; it is bounded by the
+  names seen, not by call volume.
+- B) `env` finds bpftrace on the PATH sudo provides; it is a common,
+  working shebang.
+- D) The kprobes docs measure a hit at ~0.5 µs (~0.05 µs optimized):
+  overhead, not a stall. Stability is the real trade.

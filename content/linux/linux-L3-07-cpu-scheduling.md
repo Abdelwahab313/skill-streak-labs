@@ -520,6 +520,41 @@ tunables (`sched_latency_ns` and friends) predates this.
 
 EEVDF replaced CFS inside the fair class; nice still works.
 
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+Since kernel 6.6, which scheduler runs normal (`SCHED_OTHER`) tasks,
+and what did it replace?
+
+#### Options
+
+- A) The O(1) scheduler returned, replacing CFS to cut scheduling
+  overhead on large machines
+- B) EEVDF (Earliest Eligible Virtual Deadline First) replaced CFS as
+  the fair-class scheduler
+- C) BORE replaced CFS after being merged from the gaming-focused
+  community patch sets
+- D) EEVDF replaced the real-time classes, while CFS still handles all
+  normal time-sharing tasks
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) The O(1) scheduler is the pre-2007 design CFS itself replaced;
+  it never came back.
+- C) BORE is an out-of-tree CFS/EEVDF tweak; it was never mainlined as
+  the default.
+- D) Backwards: the RT classes were untouched; EEVDF took over the
+  *fair* (normal) class.
+
 ## linux-L3-07-cpu-scheduling-q10
 
 ```yaml
@@ -570,6 +605,42 @@ docker run --init ubuntu:24.04 (coreutils 9.4), kernel 6.8.0-134-generic (Lima V
 ### Handle
 
 nice adds to the current value, and children inherit it.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The shell runs at niceness 0. What does this print?
+
+#### Code
+
+```console
+$ nice -n 5 nice
+```
+
+#### Options
+
+- A) `0`
+- B) `5`
+- C) `15`
+- D) `-5`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) The inner `nice` is the outer one's child, and niceness is
+  inherited — it reports the raised value, not the shell's.
+- C) With no command, nice only prints the current niceness; its
+  default +10 applies only when it runs a command.
+- D) A positive `-n` adds to niceness, making the command yield more;
+  it does not subtract.
 
 ## linux-L3-07-cpu-scheduling-q11
 
@@ -709,6 +780,43 @@ docker run --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k6)
 
 950000 of 1000000 µs: RT gets 95% at most.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+On a stock kernel with default settings, what do these two reads print,
+in order?
+
+#### Code
+
+```console
+$ cat /proc/sys/kernel/sched_rt_runtime_us /proc/sys/kernel/sched_rt_period_us
+```
+
+#### Options
+
+- A) `-1` then `1000000`
+- B) `1000000` then `1000000`
+- C) `950000` then `1000000`
+- D) `50000` then `1000000`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) `-1` is the value that removes the RT limit; it is opt-in, not the
+  default.
+- B) A runtime equal to the period would let a runaway RT task hold the
+  CPU for the whole second; the default keeps 5% back.
+- D) 50000 µs is the slice left over for fair tasks, not the RT
+  runtime itself.
+
 ## linux-L3-07-cpu-scheduling-q13
 
 ```yaml
@@ -758,6 +866,43 @@ docker run --init ubuntu:24.04 (util-linux 2.39.3), kernel 6.8.0-134-generic (Li
 ### Handle
 
 SCHED_OTHER always reports priority 0.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+You run this from an ordinary login shell (PID 7). Which second line
+does it print?
+
+#### Code
+
+```console
+$ chrt -p $$
+```
+
+#### Options
+
+- A) `pid 7's current scheduling priority: 0`
+- B) `pid 7's current scheduling priority: 20`
+- C) `pid 7's current scheduling priority: 1`
+- D) `pid 7's current scheduling priority: 120`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) 20 is nice 0 on the kernel's 0–39 nice encoding; chrt reports the
+  static priority, which is 0 for every normal task.
+- C) 1–99 is the RT classes' scale (`chrt -m`: SCHED_OTHER 0/0); a
+  normal task does not sit at its bottom.
+- D) 120 is the kernel's internal prio for nice 0 (`prio` in
+  `/proc/<pid>/sched`), not the policy priority chrt shows.
 
 ## linux-L3-07-cpu-scheduling-q14
 
@@ -817,6 +962,28 @@ docker run --init ubuntu:24.04 (util-linux 2.39.3), kernel 6.8.0-134-generic (Li
 
 taskset reads hex masks unless -c says list.
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+An old script pinned worker 40 to CPU 0; you want it back on all four
+CPUs, but `taskset -p 0-3 40` fails with `failed to parse CPU mask:
+0-3`. Fill in the one missing option.
+
+#### Code
+
+```console
+$ taskset ____ -p 0-3 40
+```
+
+#### Answer
+
+`-c` (accepted: `--cpu-list`)
+
 ## linux-L3-07-cpu-scheduling-q15
 
 ```yaml
@@ -871,7 +1038,7 @@ comment says "yield"; the sign says "outrank".
 
 - Line 3: four shards is the job's intended parallelism; the count is
   not what hurts.
-- Line 5: backgrounding with `&` is how the shards run in parallel.
+- Line 5: `done` only closes the loop that starts the shards in parallel.
 - Line 6: `wait` just holds the script until the shards finish.
 
 ### Verified-output
@@ -892,6 +1059,49 @@ docker run --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k6)
 ### Handle
 
 Negative nice is a promotion, not a courtesy.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This nightly job, run from root's crontab, was written to stay out of
+the API's way, yet the API slows down every night at 02:00. What is
+the bug?
+
+#### Code
+
+```bash
+#!/bin/bash
+# nightly reindex: must never slow the API
+for shard in 1 2 3 4; do
+  nice -n -10 ./reindex --shard "$shard" &
+done
+wait
+```
+
+#### Options
+
+- A) Line 3: four parallel shards outweigh the API whatever nice value they carry
+- B) Line 4: the `&` backgrounds each shard, and background jobs drop back to nice 0
+- C) Line 6: `wait` keeps the parent shell spinning on a CPU until the shards end
+- D) Line 4: `-n -10` raises the shards' priority; yielding needs a positive value
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Nice sets weight per task; at nice 19 four shards would each carry
+  a tiny share — the parallelism is the intended design.
+- B) Niceness is inherited by the backgrounded children: all four ran
+  at NI -10 in the verified run.
+- C) `wait` blocks until the shards finish; it holds the script, not
+  a CPU.
 
 ## linux-L3-07-cpu-scheduling-q16
 
@@ -959,6 +1169,48 @@ docker run --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k6)
 ### Handle
 
 renice changes one process; children keep what they inherited.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Run as root, this script reniced its own shell partway through. After
+line 5, what are the nice values of sleep 1 and sleep 3?
+
+#### Code
+
+```bash
+nice -n 5 bash -c '
+  sleep 300 &               # sleep 1  (shell is at 5)
+  nice -n 3 sleep 300 &     # sleep 2  (runs at 8)
+  renice -n 0 -p $$         # shell now at 0
+  sleep 300 &               # sleep 3
+'
+```
+
+#### Options
+
+- A) sleep 1 at `0`, sleep 3 at `0`
+- B) sleep 1 at `5`, sleep 3 at `0`
+- C) sleep 1 at `5`, sleep 3 at `5`
+- D) sleep 1 at `0`, sleep 3 at `5`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) renice changes the shell alone; sleep 1 keeps the 5 it copied at
+  fork.
+- C) Children copy the parent's value when forked; sleep 3 forks after
+  the renice, so it copies 0.
+- D) Backwards: existing children keep their copy, while new forks copy
+  the shell's new 0.
 
 ## linux-L3-07-cpu-scheduling-q17
 
@@ -1036,6 +1288,52 @@ docker run --init ubuntu:24.04 (util-linux 2.39.3), kernel 6.8.0-134-generic (Li
 
 OTHER, BATCH and IDLE are 0/0; 1–99 is RT only.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A teammate plans `chrt -o -p 10 <api-pid>` to "bump the API to priority
+10". Given this output, what happens?
+
+#### Code
+
+```console
+$ chrt -m
+SCHED_OTHER min/max priority	: 0/0
+SCHED_FIFO min/max priority	: 1/99
+SCHED_RR min/max priority	: 1/99
+SCHED_BATCH min/max priority	: 0/0
+SCHED_IDLE min/max priority	: 0/0
+SCHED_DEADLINE min/max priority	: 0/0
+```
+
+#### Options
+
+- A) It works: the API moves to priority 10 of 99 and preempts the rest
+  of the normal-class tasks
+- B) It works, but priority 10 under SCHED_OTHER maps onto nice −10, as
+  the two scales are shared
+- C) It fails: SCHED_OTHER accepts only priority 0, and 1–99 exists
+  solely for FIFO and RR
+- D) It fails, but only because `-f` must come first; every policy takes
+  1–99 given privilege
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Normal-class tasks have no numeric rank to raise; only the RT
+  classes use 1–99.
+- B) Nice and static priority are separate settings; chrt never
+  translates one into the other.
+- D) Policy flags change the class; BATCH and IDLE are 0/0 too.
+
 ## linux-L3-07-cpu-scheduling-q18
 
 ```yaml
@@ -1111,6 +1409,49 @@ docker run --init ubuntu:24.04 (sysstat 12.6.1), kernel 6.8.0-134-generic (Lima 
 
 Each nice step is about 1.25x weight; it compounds.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Two CPU-bound jobs share CPU 3; PID 83 was started with `nice -n 10`.
+Why is the split this lopsided?
+
+#### Code
+
+```console
+$ pidstat -u -p 82,83 5 1
+19:12:29      UID       PID    %usr %system  %guest   %wait    %CPU   CPU  Command
+19:12:34        0        82   81.64    8.78    0.00    9.58   90.42     3  sha1sum
+19:12:34        0        83    8.58    1.00    0.00   90.22    9.58     3  sha1sum
+```
+
+#### Options
+
+- A) Nice 10 caps PID 83 at 10% of a CPU, a fixed ceiling that applies
+  even when the core is idle
+- B) PID 83 hit the RT throttle, which reserves just 5% of each CPU for
+  tasks running at positive nice
+- C) Each nice step scales weight by about 1.25x, so ten steps give a
+  weight ratio of roughly 9:1
+- D) PID 83 spent most of its time blocked on I/O, which pidstat reports
+  here in the `%wait` column
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Nice is a weight, not a ceiling; with no competitor it uses 100%.
+- B) RT throttling limits real-time tasks; both jobs here are
+  SCHED_OTHER.
+- D) pidstat's `%wait` is time runnable but waiting for the CPU; hashing
+  `/dev/zero` never blocks on I/O.
+
 ## linux-L3-07-cpu-scheduling-q19
 
 ```yaml
@@ -1180,6 +1521,53 @@ fair class (nice, `cpu.weight`), not in RT.
 ### Handle
 
 RT classes are for latency with blocking points, not throughput.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A PR makes the ingest service "faster under load". Which review comment
+names the real risk that should block the merge?
+
+#### Code
+
+```diff
+--- a/bin/start-ingest
++++ b/bin/start-ingest
+@@ -1,3 +1,3 @@
+ #!/bin/bash
+ ulimit -n 65536
+-exec ./ingest --threads 8
++exec chrt -f 50 ./ingest --threads 8
+```
+
+#### Options
+
+- A) Eight busy FIFO threads outrank every normal task, so shells and
+  daemons queue behind them
+- B) A 65536 fd limit needs a matching sysctl, or ingest fails at
+  startup under this change
+- C) Dropping the old exec line leaves bash as the parent, so signals
+  stop reaching ingest
+- D) FIFO 50 sits below the IRQ threads' priority, so the change gains
+  ingest nothing at all
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) The fd limit is unchanged context, raised within the hard limit;
+  it is not part of the risk.
+- C) The new line still uses `exec`, so ingest replaces the shell as
+  before.
+- D) Outranking IRQ threads was never the goal; the damage is to the
+  normal class, which FIFO 50 outranks completely.
 
 ## linux-L3-07-cpu-scheduling-q20
 
@@ -1274,6 +1662,45 @@ docker run --privileged --init ubuntu:24.04 on kernel 7.0.14-orbstack
 ### Handle
 
 Since 6.12 the fair server, not the RT throttle, saves fair tasks.
+
+### Launch
+
+#### Format
+
+what-breaks
+
+#### Stem
+
+A runbook from the 6.1 era says `sched_rt_runtime_us = -1` lets a
+runaway FIFO task starve a CPU completely. On a 6.12-or-later kernel,
+what share does a fair task get?
+
+#### Scenario
+
+`sched_rt_runtime_us` is set to `-1`. A `chrt -f 99` busy loop and a
+nice-0 busy loop are both pinned to CPU 3 for 5 seconds.
+
+#### Options
+
+- A) 0%: with RT throttling disabled, the FIFO spinner owns the CPU and
+  the fair task starves
+- B) About 50%: with throttling off, EEVDF splits the CPU evenly between
+  the two busy tasks
+- C) About 95%: with `-1` set, the kernel demotes the spinning FIFO task
+  into the fair class
+- D) About 5%: since 6.12 a per-CPU fair server reserves 50 ms a second
+  for fair tasks
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) True on 6.1–6.11; on 6.12+ the fair server still runs.
+- B) RT always outranks the fair class; only the reserve gets fair
+  tasks onto the CPU.
+- C) No policy change ever happens automatically.
 
 ## linux-L3-07-cpu-scheduling-q21
 
@@ -1401,6 +1828,47 @@ docker run --privileged --init ubuntu:24.04 (sysstat 12.6.1), kernel 6.8.0-134-g
 
 Nice 19 shrinks a share; SCHED_IDLE nearly removes it.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The backup (PID 89) already runs at nice 19 on a busy CPU it shares
+with the API (PID 88, nice 0), yet it still shows in the API's CPU
+profile. Why does the backup still get CPU?
+
+#### Code
+
+```console
+Average:      UID       PID    %usr %system  %guest   %wait    %CPU   CPU  Command
+Average:        0        88   89.40    9.20    0.00    1.40   98.60     -  sha1sum
+Average:        0        89    1.20    0.20    0.00   98.20    1.40     -  sha1sum
+```
+
+#### Options
+
+- A) Nice 19 is ignored for root-owned processes, so the backup has been
+  running at nice 0 all along
+- B) Nice applies only to new processes, so the backup must restart
+  before its nice 19 takes effect
+- C) pidstat counts niced tasks' queue time as CPU, so the 1.40 is really
+  waiting, not running time
+- D) Nice 19 is still a weight, about 1/70 of nice 0, so the backup keeps
+  a small share of a busy CPU
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Root may *lower* nice freely; raising it applies to anyone.
+- B) renice takes effect on the running process immediately.
+- C) Queue time is the separate `%wait` column (98.20 here).
+
 ## linux-L3-07-cpu-scheduling-q22
 
 ```yaml
@@ -1462,6 +1930,46 @@ docker run --init ubuntu:24.04 (util-linux 2.39.3), kernel 6.8.0-134-generic (Li
 ### Handle
 
 Unprivileged renice only goes up, even to undo.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+As an unprivileged user, you renice your own `sleep` to 5, then try to
+set it back to 2. What does the last command print?
+
+#### Code
+
+```console
+$ sleep 300 &
+$ renice -n 5 -p $!
+$ renice -n 2 -p $!
+$ ps -o ni= -p $!
+```
+
+#### Options
+
+- A) `2`
+- B) `7`
+- C) `5`
+- D) `0`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) 2 is still nicer than the start, but it is lower than the current
+  5, and lowering needs privilege — that renice is refused.
+- B) util-linux `renice -n` sets an absolute value, not an increment
+  (the first call reports `old priority 0, new priority 5`).
+- D) Raising niceness needs no privilege; the first renice succeeded,
+  and only the second failed.
 
 ## linux-L3-07-cpu-scheduling-q23
 
@@ -1532,6 +2040,52 @@ It suits non-interactive work that wants fewer preemptions.
 
 Batch penalizes wakeups; request handlers live on wakeups.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A drop-in switches the request-serving API's policy "for throughput".
+Which review comment names the real risk that should block it?
+
+#### Code
+
+```diff
+--- a/api.service.d/sched.conf
++++ b/api.service.d/sched.conf
+@@ -1,3 +1,3 @@
+ [Service]
+-CPUSchedulingPolicy=other
++CPUSchedulingPolicy=batch
+ Nice=0
+```
+
+#### Options
+
+- A) `Nice=0` duplicates what batch implies, and systemd warns about the
+  clash on every reload
+- B) Batch treats the API as CPU-bound, so wakeups lose preemption and
+  latency grows
+- C) Removing `other` drops the API into the idle class until the unit is
+  restarted by hand
+- D) Batch needs `CPUSchedulingPriority=` of 1 or more, or systemd
+  refuses to start the unit
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Nice and policy are independent; batch honors nice as OTHER does.
+- C) A removed line in a diff is replaced by the added one, not by the
+  idle class.
+- D) BATCH must use static priority 0; a priority of 1 or more is what
+  would fail.
+
 ## linux-L3-07-cpu-scheduling-q24
 
 ```yaml
@@ -1581,3 +2135,38 @@ docker run --init ubuntu:24.04 (coreutils 9.4), kernel 6.8.0-134-generic (Lima V
 ### Handle
 
 Out-of-range nice clamps silently to −20 or 19.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The shell runs at niceness 0. What does this print?
+
+#### Code
+
+```console
+$ nice -n 25 nice
+```
+
+#### Options
+
+- A) `19`
+- B) `25`
+- C) `20`
+- D) `0`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Niceness has a fixed range; nice(2) clamps an out-of-range
+  request instead of storing it.
+- C) The range is asymmetric, −20 to +19; 20 is not a valid niceness.
+- D) An out-of-range adjustment is clamped, not ignored — the child
+  still moves as far as the range allows.

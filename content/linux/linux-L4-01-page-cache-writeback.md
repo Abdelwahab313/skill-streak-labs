@@ -107,6 +107,37 @@ I/O.
 
 At dirty_ratio the writer is throttled, still buffered.
 
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+A fast writer on a slow disk suddenly sees its `write()` calls crawl. Which
+teammate's explanation of what `vm.dirty_ratio` did is wrong?
+
+#### Options
+
+- A) Past `dirty_ratio`, new writes bypass the page cache and go straight to disk, as if opened with `O_DIRECT`
+- B) Past `dirty_ratio`, the process generating writes must write out dirty data itself, so `write()` slows
+- C) The threshold stops one fast writer turning all of RAM into unflushed backlog; the writer pays the cost
+- D) The limit is a share of free plus reclaimable memory, so less of that means throttling at a smaller backlog
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Correct: per the docs, at `dirty_ratio` a process generating disk writes
+  "will itself start writing out dirty data".
+- C) Correct: throttling the dirtying process is what bounds the backlog, so
+  the cost lands on the process creating the dirt.
+- D) Correct: the docs define the ratio against total available memory that
+  contains free and reclaimable pages, which is not total system memory.
+
 ## linux-L4-01-page-cache-writeback-q03
 
 ```yaml
@@ -227,6 +258,48 @@ ratio=5 bytes=0
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The first `echo` printed `ratio=10 bytes=0`. What do the second and third
+`echo` lines print?
+
+#### Code
+
+```
+V=/proc/sys/vm
+echo "ratio=$(cat $V/dirty_background_ratio) bytes=$(cat $V/dirty_background_bytes)"
+echo 268435456 > $V/dirty_background_bytes
+echo "ratio=$(cat $V/dirty_background_ratio) bytes=$(cat $V/dirty_background_bytes)"
+echo 5 > $V/dirty_background_ratio
+echo "ratio=$(cat $V/dirty_background_ratio) bytes=$(cat $V/dirty_background_bytes)"
+```
+
+#### Options
+
+- A) `ratio=10 bytes=268435456`, then `ratio=5 bytes=268435456`
+- B) `ratio=0 bytes=268435456`, then `ratio=0 bytes=268435456`
+- C) `ratio=0 bytes=268435456`, then `ratio=5 bytes=0`
+- D) `ratio=10 bytes=0`, then `ratio=5 bytes=0`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Both knobs are not stored side by side with the lower one winning: the
+  docs allow only one of the pair, and the other reads 0.
+- B) Once the bytes knob is set, writing the ratio is not refused; it takes
+  over and zeroes the bytes knob in turn.
+- D) The bytes write is not refused while a ratio is set; it is taken into
+  account immediately and the ratio reads 0.
+
 ## linux-L4-01-page-cache-writeback-q05
 
 ```yaml
@@ -308,6 +381,47 @@ $ dd if=/dev/zero of=/mnt/f bs=1M count=64 conv=fdatasync
 ```
 
 QEMU guest (TCG): Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), ext4 on virtio-blk throttled to 5 MB/s writes, GNU coreutils 9.4
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The same 64 MiB is written twice to a disk capped at 5 MB/s. What explains
+the gap between the two reports?
+
+#### Code
+
+```
+$ dd if=/dev/zero of=/mnt/f bs=1M count=64
+64+0 records in
+64+0 records out
+67108864 bytes (67 MB, 64 MiB) copied, 1.91076 s, 35.1 MB/s
+$ dd if=/dev/zero of=/mnt/f bs=1M count=64 conv=fdatasync
+64+0 records in
+64+0 records out
+67108864 bytes (67 MB, 64 MiB) copied, 14.4853 s, 4.6 MB/s
+```
+
+#### Options
+
+- A) The second run queued behind the first run's leftover dirty backlog
+- B) `conv=fdatasync` turns off the drive's write cache the first run used
+- C) The device throttled after its first burst; the flag is a coincidence
+- D) The first run only filled the page cache; the second timed the flush
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) The first run's backlog was flushed before the second run started.
+- B) The flag adds a flush call; it does not reconfigure the device.
+- C) The cap is constant; the gap follows the flag, not the order.
 
 ## linux-L4-01-page-cache-writeback-q06
 
@@ -544,6 +658,44 @@ maj=0 min=47
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), ext4 on virtio-blk, GNU time 1.9
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A static binary on disk runs twice right after the caches were dropped. Why
+does the second run show no major faults?
+
+#### Code
+
+```
+$ /usr/bin/time -f "maj=%F min=%R" /mnt/busybox true
+maj=11 min=42
+$ /usr/bin/time -f "maj=%F min=%R" /mnt/busybox true
+maj=0 min=47
+```
+
+#### Options
+
+- A) Major faults are charged once per binary per boot, whatever the cache holds
+- B) The binary is now in the page cache, so its faults map pages without I/O
+- C) The second process inherited the first one's page tables and mappings
+- D) The kernel prefetched the whole binary after the first run finished
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Major faults measure I/O need, not a fixed per-binary toll.
+- C) Page tables are per-process and not inherited across `exec`.
+- D) The pages are cached because the first run read them, not through a
+  separate prefetch after exit.
 
 ## linux-L4-01-page-cache-writeback-q10
 
@@ -800,6 +952,48 @@ write speed: 4 MB/s
 
 QEMU guest (TCG): Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), ext4 on virtio-blk throttled to 5 MB/s writes
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This disk benchmark reports 32 MB/s on a disk capped at 5 MB/s. What is the
+bug?
+
+#### Code
+
+```
+#!/bin/bash
+start=$(date +%s)
+dd if=/dev/zero of=/mnt/t bs=1M count=64 status=none
+end=$(date +%s)
+sync
+echo "write speed: $(( 64 / (end - start + 1) )) MB/s"
+```
+
+#### Options
+
+- A) Line 2: `date +%s` has one-second resolution, too coarse to time a 64 MiB write
+- B) Line 3: `dd` needs `oflag=direct`, because a buffered write cannot be timed at all
+- C) Line 6: the `+ 1` in the divisor inflates the figure, turning 5 MB/s into 32
+- D) Line 5: `sync` runs after line 4 stops the clock, so no device write is timed
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) At disk speed the write takes over ten seconds; the fixed script, with
+  the same clock, reports 4 MB/s.
+- B) A buffered write times fine once a flush sits inside the timed window;
+  moving `sync` alone fixes it.
+- C) Adding 1 to the divisor lowers the figure, by at most a second's worth;
+  it cannot produce an 8x overstatement.
+
 ## linux-L4-01-page-cache-writeback-q14
 
 ```yaml
@@ -864,6 +1058,30 @@ vm.dirty_expire_centisecs = 3000
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), procps-ng 4.0.4
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+The tuning ticket said "expire dirty data after 30 seconds". The file below
+applied cleanly, yet data now expires after 0.3 s. Fill in the fixed value.
+
+#### Code
+
+```
+# sysctl -p /tmp/70-writeback.conf      # as shipped
+vm.dirty_expire_centisecs = 30
+# cat /tmp/70-writeback.conf            # fixed
+vm.dirty_expire_centisecs = ____
+```
+
+#### Answer
+
+`3000`
+
 ## linux-L4-01-page-cache-writeback-q15
 
 ```yaml
@@ -925,6 +1143,29 @@ listen 8080
 ```
 
 docker ubuntu:24.04, gcc 13.3.0, kernel 7.0.14-orbstack (the same sequence compiled with a status line)
+
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+`dirfd` is already open on the config directory. Order the calls into a
+config replace that survives power loss (error handling omitted).
+
+#### Steps
+
+- A) `fsync(fd);`
+- B) `rename("app.conf.tmp", "app.conf");`
+- C) `int fd = open("app.conf.tmp", O_WRONLY | O_CREAT | O_TRUNC, 0644);`
+- D) `fsync(dirfd);`
+- E) `write(fd, buf, len);`
+
+#### Answer
+
+C, E, A, B, D
 
 ## linux-L4-01-page-cache-writeback-q16
 
@@ -994,6 +1235,38 @@ Past dirty_bytes, buffered writes run at disk speed.
 ```
 
 QEMU guest (TCG): Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), ext4 on virtio-blk throttled to 5 MB/s writes
+
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+On a disk capped at 5 MB/s, with `dirty_background_bytes` = 8 MiB and
+`dirty_bytes` = 16 MiB, a buffered `dd bs=1M count=N` otherwise runs at 35+
+MB/s. Which choice makes it report under 10 MB/s?
+
+#### Options
+
+- A) `N=8`: filling dirty memory up to the background limit stalls the writer there
+- B) `N=48`: three times the dirty limit, so most of the write runs throttled
+- C) `N=4`: below the background limit no flusher runs, so dd writes through
+- D) No N: without a sync flag, buffered dd returns once the data is in RAM
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) The background limit wakes the flushers and leaves the writer alone;
+  `count=8` ran at 47.4 MB/s.
+- C) Below both limits the data just sits dirty in the page cache;
+  `count=4` ran at 39.1 MB/s.
+- D) That holds only under `dirty_bytes`; past it the writer is throttled,
+  and `count=48` fell to 6.7 MB/s.
 
 ## linux-L4-01-page-cache-writeback-q17
 
@@ -1079,6 +1352,48 @@ rc=0
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), ext4 (4 KiB blocks) on virtio-blk, GNU coreutils 9.4
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A teammate tests direct I/O on ext4 and gets the first result below. What
+does it tell you?
+
+#### Code
+
+```
+$ dd if=/dev/zero of=/mnt/o bs=1000 count=1 oflag=direct
+dd: error writing '/mnt/o': Invalid argument
+1+0 records in
+0+0 records out
+0 bytes copied, 0.00878242 s, 0.0 kB/s
+$ dd if=/dev/zero of=/mnt/o bs=4096 count=1 oflag=direct
+1+0 records in
+1+0 records out
+4096 bytes (4.1 kB, 4.0 KiB) copied, 0.00587894 s, 697 kB/s
+```
+
+#### Options
+
+- A) ext4 refuses `O_DIRECT` outright, so the 4096 case merely fell back
+- B) The disk is read-only to direct I/O until the page cache is dropped
+- C) `O_DIRECT` needs block-aligned sizes; 1000 bytes breaks the rule
+- D) `oflag=direct` needs root, and the first command ran as another user
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) The aligned 4096-byte direct write succeeded; there is no fallback.
+- B) Nothing about the cache state is involved; only the size changed.
+- D) Both ran as the same user; permission errors read EACCES/EPERM.
+
 ## linux-L4-01-page-cache-writeback-q18
 
 ```yaml
@@ -1148,6 +1463,49 @@ missing data — the exact failure the pattern exists to prevent.
 
 Atomic visibility is not durable ordering.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The PR title is "perf: drop the fsync, rename is already atomic". Which review
+comment names the risk you block it on?
+
+#### Code
+
+```diff
+--- a/src/config_store.c
++++ b/src/config_store.c
+@@ -40,7 +40,6 @@ int save_config(const char *buf, size_t len)
+     int fd = open("app.conf.tmp", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+     if (write(fd, buf, len) != (ssize_t)len) return -1;
+-    if (fsync(fd) != 0) return -1;
+     close(fd);
+     if (rename("app.conf.tmp", "app.conf") != 0) return -1;
+     return fsync(dirfd);
+```
+
+#### Options
+
+- A) `close` can report a deferred write error; check its return value now that nothing else surfaces I/O failures
+- B) Without the fsync the rename can reach disk before the data does, so a crash leaves app.conf empty or truncated
+- C) The temp file's fixed name collides when two processes save at once; use mkstemp or put the PID in the name
+- D) fsync on the directory is now redundant too and can go in this PR, since the rename no longer needs ordering
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) A real hardening point, but it does not name what this change breaks.
+- C) A separate concurrency concern that predates this diff.
+- D) Wrong direction: the directory fsync makes the rename durable and must
+  stay.
+
 ## linux-L4-01-page-cache-writeback-q19
 
 ```yaml
@@ -1215,6 +1573,47 @@ exact large-RAM backlog the PR set out to prevent.
 ### Handle
 
 Pair knobs: whichever is written last wins.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A PR bounds dirty data on 512 GiB database hosts. Which review comment names
+the risk you block it on?
+
+#### Code
+
+```diff
+--- a/sysctl.d/70-writeback.conf
++++ b/sysctl.d/70-writeback.conf
+@@ -1,2 +1,4 @@
+ # db hosts: 512 GiB RAM, NVMe ~2 GB/s
+ vm.dirty_background_bytes = 268435456
++vm.dirty_bytes = 1073741824
++vm.dirty_ratio = 10
+```
+
+#### Options
+
+- A) Written after dirty_bytes, dirty_ratio zeroes it: the limit becomes 10% of available memory, up to 51 GiB dirty
+- B) dirty_bytes must be at least four times dirty_background_bytes, or sysctl rejects it with invalid argument at boot
+- C) 1 GiB is too small for NVMe at 2 GB/s; writers would be throttled every half second and throughput would halve
+- D) dirty_background_bytes should be a ratio as well, so that both thresholds scale when RAM is added to the hosts
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) No such ratio between the two knobs is enforced.
+- C) Half a second of device drain as the ceiling is a reasonable bound, not
+  a throughput collapse.
+- D) Ratios are what large-memory hosts move away from.
 
 ## linux-L4-01-page-cache-writeback-q20
 
@@ -1346,6 +1745,54 @@ Writeback:             0 kB
 ```
 
 QEMU guest (TCG): Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), ext4 on virtio-blk throttled to 5 MB/s writes
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A 128 MiB backup went to a 5 MB/s external disk; `dd` returned fast, a
+teammate unplugged the disk, and the archive reads back truncated. What does
+the meminfo line say about the backup when `dd` returned?
+
+#### Code
+
+```
+$ dd if=/dev/zero of=/mnt/backup.tar bs=1M count=128
+128+0 records in
+128+0 records out
+134217728 bytes (134 MB, 128 MiB) copied, 2.678 s, 50.1 MB/s
+$ grep -E "^(Dirty|Writeback):" /proc/meminfo
+Dirty:            131072 kB
+Writeback:             0 kB
+```
+
+#### Options
+
+- A) All 128 MiB was still dirty in RAM, not yet on the external disk
+- B) The disk had it all; `Dirty` counts data it holds in its own cache
+- C) Half of it was written; `Writeback` at 0 means the flushing had ended
+- D) Nothing: `Dirty` is a system-wide total unrelated to this one file
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) `Dirty` is kernel page-cache memory, not the device's cache.
+- C) `Writeback` 0 means nothing was in flight — none had started.
+- D) It is system-wide, but it jumped by exactly the file's 128 MiB.
+
+#### Why
+
+`dd` timed the copy into the page cache: 131072 kB is exactly 128 MiB, all
+still dirty in RAM, with nothing yet in flight. Only writeback (a `sync`,
+which here took 26.5 s at the disk's real speed) puts it on the device;
+unplugging first loses whatever was still dirty.
 
 ## linux-L4-01-page-cache-writeback-q21
 
@@ -1528,3 +1975,44 @@ $ dd if=/dev/zero of=/mnt/f bs=1M count=256 conv=fdatasync
 ```
 
 QEMU guest (TCG): Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), ext4 on virtio-blk throttled to 20 MB/s writes
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The same 256 MiB is written twice to a disk capped at 20 MB/s. Which figure
+is the disk's write speed?
+
+#### Code
+
+```
+$ dd if=/dev/zero of=/mnt/f bs=1M count=256
+256+0 records in
+256+0 records out
+268435456 bytes (268 MB, 256 MiB) copied, 5.44513 s, 49.3 MB/s
+$ dd if=/dev/zero of=/mnt/f bs=1M count=256 conv=fdatasync
+256+0 records in
+256+0 records out
+268435456 bytes (268 MB, 256 MiB) copied, 19.8878 s, 13.5 MB/s
+```
+
+#### Options
+
+- A) 13.5 MB/s: only the run that waits for `fdatasync` includes the flush
+- B) 49.3 MB/s: the first run is clean, and the flag only adds overhead
+- C) Their average, about 31 MB/s, since both runs wrote the same data
+- D) Neither: dd cannot measure a disk; a separate benchmark tool is needed
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) The "overhead" is the actual write to the device.
+- C) Averaging a memory copy with a disk write measures nothing.
+- D) dd measures a disk well once it waits for the flush.

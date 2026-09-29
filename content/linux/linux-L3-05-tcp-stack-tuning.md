@@ -185,6 +185,46 @@ verbatim, read while the process was still alive.
 
 docker ubuntu:24.04 (Python 3.12.3, iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+An upstream load balancer now closes idle connections to your service.
+The service then shows this and dies. What is the root cause?
+
+#### Code
+
+```console
+$ ss -Htan state close-wait "( sport = :8300 )" | wc -l
+35
+$ tail -1 /tmp/err.txt
+OSError: [Errno 24] Too many open files
+```
+
+#### Options
+
+- A) The app never close()s sockets whose peer already sent a FIN
+- B) The kernel keeps CLOSE-WAIT for 2×MSL before reaping it itself
+- C) tcp_fin_timeout is set too high and delays CLOSE-WAIT cleanup
+- D) The load balancer never completes its own side of the teardown
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) The 2×MSL timer belongs to TIME-WAIT on the closing side; no timer
+  reaps CLOSE-WAIT.
+- C) tcp_fin_timeout bounds orphaned FIN-WAIT-2 — the peer's end of this
+  teardown, not this state.
+- D) The peer did its part: its FIN is precisely what moved these
+  sockets into CLOSE-WAIT.
+
 ## linux-L3-05-tcp-stack-tuning-q04
 
 ```yaml
@@ -294,6 +334,45 @@ LISTEN 0      128    0.0.0.0:8000 0.0.0.0:*
 ```
 
 docker ubuntu:24.04 (--privileged for the namespaced sysctl, iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+After somaxconn goes to 65535, the service still overflows. It starts
+with listen(128). Which listener row does ss print?
+
+#### Code
+
+```console
+# sysctl -w net.core.somaxconn=65535
+# python3 /tmp/lb.py 128 8000 3 &      # listen(128) on :8000, hold 3 s
+# ss -Hltn "sport = :8000"
+```
+
+#### Options
+
+- A) `LISTEN 0 65535 0.0.0.0:8000 0.0.0.0:*`
+- B) `LISTEN 0 129 0.0.0.0:8000 0.0.0.0:*`
+- C) `LISTEN 0 128 0.0.0.0:8000 0.0.0.0:*`
+- D) `LISTEN 0 0 0.0.0.0:8000 0.0.0.0:*`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) somaxconn is only a ceiling; the granted backlog is the smaller of
+  it and the app's own 128.
+- B) Linux admits one connection past the backlog before dropping, but
+  Send-Q reports the granted backlog itself, not that admission slack.
+- D) On a listener Send-Q is not unsent bytes; it shows the granted
+  backlog.
 
 ## linux-L3-05-tcp-stack-tuning-q06
 
@@ -479,6 +558,50 @@ omit to skip slow start. The listing in `### Output` is verbatim
 (iperf3 summary lines only); an identical earlier run gave 5.03 Mbit/s.
 
 docker ubuntu:24.04 (--privileged, iperf3 3.16), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A single stream across a 200 ms path crawls at 5.0 Mbit/s with zero
+retransmits, far below the link. Given this evidence, what is the
+bottleneck?
+
+#### Code
+
+```console
+# sysctl -w net.ipv4.tcp_rmem="4096 131072 262144"
+net.ipv4.tcp_rmem = 4096 131072 262144
+# ping -c1 127.0.0.1 | tail -1
+rtt min/avg/max/mdev = 211.148/211.148/211.148/0.000 ms
+# iperf3 -c 127.0.0.1 -t 15 -O 5 -f m
+[  5]   0.00-14.99  sec  9.62 MBytes  5.38 Mbits/sec    0             sender
+[  5]   0.00-15.21  sec  9.00 MBytes  4.96 Mbits/sec                  receiver
+```
+
+#### Options
+
+- A) CUBIC's default parameters cap the congestion window on long paths
+- B) The path is dropping packets; the buffer sysctl is beside the point
+- C) The 131072 default silently disables window scaling above 64 KB
+- D) The 262144-byte receive maximum caps the window the receiver offers
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) CUBIC grows into whatever window it is offered; the
+  retransmit-free run shows it never had to back off.
+- B) The sender column reports 0 retransmits — there is no loss to
+  blame.
+- C) Window scaling is negotiated at connect time and on by default;
+  the middle value is a starting size, not a cap.
 
 ## linux-L3-05-tcp-stack-tuning-q09
 
@@ -864,6 +987,52 @@ in): their SYNs were dropped while the queue was full. After
 `somaxconn=65535` with the app untouched, a fresh listen(4) still showed
 `Send-Q` 4. docker ubuntu:24.04 (--privileged, iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Some clients' connects hang and time out while others succeed
+instantly. The service calls listen(4) and serves from one slow thread.
+What does this listener row tell you?
+
+#### Code
+
+```console
+$ ss -ltn "sport = :8500"
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 5      4            0.0.0.0:8500      0.0.0.0:*          
+```
+
+#### Options
+
+- A) Five connections are mid-handshake, still awaiting their final ACKs
+- B) The app has accepted five connections and is still holding them
+- C) Recv-Q counts bytes waiting to be read on the listening socket
+- D) The accept queue holds 5 against a backlog of 4: it is full
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Half-open connections live in the SYN queue and are not counted
+  here.
+- B) Accepted connections leave the queue; these are waiting for
+  accept().
+- C) Listening sockets carry no data stream; the columns are reused.
+
+#### Why
+
+On a listener, Recv-Q is the current accept-queue length and Send-Q the
+granted backlog. Linux admits one connection past the backlog before it
+starts dropping, so 5 over 4 means the queue is full and new handshakes
+are being dropped — which is why some connects hang.
+
 ## linux-L3-05-tcp-stack-tuning-q14
 
 ```yaml
@@ -942,6 +1111,47 @@ rc=1
 
 docker ubuntu:24.04 (--privileged, procps sysctl), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A proxy-tuning PR copied from an old blog post lands on a kernel 6.x
+fleet. Which review comment names the real problem?
+
+#### Code
+
+```diff
+--- a/etc/sysctl.d/60-proxy.conf
++++ b/etc/sysctl.d/60-proxy.conf
+@@ -1 +1,3 @@
+ net.ipv4.tcp_tw_reuse = 1
++net.ipv4.tcp_tw_recycle = 1
++net.ipv4.tcp_fin_timeout = 30
+```
+
+#### Options
+
+- A) fin_timeout=30 halves TIME-WAIT, so port churn gets worse, not better
+- B) tw_recycle was removed from the kernel; the key no longer exists
+- C) tw_recycle lives under net.core, so this path is misspelled here
+- D) tw_reuse plus tw_recycle together disable TIME-WAIT altogether
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) tcp_fin_timeout bounds orphaned FIN-WAIT-2; it never touches the
+  TIME-WAIT timer.
+- C) The knob lived under net.ipv4 while it existed; the path is not the
+  problem.
+- D) The two never had that interaction, and today only one exists.
+
 ## linux-L3-05-tcp-stack-tuning-q15
 
 ```yaml
@@ -1010,6 +1220,49 @@ part of that as window — around 10 Mbit/s at 200 ms, where q08 measured
 
 Setting SO_RCVBUF by hand switches receive autotuning off.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The PR says "give the 200 ms cross-region replication stream a bigger
+buffer". tcp_rmem's max on these hosts is 32 MB. Which review comment
+names the real risk?
+
+#### Code
+
+```diff
+--- a/replicator/stream.py
++++ b/replicator/stream.py
+@@ -10,4 +10,5 @@
+ def open_stream(host, port):
+     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
++    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 262144)
+     s.connect((host, port))
+     return s
+```
+
+#### Options
+
+- A) A fixed SO_RCVBUF turns autotuning off; the window can't grow past it
+- B) SO_RCVBUF only takes effect when it is set after connect() returns
+- C) 262144 is above rmem_max, so the call fails and raises an error
+- D) SO_RCVBUF sizes only the send side; the receive window is unchanged
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Reversed: it must be set before connect() so the window scale is
+  negotiated with it in mind.
+- C) Values above rmem_max are silently clamped, not rejected.
+- D) SO_RCVBUF is the receive buffer; SO_SNDBUF is the send side.
+
 ## linux-L3-05-tcp-stack-tuning-q16
 
 ```yaml
@@ -1067,6 +1320,50 @@ Whoever sends the first FIN holds TIME-WAIT.
 ```
 
 docker ubuntu:24.04 (curl 8.5.0, Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A teammate says "TIME-WAIT is a client problem; servers never hold it."
+This server closes each connection after replying. What does the count
+print?
+
+#### Code
+
+```console
+$ cat /tmp/closer.py
+import socket
+s=socket.create_server(("0.0.0.0",8100))
+while True:
+    c,_=s.accept(); c.recv(1024); c.sendall(b"HTTP/1.0 200 OK\r\n\r\nok\n"); c.close()
+$ for i in 1 2 3 4 5; do curl -s -o /dev/null http://127.0.0.1:8100/; done
+$ ss -Htan state time-wait "( sport = :8100 )" | wc -l
+```
+
+#### Options
+
+- A) `0`
+- B) `10`
+- C) `5`
+- D) `1`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) The teammate's rule: TIME-WAIT follows the active closer, and here
+  the server sends the first FIN.
+- B) Only the active closer enters TIME-WAIT; curl, closing second,
+  passes through LAST-ACK and keeps nothing.
+- D) Each curl used its own client port, so each connection is a
+  distinct 4-tuple with its own TIME-WAIT entry.
 
 ## linux-L3-05-tcp-stack-tuning-q17
 
@@ -1154,6 +1451,54 @@ Without the `sessions` dict CPython closes the old socket when `conn` is
 rebound, and only one CLOSE-WAIT ever shows (measured on
 7.0.14-orbstack). docker ubuntu:24.04 (Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Under this server, `ss -tan state close-wait` grows by one for every
+client that connects and hangs up without sending. What is the bug?
+
+#### Code
+
+```python
+import socket
+srv = socket.create_server(("0.0.0.0", 8200), backlog=128)
+sessions = {}
+while True:
+    conn, addr = srv.accept()
+    sessions[addr] = conn
+    data = conn.recv(1024)
+    if not data:
+        continue
+    conn.sendall(b"ok\n")
+    conn.close()
+    del sessions[addr]
+```
+
+#### Options
+
+- A) Line 9: the peer-closed path skips close(), so the socket stays stored
+- B) Line 6: a dict holding sockets keeps each one in CLOSE-WAIT even after close()
+- C) Line 2: backlog=128 is too small, so extra clients queue up in CLOSE-WAIT
+- D) Line 11: close() without a prior shutdown() leaves the connection half-closed
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) The registry keeps a reference alive, but registries are fine when
+  every exit path closes and cleans up — the happy path here does.
+- C) The backlog bounds connections not yet accepted; these sockets were
+  accepted, and CLOSE-WAIT means the peer's FIN arrived.
+- D) close() is what sends this side's FIN and finishes the teardown;
+  line 11 is the correct happy-path close.
+
 ## linux-L3-05-tcp-stack-tuning-q18
 
 ```yaml
@@ -1222,6 +1567,48 @@ Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
 
 docker ubuntu:24.04 (Python 3.12.3, iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A firewall drops flows idle for 30 minutes. Which one-line edit makes
+this connection send its first keepalive probe at 10 minutes, sysctls
+untouched?
+
+#### Code
+
+```python
+import socket, subprocess
+srv = socket.create_server(("127.0.0.1", 5432))
+s = socket.create_connection(("127.0.0.1", 5432))
+s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+print(subprocess.run(["ss", "-tno", "state", "established", "( dport = :5432 )"], capture_output=True, text=True).stdout)
+```
+
+#### Options
+
+- A) Add `s.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 600)` after line 4
+- B) Add `s.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 600)` after line 4
+- C) Replace line 4 with `s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 600)`
+- D) Add `s.setsockopt(socket.IPPROTO_TCP, socket.TCP_USER_TIMEOUT, 600000)` after line 4
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) TCP_KEEPINTVL spaces probes once probing has started; the first
+  probe still waits 7200 s (timer measured at 119min).
+- C) SO_KEEPALIVE is an on/off flag; 600 just means "on", and the timer
+  stays at 119min.
+- D) TCP_USER_TIMEOUT bounds how long sent data may stay unacknowledged;
+  it leaves the keepalive timer at 119min.
+
 ## linux-L3-05-tcp-stack-tuning-q19
 
 ```yaml
@@ -1287,6 +1674,49 @@ CLOSE-WAIT 1      0          127.0.0.1:8400     127.0.0.1:47082
 
 docker ubuntu:24.04 (Python 3.12.3, iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The client half-closes; the server application never calls close().
+Which state does ss show for the server's socket after its kernel ACKs
+the FIN?
+
+#### Code
+
+```python
+srv = socket.create_server(("127.0.0.1", 8400))
+c = socket.create_connection(("127.0.0.1", 8400))
+s, _ = srv.accept()          # both sides: ESTABLISHED
+c.shutdown(socket.SHUT_WR)   # client sends FIN -> client FIN-WAIT-1
+time.sleep(0.5)              # server kernel ACKs -> client FIN-WAIT-2
+                             # server app does nothing with s
+```
+
+#### Options
+
+- A) `LAST-ACK`
+- B) `CLOSE-WAIT`
+- C) `ESTABLISHED`
+- D) `TIME-WAIT`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) LAST-ACK follows the server's own FIN, and only the application's
+  close() sends that.
+- C) Receiving the FIN moves the passive side on by itself; the app
+  never read the EOF (Recv-Q 1 in the verified output), yet it moved.
+- D) TIME-WAIT belongs to the active closer — the client here, and only
+  after the server's FIN arrives.
+
 ## linux-L3-05-tcp-stack-tuning-q20
 
 ```yaml
@@ -1347,6 +1777,47 @@ LISTEN 0      8192   0.0.0.0:8003 0.0.0.0:*
 
 docker ubuntu:24.04 (--privileged, iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The service needs an 8192-deep accept queue on a host where somaxconn
+was 4096. The sysctl now reads 8192, yet the listener shows 4096. Why?
+
+#### Code
+
+```console
+# python3 /tmp/lb.py 8192 8002 3 &      # listen(8192) on :8002, hold 3 s
+# sysctl -w net.core.somaxconn=8192
+net.core.somaxconn = 8192
+# ss -Hltn "sport = :8002"
+LISTEN 0      4096   0.0.0.0:8002 0.0.0.0:*
+```
+
+#### Options
+
+- A) A sysctl -w value is staged until `sysctl -p` or a reboot applies it
+- B) Send-Q shows the SYN-queue limit, so tcp_max_syn_backlog is binding
+- C) The kernel caps any listen backlog at 4096, whatever somaxconn says
+- D) The listener was created first; the cap is applied once, at listen()
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) `sysctl -w` writes the live value at once; a listener started
+  after it gets 8192 (verified on port 8003).
+- B) On a listener Send-Q is the granted accept-queue backlog; the SYN
+  queue is a separate limit.
+- C) A listener created after the raise showed Send-Q 8192, so 4096 was
+  the old ceiling, not a hard cap.
+
 ## linux-L3-05-tcp-stack-tuning-q21
 
 ```yaml
@@ -1399,6 +1870,44 @@ LISTEN 0      4096   0.0.0.0:8001 0.0.0.0:*
 ```
 
 docker ubuntu:24.04 (--privileged, iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Now the ceiling is the stock 4096 and the app asks for listen(100000).
+Which listener row does ss print?
+
+#### Code
+
+```console
+# sysctl -w net.core.somaxconn=4096
+# python3 /tmp/lb.py 100000 8001 3 &
+# ss -Hltn "sport = :8001"
+```
+
+#### Options
+
+- A) `LISTEN 0 100000 0.0.0.0:8001 0.0.0.0:*`
+- B) `LISTEN 0 65535 0.0.0.0:8001 0.0.0.0:*`
+- C) `LISTEN 0 128 0.0.0.0:8001 0.0.0.0:*`
+- D) `LISTEN 0 4096 0.0.0.0:8001 0.0.0.0:*`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) somaxconn is a ceiling on every listen() request; asking for more
+  does not raise it.
+- B) The cap is somaxconn's current value, not a fixed 16-bit maximum.
+- C) An oversized backlog is capped to the ceiling, not reset to the
+  pre-5.4 default of 128.
 
 ## linux-L3-05-tcp-stack-tuning-q22
 
@@ -1461,6 +1970,52 @@ $ ss -Htan state time-wait "( dport = :8101 )" | wc -l
 ```
 
 docker ubuntu:24.04 (curl 8.5.0, Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+This server sends a Content-Length and then waits for the client to
+close before closing itself. Same five curls — what does the count
+print now?
+
+#### Code
+
+```console
+$ cat /tmp/eof.py
+import socket
+s=socket.create_server(("0.0.0.0",8101))
+while True:
+    c,_=s.accept(); c.recv(1024); c.sendall(b"HTTP/1.0 200 OK\r\nContent-Length: 3\r\n\r\nok\n")
+    while c.recv(1024): pass
+    c.close()
+$ for i in 1 2 3 4 5; do curl -s -o /dev/null http://127.0.0.1:8101/; done
+$ ss -Htan state time-wait "( sport = :8101 )" | wc -l
+```
+
+#### Options
+
+- A) `5`
+- B) `1`
+- C) `0`
+- D) `10`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Calling close() is not enough; TIME-WAIT goes to whoever sends the
+  first FIN, and curl closes first here.
+- B) TIME-WAIT entries are per 4-tuple, and each curl used its own
+  client port — there is no one shared entry per server port.
+- D) Only the active closer holds TIME-WAIT; the five entries sit on the
+  clients' ephemeral ports, which this filter excludes.
 
 ## linux-L3-05-tcp-stack-tuning-q23
 
@@ -1584,4 +2139,44 @@ A second 1 MB run on the same setup gave 34.9 Mbit/s, so the gain
 ranged 5–7× across runs; the 256 KB runs held at ~5.0.
 
 docker ubuntu:24.04 (--privileged, iperf3 3.16), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Same 200 ms path, same tool; only tcp_rmem's max changed from 256 KB
+(4.96 Mbit/s) to 1 MB. What does the new result establish?
+
+#### Code
+
+```console
+# sysctl -w net.ipv4.tcp_rmem="4096 131072 1048576"
+net.ipv4.tcp_rmem = 4096 131072 1048576
+# iperf3 -c 127.0.0.1 -t 15 -O 5 -f m
+[  5]   0.00-15.01  sec  47.5 MBytes  26.5 Mbits/sec    0             sender
+[  5]   0.00-15.21  sec  47.1 MBytes  26.0 Mbits/sec                  receiver
+```
+
+#### Options
+
+- A) Loss was the limit all along, and the larger buffer hid the retransmits
+- B) The window was the limit: throughput rose with the buffer cap, ~5×
+- C) CUBIC switched to a steeper growth curve once more buffer existed
+- D) The link is now saturated, so raising the max again changes nothing
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Both runs show 0 retransmits; there was no loss to hide.
+- C) The congestion algorithm did not change; its window was simply
+  allowed to grow.
+- D) Throughput tracking the buffer means the window, not the link,
+  still binds.
 

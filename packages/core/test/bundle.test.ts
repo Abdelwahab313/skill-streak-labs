@@ -8,8 +8,8 @@ const bundle: Bundle = JSON.parse(
 const { cards } = bundle;
 
 describe('content bundle', () => {
-  it('holds 4,086 cards with unique ids', () => {
-    expect(cards).toHaveLength(4086);
+  it('holds 4,417 cards with unique ids', () => {
+    expect(cards).toHaveLength(4417);
     expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
   });
 

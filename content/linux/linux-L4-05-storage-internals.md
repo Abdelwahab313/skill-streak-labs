@@ -135,6 +135,43 @@ exit=1
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6); ext4 on a loop-mounted 1 GiB image
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+`/mnt/data` is ext4 on a device with 512-byte logical blocks. Which line
+does this print first?
+
+#### Code
+
+```sh
+dd if=/dev/zero of=/mnt/data/f.bin bs=100 count=1 oflag=direct
+```
+
+#### Options
+
+- A) `dd: failed to open '/mnt/data/f.bin': Invalid argument`
+- B) `dd: error writing '/mnt/data/f.bin': Input/output error`
+- C) `dd: error writing '/mnt/data/f.bin': Invalid argument`
+- D) `dd: error writing '/mnt/data/f.bin': Operation not supported`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) ext4 supports O_DIRECT, so the open succeeds; the alignment check
+  runs on the write itself, and dd reports it as a write error.
+- B) The misaligned request never reaches the device: the kernel
+  rejects it before any I/O, so no device error is involved.
+- D) Nothing about direct I/O is unsupported here; write(2) documents
+  a misaligned O_DIRECT buffer, count or offset as EINVAL.
+
 ## linux-L4-05-storage-internals-q03
 
 ```yaml
@@ -311,6 +348,38 @@ is expensive and scales poorly"), while io_uring_enter(2) tries each SQE
 
 io_uring saves syscalls through shared rings, not threads.
 
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+In a design review, four engineers explain why the new storage engine
+uses io_uring instead of libaio. Which explanation is wrong?
+
+#### Options
+
+- A) The app writes SQEs into a submission ring it shares with the kernel and reads CQEs from a completion ring, so one `io_uring_enter` can cover a batch.
+- B) With SQ polling, a kernel thread picks SQEs off the ring as they are added, so steady-state submission needs no system call at all.
+- C) `io_uring_enter` tries each SQE non-blocking first and hands it to async execution only when that attempt would block.
+- D) Every SQE is handed to a pool of kernel worker threads, one per request, and that thread pool is where the speed-up comes from.
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Accurate: io_uring(7) names the interface after the rings shared
+  between user space and kernel space; batching submissions through
+  them is the saving.
+- B) Accurate: io_uring(7) says that with SQ polling there is no need
+  to call io_uring_enter(2) at all.
+- C) Accurate: io_uring_enter(2) attempts each SQE non-blocking first;
+  flagging it assumes async I/O always means a worker thread.
+
 ## linux-L4-05-storage-internals-q06
 
 ```yaml
@@ -475,6 +544,51 @@ The Output above is verbatim (fio's grouped summary lines) from a live
 run. docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6), fio-3.36; the target is ext4 on a loop-mounted image
 on the VM's virtio disk, so absolute numbers reflect that stack, not an
 NVMe device (OrbStack's cached loop path gave 225k IOPS at 4.2 µs)
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Validating a volume before a migration, an engineer runs this job, sees
+33.2k IOPS against a much higher promise, and files it as a defective
+volume. What does the report actually measure?
+
+#### Code
+
+```
+$ fio --name=probe --filename=/mnt/data/t.bin --size=512M --rw=randread --bs=4k --direct=1 --iodepth=1 --numjobs=1 --runtime=10 --time_based
+probe: (g=0): rw=randread, bs=(R) 4096B-4096B, (W) 4096B-4096B, (T) 4096B-4096B, ioengine=psync, iodepth=1
+  read: IOPS=33.2k, BW=130MiB/s (136MB/s)(1299MiB/10001msec)
+    clat (usec): min=10, max=1294, avg=29.55, stdev= 9.51
+  IO depths    : 1=100.0%, 2=0.0%, 4=0.0%, 8=0.0%, 16=0.0%, 32=0.0%, >=64=0.0%
+```
+
+#### Options
+
+- A) Host-cache throughput, since `--direct=1` switches on the caching the
+  rating assumes
+- B) Per-request latency: one I/O in flight, so IOPS is just 1 / 30 µs
+  average
+- C) A defect, since a result this far below the promise rules out any
+  test error
+- D) Block-size overhead, since IOPS ratings are always measured with 128k
+  blocks
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) `--direct=1` bypasses the page cache; it switches no caching on.
+- C) The reasoning error this question exists to catch: a QD1 result
+  cannot falsify a high-parallelism rating.
+- D) Random-read IOPS ratings are quoted at 4K — larger blocks would lower
+  the IOPS number.
 
 ## linux-L4-05-storage-internals-q09
 
@@ -788,6 +902,50 @@ mount options do not.
 
 fsync the temp file before renaming it into place.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This config writer is meant to replace `app.conf` atomically. After a
+power cut, `app.conf` exists but is zero-length. What is the bug?
+
+#### Code
+
+```c
+int save_config(const char *buf, size_t len) {
+    int fd = open("app.conf.tmp", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) return -1;
+    if (write(fd, buf, len) != (ssize_t)len) { close(fd); return -1; }
+    if (close(fd) != 0) return -1;
+    return rename("app.conf.tmp", "app.conf");
+}
+```
+
+#### Options
+
+- A) Line 5 closes without `fsync(fd)`, so the rename can reach disk before the data
+- B) Line 2's `O_TRUNC` empties the file, and a crash can persist that empty state
+- C) Line 6's rename is not atomic on ext4, so a crash can leave the swap half done
+- D) Line 6 is never followed by an fsync of the directory, so the new file is lost
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) O_TRUNC empties only the temp file, at open, before the write;
+  `app.conf` itself is never truncated.
+- C) rename is atomic in the namespace — the name points at the old or
+  the new inode, never half of each. What it does not order is the
+  new file's data.
+- D) A missing directory fsync risks losing the new *name*, leaving
+  the old `app.conf`; here the name survived and the data did not.
+
 ## linux-L4-05-storage-internals-q14
 
 ```yaml
@@ -846,6 +1004,43 @@ exit=0
 ```
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The same unaligned 100-byte direct write that fails on ext4 now targets a
+tmpfs mount on Linux 6.8. What does dd report?
+
+#### Code
+
+```sh
+dd if=/dev/zero of=/mnt/shm/f.bin bs=100 count=1 oflag=direct
+```
+
+#### Options
+
+- A) `dd: failed to open`, with EINVAL: tmpfs has no O_DIRECT support
+- B) `dd: error writing`, with EINVAL: 100 bytes breaks the alignment
+- C) `1+0 records out`: tmpfs copies it through the page cache as is
+- D) `1+0 records out`, and the file's size is rounded up to 4096 bytes
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) True on 6.5 and earlier; since 6.6 tmpfs sets `FMODE_CAN_ODIRECT`,
+  so the open succeeds.
+- B) The alignment rule comes from the filesystem and the block device
+  beneath it; tmpfs has no block device and no block-size check.
+- D) The write is not padded: the file's size reads back as 100 bytes
+  after the same command (verified).
 
 ## linux-L4-05-storage-internals-q15
 
@@ -917,6 +1112,44 @@ MARKER-70000
 
 Lima VM k6 host (Ubuntu 24.04, dmsetup 1.02.185), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A two-segment linear LV has this table; LV sector 1000 lands on 7:1
+sector 3048. Which sector of 7:2 does LV sector 70000 land on?
+
+#### Code
+
+```
+0 65536 linear 7:1 2048
+65536 32768 linear 7:2 0
+```
+
+#### Options
+
+- A) `4464`
+- B) `72048`
+- C) `70000`
+- D) `6512`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Adds line 1's 2048 offset and never subtracts the segment start:
+  each line's target offset applies only to its own segment.
+- C) Reads a target offset of 0 as "same sector number"; the LV sector
+  must first be made relative to line 2's start, 65536.
+- D) Subtracts the segment start correctly but then adds line 1's 2048;
+  line 2's own offset is 0.
+
 ## linux-L4-05-storage-internals-q16
 
 ```yaml
@@ -981,6 +1214,28 @@ qd32: (g=0): rw=randread, bs=(R) 4096B-4096B, (W) 4096B-4096B, (T) 4096B-4096B, 
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6), fio-3.36 (header, note and IO-depths lines of each report)
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+This job must test at queue depth 32, but fio prints "queue depth will
+be capped at 1". Fill the blank with the one option that fixes it.
+
+#### Code
+
+```sh
+fio --name=qd32 --filename=/mnt/data/t.bin --size=512M --rw=randread \
+    --bs=4k --direct=1 --iodepth=32 --runtime=10 --time_based ____
+```
+
+#### Answer
+
+`--ioengine=libaio` (accepted: `--ioengine=io_uring`)
+
 ## linux-L4-05-storage-internals-q17
 
 ```yaml
@@ -1036,6 +1291,30 @@ reach disk.
 ### Handle
 
 Data fsync, close, rename, then fsync the directory.
+
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+`dfd` is already an open descriptor on the directory. Order the calls so
+`app.conf` is replaced atomically and the new version survives a power
+cut.
+
+#### Steps
+
+- A) `rename("app.conf.tmp", "app.conf");`
+- B) `fsync(dfd);`
+- C) `write(fd, buf, len);`
+- D) `fsync(fd);` then `close(fd);`
+- E) `int fd = open("app.conf.tmp", O_WRONLY | O_CREAT | O_TRUNC, 0644);`
+
+#### Answer
+
+E, C, D, A, B
 
 ## linux-L4-05-storage-internals-q18
 
@@ -1166,6 +1445,54 @@ strace shows whether fsync ever happened.
 Step 1's trace is verbatim from the compiled test program.
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6), gcc 13.3, strace 6.8
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+After a power cut, `state.txt` came back empty although the app had
+logged "saved". What does this trace of one save show?
+
+#### Code
+
+```
+$ strace -e trace=openat,write,close,fsync,fdatasync ./save
+openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+close(3)                                = 0
+openat(AT_FDCWD, "/lib/aarch64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+close(3)                                = 0
+openat(AT_FDCWD, "state.txt", O_WRONLY|O_CREAT|O_TRUNC, 0600) = 3
+write(3, "balance=100\n", 12)           = 12
+close(3)                                = 0
++++ exited with 0 +++
+```
+
+#### Options
+
+- A) The write failed partway, and the program ignored the short count
+- B) No fsync or fdatasync is ever issued; the data stops at the page cache
+- C) `O_TRUNC` wiped the file after the write, emptying it on every save
+- D) `close(3)` returned 0, which proves the data reached the device
+
+#### Answer
+
+B
+
+#### Why
+
+The trace is the evidence: open, write, close — no durability call, so
+the bytes sat in the page cache when power went. The fix is `fsync(fd)`
+before `close`, plus an fsync on the directory for a newly created file.
+
+#### Why not
+
+- A) `write` returned 12 of 12 bytes; nothing was short.
+- C) Truncation happens at open, before the write.
+- D) close(2) explicitly does not guarantee the data is saved to disk.
+
 ## linux-L4-05-storage-internals-q19
 
 ```yaml
@@ -1236,6 +1563,54 @@ data and cache are flushed is no longer a commit.
 ### Handle
 
 sync_file_range starts writeback; it promises no durability.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A PR titled "speed up WAL commits" changes one call. Which review
+comment names the real risk?
+
+#### Code
+
+```diff
+--- a/src/wal.c
++++ b/src/wal.c
+@@ -40,5 +40,5 @@ int wal_commit(struct wal *w)
+     if (write_all(w->fd, w->buf, w->len) < 0)
+         return -1;
+-    if (fdatasync(w->fd) < 0)
++    if (sync_file_range(w->fd, w->off, w->len, SYNC_FILE_RANGE_WRITE) < 0)
+         return -1;
+     return 0;
+```
+
+#### Options
+
+- A) SYNC_FILE_RANGE_WRITE also needs WAIT_BEFORE, or the call returns
+  EINVAL
+- B) sync_file_range is Linux-only, so the macOS build now needs an #ifdef
+  guard
+- C) It flushes no metadata and no drive cache, so commits stop being
+  durable
+- D) Offset and length must be page-aligned, or the kernel rounds the range
+  to zero
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Flags may be combined or used alone; WRITE by itself is valid.
+- B) Portability is a real cost but a build issue; the correctness loss is
+  what blocks the PR.
+- D) The man page rounds nothing to zero; ranges cover the pages they
+  touch.
 
 ## linux-L4-05-storage-internals-q20
 
@@ -1310,6 +1685,57 @@ fsync (or O_DSYNC) is still what flushes it and any allocation metadata.
 
 O_DIRECT bypasses the page cache, not the drive cache.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A storage PR switches the block store to O_DIRECT and drops an fsync as
+redundant. Which review comment names the real risk?
+
+#### Code
+
+```diff
+--- a/src/store.c
++++ b/src/store.c
+@@ -12,2 +12,3 @@ int store_open(const char *path)
+-    return open(path, O_WRONLY | O_CREAT, 0600);
++    /* O_DIRECT writes go straight to disk, so the fsync below is redundant */
++    return open(path, O_WRONLY | O_CREAT | O_DIRECT, 0600);
+ }
+@@ -30,4 +31,4 @@ int store_put(int fd, const void *blk, off_t off)
+     if (pwrite(fd, blk, 4096, off) != 4096)
+         return -1;
+-    return fsync(fd);
++    return 0;
+ }
+```
+
+#### Options
+
+- A) O_DIRECT skips the page cache, not the drive's cache; keep the fsync
+  here
+- B) pwrite ignores its offset on O_DIRECT descriptors; seek before each
+  write
+- C) O_DIRECT cannot be combined with O_CREAT; create first, then reopen
+  it
+- D) fsync on an O_DIRECT descriptor fails with EINVAL, so dropping it is
+  right
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) pwrite's offset applies to O_DIRECT descriptors like any other.
+- C) Combining O_CREAT with O_DIRECT is ordinary; open(2) documents no such
+  restriction.
+- D) fsync is valid on any regular-file descriptor, O_DIRECT or not.
+
 ## linux-L4-05-storage-internals-q21
 
 ```yaml
@@ -1381,6 +1807,49 @@ Without hardware FUA, the block layer still delivers its guarantee.
 ### Verified-output
 The Output above is verbatim from a live run.
 Lima VM k6 host, virtio-blk vda, kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The journal on this disk commits with REQ_PREFLUSH | REQ_FUA. Given these
+queue flags, what happens to the FUA part?
+
+#### Code
+
+```
+$ grep . /sys/block/vda/queue/write_cache /sys/block/vda/queue/fua
+/sys/block/vda/queue/write_cache:write back
+/sys/block/vda/queue/fua:0
+```
+
+#### Options
+
+- A) It is dropped silently, so the commit record can sit in the volatile
+  cache
+- B) The block layer still honors it, completing only once the data is
+  durable
+- C) The kernel turns the write cache off for the rest of that mount to be
+  safe
+- D) The write fails with EOPNOTSUPP, and ext4 remounts the filesystem
+  read-only
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Bits are stripped only for devices *without* a volatile cache, where
+  there is nothing to bypass.
+- C) The kernel never changes the device's cache mode on its own; the flag
+  only records it.
+- D) No error path exists for missing FUA; the guarantee is provided another
+  way.
 
 ## linux-L4-05-storage-internals-q22
 
@@ -1478,6 +1947,72 @@ explicit options; `/proc/fs/ext4/<dev>/options` lists the effective
 defaults that `findmnt` does not show. (7.0 kernels also list
 `i_version` and `prefetch_block_bitmaps`.)
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A teammate's open/write/close/rename config writer (no fsync) has never
+lost a file on this ext4 host. Which effective option below explains the
+luck?
+
+#### Code
+
+```
+$ findmnt -n -o OPTIONS /mnt/data
+rw,relatime
+$ cat /proc/fs/ext4/loop1/options
+rw
+bsddf
+nogrpid
+block_validity
+dioread_nolock
+nodiscard
+delalloc
+nowarn_on_error
+journal_checksum
+barrier
+auto_da_alloc
+user_xattr
+acl
+noquota
+resuid=0
+resgid=0
+errors=continue
+commit=5
+min_batch_time=0
+max_batch_time=15000
+stripe=0
+data=ordered
+inode_readahead_blks=32
+init_itable=10
+max_dir_size_kb=0
+```
+
+#### Options
+
+- A) `delalloc`, since delaying allocation keeps the data safe until the
+  rename
+- B) `barrier`, since flush ordering stops the rename from beating the data
+- C) `commit=5`, since each 5 s journal commit writes out the data blocks
+- D) `auto_da_alloc`, since it forces the data out before the rename commits
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Delayed allocation is what *creates* the zero-length risk: blocks are
+  not even assigned when the rename commits.
+- B) Barriers order the journal against the cache; without auto_da_alloc
+  the rename can commit with no data blocks to order.
+- C) The commit interval bounds loss windows for journaled metadata; it
+  does not tie the new file's data to the rename.
 
 ## linux-L4-05-storage-internals-q23
 

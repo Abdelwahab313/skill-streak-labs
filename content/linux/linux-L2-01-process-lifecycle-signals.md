@@ -179,6 +179,45 @@ docker run --init ubuntu:24.04 (bash 5.2.21), kernel 6.8.0-134-generic (Lima VM 
 
 Killed by signal n means exit status 128+n.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+What does the final `echo` print?
+
+#### Code
+
+```console
+$ sleep 100 &
+$ kill $!
+$ wait $!
+$ echo $?
+```
+
+#### Options
+
+- A) `15`
+- B) `137`
+- C) `-15`
+- D) `143`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Reads the signal number as the exit status; bash reports a death by
+  signal n as 128 + n, not n.
+- B) 137 is 128 + 9, a SIGKILL death; `kill` with no option sends SIGTERM
+  (15).
+- C) A negative code is how Python's `returncode` reports a signal death
+  (-15 here); shell statuses use 128 + n.
+
 ## linux-L2-01-process-lifecycle-signals-q04
 
 ```yaml
@@ -575,6 +614,44 @@ docker run --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k6)
 
 STOP gives T; only CONT or KILL changes it.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+What single state letter does the last command print?
+
+#### Code
+
+```console
+$ sleep 100 &
+$ kill -STOP $!
+$ ps -o stat= -p $!
+```
+
+#### Options
+
+- A) `T`
+- B) `S`
+- C) `t`
+- D) `D`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) `S` is interruptible sleep; STOP suspends the task outright, and it
+  reports `T` until a CONT arrives.
+- C) Lowercase `t` is "stopped by debugger during the tracing"; `kill -STOP`
+  is a job-control stop, which ps shows as `T`.
+- D) `D` is uninterruptible sleep, blocked in the kernel on I/O; a stopped
+  task is not waiting on anything.
+
 ## linux-L2-01-process-lifecycle-signals-q11
 
 ```yaml
@@ -754,6 +831,54 @@ docker run --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k6)
 
 Orphans go to their namespace's init, not to grandma.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A deploy wrapper (PID 20) started a background `sleep` and exited. You
+check the child before and after. What happened to it?
+
+#### Code
+
+```console
+$ ps -o pid,ppid,comm -p 22
+    PID    PPID COMMAND
+     22      20 sleep
+$ ps -o pid,ppid,comm -p 22
+    PID    PPID COMMAND
+     22       1 sleep
+$ ps -o pid,comm -p 1
+    PID COMMAND
+      1 docker-init
+```
+
+#### Options
+
+- A) It now belongs to the shell that ran the wrapper, its grandparent,
+  shown as PPID 1
+- B) It got SIGHUP when its parent exited, and PPID 1 marks a task that
+  is shutting down
+- C) It was adopted by the namespace's init (docker-init), which will
+  reap it when it exits
+- D) It became a zombie: PPID 1 marks an exited task waiting for init to
+  collect its status
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Reparenting skips the grandparent unless it registered as a
+  subreaper; PID 1 here is docker-init, not a shell.
+- B) Parent death sends no signal unless the child asked for one with
+  `PR_SET_PDEATHSIG`; the child is still `S`, alive.
+- D) The `sleep` is alive; a zombie would show `Z` and `<defunct>`.
+
 ## linux-L2-01-process-lifecycle-signals-q14
 
 ```yaml
@@ -890,6 +1015,47 @@ Docker 29.1.3 (Ubuntu docker.io), ubuntu:24.04 image, kernel 6.8.0-134-generic (
 
 PID 1 hears only the signals it asked to handle.
 
+### Launch
+
+#### Format
+
+what-breaks
+
+#### Stem
+
+Why does `sleep`, which dies instantly from SIGTERM in a shell, ignore it
+in this container?
+
+#### Scenario
+
+A container runs `sleep 300` as its command. `docker stop` (SIGTERM,
+then SIGKILL after a 10-second grace period) takes the full 10 seconds
+every time, while the same container started with `--init` stops in
+about a tenth of a second.
+
+#### Options
+
+- A) `sleep` blocks SIGTERM while inside `nanosleep()`, and resumes
+  handling it only after waking
+- B) As PID 1 of its namespace it receives only signals it has installed
+  handlers for, and has none
+- C) `docker stop` sends SIGHUP rather than SIGTERM, and `sleep` is
+  written to ignore hang-ups
+- D) The cgroup freezer holds the SIGTERM until the grace period ends,
+  then drops it for SIGKILL
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Sleeping in `nanosleep()` is interruptible; the same `sleep` dies
+  at once outside PID 1.
+- C) Docker's documented first signal is SIGTERM.
+- D) Stopping a container does not freeze it; the freezer is used by
+  `docker pause`.
+
 ## linux-L2-01-process-lifecycle-signals-q15
 
 ```yaml
@@ -977,6 +1143,56 @@ docker run --init ubuntu:24.04 (Python 3.12.3), kernel 6.8.0-134-generic (Lima V
 
 Deleting SIG_IGN on SIGCHLD deletes the reaper.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A cleanup PR on the forking server swaps one line for a startup log.
+Which review comment names the change that must block the merge?
+
+#### Code
+
+```diff
+--- a/server.py
++++ b/server.py
+@@ -10,7 +10,7 @@ def serve(sock):
+-    signal.signal(signal.SIGCHLD, signal.SIG_IGN)
++    log.info("serving on %s", sock.getsockname())
+     while True:
+         conn, _ = sock.accept()
+         if os.fork() == 0:
+             handle(conn)
+             os._exit(0)
+         conn.close()
+```
+
+#### Options
+
+- A) The new startup log line is noise here; drop it or move it to debug
+  level
+- B) `os._exit(0)` skips atexit hooks, so each worker's buffered logs are
+  lost
+- C) Removing `SIG_IGN` leaves nobody reaping workers; zombies pile up
+  until fork fails
+- D) Closing `conn` in the parent drops the client the worker is still
+  serving
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) A startup log is a style nit, not a merge blocker.
+- B) `_exit` in a forked child is the correct call: it avoids re-running
+  the parent's atexit hooks and double-flushing inherited buffers.
+- D) After fork the worker holds its own copy of the socket; the parent
+  closing its copy is required hygiene, not a disconnect.
+
 ## linux-L2-01-process-lifecycle-signals-q16
 
 ```yaml
@@ -1055,6 +1271,53 @@ docker run --init ubuntu:24.04 (bash 5.2.21), kernel 6.8.0-134-generic (Lima VM 
 
 A trap replaces the default; add exit to keep dying.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A deploy tool sends this logger `SIGTERM`, then waits for it to exit.
+It never does. What is the bug?
+
+#### Code
+
+```bash
+#!/bin/bash
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' TERM
+while true; do
+  date >> "$tmp"
+  sleep 1
+done
+```
+
+#### Options
+
+- A) Line 3: the handler removes the file and returns, so TERM no longer
+  ends the script
+- B) Line 6: `sleep 1` blocks SIGTERM, so a kill arriving mid-sleep is
+  thrown away
+- C) Line 2: the `$(mktemp)` subshell stays behind, and it is the process
+  still alive
+- D) Line 1: a `#!/bin/bash` script ignores SIGTERM unless it runs
+  interactively
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) `sleep 1` delays the handler by at most a second; it does not
+  swallow the signal.
+- C) The command substitution finished before line 3 ran; the survivor
+  in `ps` is `tick.sh` itself.
+- D) Backwards: bash ignores SIGTERM only when interactive; a script
+  shell dies from it until a trap replaces that default.
+
 ## linux-L2-01-process-lifecycle-signals-q17
 
 ```yaml
@@ -1123,6 +1386,50 @@ docker run --init ubuntu:24.04 (Python 3.12.3), kernel 6.8.0-134-generic (Lima V
 ### Handle
 
 Every child is briefly a zombie; wait() ends it.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The child exits at 1 s; the parent sleeps until 3 s before `waitpid`.
+What does `ps -o stat= -p <child>` print at t = 2.0 s?
+
+#### Code
+
+```python
+import os, time
+pid = os.fork()
+if pid == 0:
+    time.sleep(1)
+    os._exit(3)
+time.sleep(3)
+os.waitpid(pid, 0)
+time.sleep(30)
+```
+
+#### Options
+
+- A) `S`
+- B) `X`
+- C) `Z`
+- D) `D`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) The child was `S` inside its sleep at 0.5 s, but it called `_exit`
+  at 1 s; nothing of it runs any more.
+- B) ps(1) lists `X` as "dead (should never be seen)"; an exited child
+  whose parent has not waited yet shows `Z`.
+- D) `D` is a live task blocked in the kernel; the exited child has no
+  code left to run, only an entry awaiting collection.
 
 ## linux-L2-01-process-lifecycle-signals-q18
 
@@ -1197,6 +1504,28 @@ docker run --init ubuntu:24.04 (coreutils 9.4), kernel 6.8.0-134-generic (Lima V
 
 timeout -k backs the polite TERM with a KILL.
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+A CI step wraps a flush job in `timeout 3`, but the job traps SIGTERM and
+keeps going, so the pipeline hangs. Fill the blank so the job is killed
+1 s after the TERM.
+
+#### Code
+
+```console
+$ timeout ____ 3 ./job.sh
+```
+
+#### Answer
+
+`-k 1` (accepted: `-k1`, `--kill-after=1`, `--kill-after 1`)
+
 ## linux-L2-01-process-lifecycle-signals-q19
 
 ```yaml
@@ -1255,6 +1584,45 @@ docker run --init ubuntu:24.04 (bash 5.2.21), kernel 6.8.0-134-generic (Lima VM 
 
 exec resets handlers but keeps ignored signals ignored.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The subshell ignores TERM, then execs `sleep`. What state letter does
+`ps` print after the `kill`?
+
+#### Code
+
+```console
+$ ( trap '' TERM; exec sleep 100 ) &
+$ kill $!
+$ ps -o stat= -p $!
+```
+
+#### Options
+
+- A) `Z`
+- B) `S`
+- C) `R`
+- D) `T`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Assumes exec reset TERM to its default so `sleep` died; execve(2)
+  keeps ignored signals ignored, so the kill does nothing.
+- C) An ignored signal never wakes the sleep; the process stays blocked
+  in its timer, as the verified `S` shows.
+- D) `T` needs a stop signal such as STOP; TERM's default action is to
+  terminate, and here even that is switched off.
+
 ## linux-L2-01-process-lifecycle-signals-q20
 
 ```yaml
@@ -1310,6 +1678,45 @@ docker run --init ubuntu:24.04 (bash 5.2.21), kernel 6.8.0-134-generic (Lima VM 
 
 137 is 128+9: someone sent SIGKILL.
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The background job is killed with `-9`. What does the final `echo`
+print?
+
+#### Code
+
+```console
+$ sleep 100 &
+$ kill -9 $!
+$ wait $!
+$ echo $?
+```
+
+#### Options
+
+- A) `143`
+- B) `-9`
+- C) `139`
+- D) `137`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) 143 is 128 + 15, the SIGTERM status; `-9` sends SIGKILL.
+- B) A negative code is how Python's `returncode` reports a signal
+  death; bash reports 128 + n.
+- C) 139 is 128 + 11, a SIGSEGV crash, the other famous status;
+  SIGKILL is signal 9.
+
 ## linux-L2-01-process-lifecycle-signals-q21
 
 ```yaml
@@ -1364,6 +1771,46 @@ docker run --init ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k6)
 ### Handle
 
 CONT resumes whatever the task was doing, sleep included.
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A stopped background `sleep` receives `SIGCONT`. What state letter does
+`ps` print?
+
+#### Code
+
+```console
+$ sleep 100 &
+$ kill -STOP $!
+$ kill -CONT $!
+$ ps -o stat= -p $!
+```
+
+#### Options
+
+- A) `R`
+- B) `T`
+- C) `S`
+- D) `D`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) "Continued" means eligible to run again, not busy; the task resumes
+  inside its sleep.
+- B) signal(7): CONT's default action is to continue the process if it
+  is stopped; `fg` and `bg` only send that signal.
+- D) The resumed sleep is interruptible, `S`; `D` is an uninterruptible
+  kernel wait, usually on I/O.
 
 ## linux-L2-01-process-lifecycle-signals-q22
 

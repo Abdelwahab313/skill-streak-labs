@@ -123,6 +123,46 @@ grow rc=0
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), cgroup v2 `memory.max` 300M, no swap; small/big/grow are one static allocate-and-touch helper
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Three processes share a cgroup with `memory.max = 300M` and no swap; `grow`
+makes the allocation that fails. Which process does the OOM killer kill?
+
+#### Code
+
+```
+small 60 60 60 > /dev/null &    # touch 60 MiB, then hold it
+big 150 150 60 > /dev/null &    # touch 150 MiB, then hold it
+sleep 10
+grow 120 120 5                  # touch 120 MiB
+```
+
+#### Options
+
+- A) `grow`, since its allocation is the one that could not be met
+- B) `small`, since it is the cheapest process to lose and restart
+- C) None: `grow` gets ENOMEM back and exits with an error instead
+- D) `big`, since it holds the most memory of the three processes
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) The killer does not punish the asker; it picks the highest badness,
+  and `grow` finished with rc=0 in the run.
+- B) Badness favours the kill that frees the most memory; 60 MiB would not
+  even cover `grow`'s 120 MiB.
+- C) Page-fault allocations in a full cgroup invoke the killer; they do not
+  fail with ENOMEM.
+
 ## linux-L3-03-oom-killer-q03
 
 ```yaml
@@ -190,6 +230,42 @@ full avg10=44.10 avg60=17.22 avg300=5.62 total=19827948
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), one task churning 96 MiB under `memory.high` 48M
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A throttled batch job is running when you capture this. What does
+`full avg10=44.10` mean?
+
+#### Code
+
+```
+$ cat /proc/pressure/memory
+some avg10=44.21 avg60=17.33 avg300=5.66 total=19963167
+full avg10=44.10 avg60=17.22 avg300=5.62 total=19827948
+```
+
+#### Options
+
+- A) 44.1% of the running tasks are blocked on memory at this very moment
+- B) 44.1% of RAM pages were scanned by reclaim in the last ten seconds
+- C) In the last 10 s, all non-idle tasks were stalled at once 44.1% of the time
+- D) Memory stalls have consumed 44.1% of all CPU time since the last boot
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) The averages are time shares over a window, not an instantaneous count.
+- B) PSI measures task stall time, not how much memory is being reclaimed.
+- D) Since-boot accounting is the `total=` field, in microseconds.
 
 ## linux-L3-03-oom-killer-q04
 
@@ -331,6 +407,37 @@ a cgroup. The kernel killer is a last-resort allocator rescue.
 ### Handle
 
 oomd wins on timing and granularity, not kill speed.
+
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+A design review asks what `systemd-oomd` adds on top of the kernel OOM
+killer. Four teammates answer; which explanation is wrong?
+
+#### Options
+
+- A) It acts on sustained PSI and swap signals while the host degrades, not after an allocation fails
+- B) It kills whole cgroups picked by policy, so the unit behind the pressure goes, not the largest process
+- C) Its edge is raw speed: a userspace SIGKILL skips the kernel's locking, so its kills land sooner
+- D) Each unit opts in with `ManagedOOMMemoryPressure=kill` and can override the pressure limit
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Correct: oomd acts on pressure and swap thresholds before the kernel
+  ever reaches an OOM.
+- B) Correct: its unit of action is a cgroup, chosen by policy.
+- D) Correct: `ManagedOOMMemoryPressure=kill` makes a unit a candidate,
+  and `ManagedOOMMemoryPressureLimit=` overrides the oomd.conf default for
+  it.
 
 ## linux-L3-03-oom-killer-q07
 
@@ -564,6 +671,43 @@ Read the constraint field before blaming the host.
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), 128 MiB touched in a 64M `memory.max` cgroup
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A containerized worker keeps dying although the host has gigabytes of free
+memory. What do these kernel log lines establish?
+
+#### Code
+
+```
+[  128.629516] lazy invoked oom-killer: gfp_mask=0xcc0(GFP_KERNEL), order=0, oom_score_adj=0
+[  128.640258] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=/,mems_allowed=0-1,oom_memcg=/etl2,task_memcg=/etl2,task=lazy,pid=170,uid=0
+[  128.641745] Memory cgroup out of memory: Killed process 170 (lazy) total-vm:131924kB, anon-rss:65152kB, file-rss:0kB, shmem-rss:512kB, UID:0 pgtables:168kB oom_score_adj:0
+```
+
+#### Options
+
+- A) A kernel accounting bug: the host is not out of memory, so it is spurious
+- B) The `/etl2` cgroup hit its own limit; free host memory does not matter
+- C) The host-wide killer picked it for its score, as `oom_score_adj` was 0
+- D) One NUMA node ran dry before allocations could fall back to the other
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) The two numbers measure different scopes; no contradiction, no bug.
+- C) The host-wide killer only runs when the *host* is out of memory; the
+  constraint field rules it out.
+- D) A node-policy OOM reports `CONSTRAINT_MEMORY_POLICY`, not memcg.
+
 ## linux-L3-03-oom-killer-q11
 
 ```yaml
@@ -744,6 +888,45 @@ VmSwap:	       0 kB
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), MemTotal 4005556 kB, no swap; $P touches 512 MiB
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A process holds 512 MiB resident on a 3.8 GiB host with no swap. You step
+its `oom_score_adj`; what is the missing `oom_score`?
+
+#### Code
+
+```
+# for a in 0 1000 -1000; do echo $a > /proc/$P/oom_score_adj; echo "adj=$a oom_score=$(cat /proc/$P/oom_score)"; done
+adj=0 oom_score=?
+adj=1000 oom_score=1420
+adj=-1000 oom_score=0
+```
+
+#### Options
+
+- A) `754`
+- B) `131`
+- C) `710`
+- D) `13`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) The raw badness in thousandths of memory; 6.8 reports it rescaled as
+  `(1000 + badness) × 2/3`.
+- C) The midpoint of 0 and 1420, which forgets that -1000 is a special
+  case reported as 0, not the bottom of a linear scale.
+- D) The percentage of memory used; `oom_score` is not a percentage.
+
 ## linux-L3-03-oom-killer-q14
 
 ```yaml
@@ -809,6 +992,45 @@ shell: -1000  app: 0
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), bash 5.2
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This launcher should shield the app from the OOM killer, yet it prints
+`shell: -1000  app: 0`. What causes it?
+
+#### Code
+
+```
+lazy 16 16 30 > /dev/null &
+echo -1000 > /proc/$$/oom_score_adj
+echo "shell: $(cat /proc/$$/oom_score_adj)  app: $(cat /proc/$!/oom_score_adj)"
+kill $!
+```
+
+#### Options
+
+- A) `$!` inside the `$(...)` names the subshell running `cat`, not the app
+- B) The read races the kernel copying the shell's new value down to the app
+- C) The `-1000` is written after the app was forked, so only the shell gets it
+- D) The `&` puts the app in its own process group, which resets its value to 0
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) `$!` still holds the background job's PID inside the substitution;
+  with the write moved first, this same line prints `app: -1000`.
+- B) Nothing is copied later: the value is inherited once, at `fork()`.
+- D) Backgrounding resets nothing: a job started with `&` after the write
+  reads -1000.
 
 ## linux-L3-03-oom-killer-q15
 
@@ -877,6 +1099,28 @@ oom_group_kill 0
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), two 100 MiB jobs killed in a 64M cgroup during the window
 
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+Order the lines into a check that reports how many OOM kills hit the `db`
+cgroup in the last minute.
+
+#### Steps
+
+- A) `after=$(awk '/^oom_kill /{print $2}' /sys/fs/cgroup/db/memory.events)`
+- B) `[ "$after" -gt "$before" ] && echo "db: $((after - before)) OOM kills in the last minute"`
+- C) `before=$(awk '/^oom_kill /{print $2}' /sys/fs/cgroup/db/memory.events)`
+- D) `sleep 60`
+
+#### Answer
+
+C, D, A, B
+
 ## linux-L3-03-oom-killer-q16
 
 ```yaml
@@ -940,6 +1184,29 @@ grep-rc=0
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), GNU grep 3.11
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+The forensics script finds no OOM kills, yet a container died in one. Fill
+the blank so the search also catches memory cgroup kills.
+
+#### Code
+
+```
+# dmesg | grep "Out of memory"; echo "grep-rc=$?"
+grep-rc=1
+# dmesg | grep ____ "Out of memory"; echo "grep-rc=$?"
+```
+
+#### Answer
+
+`-i` (accepted: `--ignore-case`)
+
 ## linux-L3-03-oom-killer-q17
 
 ```yaml
@@ -994,6 +1261,44 @@ adj=-1000 oom_score=0
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), MemTotal 4005556 kB, no swap
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+`$P` holds 512 MiB resident on a 3.8 GiB swapless host, where its
+`oom_score` reads 754 at adj 0. What does the second line print?
+
+#### Code
+
+```
+echo -1000 > /proc/$P/oom_score_adj
+cat /proc/$P/oom_score
+```
+
+#### Options
+
+- A) `754`, since the adjustment counts only when a victim is picked
+- B) `0`, since -1000 takes the task out of candidacy altogether
+- C) `87`, since -1000 shifts the badness down by all of memory
+- D) `-17`, the legacy disable value the kernel reports for it
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) The score file includes the adjustment: in the same run, adj 500 read
+  1087 and adj -500 read 421.
+- C) That is the plain linear shift, `(1000 + 131 - 1000) × 2/3`; -1000 alone
+  is special-cased to 0.
+- D) -17 is what the legacy `oom_adj` file shows for -1000; `oom_score` is a
+  different file.
 
 ## linux-L3-03-oom-killer-q18
 
@@ -1062,6 +1367,48 @@ unobserved. Fix the indexer's footprint or its limit instead.
 
 Immunity for the biggest process moves the kill to bystanders.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The PR says "the indexer keeps getting OOM-killed; make it immune". It is
+the largest process on its hosts. Which review comment names the risk that
+should block it?
+
+#### Code
+
+```diff
+--- a/units/indexer.service
++++ b/units/indexer.service
+@@ -3,4 +3,5 @@
+ [Service]
+ ExecStart=/usr/bin/indexer --heap 12g
+ Restart=on-failure
++OOMScoreAdjust=-1000
+ MemoryAccounting=yes
+```
+
+#### Options
+
+- A) Exempting the largest process points the killer at sshd, the agent and journald while the indexer grows
+- B) OOMScoreAdjust accepts only -999 to 1000 in unit files, so -1000 fails to parse and the unit won't start
+- C) Restart=on-failure never fires after an OOM kill, since systemd does not count a SIGKILL as a failure
+- D) MemoryAccounting=yes is redundant with this fleet's defaults and could be dropped as noise in this change
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) The documented range is -1000 to 1000; the value parses.
+- C) Death by an unclean signal counts as a failure for `on-failure`.
+- D) A tidiness nit; it changes no kill decision.
+
 ## linux-L3-03-oom-killer-q19
 
 ```yaml
@@ -1126,6 +1473,45 @@ cgroup-scoped OOMs untouched — they still pick by badness.
 ### Handle
 
 Killing the asker spares the hog.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A PR for the shared build hosts says "skip the slow OOM scan". Which review
+comment names the risk that should block it?
+
+#### Code
+
+```diff
+--- a/sysctl.d/70-oom.conf
++++ b/sysctl.d/70-oom.conf
+@@ -1,2 +1,3 @@
+ # shared build hosts
+ vm.panic_on_oom = 0
++vm.oom_kill_allocating_task = 1
+```
+
+#### Options
+
+- A) Setting it to 1 makes the kernel panic on OOM instead of killing, so every host reboots mid-build
+- B) It kills whoever allocates at the wrong moment, often a small shell or agent, while the runaway build lives
+- C) The knob takes effect only when panic_on_oom is 2, so in this file it is silently ignored at boot
+- D) It must be paired with memory.oom.group on each build cgroup, or the sysctl write fails with EINVAL
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Panicking is `vm.panic_on_oom`, a different knob, set to 0 here.
+- C) The two knobs are independent; no such dependency exists.
+- D) No pairing is required; the sysctl write succeeds on its own.
 
 ## linux-L3-03-oom-killer-q20
 
@@ -1248,6 +1634,50 @@ oom_group_kill 0
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), 128 MiB touched in a 64M `memory.max` cgroup
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+An ETL container with `memory.max = 64M` restarts every few minutes,
+although the host shows gigabytes free. Which change fixes the cause rather
+than moving it?
+
+#### Code
+
+```
+[  128.640258] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=/,mems_allowed=0-1,oom_memcg=/etl2,task_memcg=/etl2,task=lazy,pid=170,uid=0
+[  128.641745] Memory cgroup out of memory: Killed process 170 (lazy) total-vm:131924kB, anon-rss:65152kB, file-rss:0kB, shmem-rss:512kB, UID:0 pgtables:168kB oom_score_adj:0
+```
+
+#### Options
+
+- A) Set `oom_score_adj` to -1000 on the job so that it survives the limit
+- B) Turn on `memory.oom.group` so the whole container dies as one unit
+- C) Set `vm.oom_kill_allocating_task` so the scan is skipped next time
+- D) Raise `memory.max` above the job's working set, or shrink its footprint
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Exemption does not make the job fit; the limit still binds at 64 MiB
+  and the pressure lands on whatever else is in the cgroup.
+- B) Changes how it dies, not whether.
+- C) Does not apply to cgroup OOMs, and changes only the victim.
+
+#### Why
+
+The constraint field names the cgroup, so the host's free memory is beside
+the point. `anon-rss` of 65152 kB sits right at the 64M limit: the job does
+not fit its box, so resize the limit or the job. Exemptions, group kills and
+victim-selection knobs change who dies or how, not whether.
 
 ## linux-L3-03-oom-killer-q21
 
@@ -1379,6 +1809,46 @@ grow rc=0
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), cgroup v2 `memory.max` 300M, no swap
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Three processes share a cgroup with `memory.max = 300M` and no swap;
+`grow` makes the allocation that fails. With the sysctl below set, which
+process does the OOM killer kill?
+
+#### Code
+
+```
+# echo 1 > /proc/sys/vm/oom_kill_allocating_task
+small 60 60 60 > /dev/null &    # touch 60 MiB, then hold it
+big 150 150 60 > /dev/null &    # touch 150 MiB, then hold it
+sleep 10
+grow 120 120 5                  # touch 120 MiB
+```
+
+#### Options
+
+- A) `grow`, because it made the failing allocation and the knob targets it
+- B) None of them: `grow`'s allocation returns ENOMEM and the job carries on
+- C) `small`, being the most recently created task in the memory cgroup
+- D) `big`, since a memory cgroup OOM still picks the highest-badness task
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) The intuitive reading of the knob — true only for a global OOM.
+- B) Page-fault allocations in a full cgroup invoke the killer; they do not
+  fail with ENOMEM.
+- C) Recency plays no role in victim selection.
+
 ## linux-L3-03-oom-killer-q23
 
 ```yaml
@@ -1447,6 +1917,42 @@ full avg10=0.23 avg60=6.24 avg300=2.92 total=10702713
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), read after the throttled job was stopped
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A watchdog reads the `etl` cgroup's pressure file a while after its
+throttled job was stopped. Is the cgroup stalling now?
+
+#### Code
+
+```
+$ cat /sys/fs/cgroup/etl/memory.pressure
+some avg10=0.23 avg60=6.24 avg300=2.92 total=10703101
+full avg10=0.23 avg60=6.24 avg300=2.92 total=10702713
+```
+
+#### Options
+
+- A) No: `avg10` is near zero; the minute and five-minute averages lag behind
+- B) Yes: `total` is over ten million, so stalls are still accumulating now
+- C) Yes: `avg60` at 6.24 means stalls for 6.24 s out of the last minute alone
+- D) No: `full` equals `some`, which means the tasks in it have all exited
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) `total` only grows; read its change over time, not its size.
+- C) The averages are percentages of time, not seconds.
+- D) `some` ≈ `full` means one task dominated, not that tasks exited.
+
 ## linux-L3-03-oom-killer-q24
 
 ```yaml
@@ -1509,3 +2015,43 @@ adj=-1000 oom_score=0
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), MemTotal 4005556 kB, no swap
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A process holds 512 MiB resident on a 3.8 GiB host with no swap. You step
+its `oom_score_adj`; what is the missing `oom_score`?
+
+#### Code
+
+```
+# for a in 0 500 1000; do echo $a > /proc/$P/oom_score_adj; echo "adj=$a oom_score=$(cat /proc/$P/oom_score)"; done
+adj=0 oom_score=754
+adj=500 oom_score=?
+adj=1000 oom_score=1420
+```
+
+#### Options
+
+- A) `1254`
+- B) `1087`
+- C) `1131`
+- D) `754`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Adds the adj straight onto the score; the adj is added to the badness,
+  which is scaled by 2/3 on the way out.
+- C) Treats the adj as a percentage multiplier (754 × 1.5); it adds a share
+  of memory instead.
+- D) Assumes the file ignores the adj until a kill; the score moves with
+  every adj value, as the 1420 at adj 1000 shows.

@@ -519,6 +519,43 @@ exit=1
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+In this container `/var/log` is a plain directory, not a mount point.
+What does the command print?
+
+#### Code
+
+```sh
+findmnt -n -o TARGET -T /var/log
+```
+
+#### Options
+
+- A) `/var/log`, the path itself, reported as its own target
+- B) `/`, the mount point of the filesystem holding the path
+- C) Nothing, and it exits 1, because the path is no mount point
+- D) `/var`, the directory one level above the given path
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) findmnt reports a path as its own target only when it is a
+  mountpoint; here `-T` walks up the path elements instead.
+- C) That is plain `findmnt /var/log` without `-T`, which exits 1; `-T`
+  exists precisely to resolve non-mountpoint paths.
+- D) `-T` keeps walking up until it reaches a mountpoint; `/var` is an
+  ordinary directory on the root filesystem too.
+
 ## linux-L2-07-filesystems-mounts-q11
 
 ```yaml
@@ -709,6 +746,48 @@ UUID=9a8b7c6d-1234-4f00-9abc-def012345678 /data ext4 defaults,nofail 0 2
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A PR adds this provisioning script. The first host it ran on failed to
+find its root filesystem at the next boot. What caused it?
+
+#### Code
+
+```sh
+#!/bin/bash
+# add-disk.sh UUID: register a new data disk at /data
+set -e
+mkdir -p /data
+echo "UUID=$1 /data ext4 defaults,nofail 0 2" > /etc/fstab
+echo "added /data"
+```
+
+#### Options
+
+- A) Line 3: `set -e` aborts on the existing /data, leaving fstab half-written
+- B) Line 5: pass number 2 makes boot fsck /data before root, and that fails
+- C) Line 5: `>` truncates /etc/fstab, dropping every entry, root included
+- D) Line 5: `nofail` lets systemd skip every mount it cannot reach, root too
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) `mkdir -p` succeeds when /data already exists, and an abort there
+  would leave fstab untouched; the run printed `added /data`.
+- B) Pass 2 orders /data's check after root's pass 1 (fstab(5)); it
+  cannot make the root entry disappear.
+- D) `nofail` makes only its own mount wanted instead of required
+  (systemd.mount(5)); root is missing because its line is gone.
+
 ## linux-L2-07-filesystems-mounts-q14
 
 ```yaml
@@ -768,6 +847,44 @@ new.txt
 ```
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+`/srv/appdata` holds `f.txt`. What do these commands print?
+
+#### Code
+
+```sh
+mount --bind -o ro /srv/appdata /var/www/data
+touch /srv/appdata/new.txt
+ls /var/www/data
+```
+
+#### Options
+
+- A) `f.txt` alone; the read-only view is fixed at bind time
+- B) `new.txt` alone; the bind hides what the directory held before
+- C) An EROFS error from `touch`, then `f.txt` alone from `ls`
+- D) `f.txt` and `new.txt`; both paths reach the same files
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) A bind is a live second view of the same directory, not a copy;
+  a change through either path shows through the other at once.
+- B) The bind hides only what `/var/www/data` held before; what it shows
+  is `/srv/appdata`'s own contents, `f.txt` included.
+- C) mount(8): `ro` on a bind applies to that mountpoint only;
+  `/srv/appdata` stays writable.
 
 ## linux-L2-07-filesystems-mounts-q15
 
@@ -844,6 +961,50 @@ buffering. After fixing the type, the same command printed `Success, no
 errors or warnings detected`.
 docker ubuntu:24.04 (privileged), util-linux 2.39.3, kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Before rebooting, you check a teammate's new fstab line with
+`findmnt --verify`. It exits 0 — what has to change before the reboot?
+
+#### Code
+
+```
+$ cat fstab.new
+UUID=e9cf2711-6e15-4ce7-a1b4-fff3dda2a12c /var/data ext5 defaults,nofail 0 2
+$ findmnt --verify --tab-file fstab.new
+
+0 parse errors, 0 errors, 2 warnings
+/var/data
+   [W] ext5 seems unsupported by the current kernel
+   [W] ext5 does not match with on-disk ext4
+```
+
+#### Options
+
+- A) The UUID: findmnt could not match it to any block device on this host
+- B) The type: `ext5` is a typo, and the filesystem on disk is really ext4
+- C) Nothing: exit 0 with no errors means the line mounts, warnings or not
+- D) The options: `nofail` masks the mismatch and has to be dropped first
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) The second warning compares against the on-disk type, which means the
+  UUID resolved.
+- C) Warnings are how `--verify` flags unusable entries; the exit code alone
+  hides them.
+- D) `nofail` only tolerates a missing device; it neither causes nor masks
+  a type mismatch.
+
 ## linux-L2-07-filesystems-mounts-q16
 
 ```yaml
@@ -912,6 +1073,51 @@ the mount.
 ### Handle
 
 nofail without a service dependency writes under the mount point.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A PR adds the uploads volume to fstab; the upload service writes into
+`/srv/uploads` from the moment it starts. Which review comment names the
+real risk?
+
+#### Code
+
+```diff
+--- a/etc/fstab
++++ b/etc/fstab
+@@ -1,2 +1,3 @@
+ UUID=6cfa8a3c-3a2e-4bcd-9f01-52ce18b7a5d4  /      ext4  defaults         0  1
+ UUID=0c1d2e3f-4a5b-6c7d-8e9f-a0b1c2d3e4f5  /boot  ext4  defaults         0  2
++UUID=9a8b7c6d-1234-4f00-9abc-def012345678  /srv/uploads  ext4  defaults,nofail  0  2
+```
+
+#### Options
+
+- A) If the volume is missing, uploads land on `/` and vanish under the
+  mount later
+- B) fs_passno 2 adds an fsck to every boot; data volumes should use 0 to
+  boot fast
+- C) Use the `/dev/sdc1` path here; UUIDs change when a volume is restored
+  from backup
+- D) `defaults` already includes `nofail`, so repeating it here is only
+  noise
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) A pass-2 fsck on a clean journaled filesystem is a quick replay check;
+  it is not the risk here.
+- C) Restores preserve the superblock UUID; device names are what shift.
+- D) `defaults` is rw,suid,dev,exec,auto,nouser,async — no `nofail`.
 
 ## linux-L2-07-filesystems-mounts-q17
 
@@ -1037,6 +1243,43 @@ All captures above are verbatim from one live run; after
 `: > /proc/176/fd/3`, the next `df -h /var/log/app` showed `Used 0`.
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+`df` shows 300M used on /var/log/app, `du` finds nothing, and
+`lsof +L1` returns the line below. The service cannot restart until the
+maintenance window; what frees the space now?
+
+#### Code
+
+```
+COMMAND PID USER   FD   TYPE DEVICE  SIZE/OFF NLINK NODE NAME
+sleep   176 root    3w   REG  0,50  314572800     0    2 /var/log/app/scratch.log (deleted)
+```
+
+#### Options
+
+- A) Run `rm -f /var/log/app/scratch.log` again, this time forcing it
+- B) Run `sync` so the kernel writes out and releases the deleted blocks
+- C) Truncate the file through its descriptor: `: > /proc/176/fd/3`
+- D) Remount `/var/log/app` read-only so the writer's descriptor is closed
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) The name is already gone; `rm` has nothing left to remove.
+- B) `sync` flushes dirty data; it cannot deallocate an open inode.
+- D) The remount fails while a file is open for writing, and it closes
+  nothing.
+
 ## linux-L2-07-filesystems-mounts-q18
 
 ```yaml
@@ -1093,6 +1336,30 @@ same path boot will take.
 ### Handle
 
 mkfs, read the UUID, append, verify, mount by mount point.
+
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+`/data` already exists as an empty directory. Order the steps to put a
+filesystem on `/dev/sdc1` and make it mount at `/data` on every boot,
+checking the fstab edit before anything relies on it.
+
+#### Steps
+
+- A) `findmnt --verify`
+- B) `mkfs.ext4 /dev/sdc1`
+- C) `mount /data`
+- D) `echo 'UUID=<uuid-from-blkid> /data ext4 defaults,nofail 0 2' | sudo tee -a /etc/fstab`
+- E) `blkid /dev/sdc1`
+
+#### Answer
+
+B, E, D, A, C
 
 ## linux-L2-07-filesystems-mounts-q19
 
@@ -1158,6 +1425,28 @@ tmpfs            64M     0   64M   0% /mnt/scratch
 ```
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6); VM with 7.7 GiB RAM (the default is half)
+
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+A CI job wants a 64 MiB RAM scratch area, but `df` reports 4.0G for it
+on an 8 GB runner. Fill the blank to cap it.
+
+#### Code
+
+```sh
+mount -t tmpfs -o ____ tmpfs /mnt/scratch
+df -h /mnt/scratch
+```
+
+#### Answer
+
+`size=64m` (accepted: `size=64M`, `size=67108864`)
 
 ## linux-L2-07-filesystems-mounts-q20
 
@@ -1226,6 +1515,45 @@ step4 ls:
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6) (printed `ls /m` after each step)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Two tmpfs mounts land on the same empty directory, then one `umount`.
+What does `ls /m` print after it?
+
+#### Code
+
+```sh
+mount -t tmpfs tmpfs /m && touch /m/a    # ls /m prints: a
+mount -t tmpfs tmpfs /m && touch /m/b    # ls /m prints: b
+umount /m                                # ls /m prints: ?
+```
+
+#### Options
+
+- A) `a`, the first tmpfs uncovered again by removing the top one
+- B) `b`, since umount detaches the oldest mount at that path first
+- C) Nothing; one umount clears every mount stacked on the path
+- D) `a b`, since stacked mounts merge their files like an overlay
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) umount(2) removes the topmost filesystem mounted on the target;
+  the older one is what reappears.
+- C) Each umount peels one layer; a second `umount /m` is what reveals
+  the empty directory.
+- D) Plain mounts stack and hide, they do not merge; the run shows only
+  `a` after the first umount.
+
 ## linux-L2-07-filesystems-mounts-q21
 
 ```yaml
@@ -1279,6 +1607,45 @@ touch: cannot touch '/var/www/data/x.txt': Read-only file system
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+`/srv/appdata` is a writable directory. As root, you bind it read-only
+and write through the bound path. What does `touch` print?
+
+#### Code
+
+```sh
+mount --bind -o ro /srv/appdata /var/www/data
+touch /var/www/data/x.txt
+```
+
+#### Options
+
+- A) `touch: cannot touch '/var/www/data/x.txt': Permission denied`
+- B) `touch: cannot touch '/var/www/data/x.txt': Operation not permitted`
+- C) `touch: cannot touch '/var/www/data/x.txt': Read-only file system`
+- D) No output; `x.txt` appears under both paths at once
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) EACCES is a permission-bit refusal, which root passes; a write
+  into a read-only mount fails with EROFS instead (open(2)).
+- B) EPERM is a privilege refusal; the mount flag stops this write
+  regardless of privilege, and it reports EROFS.
+- D) Since util-linux 2.27, mount applies options given with `--bind`
+  through an extra remount (mount(8)); "ro is ignored on a bind" dates
+  from before that.
+
 ## linux-L2-07-filesystems-mounts-q22
 
 ```yaml
@@ -1328,6 +1695,43 @@ tmpfs
 ```
 
 docker ubuntu:24.04 (privileged), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+In this container a service keeps its cache at `/dev/shm/cache.db`, and
+a teammate asks whether it survives a reboot. What does this print?
+
+#### Code
+
+```sh
+findmnt -n -o FSTYPE -T /dev/shm/cache.db
+```
+
+#### Options
+
+- A) `overlay`
+- B) `devtmpfs`
+- C) `ramfs`
+- D) `tmpfs`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) `overlay` is the container's root filesystem; `-T` stops at the
+  nearest enclosing mount, which is `/dev/shm`.
+- B) `/dev/shm` is a mount of its own, so the filesystem behind `/dev`
+  never answers for files inside it.
+- C) ramfs is the older facility without size limits or swap
+  (tmpfs(5)); `/dev/shm` is mounted as tmpfs.
 
 ## linux-L2-07-filesystems-mounts-q23
 
@@ -1446,4 +1850,43 @@ fuser's c flag means some process's cwd pins the mount.
 The Output above is verbatim from a live run (a `sleep` started with
 `cd /mnt/backup`).
 docker ubuntu:24.04 (privileged), psmisc `fuser`, kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+`umount /mnt/backup` said "target is busy", so you ran `fuser -vm`. What
+is holding the mount?
+
+#### Code
+
+```
+$ fuser -vm /mnt/backup
+                     USER        PID ACCESS COMMAND
+/mnt/backup:         root     kernel mount /mnt/backup
+                     root        141 ..c.. sleep
+```
+
+#### Options
+
+- A) The kernel itself holds it, so only a lazy `umount -l` can detach it
+- B) root's shell has a file open for writing somewhere inside the mount
+- C) A process named `mount` pins it; killing that process frees the mount
+- D) PID 141, a `sleep`, has its current directory there (the `c` flag)
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) The `kernel` row is the mount entry; it is present for every mounted
+  filesystem.
+- B) A file open for writing would show `F` in the ACCESS column; this
+  row shows only `c`.
+- C) `mount` in that row is the access description, not a command name.
 

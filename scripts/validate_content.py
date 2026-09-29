@@ -37,6 +37,10 @@ FORMATS = {
     "critique": ["Explanations"],
     "case-file": ["Scenario"],
 }
+LAUNCH_FORMATS = {"mcq", "what-breaks", "debug-snippet", "fill-blank", "cloze-config",
+                  "predict-output", "order-steps", "command-recall"}
+# Parent sections a `### Launch` rendition reuses unless it overrides them.
+LAUNCH_INHERITS = ["Why", "Handle", "Deeper", "Probe", "Verified-output"]
 HANDS_ON = {"tap-line", "parsons", "trace-state", "scheduler", "make-it-break", "min-edit"}
 TOOL_OUTPUT = {"compiler-says", "read-the-output"}
 META_REQUIRED = ["id", "format", "difficulty", "tags", "source", "last-verified", "status"]
@@ -92,21 +96,53 @@ def parse_questions(text, lesson_id):
     return questions
 
 
-def split_sections(body):
-    """`### ` headings outside code fences; tool output inside a fence may contain `### ` lines."""
+def split_sections(body, prefix="### "):
+    """Headings outside code fences; tool output inside a fence may contain `### ` lines."""
     sections, name, buf, fence = {}, None, [], False
     for line in body.splitlines(keepends=True):
         if line.startswith("```"):
             fence = not fence
-        if not fence and line.startswith("### "):
+        if not fence and line.startswith(prefix):
             if name is not None:
                 sections[name] = "".join(buf).strip()
-            name, buf = line[4:].strip(), []
+            name, buf = line[len(prefix):].strip(), []
         elif name is not None:
             buf.append(line)
     if name is not None:
         sections[name] = "".join(buf).strip()
     return sections
+
+
+def launch_view(q):
+    """A non-launch item's `### Launch` rendition, as a question in its launch format with the same id."""
+    subs = split_sections(q["sections"]["Launch"], "#### ")
+    fmt = subs.pop("Format", "").strip("` \n")
+    sec = {s: q["sections"][s] for s in LAUNCH_INHERITS if s in q["sections"]} | subs
+    return {"id": q["id"], "meta": {**q["meta"], "format": fmt}, "sections": sec}
+
+
+def bundle_view(q):
+    """What the launch app shows for a question: itself, its Launch rendition, or nothing."""
+    if q["meta"].get("format") in LAUNCH_FORMATS:
+        return q
+    return launch_view(q) if "Launch" in q["sections"] else None
+
+
+def check_launch(q):
+    qid, view = q["id"], launch_view(q)
+    fmt, sec = view["meta"]["format"], view["sections"]
+    if q["meta"].get("format") in LAUNCH_FORMATS:
+        return [f"{qid}: `### Launch` on an item already in a launch format"]
+    if fmt not in LAUNCH_FORMATS:
+        return [f"{qid}: Launch `#### Format` must be one of {sorted(LAUNCH_FORMATS)}, got `{fmt}`"]
+    errors = [f"{qid}: Launch {fmt} missing `#### {s}`"
+              for s in CORE + FORMATS[fmt] + (["Why not"] if "Options" in sec else []) if s not in sec]
+    if "Options" in sec:
+        if len(option_lines(sec["Options"])) != 4:
+            errors.append(f"{qid}: Launch expected 4 options A-D")
+        elif not key_letter(fmt, sec.get("Answer", "")):
+            errors.append(f"{qid}: Launch cannot read key letter from `#### Answer`")
+    return errors
 
 
 def option_lines(section_text):
@@ -122,6 +158,20 @@ def key_letter(fmt, answer):
         m = re.search(r"\b([A-D])\b\s*$", answer.splitlines()[0]) if answer else None
         return m.group(1) if m else None
     return answer[0] if answer[:1] in "ABCD" and (len(answer) == 1 or not answer[1].isalnum()) else None
+
+
+def key_balance_errors(keys, longest, option_items, v2):
+    if not option_items:
+        return []
+    errors = []
+    max_share = 0.40 if v2 else 0.50
+    max_long = 0.35 if v2 else 0.40
+    top, n = keys.most_common(1)[0]
+    if n / option_items > max_share:
+        errors.append(f"key `{top}` used {n}/{option_items} ({n/option_items:.0%}) > {max_share:.0%}")
+    if longest / option_items > max_long:
+        errors.append(f"key strictly longest in {longest}/{option_items} ({longest/option_items:.0%}) > {max_long:.0%}")
+    return errors
 
 
 def check_lesson(path):
@@ -210,14 +260,26 @@ def check_lesson(path):
             if meta.get("variant-of") and meta["variant-of"] not in {x["id"] for x in live}:
                 errors.append(f"{qid}: variant-of points to unknown id {meta['variant-of']}")
 
-    if option_items:
-        max_share = 0.40 if v2 else 0.50
-        max_long = 0.35 if v2 else 0.40
-        top, n = keys.most_common(1)[0]
-        if n / option_items > max_share:
-            errors.append(f"key `{top}` used {n}/{option_items} ({n/option_items:.0%}) > {max_share:.0%}")
-        if longest / option_items > max_long:
-            errors.append(f"key strictly longest in {longest}/{option_items} ({longest/option_items:.0%}) > {max_long:.0%}")
+    errors += key_balance_errors(keys, longest, option_items, v2)
+
+    if any("Launch" in q["sections"] for q in live):
+        # Key balance as the launch app shows it: native launch items plus Launch renditions.
+        keys, longest, option_items = Counter(), 0, 0
+        for q in live:
+            if "Launch" in q["sections"]:
+                errors += check_launch(q)
+            view = bundle_view(q)
+            opts = option_lines(view["sections"].get("Options", "")) if view else {}
+            k = key_letter(view["meta"]["format"], view["sections"].get("Answer", "")) if view else None
+            if len(opts) != 4 or not k:
+                continue
+            option_items += 1
+            keys[k] += 1
+            lens = {l: len(o) for l, o in opts.items()}
+            longest += lens[k] > max(v for l, v in lens.items() if l != k)
+            if v2 and view is not q and min(lens.values()) < 0.7 * max(lens.values()):
+                warnings.append(f"{q['id']}: Launch option lengths {sorted(lens.values())} exceed ±30% spread")
+        errors += [f"bundle view: {e}" for e in key_balance_errors(keys, longest, option_items, v2)]
 
     if fm.get("skill") in SCENARIO_SKILLS:
         fmts = Counter(q["meta"].get("format") for q in live)

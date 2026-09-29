@@ -249,6 +249,47 @@ procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu----
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), 400 MiB churn in a 200M `memory.max` cgroup, 1 GiB swap file; procps-ng 4.0.4
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+An on-call page says a service host feels slow. Given this `vmstat 1 4`,
+what is the machine doing right now?
+
+#### Code
+
+```
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 1  0 323164 3662676    148  31572  495 1354   495  1354  648    0  1 13 86  0  0  0
+ 1  0 332184 3665700    148  31588 9280 8912  9280  8912 1306  341  1 21 78  0  0  0
+ 1  0 340424 3669224    148  31604 10608 10008 10608 10008 1239  322  1 19 80  0  0  0
+ 1  0 344800 3664440    148  31620 10028 9644 10028  9644 1218  404  0 18 79  2  0  0
+```
+
+#### Options
+
+- A) Nothing alarming: 3.6 GB of `free` rules out any memory pressure here
+- B) Moving pages to and from swap every second, about 10 MB/s each way
+- C) Heavy file I/O only: `bi`/`bo` are the busy columns, and swap is idle
+- D) Recovering from past pressure: `swpd` is high but its pages stay put
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Host-wide `free` ignores per-cgroup limits; a capped service swaps with
+  gigabytes idle next to it.
+- C) `bi`/`bo` equal `si`/`so` here because the swap I/O is the block I/O.
+- D) Only true when `si`/`so` sit at 0; the first line is the since-boot
+  average, the rest are live.
+
 ## linux-L2-02-memory-observability-q05
 
 ```yaml
@@ -327,6 +368,47 @@ Shmem:             21128 kB
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), Ubuntu 24.04 userland
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+`/tmp` is a tmpfs mount, and the comments show what each `grep` printed.
+What does the last `grep` report for `Cached`?
+
+#### Code
+
+```
+# grep -E '^(Cached|Shmem):' /proc/meminfo    # Cached 21128, Shmem 21128
+# dd if=/dev/zero of=/tmp/blob bs=1M count=512 status=none
+# grep -E '^(Cached|Shmem):' /proc/meminfo    # Cached 545404, Shmem 545404
+# sync; echo 3 > /proc/sys/vm/drop_caches
+# grep -E '^(Cached|Shmem):' /proc/meminfo    # Cached ?, Shmem 545416
+```
+
+#### Options
+
+- A) `Cached: 545416 kB`
+- B) `Cached: 21128 kB`
+- C) `Cached: 524288 kB`
+- D) `Cached: 0 kB`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Treats the tmpfs file as clean page cache; its pages are the file's
+  only copy, so the drop cannot free them.
+- C) Assumes the 21128 kB baseline was droppable file cache; it equals
+  Shmem, so it is shmem too and stays.
+- D) `echo 3` frees clean cache and slab only; every kB of `Cached` here
+  is Shmem, which no drop releases.
 
 ## linux-L2-02-memory-observability-q06
 
@@ -501,6 +583,45 @@ $ dd if=/mnt/big of=/dev/null bs=1M
 ```
 
 QEMU guest (TCG, virtio-blk): Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), GNU coreutils 9.4
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+`big` is 2.5 GiB, the caches were just dropped, and the host has 3.6 GiB
+available. What does the second, identical `dd` report?
+
+#### Code
+
+```
+$ dd if=/mnt/big of=/dev/null bs=1M
+2560+0 records in
+2560+0 records out
+2684354560 bytes (2.7 GB, 2.5 GiB) copied, 33.6047 s, 79.9 MB/s
+$ dd if=/mnt/big of=/dev/null bs=1M
+```
+
+#### Options
+
+- A) About the same, near 80 MB/s, because every read goes to the disk
+- B) Somewhat faster, near 160 MB/s, as disk read-ahead has warmed up
+- C) Slightly slower, since each read checks the cache before the disk
+- D) Several times faster, since the pages now come from the page cache
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) True only under cache pressure or with `iflag=direct`.
+- B) Read-ahead helps the *first* sequential pass; it cannot explain an
+  8x jump.
+- C) Cache lookup is part of every buffered read and costs nanoseconds.
 
 ## linux-L2-02-memory-observability-q09
 
@@ -800,6 +921,53 @@ PAGE: host swapping (103780)
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), procps-ng 4.0.4, bash 5.2
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This check pages on-call although swap traffic stopped minutes ago.
+What causes it?
+
+#### Code
+
+```
+#!/bin/bash
+# page when the host is actively swapping
+line=$(vmstat 1 2 | tail -1)
+swapping=$(echo "$line" | awk "{print \$3}")
+if [ "$swapping" -gt 0 ]; then
+  echo "PAGE: host swapping (${swapping})"
+fi
+```
+
+#### Options
+
+- A) Line 3: `tail -1` keeps vmstat's since-boot average, which still
+  carries old swap traffic
+- B) Line 4: field 3 is `swpd`, the swap balance, which stays high long
+  after swapping ends
+- C) Line 5: `-gt 0` pages on any nonzero value; a higher threshold
+  would silence the stale page
+- D) Line 4: the shell expands `$3` inside the double quotes, so awk
+  prints the whole line
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) With `vmstat 1 2` the since-boot report is the first line; `tail -1`
+  keeps the live second sample.
+- C) A threshold on `swpd` still measures a balance (103780 KiB in the
+  verified run), not traffic; the wrong field stays wrong.
+- D) The backslash keeps `$3` literal for awk; the verified page prints
+  one number, `103780`.
+
 ## linux-L2-02-memory-observability-q14
 
 ```yaml
@@ -868,6 +1036,28 @@ Sync, drop, read cold, read warm.
 
 QEMU guest (TCG, virtio-blk): Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), GNU coreutils 9.4
 
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+Order the commands to measure one cold (from disk) and one warm (from
+cache) read of `/mnt/big`.
+
+#### Steps
+
+- A) `dd if=/mnt/big of=/dev/null bs=1M`, the run that measures the cache
+- B) `echo 3 > /proc/sys/vm/drop_caches`
+- C) `dd if=/mnt/big of=/dev/null bs=1M`, the run that measures the disk
+- D) `sync`
+
+#### Answer
+
+D, B, C, A
+
 ## linux-L2-02-memory-observability-q15
 
 ```yaml
@@ -930,6 +1120,29 @@ $ vmstat 1 2 | tail -1
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), procps-ng 4.0.4
+
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+A monitoring probe reports swap-out traffic although nothing has swapped
+for minutes. Fill the blank so the probe reports only the latest second.
+
+#### Code
+
+```
+$ vmstat 1 1 | tail -1
+ 0  0 104036 3769024    180  36076    0  984  5003  6005 1107    0  2 24 74  0  0  0
+$ vmstat 1 ____ | tail -1
+```
+
+#### Answer
+
+`2` (accepted: any count of 2 or more, e.g. `3`)
 
 ## linux-L2-02-memory-observability-q16
 
@@ -994,6 +1207,37 @@ drop_caches takes 1 to 4; it is an action, not a setting.
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), bash 5.2
 
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+A runbook helper runs `echo "$1" > /proc/sys/vm/drop_caches`. A
+teammate calls it with `0` to turn caching back on; what happens?
+
+#### Options
+
+- A) The write fails with `Invalid argument`; the file takes only 1 to 4
+- B) Caching resumes for the pages that an earlier `echo 3` threw away
+- C) The write succeeds as a no-op, since 0 selects no cache to drop
+- D) Page caching stays off until a later write of 1, 2 or 3 re-arms it
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) A drop is a one-off action, not a mode; there is nothing to resume,
+  and dropped pages come back on their next read.
+- C) Reads the value as a bitmask where 0 means "nothing"; the handler
+  rejects anything outside 1-4, as the verified run shows.
+- D) Writing 3 never switches caching off; it frees what is clean at that
+  moment, and the cache refills as files are read.
+
 ## linux-L2-02-memory-observability-q17
 
 ```yaml
@@ -1048,6 +1292,44 @@ rc=1
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), GNU coreutils 9.4
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+As root, you drop caches and then read the file back. What does the
+second line print?
+
+#### Code
+
+```
+echo 3 > /proc/sys/vm/drop_caches
+cat /proc/sys/vm/drop_caches
+```
+
+#### Options
+
+- A) `3`, the value the drop just wrote
+- B) `0`, the value after a finished drop
+- C) cat's `Permission denied` error
+- D) cat's `Invalid argument` error
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Most sysctl files read back their value, but drop_caches is mode
+  0200: a trigger with no stored value to show.
+- B) There is no value to reset; the `--w-------` mode refuses the read
+  before any number could print.
+- D) `Invalid argument` is the answer to an out-of-range write; this read
+  is refused earlier, by the write-only mode.
 
 ## linux-L2-02-memory-observability-q18
 
@@ -1117,6 +1399,53 @@ alert into a pager that fires on normal caching.
 ### Handle
 
 Alert on MemAvailable; MemFree is low by design.
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The PR title reads "use MemFree, MemAvailable is only an estimate".
+Which review comment names the reason to block it?
+
+#### Code
+
+```diff
+--- a/checks/mem-low.sh
++++ b/checks/mem-low.sh
+@@ -1,5 +1,5 @@
+ #!/bin/bash
+ # page when the host is short of memory
+-avail_kib=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
++avail_kib=$(awk '/^MemFree:/ {print $2}' /proc/meminfo)
+ total_kib=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+ [ $((avail_kib * 100 / total_kib)) -lt 10 ] && page "memory below 10%"
+```
+
+#### Options
+
+- A) Integer division floors the percentage, so 10.9% reads as 10 and
+  the page fires a little later than the threshold implies
+- B) MemFree leaves out reclaimable cache, so every host with a warm
+  page cache pages on-call while it has plenty of memory
+- C) Reading /proc/meminfo twice is racy: total and free come from two
+  different snapshots, so the ratio can be briefly inconsistent
+- D) Percent thresholds are the wrong model; the check ought to watch
+  /proc/pressure/memory and alert on stall time instead
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) True of shell arithmetic, but a rounding nit, not a reason to block.
+- C) `MemTotal` does not change between the reads; no real race here.
+- D) A fair design idea for a follow-up, but it does not name what this
+  change breaks.
 
 ## linux-L2-02-memory-observability-q19
 
@@ -1240,6 +1569,46 @@ Swap:           1023         350         673
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), 400 MiB churn in a 200M `memory.max` cgroup; procps-ng 4.0.4
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A slow host's service runs in a cgroup with `memory.max` = 200M, and
+`pmap -x` shows its heap holding nearly all of it, growing for a week.
+Given this capture, which move addresses the cause?
+
+#### Code
+
+```
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:            3911         432        3580          26          31        3479
+Swap:           1023         350         673
+$ vmstat 1 2 | tail -1
+ 1  0 351748 3667744    148  31636 10324 9476 10324  9476 1317  395  1 21 79  0  0  0
+```
+
+#### Options
+
+- A) Run `sync; echo 3 > drop_caches` so the host has more free memory
+- B) Raise `vm.swappiness` so the kernel prefers swapping the service out
+- C) Treat it as a leak or undersized limit: fix the heap or resize the cap
+- D) Add another 4 GiB swap file so the cgroup has more room to spill
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Cache is 31 MB here; dropping it frees nothing the cgroup can use.
+- B) Changes what gets swapped, not the fact that the heap outgrew the cap.
+- D) More swap prolongs the thrash; it does not stop the growth.
 
 ## linux-L2-02-memory-observability-q20
 
@@ -1414,6 +1783,40 @@ $ dd if=/mnt/big of=/dev/null bs=1M iflag=direct
 
 QEMU guest (TCG, virtio-blk): Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), GNU coreutils 9.4
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Right after the warm read at 660 MB/s, the same file is read once more with
+`iflag=direct`. What does it report?
+
+#### Code
+
+```
+$ dd if=/mnt/big of=/dev/null bs=1M iflag=direct
+```
+
+#### Options
+
+- A) About 660 MB/s again, because the pages are still in the page cache
+- B) Well below 660 MB/s, as `O_DIRECT` reads skip the cache for the disk
+- C) Well above 660 MB/s, since direct I/O skips a copy through the cache
+- D) An `Invalid argument` error, since cached files refuse direct reads
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Assumes direct reads consult the page cache; bypassing it is the point.
+- C) Skipping one memory copy cannot beat not touching the device at all.
+- D) A 1 MiB block size is aligned, so the direct read is valid.
+
 ## linux-L2-02-memory-observability-q23
 
 ```yaml
@@ -1488,3 +1891,42 @@ procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu----
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), 1 GiB swap file after churn ended; procps-ng 4.0.4
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+The same host an hour later. Given this `vmstat 1 4`, what is it doing
+now?
+
+#### Code
+
+```
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 0  0 103780 3751200    152  33136    0  705     0   706  897    0  1 19 80  0  0  0
+ 0  0 103780 3751452    152  33140    0    0     0     0   11   11  0  0 100  0  0  0
+ 0  0 103780 3751704    152  33140    0    0     0     0   36   31  0  0 100  0  0  0
+ 0  0 103780 3751704    152  33140    0    0     0     0   28   18  0  0 100  0  0  0
+```
+
+#### Options
+
+- A) Still swapping out at about 705 KiB/s, per the `so` column
+- B) Swapping in and out steadily, since about 100 MB sits in swap
+- C) Thrashing: `swpd` stays flat because pages cycle as fast as they go
+- D) Nothing moving: 100 MB sits in swap but `si` and `so` are zero
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Reads the since-boot first line as a live sample.
+- B) Occupancy says nothing about traffic; the rates are zero.
+- C) Thrashing shows as large `si` *and* `so`; both are zero.

@@ -9,12 +9,12 @@ import { RevealInput } from '../src/components/RevealInput';
 import { TypedInput } from '../src/components/TypedInput';
 
 // SC-002: every launch-format card renders, as the card view and as the fail-state Reveal.
-// 4,086 x 2 renders in one file (about 7 s on the dev Mac, 2026-09-27); chunked by track so
+// 4,417 x 2 renders in one file (about 7 s on the dev Mac, 2026-09-27); chunked by track so
 // a failure names the track, with the per-test timeout raised for slower machines.
 jest.setTimeout(30_000);
 
 const bundle = require('../assets/content.json') as Bundle;
-const EXPECTED_CARDS = 4086; // tasks.md T033 / spec.md SC-002
+const EXPECTED_CARDS = 4417; // tasks.md T033 / spec.md SC-002
 
 const INPUTS = { options: OptionsInput, order: OrderInput, typed: TypedInput, reveal: RevealInput } as const;
 

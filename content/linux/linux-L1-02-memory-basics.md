@@ -183,6 +183,44 @@ Swap:              0           0           0
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), Ubuntu 24.04 userland (procps-ng 4.0.4)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A job that needs 2 GiB of RAM is about to start on this host, which has no
+swap. Does it fit?
+
+#### Code
+
+```
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:            3911         296        1237          20        2588        3615
+Swap:              0           0           0
+```
+
+#### Options
+
+- A) No: only 1237 MiB is free, so the job is OOM-killed as it starts
+- B) Only with swap added, since free plus swap must cover the 2 GiB
+- C) Yes: 3615 MiB is available, because clean cache is reclaimed
+- D) It cannot be told from `free`; per-process RSS figures are needed
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Reads the `free` column as capacity — the core misconception; cache is
+  reclaimed on demand.
+- B) Treats swap as routine spare RAM; nothing here needs it.
+- D) Answering exactly this question is why `available` exists.
+
 ## linux-L1-02-memory-basics-q04
 
 ```yaml
@@ -404,6 +442,50 @@ $ ./l1q07 & sleep 6; ps -o vsz,rss -p $!
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), Ubuntu 24.04 userland (procps-ng 4.0.4)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+This program allocates 2 GiB but writes to only the first 256 MiB, then
+sleeps. What does `ps -o vsz,rss -p <pid>` report?
+
+#### Code
+
+```c
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+int main(void) {
+    char *p = malloc(2L << 30);   /* 2 GiB */
+    memset(p, 1, 256L << 20);     /* touch 256 MiB */
+    pause();
+}
+```
+
+#### Options
+
+- A) VSZ ≈ 2 GiB, RSS ≈ 2 GiB
+- B) VSZ ≈ 2 GiB, RSS ≈ 256 MiB
+- C) VSZ ≈ 256 MiB, RSS ≈ 256 MiB
+- D) VSZ ≈ 2 GiB, RSS ≈ 0 KiB
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Assumes `malloc` commits physical memory up front — exactly what
+  demand paging avoids.
+- C) Assumes VSZ tracks touched memory; VSZ counts the whole mapping.
+- D) Pages a process writes are resident in that process; RSS is not limited
+  to file-backed memory.
+
 ## linux-L1-02-memory-basics-q08
 
 ```yaml
@@ -450,7 +532,43 @@ the double-count PSS (C) was invented to remove.
 
 RSS double-counts shared pages; PSS splits them fairly.
 
+### Launch
+
+#### Format
+
+mcq
+
+#### Stem
+
+Summing the RSS of every process on a host gives more than total RAM. Which
+teammate's explanation is wrong?
+
+#### Options
+
+- A) "Shared pages — glibc mapped by hundreds of processes, say — are counted
+  in full in every mapper's RSS."
+- B) "RSS includes each process's swapped-out pages, so the sum also counts
+  memory that is not in RAM at all."
+- C) "RSS does no de-duplication; PSS in `/proc/<pid>/smaps` splits each
+  shared page across its mappers instead."
+- D) "After `fork()`, pages the child has not yet written stay shared, so
+  parent and child each count them in full."
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Correct: a library page physically present once is charged to every
+  process that maps it — the main source of the overcount.
+- C) Correct: PSS divides each shared page by its number of mappers, which
+  is why summing PSS counts each shared page once.
+- D) Correct: copy-on-write pages stay shared until written; in a run, a
+  parent and its fresh child each showed ~210 MiB RSS for one 200 MiB buffer.
+
 ## linux-L1-02-memory-basics-q09
+
 
 ```yaml
 id: linux-L1-02-memory-basics-q09
@@ -530,6 +648,47 @@ Swap:             0B          0B          0B
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), Ubuntu 24.04 userland (procps-ng 4.0.4)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The host had just read a 1.5 GiB file when this ran. What does the final
+`free -h` show, compared to the first?
+
+#### Code
+
+```
+# free -h
+               total        used        free      shared  buff/cache   available
+Mem:           3.8Gi       284Mi       2.3Gi        20Mi       1.5Gi       3.5Gi
+Swap:             0B          0B          0B
+# sync
+# echo 3 > /proc/sys/vm/drop_caches
+# free -h
+```
+
+#### Options
+
+- A) `available` rises by about 1.5Gi now that the cache no longer holds it
+- B) `used` rises by about 1.5Gi as cache pages pass to running processes
+- C) Nothing changes until reboot, since cache drops take effect at boot
+- D) `buff/cache` drops to ~22Mi and `free` gains it; `available` barely moves
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) The belief that cache is "lost" memory; `available` was already telling
+  the truth.
+- B) No process memory changes; nothing is reassigned.
+- C) The write acts immediately; the next `free` already shows it.
 
 ## linux-L1-02-memory-basics-q10
 
@@ -645,6 +804,44 @@ Since procps-ng 4.0.1, used means total minus available.
 Why would `used` exceed total − free − buff/cache? — Some of buff/cache
 (shmem, busy slab) cannot be reclaimed, so it is unavailable and now counts
 as used.
+
+### Launch
+
+#### Format
+
+what-breaks
+
+#### Stem
+
+A teammate's runbook says `free`'s `used` equals total minus free minus
+buffers and cache. On Ubuntu 24.04 (procps-ng 4.0.4), how is `used` computed?
+
+#### Scenario
+
+```
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:            3911         192        3821          20          22        3719
+```
+
+#### Options
+
+- A) `total - free`, so any cache the kernel keeps counts as used
+- B) `total - free - buffers - cache`, exactly as the runbook says
+- C) `total - available`: whatever cannot be handed out is used
+- D) The sum of resident set sizes over every running process
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) The pre-3.3.10 formula that counted cache as used and fueled the "Linux
+  ate my RAM" panic.
+- B) The procps-ng 3.3.10–4.0.0 definition — correct on older userlands, off by
+  whatever cache is not reclaimable on 4.0.1 and later.
+- D) RSS sums double-count shared pages and ignore kernel usage.
 
 ## linux-L1-02-memory-basics-q12
 
@@ -772,6 +969,50 @@ refuse: only 1237 MiB
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), Ubuntu 24.04 userland (procps-ng 4.0.4)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This launch guard refuses a 2 GiB job on a host with 3.6 GiB available and
+prints `refuse: only 1237 MiB`. What causes the refusal?
+
+#### Code
+
+```
+#!/bin/bash
+need_mib=$1
+read -r _ total used free shared cache avail < <(free -m | grep "^Mem:")
+if [ "$free" -ge "$need_mib" ]; then
+  echo "ok: ${need_mib} MiB fits"
+else
+  echo "refuse: only ${free} MiB"
+fi
+```
+
+#### Options
+
+- A) Line 4 tests `$free`, the idle-pages column, instead of `$avail`
+- B) Line 3 runs `read` in a subshell, so `$free` comes back empty
+- C) Line 3 shifts the fields by one, so `$free` holds the `used` value
+- D) Line 4's `-ge` compares the two numbers as text, not as integers
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Process substitution keeps `read` in the current shell (a `|` pipe
+  would not); the message shows `$free` was set to 1237.
+- C) `_` absorbs the `Mem:` label, so the fields line up — 1237 is the
+  `free` column, not `used` (296).
+- D) Inside `[ ]`, `-ge` is an integer comparison; the numbers are compared
+  correctly, it is the column that is wrong.
+
 ## linux-L1-02-memory-basics-q14
 
 ```yaml
@@ -857,7 +1098,62 @@ after free():           RSS 0 MiB
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), static glibc 2.39 binary
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The program prints its own `VmRSS` in MiB: 0 at the start, 40 after the
+`memset`. What does it print right after the `malloc`, and why?
+
+#### Code
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+static long rss_mib(void) {
+    char line[256]; long kb = -1; FILE *f = fopen("/proc/self/status", "r");
+    while (fgets(line, sizeof line, f)) if (sscanf(line, "VmRSS: %ld", &kb) == 1) break;
+    fclose(f); return kb / 1024;
+}
+int main(void) {
+    printf("start:                  RSS %ld MiB\n", rss_mib());   /* 0 */
+    char *p = malloc(100 << 20);
+    printf("after malloc(100 MiB):  RSS %ld MiB\n", rss_mib());   /* ? */
+    memset(p, 1, 40 << 20);
+    printf("after touching 40 MiB:  RSS %ld MiB\n", rss_mib());   /* 40 */
+    free(p);
+    printf("after free():           RSS %ld MiB\n", rss_mib());
+    return 0;
+}
+```
+
+#### Options
+
+- A) 0 MiB: malloc only reserved addresses; no page has been written yet
+- B) 100 MiB: malloc takes physical pages for the whole block up front
+- C) 0 MiB: VmRSS counts file-backed pages only, never heap allocations
+- D) 100 MiB: new pages must be zeroed, so the kernel maps them all at once
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Linux assigns physical pages on first touch, not at `malloc`; the run
+  printed 0 after it.
+- C) VmRSS includes anonymous memory (proc_pid_status(5): RssAnon +
+  RssFile + RssShmem) — the 40 after the `memset` is heap memory.
+- D) Zeroing happens per page when each page is first faulted in, so an
+  untouched block costs no RAM.
+
 ## linux-L1-02-memory-basics-q15
+
 
 ```yaml
 id: linux-L1-02-memory-basics-q15
@@ -917,6 +1213,27 @@ fits: 3668 MiB available
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), Ubuntu 24.04 userland
+
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+Arrange the lines into a check that says whether a 2 GiB job fits.
+
+#### Steps
+
+- A) `avail_mib=$((avail_kib / 1024))`
+- B) `else echo "too big"; fi`
+- C) `need_mib=2048; avail_kib=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)`
+- D) `if [ "$avail_mib" -ge "$need_mib" ]; then echo "fits: ${avail_mib} MiB available"`
+
+#### Answer
+
+C, A, D, B
 
 ## linux-L1-02-memory-basics-q16
 
@@ -989,6 +1306,33 @@ $ bash /tmp/rssmib.sh 1
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), Ubuntu 24.04 userland (procps-ng 4.0.4, bash 5.2)
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+This helper should print PID 1's resident memory in MiB. With a plain
+`rss` in the blank it fails as shown; fill the blank so it prints `1 MiB`.
+
+#### Code
+
+```
+$ cat /tmp/rssmib.sh
+pid=$1
+rss=$(ps -o ____ -p "$pid")
+echo "$((rss / 1024)) MiB"
+$ bash /tmp/rssmib.sh 1
+/tmp/rssmib.sh: line 3: RSS
+ 1376: syntax error in expression (error token is "1376")
+```
+
+#### Answer
+
+`rss=`
+
 ## linux-L1-02-memory-basics-q17
 
 ```yaml
@@ -1052,6 +1396,45 @@ $ for n in 1200 1500 2048 3615; do echo "$n: $(fits $n)"; done
 
 docker ubuntu:24.04 (bash 5.2), kernel 7.0.14-orbstack
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This guard was written against a host showing `free` 1237 MiB, `available`
+3615 MiB and `total` 3911 MiB. Which call does it wrongly refuse?
+
+#### Code
+
+```
+fits() {
+  local need_mib=$1 free_mib=1237
+  if [ "$need_mib" -le "$free_mib" ]; then echo "fits"; else echo "refuse"; fi
+}
+```
+
+#### Options
+
+- A) `fits 1237`
+- B) `fits 3800`
+- C) `fits 2048`
+- D) `fits 1200`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) `-le` includes equality, so 1237 prints `fits` — the boundary is
+  handled correctly.
+- B) 3800 MiB is above `available`, so the host could not start it
+  without swapping; refusing it is right, even though it is under `total`.
+- D) 1200 MiB is below both columns; the guard accepts it, as it should.
+
 ## linux-L1-02-memory-basics-q18
 
 ```yaml
@@ -1102,6 +1485,43 @@ kB
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), Ubuntu 24.04 userland (mawk)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A dashboard converts `MemTotal` to bytes. Which unit label does this
+print — the one the kernel writes?
+
+#### Code
+
+```
+awk '/^MemTotal/ {print $3}' /proc/meminfo
+```
+
+#### Options
+
+- A) `KiB`
+- B) `kB`
+- C) `KB`
+- D) `kb`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Expects the label to match the 1024-byte unit; `fs/proc/meminfo.c`
+  writes ` kB` after every size although the unit is 1024 bytes.
+- C) Expects the uppercase K often used for 1024-byte kilobytes; the
+  kernel writes a lowercase `k`.
+- D) Treats unit case as cosmetic; the kernel writes exactly `kB`, so a
+  parser matching `kb` finds nothing.
 
 ## linux-L1-02-memory-basics-q19
 
@@ -1273,6 +1693,47 @@ $ ./l1q21 & sleep 3; ps -o vsz,rss -p $!
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), Ubuntu 24.04 userland (procps-ng 4.0.4)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+This program allocates 1 GiB and never writes to it. What does
+`ps -o vsz,rss -p <pid>` report?
+
+#### Code
+
+```c
+#include <stdlib.h>
+#include <unistd.h>
+
+int main(void) {
+    char *p = malloc(1L << 30);   /* 1 GiB, never touched */
+    (void)p;
+    pause();
+}
+```
+
+#### Options
+
+- A) VSZ ≈ 1 GiB, RSS under 1 MiB
+- B) VSZ ≈ 1 GiB, RSS ≈ 1 GiB
+- C) VSZ under 1 MiB, RSS under 1 MiB
+- D) VSZ ≈ 1 GiB, RSS ≈ 512 MiB
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Assumes `malloc` makes memory resident up front.
+- C) Assumes an untouched allocation does not even count as a mapping.
+- D) Imagines a partial pre-fault; Linux faults pages in on first write only.
+
 ## linux-L1-02-memory-basics-q22
 
 ```yaml
@@ -1338,3 +1799,42 @@ after free():           RSS 0 MiB
 ```
 
 QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), static glibc 2.39 binary
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The same program prints its own `VmRSS` after each step, as commented.
+What does it print after `free(p)`, and why?
+
+#### Code
+
+```c
+char *p = malloc(100 << 20);   /* RSS 0 MiB  */
+memset(p, 1, 40 << 20);        /* RSS 40 MiB */
+free(p);                       /* RSS ?      */
+```
+
+#### Options
+
+- A) 40 MiB: glibc keeps the freed block in its heap for the next malloc
+- B) 0 MiB: free() hands every block back to the kernel, whatever its size
+- C) 40 MiB: freed pages stay resident until memory pressure reclaims them
+- D) 0 MiB: the block was its own mmap, and free() unmapped it at once
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) That is the fate of small allocations; above `MMAP_THRESHOLD` (128 kB
+  by default) glibc uses a private mapping, which `free()` unmaps.
+- B) Small allocations stay in the heap and RSS may not shrink; the 0 here
+  comes from this block being its own mapping.
+- C) Unmapped anonymous pages are released right away — the run printed 0;
+  waiting for memory pressure is how page cache behaves.

@@ -52,7 +52,7 @@ in 5 minutes or less at the median (SC-001).
 (SC-004); follows the design memory's motion grammar and respects reduced
 motion.
 
-**Scale/Scope**: 4,086 cards, 12 tracks, 2 screens (session and done), 4 input
+**Scale/Scope**: 4,417 cards, 12 tracks, 2 screens (session and done), 4 input
 components.
 
 ## Constitution Check

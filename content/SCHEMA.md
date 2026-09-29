@@ -303,6 +303,41 @@ Reveal order in the app: verdict → `### Why` → `### Why not` → `### Handle
   (`1: … 2: …`), plus `### Why` covering the whole case and `### Handle`.
 - **`predict-output`** stays valid; new items use `predict-run`.
 
+### Launch rendition
+
+The MVP app renders only the 8 launch formats (`mcq`, `what-breaks`,
+`debug-snippet`, `fill-blank`, `cloze-config`, `predict-output`,
+`order-steps`, `command-recall`). An item in any other format may carry a
+`### Launch` section, last in the item: the same card, same id, asked in a
+launch format until the app renders the native one. FSRS state carries over
+when it does.
+
+```
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+#### Code
+#### Options
+#### Answer
+#### Why not
+```
+
+- `#### Format` is a launch format; the rendition carries that format's
+  subsections at `####` level, plus `#### Stem` and `#### Answer`, and
+  `#### Why not` whenever it has `#### Options`.
+- `### Why`, `### Handle`, `### Deeper`, `### Probe` and
+  `### Verified-output` are reused from the item; a `#### Why` overrides
+  the item's Why when the rendition needs different wording.
+- It tests the same mechanism as the item and keeps its facts: every new
+  option or distractor claim is backed by the item's source or a real run.
+- Launch renditions count toward the lesson's key-letter and
+  longest-option limits as the app shows them (native launch items plus
+  renditions); the schema-2 format quotas count the native format.
+
 ## JSON export
 
 Markdown stays the source of truth. `scripts/export_questions.py` writes every

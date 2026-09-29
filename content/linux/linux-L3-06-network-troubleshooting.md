@@ -211,6 +211,52 @@ Outputs in Steps 1 and 2 are pasted verbatim from a real run of
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
+### Launch
+
+#### Format
+
+what-breaks
+
+#### Stem
+
+You worked this outage bottom-up and every lower layer checked out.
+Which layer do you interrogate next, and why?
+
+#### Scenario
+
+Host `app-7` cannot reach `api.internal.example` (203.0.113.20:443);
+other hosts on the same segment connect fine. So far: `ip link show
+eth0` shows `UP,LOWER_UP`; `ip route get 203.0.113.20` picks the
+default gateway; `getent hosts api.internal.example` returns
+203.0.113.20. Yet `curl https://api.internal.example/healthz` times out
+during connect — only from this host.
+
+#### Options
+
+- A) Name resolution again, because a stale negative DNS cache entry could outlive getent
+- B) Layer 1 again — the link is probably flapping under load; re-check carrier with ethtool
+- C) The API service itself is down, and the health endpoint simply has not noticed yet
+- D) Packet policy — a host or path firewall dropping this traffic; read the nft ruleset
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) getent just returned the right address through the full chain; a
+  negative cache would have failed that check too.
+- B) LOWER_UP was verified and nothing suggests instability; flapping
+  would also hit other traffic, not one destination.
+- C) Other hosts connect fine, so the service is answering.
+
+#### Why
+
+Every layer below has been positively verified, and a connect timeout
+with working lower layers is the signature of packets being silently
+dropped — which is what packet filters do. `nft list ruleset` shows the
+complete in-kernel policy regardless of which frontend wrote it.
+
 ## linux-L3-06-network-troubleshooting-q02
 
 ```yaml
@@ -305,6 +351,48 @@ namespace — "a protocol nobody wanted". Final counters, verbatim:
 ```
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+During a complaint window you read eth0 twice, moments apart. RX
+`dropped` is climbing while `errors` stays 0. What does that
+combination indicate?
+
+#### Code
+
+```console
+$ ip -s link show eth0    # first read
+    RX:  bytes packets errors dropped  missed   mcast
+           144       2      0       0       0       0
+$ ip -s link show eth0    # second read, moments later
+    RX:  bytes packets errors dropped  missed   mcast
+        370552    5007      0    5000       0       0
+```
+
+#### Options
+
+- A) Intact frames the host itself discarded — buffering limits or a protocol nobody wanted
+- B) Frames corrupted in transit and failing CRC checks, pointing at cabling or the far NIC
+- C) Drops happening on the upstream switch, mirrored into this host's counters by the driver
+- D) TCP retransmissions on a lossy path, double-counted by the interface as dropped packets
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Corrupted frames increment `errors`, which is pinned at zero here.
+- C) Packets dropped elsewhere never reach this host and cannot appear
+  in its counters — each device counts only what it saw.
+- D) Retransmissions are TCP-layer statistics (`nstat`), invisible to
+  interface counters.
 
 ## linux-L3-06-network-troubleshooting-q03
 
@@ -512,6 +600,56 @@ attempt 3 rc=124
 ```
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Connections to port 8080 on this host time out. A teammate points at
+the svc-allow table: "we accept 8080 right there — and its counter is
+even incrementing." Why do connections still die?
+
+#### Code
+
+```console
+$ nft list ruleset
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		tcp dport 8080 counter packets 6 bytes 360 drop comment "temp block 2026-08 pentest"
+	}
+}
+table inet svc-allow {
+	chain input {
+		type filter hook input priority filter - 5; policy accept;
+		tcp dport 8080 counter packets 6 bytes 360 accept
+	}
+}
+```
+
+#### Options
+
+- A) accept ends only svc-allow's evaluation; filter's input chain still runs and drops
+- B) Only one input chain can give a verdict, and filter's priority means it overrides svc-allow
+- C) Table filter was created first, and creation order decides which table's verdict stands
+- D) inet-family tables only match IPv6, so the IPv4 handshake never reaches the accept rule
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) There is no single-verdict election; all base chains at a hook run
+  in sequence, and both counters incrementing shows exactly that.
+- C) Creation order is irrelevant; hook priority orders chains, and
+  even running first did not save the packet.
+- D) The inet family matches both IPv4 and IPv6 — and the accept
+  counter proves the IPv4 SYNs did reach the rule.
 
 ## linux-L3-06-network-troubleshooting-q06
 
@@ -786,6 +924,28 @@ rtt min/avg/max/mdev = 0.023/0.035/0.050/0.011 ms
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
+### Launch
+
+#### Format
+
+fill-blank
+
+#### Stem
+
+eth0's MTU is 1500, and `-s 1500` failed instantly with `message too
+long`. Which payload size makes this probe send exactly one full
+1500-byte packet, unfragmented?
+
+#### Code
+
+```console
+# ping -c 3 -M do -s ____ 192.168.215.1
+```
+
+#### Answer
+
+`1472`
+
 ## linux-L3-06-network-troubleshooting-q10
 
 ```yaml
@@ -839,6 +999,44 @@ route get performs the real lookup instead of you simulating it.
 ```
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+eth0 is 192.168.215.2/24 with `default via 192.168.215.1` and no other
+routes or policy rules. Which first line does this print?
+
+#### Code
+
+```console
+$ ip route get 8.8.8.8
+```
+
+#### Options
+
+- A) `8.8.8.8 via 192.168.215.1 dev eth0 src 192.168.215.2 uid 0`
+- B) `8.8.8.8 dev eth0 src 192.168.215.2 uid 0`
+- C) `8.8.8.8 via 192.168.215.1 dev eth0 src 192.168.215.1 uid 0`
+- D) `192.168.215.1 dev eth0 src 192.168.215.2 uid 0`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) That is the shape for an on-link destination (verified for
+  192.168.215.9); 8.8.8.8 is off-subnet, so the default route adds a
+  `via` next hop.
+- C) `src` is this host's own address stamped on outgoing packets, not
+  the gateway's.
+- D) route get reports the decision for the destination you asked
+  about, not a second lookup of the gateway.
 
 ## linux-L3-06-network-troubleshooting-q11
 
@@ -979,6 +1177,44 @@ ping: local error: message too long, mtu=600
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+To "stabilize the VPN", someone dropped eth0's MTU to 600. What does
+the very first oversize probe print after the PING header line?
+
+#### Code
+
+```console
+# ip link set eth0 mtu 600
+# ping -c 1 -M do -s 1000 192.168.215.1
+```
+
+#### Options
+
+- A) `ping: local error: message too long, mtu=1028`
+- B) `1008 bytes from 192.168.215.1: icmp_seq=1 ttl=64 time=0.041 ms`
+- C) `ping: local error: message too long, mtu=1500`
+- D) `ping: local error: message too long, mtu=600`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) 1028 is the rejected datagram's own size (1000 + 28, shown in the
+  header as `1000(1028)`); mtu= names the limit it broke.
+- B) Only `-M want` fragments locally; `-M do` sets DF and the kernel
+  rejects packets that are too large.
+- C) The check runs against the egress interface's current MTU, which
+  is now 600 — not a path value remembered from before the change.
+
 ## linux-L3-06-network-troubleshooting-q13
 
 ```yaml
@@ -1053,6 +1289,46 @@ Error: Nexthop has invalid gateway.
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A teammate pastes their bring-up transcript: "line 3 keeps failing
+with `Error: Nexthop has invalid gateway.` — iproute2 must be broken."
+What is the actual bug?
+
+#### Code
+
+```
+ip link set eth0 up
+ip addr add 192.168.7.20 dev eth0
+ip route add default via 192.168.7.1
+ip route get 1.1.1.1
+```
+
+#### Options
+
+- A) Line 3 names the gateway before the kernel has learned its MAC, so it is refused
+- B) Line 2 gives no prefix length, so the address has no route covering the gateway
+- C) Line 1 brings the link up before an address exists, so later routes fail to bind
+- D) Line 3 needs `onlink`, because a default gateway is never in the host's own subnet
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Route installation never waits on ARP; neighbours are resolved
+  when packets are sent, not when routes are added.
+- C) Bringing the link up first is the normal order and succeeds.
+- D) `onlink` forces an off-subnet gateway; a normal gateway sits inside
+  the subnet once the address carries its /24.
+
 ## linux-L3-06-network-troubleshooting-q14
 
 ```yaml
@@ -1116,6 +1392,43 @@ unreachable 10.66.0.0/24
 ```
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+To quarantine a scanning subnet without touching the firewall, you
+install the route below. Which line does ping print?
+
+#### Code
+
+```console
+# ip route add unreachable 10.66.0.0/24
+# ping -c 1 10.66.0.5
+```
+
+#### Options
+
+- A) `ping: connect: Network is unreachable`
+- B) `1 packets transmitted, 0 received`
+- C) `ping: connect: No route to host`
+- D) `ping: connect: Invalid argument`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) ENETUNREACH is what a lookup that matches no route at all returns;
+  here a route matches and its type decides.
+- B) That is a silent drop, what an nft `drop` rule in the output hook
+  gives; an unreachable route fails at connect(), before any packet leaves.
+- D) EINVAL comes from a `blackhole` route, which discards silently.
 
 ## linux-L3-06-network-troubleshooting-q15
 
@@ -1183,6 +1496,28 @@ Error: Nexthop has invalid gateway.
 ```
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+Put a freshly created eth0 into service with iproute2 only, link first,
+so that every command succeeds on its first run.
+
+#### Steps
+
+- A) `ip route add default via 10.88.0.1`
+- B) `ip route get 8.8.8.8`
+- C) `ip link set eth0 up`
+- D) `ip addr add 10.88.0.2/24 dev eth0`
+
+#### Answer
+
+C, D, A, B
 
 ## linux-L3-06-network-troubleshooting-q16
 
@@ -1259,6 +1594,51 @@ ICMP is control plane; drop it all and PMTUD dies.
 Which single rule blocks scans without the blackhole? — Drop only
 `icmp type echo-request`, placed after the established,related accept.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A teammate hardens an app host's firewall "to stop ping scans". Which
+review comment names the real risk in this diff?
+
+#### Code
+
+```diff
+--- a/etc/nftables.conf
++++ b/etc/nftables.conf
+@@ -3,6 +3,7 @@
+ 	chain input {
+ 		type filter hook input priority filter; policy accept;
++		meta l4proto icmp drop
+ 		ct state established,related accept
+ 		tcp dport { 22, 443 } accept
+ 	}
+```
+
+#### Options
+
+- A) Dropping all inbound ICMP also drops frag-needed errors; path MTU discovery dies for far clients
+- B) drop silently discards; use reject here or every scanning tool will hang instead of erroring out
+- C) Dead code — the established,related rule right below already accepts every ICMP error packet
+- D) The rule belongs in an output chain, since input never sees ICMP that remote routers generate
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) Whether scanners hang is their problem, not the host's risk;
+  reject-vs-drop is a taste debate, not the regression here.
+- C) Order matters — the ct accept sits after the drop, so it never
+  sees the ICMP; the rule is very much live.
+- D) ICMP errors from remote routers arrive inbound; the input hook is
+  exactly where they appear.
+
 ## linux-L3-06-network-troubleshooting-q17
 
 ```yaml
@@ -1326,6 +1706,49 @@ multi-homed boxes. The effective value is max(conf.all, per-interface).
 
 Strict rp_filter demands the reply leave where the packet entered.
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+This change lands on a dual-uplink router (wan0/wan1) where asymmetric
+return paths are normal. Which review comment names the real risk?
+
+#### Code
+
+```diff
+--- a/etc/sysctl.d/99-hardening.conf
++++ b/etc/sysctl.d/99-hardening.conf
+@@ -1,3 +1,4 @@
+ net.ipv4.ip_forward = 1
++net.ipv4.conf.all.rp_filter = 1
+ net.ipv4.tcp_syncookies = 1
+ net.core.somaxconn = 1024
+```
+
+#### Options
+
+- A) Mode 1 only logs suspicious source addresses; use mode 2 if the intent is really to drop
+- B) Strict mode drops packets that return via the other uplink; multi-homed needs loose mode 2
+- C) Setting rp_filter under conf.all is silently ignored; it must be set on each interface
+- D) rp_filter conflicts with the ip_forward line above; a router cannot enable both at once
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) Reverses the modes — 1 drops strictly; 2 is the looser check, and
+  neither is log-only.
+- C) conf.all participates via max(all, interface), so the setting is
+  anything but ignored.
+- D) Routers commonly run both; forwarding and source validation are
+  orthogonal.
+
 ## linux-L3-06-network-troubleshooting-q18
 
 ```yaml
@@ -1382,6 +1805,44 @@ ping: local error: message too long, mtu=900
 ```
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Same "fix", different numbers: eth0 now carries MTU 900 and monitoring
+probes with 1200-byte payloads, DF set. What follows the PING header?
+
+#### Code
+
+```console
+# ip link set eth0 mtu 900
+# ping -c 1 -M do -s 1200 192.168.215.1
+```
+
+#### Options
+
+- A) `ping: local error: message too long, mtu=900`
+- B) `ping: local error: message too long, mtu=1228`
+- C) `1208 bytes from 192.168.215.1: icmp_seq=1 ttl=64 time=0.041 ms`
+- D) `ping: local error: message too long, mtu=872`
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) 1228 is the rejected datagram (1200 + 28, shown in the header as
+  `1200(1228)`); mtu= names the interface limit it broke.
+- C) `-M do` sets DF, so the kernel rejects the packet; only `-M want`
+  fragments locally.
+- D) 872 is the largest payload that would fit (900 − 28); the error
+  reports the MTU itself, not payload room.
 
 ## linux-L3-06-network-troubleshooting-q19
 
@@ -1446,6 +1907,43 @@ ping: Do you want to ping broadcast? Then -b. If not, check your local firewall 
 ```
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The same quarantine, made administrative: this time the route type is
+`prohibit`. What does the route lookup itself print?
+
+#### Code
+
+```console
+# ip route add prohibit 10.67.0.0/24
+# ip route get 10.67.0.5
+```
+
+#### Options
+
+- A) `RTNETLINK answers: No route to host`
+- B) `RTNETLINK answers: Network is unreachable`
+- C) `RTNETLINK answers: Permission denied`
+- D) `RTNETLINK answers: Invalid argument`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) EHOSTUNREACH is the `unreachable` route's verdict; prohibit
+  answers with its own code.
+- B) ENETUNREACH is what a lookup matching no route at all returns;
+  here the prohibit route matches.
+- D) EINVAL is what a `blackhole` route returns to the same lookup.
 
 ## linux-L3-06-network-troubleshooting-q20
 
@@ -1532,6 +2030,54 @@ drops — both blocks in `### Output` are verbatim from that run.
 ```
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Users behind lan0 report total loss. The interface counters look
+spotless — zero errors, zero drops in both directions — but a second
+tool disagrees. Where is the loss?
+
+#### Code
+
+```console
+$ ip -s link show lan0
+11: lan0@if10: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc netem state UP mode DEFAULT group default qlen 1000
+    RX:  bytes packets errors dropped  missed   mcast
+           698       9      0       0       0       0
+    TX:  bytes packets errors dropped carrier collsns
+           284       4      0       0       0       0
+
+$ tc -s qdisc show dev lan0
+qdisc netem 8002: root refcnt 5 limit 1000 loss 100%
+ Sent 0 bytes 0 pkt (dropped 24, overlimits 0 requeues 0)
+ backlog 0b 0p requeues 0
+```
+
+#### Options
+
+- A) The counters have gone stale; a link flap reset them and the loss is being miscounted
+- B) Loss is upstream of this host — clean interface counters prove local transmission works
+- C) netem only shapes latency, so these drops are an artifact of the qdisc statistics view
+- D) The qdisc is discarding every packet; qdisc drops never appear in ip -s link counters
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Nothing resets these counters short of driver reload; "stale
+  counters" is the excuse that ends investigations early.
+- B) Clean interface counters only clear the driver layer — the trap
+  this output refutes, since the loss is still on this host.
+- C) netem does delay, loss, reordering and more; `loss 100%` with
+  `dropped 24` is it doing exactly what it was told.
 
 ## linux-L3-06-network-troubleshooting-q21
 
@@ -1620,3 +2166,53 @@ attempt 3 rc=124
 ```
 
 Ubuntu 24.04.4 VM (Lima, vz), kernel 6.8.0-134-generic
+
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+A teammate moved the accept chain to priority `filter + 5` "so it gets
+the final say" on port 9090. Connections still time out — and this
+time the accept counter reads zero. Why zero?
+
+#### Code
+
+```console
+$ nft list ruleset
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		tcp dport 9090 counter packets 6 bytes 360 drop comment "incident block"
+	}
+}
+table inet audit {
+	chain input {
+		type filter hook input priority filter + 5; policy accept;
+		tcp dport 9090 counter packets 0 bytes 0 accept
+	}
+}
+```
+
+#### Options
+
+- A) The audit table needs its own `ct state` rule before its accept can start matching
+- B) With `policy accept` on both chains, counters only ever increment on drop rules
+- C) The drop ended those packets; later chains in the hook never evaluate them
+- D) Priority `filter + 5` is invalid syntax, so the kernel unregistered the audit chain
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Counter rules match on their own expression; no conntrack
+  precondition exists for an accept to count.
+- B) Counters count matches regardless of verdict — the drop rule's own
+  counter shows that mechanism working.
+- D) The ruleset listing itself shows the chain registered with that
+  priority; the syntax is valid nft arithmetic.

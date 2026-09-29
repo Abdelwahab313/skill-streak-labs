@@ -121,6 +121,45 @@ $ ip route get 8.8.8.8
 
 docker ubuntu:24.04 (iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+Given this routing table, which router receives a packet this machine
+sends to 8.8.8.8?
+
+#### Code
+
+```console
+$ ip route
+default via 192.168.1.1 dev eth0 proto dhcp metric 100 
+192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.50 
+```
+
+#### Options
+
+- A) 192.168.1.50, the address the kernel lists as src
+- B) 192.168.1.1, the next hop named by default via
+- C) None; 8.8.8.8 goes out directly on the eth0 link
+- D) 192.168.1.0, the first address of the local subnet
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) `src` is the source address this host stamps on its own outgoing
+  packets — reading it as a destination reverses the field's meaning.
+- C) Only destinations inside 192.168.1.0/24 are on-link; everything else
+  needs a gateway.
+- D) 192.168.1.0 is the network prefix from the second route, not a host
+  that can forward anything.
+
 ## linux-L1-04-networking-basics-q03
 
 ```yaml
@@ -506,6 +545,42 @@ listing in `### Output` is verbatim from that run.
 
 docker ubuntu:24.04 (iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+From this output, what is the machine's IPv4 address on eth0?
+
+#### Code
+
+```console
+$ ip -4 addr show dev eth0
+2: eth0@if20: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default  link-netnsid 0
+    inet 10.0.4.17/24 brd 10.0.4.255 scope global eth0
+       valid_lft forever preferred_lft forever
+```
+
+#### Options
+
+- A) 10.0.4.17, the host part of the inet field
+- B) 10.0.4.255, the value that follows brd
+- C) 10.0.4.0, the network the /24 prefix implies
+- D) 1500, the number that follows mtu on line 1
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) `brd 10.0.4.255` is the subnet broadcast address, not the host's.
+- C) 10.0.4.0 is the network address implied by the /24 prefix.
+- D) 1500 is the interface MTU in bytes, a size limit, not an address.
+
 ## linux-L1-04-networking-basics-q10
 
 ```yaml
@@ -559,6 +634,46 @@ ping: connect: Network is unreachable
 ```
 
 docker ubuntu:24.04 (iputils 20240117), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+This machine has only its on-link route and no default route. Which line
+does ping print?
+
+#### Code
+
+```console
+# ip route
+10.0.4.0/24 dev eth0 proto kernel scope link src 10.0.4.17 
+# ping -c 1 8.8.8.8
+```
+
+#### Options
+
+- A) `ping: connect: No route to host`
+- B) `ping: connect: Connection timed out`
+- C) `ping: connect: Network is unreachable`
+- D) `ping: connect: Invalid argument`
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) EHOSTUNREACH comes from a route that exists but rejects (an
+  `unreachable` route) or from a neighbour that never answers ARP; here no
+  route matches at all.
+- B) Nothing is sent, so nothing can time out — the kernel refuses at the
+  route lookup.
+- D) EINVAL is what a `blackhole` route returns; a destination with no
+  matching route is not invalid, just unreachable.
 
 ## linux-L1-04-networking-basics-q11
 
@@ -650,6 +765,42 @@ exit=0
 
 docker ubuntu:24.04 (curl 8.5.0, Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+A local test server answers `/missing` with HTTP 404. What does this
+line print?
+
+#### Code
+
+```console
+$ curl -s -o /dev/null http://127.0.0.1:8000/missing; echo "exit=$?"
+```
+
+#### Options
+
+- A) `exit=22`
+- B) `exit=7`
+- C) `exit=404`
+- D) `exit=0`
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) 22 is what curl returns for an HTTP error only with `-f/--fail`;
+  without it the 404 is a completed transfer.
+- B) 7 means curl could not connect at all; here the server answered.
+- C) curl's exit codes are its own error numbers, not HTTP statuses — and
+  an exit status cannot exceed 255.
+
 ## linux-L1-04-networking-basics-q13
 
 ```yaml
@@ -721,6 +872,45 @@ $ getent hosts cache.internal
 
 docker ubuntu:24.04, kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+debug-snippet
+
+#### Stem
+
+After editing /etc/hosts, `getent hosts cache.internal` answers but
+`getent hosts db.internal` prints nothing. What is wrong?
+
+#### Code
+
+```
+127.0.0.1 localhost
+::1 localhost ip6-localhost ip6-loopback
+db.internal 10.0.4.30
+10.0.4.31 cache.internal
+```
+
+#### Options
+
+- A) Line 4 is backwards: the name must come first, then its address
+- B) Line 2 maps several names, and parsing stops at the first such line
+- C) The resolver caches /etc/hosts until a name-service cache restarts
+- D) Line 3 is backwards: every hosts line must start with the address
+
+#### Answer
+
+D
+
+#### Why not
+
+- A) Line 4 is the correct order, which is why `cache.internal` resolves.
+- B) One address with several names is legal — the first is canonical,
+  the rest aliases — and line 4, after it, still resolves.
+- C) Both names were added in the same edit and `cache.internal` answers
+  at once, so no cache is serving an old copy of the file.
+
 ## linux-L1-04-networking-basics-q14
 
 ```yaml
@@ -785,6 +975,29 @@ HTTP/1.0 200 OK
 
 One line per command, in order; the curl output was cut to its status
 line with `head -1`. docker ubuntu:24.04 (iproute2 6.1.0, curl 8.5.0), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+order-steps
+
+#### Stem
+
+A web page on this host "doesn't load". Order the checks from the bottom
+of the stack up.
+
+#### Steps
+
+- A) `ip route`
+- B) `curl -sI http://localhost:8000/`
+- C) `ip -br link show eth0`
+- D) `getent hosts localhost`
+- E) `ip -br addr show eth0`
+
+#### Answer
+
+C, E, A, D, B
 
 ## linux-L1-04-networking-basics-q15
 
@@ -855,6 +1068,49 @@ $ ip route get 10.9.3.3
 
 First line of each lookup shown. docker ubuntu:24.04 (iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The comments show where the kernel sends three destinations. Which next
+hop does it pick for 10.8.3.3?
+
+#### Code
+
+```console
+$ ip route
+default via 10.0.4.1 dev eth0 
+10.0.4.0/24 dev eth0 proto kernel scope link src 10.0.4.17 
+10.8.0.0/16 via 10.0.4.254 dev eth0 
+# 8.8.8.8   -> via 10.0.4.1
+# 10.0.4.99 -> on-link, no next hop
+# 10.9.3.3  -> via 10.0.4.1
+# 10.8.3.3  -> ?
+```
+
+#### Options
+
+- A) `10.0.4.1`, from the default route listed first
+- B) None: it leaves on-link, straight out of eth0
+- C) `10.0.4.254`, from the 10.8.0.0/16 route
+- D) `10.0.4.17`, the `src` the on-link route names
+
+#### Answer
+
+C
+
+#### Why not
+
+- A) Order in the table decides nothing; `default` is 0.0.0.0/0 and loses
+  to any narrower prefix that contains the address.
+- B) On-link delivery covers only 10.0.4.0/24; 10.8.3.3 is outside it.
+- D) `src` is the address this host puts on its own packets, never a next
+  hop.
+
 ## linux-L1-04-networking-basics-q16
 
 ```yaml
@@ -917,6 +1173,29 @@ $ python3 -c 'import socket; print(socket.gethostbyname("example.com"))'
 ```
 
 docker ubuntu:24.04 (Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+cloze-config
+
+#### Stem
+
+For a migration test, /etc/hosts pins `10.9.9.9 example.com`, yet with
+`hosts: dns files` programs keep getting the public address. Fill the
+blank so the pin wins and DNS still answers every other name.
+
+#### Config
+
+```conf
+# /etc/nsswitch.conf
+hosts:          ____ dns
+```
+
+#### Answer
+
+`files`
 
 ## linux-L1-04-networking-basics-q17
 
@@ -986,6 +1265,44 @@ AAAA records (Lima's built-in 192.168.5.2 returns none, and then
 
 docker ubuntu:24.04 (Python 3.12.3), kernel 6.8.0-134-generic (Lima VM k6)
 
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The stock `hosts: files dns` line is in place. What does the second
+command print, and why?
+
+#### Code
+
+```console
+# echo "10.9.9.9 example.com" >> /etc/hosts
+# python3 -c 'import socket; print(socket.gethostbyname("example.com"))'
+```
+
+#### Options
+
+- A) `10.9.9.9`: `files` is asked first, and the lookup stops there
+- B) The public address: a real DNS record outranks a local text file
+- C) The public address: /etc/hosts is read at boot, so the line waits
+- D) `10.9.9.9`: Python reads /etc/hosts itself and never asks NSS
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) NSS has no notion of authority; it asks sources in the listed order
+  and takes the first answer.
+- C) The appended line answered on the very next lookup in the run; no
+  reboot or restart was needed.
+- D) Python calls the libc resolver, which follows nsswitch.conf — with
+  `hosts: dns files` the same one-liner printed the DNS address instead.
+
 ## linux-L1-04-networking-basics-q18
 
 ```yaml
@@ -1034,6 +1351,42 @@ exit=22
 ```
 
 docker ubuntu:24.04 (curl 8.5.0), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+Same server, same missing path — this time with `-f`. What prints?
+
+#### Code
+
+```console
+$ curl -sf -o /dev/null http://127.0.0.1:8000/missing; echo "exit=$?"
+```
+
+#### Options
+
+- A) `exit=0`
+- B) `exit=22`
+- C) `exit=404`
+- D) `exit=1`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) `-s` hides the progress meter and error messages, not the exit
+  status; `-f` still turns the 404 into a failure.
+- C) curl's exit codes are its own error numbers, not HTTP statuses — and
+  an exit status cannot exceed 255.
+- D) Expects a generic "failed" status; curl(1) lists 1 as "Unsupported
+  protocol", and an HTTP error under `-f` is 22.
 
 ## linux-L1-04-networking-basics-q19
 
@@ -1100,6 +1453,43 @@ pipe 3
 ```
 
 docker ubuntu:24.04 (iputils 20240117), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+eth0 is 10.0.4.17/24, and the default gateway is 10.0.4.1. 10.0.4.99 sits
+inside that subnet, but no machine owns it. What is the first error line
+ping prints?
+
+#### Code
+
+```console
+# ping -c 5 10.0.4.99
+```
+
+#### Options
+
+- A) `From 10.0.4.1 icmp_seq=1 Destination Host Unreachable`
+- B) `From 10.0.4.17 icmp_seq=1 Destination Host Unreachable`
+- C) `From 10.0.4.99 icmp_seq=1 Destination Host Unreachable`
+- D) `From 10.0.4.17 icmp_seq=1 Destination Net Unreachable`
+
+#### Answer
+
+B
+
+#### Why not
+
+- A) An on-link destination never goes through the gateway, so the router
+  has nothing to report; the host resolves the neighbour itself via ARP.
+- C) Nobody owns 10.0.4.99, so nothing there can send a reply of any kind.
+- D) The network is reachable — 10.0.4.0/24 is directly attached; it is
+  the one host that never answers ARP.
 
 ## linux-L1-04-networking-basics-q20
 
@@ -1170,4 +1560,50 @@ $ ip route get 172.32.0.1
 ```
 
 First line of each lookup shown. docker ubuntu:24.04 (iproute2 6.1.0), kernel 6.8.0-134-generic (Lima VM k6)
+
+### Launch
+
+#### Format
+
+predict-output
+
+#### Stem
+
+The comments show where three destinations go. Which next hop carries
+172.32.0.1?
+
+#### Code
+
+```console
+$ ip route
+default via 10.0.4.1 dev eth0 
+10.0.4.0/24 dev eth0 proto kernel scope link src 10.0.4.17 
+10.8.0.0/16 via 10.0.4.254 dev eth0 
+10.8.3.0/24 via 10.0.4.253 dev eth0 
+172.16.0.0/12 via 10.0.4.252 dev eth0 
+# 10.8.3.3   -> via 10.0.4.253
+# 10.8.4.4   -> via 10.0.4.254
+# 172.20.1.1 -> via 10.0.4.252
+# 172.32.0.1 -> ?
+```
+
+#### Options
+
+- A) `10.0.4.1`, since only the default route contains it
+- B) `10.0.4.252`, since 172.16.0.0/12 contains it
+- C) None: no route matches, so the send fails at once
+- D) None: every route here uses eth0, so it goes on-link
+
+#### Answer
+
+A
+
+#### Why not
+
+- B) A /12 fixes the first 12 bits: 172.16.0.0/12 ends at
+  172.31.255.255, one address short of 172.32.0.0.
+- C) `default` is 0.0.0.0/0 and contains every address, so a lookup with
+  a default route never comes back empty.
+- D) `dev eth0` names the outgoing interface; only 10.0.4.0/24 is on-link,
+  and the rest go via a next hop on it.
 
