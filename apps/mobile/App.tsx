@@ -4,6 +4,7 @@ import { addNetworkStateListener } from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { buildSession, localDay, type Bundle } from 'core';
+import { captureInstallLinked } from './src/analytics';
 import { accessToken, currentEmail, onAuthChange, signOut } from './src/auth';
 import { AccountEmail } from './src/components/Avatar';
 import { colors, fonts } from './src/theme';
@@ -161,6 +162,7 @@ export default function App() {
       await signOut().catch(() => {});
       throw e;
     }
+    captureInstallLinked(me.learner_id); // 005 FR-017: the install is now linked to this learner
     const action = decideAfterSignIn(hasLocalData(), me, getKv('learner_id'));
     if (action === 'restore') {
       await restore(me.learner_id);

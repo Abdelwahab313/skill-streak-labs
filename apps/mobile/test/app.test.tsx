@@ -37,6 +37,21 @@ jest.mock('../src/db', () => ({
     mockTracks = [];
     mockStore.clear();
   }),
+  // 005
+  pendingInstallBatch: jest.fn(() => ({ days: [], signals: [] })),
+  markInstallSynced: jest.fn(),
+  uncapturedDoneDays: jest.fn(() => []),
+  markCaptured: jest.fn(),
+  recordFakeDoorTap: jest.fn(),
+  recordInvite: jest.fn(),
+  recordWorkDomain: jest.fn(),
+}));
+
+jest.mock('../src/analytics', () => ({
+  captureDayDone: jest.fn(),
+  captureInstallLinked: jest.fn(),
+  flushAnalytics: jest.fn(async () => {}),
+  dropQueuedEvents: jest.fn(),
 }));
 
 jest.mock('../src/auth', () => ({
@@ -87,6 +102,7 @@ jest.mock('react-native-reanimated', () => ({
 }));
 
 import { buildSession, localDay } from 'core';
+import { captureInstallLinked } from '../src/analytics';
 import { completeOnboarding, getSession, hasLocalData, saveSession, setGoal } from '../src/db';
 import { accessToken, currentEmail, signOut } from '../src/auth';
 import { getSyncStatus, putMe, restore, syncNow } from '../src/sync';
@@ -314,6 +330,7 @@ describe('sign-in prompt and sync (FR-002, FR-003, FR-013, FR-014)', () => {
     (accessToken as jest.Mock).mockResolvedValue(null);
     (syncNow as jest.Mock).mockClear();
     (syncNow as jest.Mock).mockImplementation(() => Promise.resolve());
+    (captureInstallLinked as jest.Mock).mockClear();
   });
 
   it('prompts after the first session done, and not now returns to Done', async () => {
@@ -419,6 +436,18 @@ describe('sign-in prompt and sync (FR-002, FR-003, FR-013, FR-014)', () => {
     expect(screen.getByTestId('seal')).toBeTruthy();
   });
 
+  it('captures install_linked once with the learner id from PUT /v1/me after a successful sign-in (005 FR-017)', async () => {
+    answeredDay(DAY1, DAY1_IDS);
+    (putMe as jest.Mock).mockResolvedValue({ learner_id: 'learner-9', summary: { days_done: 0, active_tracks: [] } });
+    await render(<App />);
+    await screen.findByTestId('signin-google');
+    expect(captureInstallLinked).not.toHaveBeenCalled();
+    (accessToken as jest.Mock).mockResolvedValue('token');
+    await fireEvent.press(screen.getByTestId('signin-google'));
+    expect(captureInstallLinked).toHaveBeenCalledTimes(1);
+    expect(captureInstallLinked).toHaveBeenCalledWith('learner-9');
+  });
+
   it('after sign-in on an empty phone restores the account', async () => {
     answeredDay(DAY1, DAY1_IDS);
     (hasLocalData as jest.Mock).mockReturnValueOnce(false);
@@ -437,6 +466,7 @@ describe('sign-in prompt and sync (FR-002, FR-003, FR-013, FR-014)', () => {
     await fireEvent.press(screen.getByTestId('signin-google'));
     expect(signOut).toHaveBeenCalled();
     expect(screen.getByTestId('signin-error')).toBeTruthy();
+    expect(captureInstallLinked).not.toHaveBeenCalled();
   });
 });
 
