@@ -355,7 +355,8 @@ docs/examples/                           deleted at cutover (superseded by conte
 | goose refuses a lower-numbered migration after a higher one ran | Assumed (goose default without allow-missing); avoided by the numbering above |
 | Supabase keeps a new schema off the Data API until exposed; custom logins work | Verified from docs 2026-09-29; observed only after 003 T001 |
 | Supabase login roles need passwords reset after a project move | Verified from docs 2026-09-29 |
-| The import change set file is about the size of `exports/questions.json` (11 MB) | Assumed; measured by the import task |
+| The import change set file is about the size of `exports/questions.json` (11 MB) | Verified 2026-09-29: `content/changes/cs-20260929-1645-import.yaml` is 11,097,186 bytes (17 tracks, 471 lessons, 5,238 questions); written in 10 s, loaded by ruamel (pure) in 10 s |
+| SC-001: the three import checks pass | Verified 2026-09-29 on a scratch database loaded with `bank.py import --load` (put-path rules, 0 errors): `check-bundle: tracks equal True; cards equal True (4417 vs 4417)`; `check-rows: 5238/5238 rows equal; per-track True, per-lesson True, per-status True; lessons 471 (52 planned), lesson statuses equal the markdown's: True`; `check-yaml: 5238/5238 round-trip identical, 0 differences` |
 
 ## Complexity Tracking
 
