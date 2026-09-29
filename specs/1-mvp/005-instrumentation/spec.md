@@ -33,9 +33,9 @@ Decided by the user on 2026-09-28 and not reopened here:
    `daily_session` records. Events are keyed by the 003 install id and linked
    to the learner id after sign-in.
 2. The cohort candidates are everyone who installs the beta build and reaches
-   day 0, minus an exclusion list that the founder maintains. There is no new
-   UI for it: the list holds emails and install ids, and the app shows no
-   install id. The founder asks personal-favour joiners to sign in and
+   day 0, minus an exclusion list that the founder maintains in a Postgres
+   table. There is no new UI for it: the list holds emails and install ids, and
+   the app shows no install id. The founder asks personal-favour joiners to sign in and
    excludes them by email.
 3. For learners who are not signed in, the server accepts minimal install-only
    done records, so both sources cover every cohort learner.
@@ -72,7 +72,8 @@ report shows that install as one learner with 5 days done in both sources.
 1. **Given** a learner who is not signed in, **When** they finish a daily
    session, **Then** an install-only done record for that local day reaches the
    server at the next sync opportunity (FR-003), and a `daily_session_done`
-   event is captured (FR-017).
+   event is captured at the first sync trigger after the day is done
+   (FR-017).
 2. **Given** the network is off, **When** the learner finishes daily sessions
    on 3 days, **Then** the loop behaves exactly as with network, and all 3
    records and events are sent once the network returns.
@@ -283,9 +284,12 @@ hand-computed values.
 - **Days done before this feature ships.** The app backfills install-only
   records for every local day done (FR-003). PostHog gets no backfill; those
   days predate beta launch and fall outside the candidates (FR-008).
-- **Dev and test installs.** Only production builds send to the production API
-  and the production PostHog project (FR-016). Days before the beta launch date
-  never start a candidate.
+- **Dev and test installs.** Only beta builds send to the production API and
+  the beta PostHog project. Dev builds send to a separate dev PostHog project
+  (FR-016), so dev installs never reach cohort data. Days before the beta
+  launch date never start a candidate.
+- **Sessions saved before 003.** They have no time zone. Their install-only
+  records carry a null zone and count like any other day (FR-001).
 
 ## Requirements *(mandatory)*
 
@@ -295,8 +299,10 @@ hand-computed values.
 
 - **FR-001**: The API accepts install-only done records without a sign-in
   token. Each record carries exactly: install id, `local_day`, `done_at`
-  (device clock) and the IANA time zone the day's session was built in. The
-  server adds the time it received the record. It stores at most one record
+  (device clock) and the IANA time zone the day's session was built in, which
+  is null for sessions saved before 003. The server adds the time it received
+  the record. A record with a null zone counts like any other, because
+  `local_day` is authoritative and the zone is informational. It stores at most one record
   per install and local day; a re-send, changed or not, has no effect. The
   field set is minimal: `local_day` is the counted fact; `done_at` exposes a
   future-dated clock against the received time (FR-015); the time zone is the
@@ -305,7 +311,8 @@ hand-computed values.
   date. No card, track, goal, review or device field is sent.
 - **FR-002**: The API rejects a whole batch of install-only records if any
   record has an install id that is not a UUID, a `local_day` that is not a
-  date, a missing or non-positive `done_at`, or an empty time zone. The server
+  date, a missing or non-positive `done_at`, or a time zone that is an empty
+  string. A null time zone is accepted. The server
   never recomputes `local_day`. The minimum app version check applies as in
   003.
 - **FR-003**: The app sends an install-only done record for every local day
@@ -337,12 +344,14 @@ hand-computed values.
   beta launch date, who are not excluded (FR-009), and who have no erased
   install (FR-025). The beta cohort is every candidate whose day 30 is on or
   before the checkpoint date. There is no cap on its size (ADR-0008).
-- **FR-009**: The exclusion list holds emails and install ids. The founder
-  maintains it without an app release, a code change or any new UI; the app
-  does not display the install id. An install id excludes the learner that
-  install resolves to. An email is resolved to a learner id through the
-  identity provider when the report runs. Emails from the list are not stored
-  in the API's tables and never sent to PostHog.
+- **FR-009**: The exclusion list holds emails and install ids, stored
+  lower-cased in a Postgres table. The founder maintains it through a
+  founder-run command, without an app release, a code change, an HTTP endpoint
+  or any new UI; the app does not display the install id. An install id
+  excludes the learner that install resolves to. An email is resolved to a
+  learner id through the identity provider's user store when the report runs.
+  Emails from the list are stored only in that table and never sent to
+  PostHog.
 - **FR-010**: The checkpoint is the beta launch date plus 56 days. The founder
   supplies the beta launch date to the report; the report does not derive it.
 - **FR-011**: The report computes, per source, over the beta cohort and
@@ -354,7 +363,8 @@ hand-computed values.
   ADR-0008).
 - **FR-012**: The metric report is a Go command that the founder runs locally
   against the database and PostHog's query API. It has no API endpoint and no
-  schedule. Its inputs are the beta launch date and the exclusion list. Apart
+  schedule. Its inputs are the beta launch date, which the founder passes when
+  running it, and the exclusion list, which it reads from its table. Apart
   from retrying pending PostHog deletions (FR-027), it changes nothing, and on
   the same data and inputs it gives the same metric output. It shows: run time,
   beta launch date, checkpoint date, candidate count, beta cohort size, both
@@ -377,21 +387,25 @@ hand-computed values.
 - **FR-015**: The report flags, without changing any number: clock skew, a
   server record whose `done_at` is more than 5 minutes after its received
   time; an inconsistent day, a record whose `local_day` differs from the date
-  of `done_at` in its own time zone; and possibly pending, a cohort learner
-  with no server record received after the end of their day 30 in their
-  latest time zone.
+  of `done_at` in its own time zone (records with a null zone are not
+  checked); and possibly pending, a cohort learner with no server record
+  received after the end of their day 30 in their latest known time zone, or
+  UTC if none is known.
 
 **PostHog (second source)**
 
 - **FR-016**: The app sends events to PostHog Cloud EU through the PostHog
-  React Native SDK. Only production builds send to the production PostHog
-  project; development and test builds send to no project or to a separate
-  one. The install id is the PostHog distinct id. The app does not call
+  React Native SDK. There are two PostHog projects, each with its own project
+  key chosen by build profile: beta builds send to the beta project, and
+  development builds send to a separate dev project. Test runs send nothing.
+  The report and account deletion use the beta project only, so dev installs
+  never reach cohort data. The install id is the PostHog distinct id. The app does not call
   PostHog's identify or alias, and the metrics do not rely on PostHog merging
   persons. Each install that sends events has a PostHog person, so that FR-026
   can delete its events.
 - **FR-017**: The app sends exactly two events:
-  - `daily_session_done`, once when a daily session is done, with
+  - `daily_session_done`, once per done day, captured at the first sync
+    trigger (003 FR-014) after the daily session is done, with
     `local_day`, `done_at` and `time_zone`, the same values as the
     install-only record (FR-001);
   - `install_linked`, after each successful sign-in (003 `PUT /v1/me`), with
@@ -400,7 +414,7 @@ hand-computed values.
   Autocapture, app lifecycle events, screen views, session replay and feature
   flags are off.
 - **FR-018**: Events carry no email, name, email domain, invite email or free
-  text, and the PostHog project stores no client IP. Analytics is on by
+  text, and the beta PostHog project stores no client IP. Analytics is on by
   default, has no in-app toggle, and is disclosed in the privacy policy (007)
   and the beta invite (009).
 - **FR-019**: Capturing and sending events never blocks, delays or changes the
@@ -477,8 +491,8 @@ hand-computed values.
   with local day, done time and time zone.
 - **`install_linked` event**: PostHog event, distinct id = install id, with
   learner id.
-- **Exclusion list**: emails and install ids the founder maintains, read when
-  the report runs.
+- **Exclusion list**: emails and install ids the founder maintains in a
+  Postgres table, read when the report runs.
 - **Payer-signal record**: fake-door tap, fake-door invite or work domain, keyed
   by install id.
 - **Metric report**: the output of FR-012, computed from both sources.
