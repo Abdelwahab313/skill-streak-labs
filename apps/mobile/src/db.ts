@@ -489,6 +489,12 @@ export function markSynced(batch: Batch): void {
   });
 }
 
+/** Rows not yet uploaded; shown before sign-out (003 US4 AS1). */
+export function unsyncedCount(): number {
+  const b = pendingBatch(Number.MAX_SAFE_INTEGER);
+  return b.reviews.length + b.sessions.length + b.track_events.length;
+}
+
 /** FR-012 "this phone": after the account's rows are deleted, every local row is uploaded again. */
 export function markAllUnsynced(): void {
   db.withTransactionSync(() => {

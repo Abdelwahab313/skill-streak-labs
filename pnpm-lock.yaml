@@ -16,6 +16,9 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.117.2
         version: 2.117.2
+      app:
+        specifier: workspace:*
+        version: link:../../packages/app
       core:
         specifier: workspace:*
         version: link:../../packages/core

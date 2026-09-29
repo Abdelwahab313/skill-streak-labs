@@ -20,7 +20,8 @@ import {
   setKv,
   type Session as SessionRow,
 } from './src/db';
-import { decideAfterSignIn, getSyncStatus, noteTimeZone, putMe, restore, syncNow, type Me } from './src/sync';
+import { decideAfterSignIn } from 'app';
+import { getSyncStatus, noteTimeZone, putMe, restore, syncNow, type Me } from './src/sync';
 import { Account } from './src/screens/Account';
 import { Done, NothingDue } from './src/screens/Done';
 import { KeepWhich, type Kept } from './src/screens/KeepWhich';

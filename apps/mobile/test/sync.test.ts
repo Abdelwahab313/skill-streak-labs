@@ -63,7 +63,6 @@ import {
   type ExportData,
 } from '../src/db';
 import {
-  decideAfterSignIn,
   deleteAccount,
   deleteData,
   getSyncStatus,
@@ -559,27 +558,7 @@ describe('install upload and events (005 FR-003, FR-017, FR-021)', () => {
   });
 });
 
-describe('decideAfterSignIn (plan.md "After sign-in")', () => {
-  const me = (days: number, tracks: string[]) => ({ learner_id: 'L1', summary: { days_done: days, active_tracks: tracks } });
-
-  it('uploads when the server holds nothing', () => {
-    expect(decideAfterSignIn(true, me(0, []), null)).toBe('upload');
-    expect(decideAfterSignIn(false, me(0, []), 'L2')).toBe('upload');
-  });
-
-  it('uploads when the server has data and the phone last signed in as this learner', () => {
-    expect(decideAfterSignIn(true, me(3, ['go']), 'L1')).toBe('upload');
-  });
-
-  it('restores when the phone has nothing and the server has data', () => {
-    expect(decideAfterSignIn(false, me(3, ['go']), null)).toBe('restore');
-  });
-
-  it('asks which to keep when both hold data from different or unknown learners', () => {
-    expect(decideAfterSignIn(true, me(3, ['go']), 'L2')).toBe('keep_which');
-    expect(decideAfterSignIn(true, me(0, ['go']), null)).toBe('keep_which');
-  });
-});
+// decideAfterSignIn moved to packages/app (011 T016); its cases are in packages/app/test/screens.test.ts.
 
 describe('account calls', () => {
   it('putMe sends the install id and returns the learner and summary', async () => {

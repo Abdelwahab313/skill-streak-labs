@@ -1,5 +1,6 @@
 // Background sync with the Go API (specs/1-mvp/003-api-sync/plan.md "Sync", contracts/api.md).
 import { AppState, Platform } from 'react-native';
+import { addNetworkStateListener } from 'expo-network';
 import app from '../app.json';
 import { captureDayDone } from './analytics';
 import * as auth from './auth';
@@ -18,7 +19,6 @@ import {
 } from './db';
 
 export type SyncStatus = 'ok' | 'retrying' | 'signin_again' | 'update_required';
-export type AfterSignIn = 'upload' | 'restore' | 'keep_which';
 
 /** Response of `PUT /v1/me`. */
 export interface Me {
@@ -189,12 +189,14 @@ export function noteTimeZone(zone: string, now: Date): void {
   setKv('tz_since', String(now.getTime()));
 }
 
-/** plan.md "After sign-in": what to do with the phone's and the account's data. */
-export function decideAfterSignIn(hasLocalData: boolean, me: Me, kvLearnerId: string | null): AfterSignIn {
-  if (me.summary.days_done === 0 && me.summary.active_tracks.length === 0) return 'upload';
-  if (kvLearnerId === me.learner_id) return 'upload';
-  if (!hasLocalData) return 'restore';
-  return 'keep_which';
+/** Fires when the internet becomes reachable after being unreachable (011 NetworkPort). */
+export function onReachable(listener: () => void): () => void {
+  let reachable: boolean | undefined;
+  const sub = addNetworkStateListener(({ isInternetReachable }) => {
+    if (isInternetReachable && reachable === false) listener();
+    reachable = isInternetReachable;
+  });
+  return () => sub.remove();
 }
 
 /** Creates the learner if missing and links this install (FR-017). Call after every sign-in. */
