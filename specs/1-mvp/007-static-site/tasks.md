@@ -123,7 +123,7 @@ and the final publish.
 - [x] T020 [US2] End to end against the local API (T014, T017): API up with `SITE_URL=http://localhost:4321`, site served by `pnpm --filter site dev` (or `astro preview`) with `PUBLIC_API_URL=http://localhost:8080`. Playwright with `javaScriptEnabled: false`: open `/beta?src=team`, submit `Someone@Example.com`, assert the final URL is `http://localhost:4321/beta/done`; then submit `nope` and assert the final URL ends with `/beta?error=1` and the page shows the error line only with JavaScript on (without it the line stays hidden, which is the accepted no-JS limit: the browser's own `type="email"` validation catches it first). **Verify**: `psql` shows one row `someone@example.com` with `source` `team` (note: with JavaScript off the hidden `source` input is empty, so run the `?src=team` case once with JavaScript on and record both); SC-003 recorded here with the date. *Done 2026-09-29 (SC-003)*: throwaway Postgres container `ss-pg-007` on port 5440 (migrated, `auth.users` stub, removed afterwards; `ss-pg` untouched), a static JWKS stub on 8099 for `SUPABASE_URL`, `go run . serve` with `SITE_URL=http://localhost:4321`, site from `astro preview`. Without JavaScript: `/beta/?src=team` + `Someone@Example.com` → final URL `http://localhost:4321/beta/done`, h1 "You're on the list"; `/beta/?error=1` keeps the line hidden. With JavaScript: `/beta/?src=team` + `Team.Person@Example.com` → `/beta/done`; `nope` (form `noValidate` set from the console to get past the browser check) → `http://localhost:4321/beta?error=1` with the error line shown; `someone@example.com` twice more → `/beta/done`. `psql` (via `docker exec`): exactly two rows, `someone@example.com` with `source` NULL (the no-JS case) and `team.person@example.com` with `source` `team`. API log: `stored, stored, invalid, duplicate, duplicate`, no field values.
 - [ ] T021 Deploy and live checks, **blocked by T001, T002, T004** (and 003 T005 for the form): `pnpm --filter site check && build && links && lhci`, then `pnpm --filter site deploy`. **Verify**: `curl -sI https://<domain>/` and each of `/privacy`, `/terms`, `/support`, `/delete-account`, `/beta` return 200 with `content-security-policy`, `x-content-type-options: nosniff`, `referrer-policy: strict-origin-when-cross-origin` and `permissions-policy` headers; `/nope` returns 404; `/beta/done` returns `x-robots-tag: noindex`; `curl -s https://<domain>/sitemap-index.xml` lists the site origin; one real submit from a browser lands on `/beta/done` and `psql` on production shows the row, then delete it with the founder command (SC-007); plan.md Claims rows "`wrangler pages deploy …`" and "Cloudflare Pages honours a `_headers` file" → Verified with the date; if 003 T005 is still open, record the site as live with `/beta` returning the browser's connection error and re-run the submit when the API is up. *Pending user (2026-09-29)*: blocked by T001 (domain), T002 (Cloudflare account and `wrangler login`) and T004 (mailbox); the local equivalents are done — `check`, `build`, `links` and `lhci` all exit 0 on the current tree, `dist/_headers` carries the FR-014 headers, and the submit ran against the local API at T020. Run the deploy with `PUBLIC_API_URL=<API origin> pnpm --filter site build` first.
 - [x] T022 Update the stage claim, **blocked by T003 for the final text, not for the row**: in `specs/1-mvp/stage.md` Claims, replace the row `| App stores require privacy policy and support URLs | Assumed; verify when `007` is specced |` with `| App stores require a privacy policy URL (both stores), a support URL with contact details (Apple), the privacy link inside the app (both), and a web page for account-deletion requests (Google Play) | Verified: 007 research.md section 1, 2026-09-29; served by `/privacy`, `/support`, `/delete-account` |`. Hand the three URLs to 009 by adding one line under stage.md's 009 candidate entry: "Store URLs from 007: `/privacy`, `/support`, `/delete-account` (Data safety form)". **Verify**: `grep -n "delete-account" specs/1-mvp/stage.md` shows both lines; no other line of stage.md changed (`git diff --stat specs/1-mvp/stage.md` shows 2 insertions, 1 deletion). *Done 2026-09-29*: `grep` shows lines 142 and 205; `git diff --stat` shows `1 file changed, 2 insertions(+), 1 deletion(-)`. The pages carry their draft line until T003 closes.
-- [ ] T023 Final check: walk every FR-001…FR-017, SC-001…SC-008, each user story's acceptance scenarios and each edge case in spec.md against the build and the task verifications above, using the coverage table below; write a "Final check" table in this file with one row per item (status pass, pending-user with the blocking task, or gap); include the SC-005 mapping tables from T010 and T011 and the SC-008 banned-tells walk over the screenshots in `/tmp/site-shots/` (one row per tell in FR-004, per page, "absent"). **Verify**: every item traced to a passing task or marked pending-user with its blocking task; any gap becomes a new task here before 007 is called done.
+- [x] T023 Final check: walk every FR-001…FR-017, SC-001…SC-008, each user story's acceptance scenarios and each edge case in spec.md against the build and the task verifications above, using the coverage table below; write a "Final check" table in this file with one row per item (status pass, pending-user with the blocking task, or gap); include the SC-005 mapping tables from T010 and T011 and the SC-008 banned-tells walk over the screenshots in `/tmp/site-shots/` (one row per tell in FR-004, per page, "absent"). **Verify**: every item traced to a passing task or marked pending-user with its blocking task; any gap becomes a new task here before 007 is called done.
 
 ---
 
@@ -220,3 +220,138 @@ T021 deploy → T022 stage row → T023 final check
 | Edge: JavaScript disabled | T009, T020 |
 | Edge: reduced motion | T007 |
 | Edge: reviewer before custom domain | T021 |
+
+## Final check (T023, 2026-09-29)
+
+Every item of spec.md walked against the build at commit `b78495f` and the
+task records above. Status: **pass** (verified, with the task that holds the
+evidence), **pending-user** (blocked by a user-owned task), **pending-011**
+(the one task 011 owns), or **gap**.
+
+### Functional requirements
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| FR-001 pages, head tags, sitemap, robots, 404, noindex on done | pass | T007, T014: `links` checks title, description, canonical, favicon and one `h1` on all 8 pages; `dist/sitemap-index.xml`, `robots.txt`, `404.html`; `noindex` meta on `/beta/done` |
+| FR-002 static, usable without JavaScript, two scripts under 10 KB | pass | T009, T014, T019, T020: two external scripts, 1,239 B + 577 B uncompressed; no-JS card, links and form submit verified in Playwright |
+| FR-003 landing order and content, real question, no prices/badges/counts | pass | T009: DOM order `h1, card, beta link, devices, teams line, footer`; question id in a comment; `grep -ci "pricing\|testimonial\|trusted by"` 0; no store badge, learner count or track count on the page |
+| FR-004 tokens, fonts, rings, motion, `--text-3` never readable, banned tells | pass | T007 tokens copied from the mockup; transitions 150 ms only; `prefers-reduced-motion` → `transition: none`; `--text-3` used by no rule; tells walk below |
+| FR-005 every request same-origin, no cookie, no third party | pass | T009 (all resource origins = site origin, `document.cookie` empty), T019 (`resource-summary:third-party:count` 0 on all 8 pages) |
+| FR-006 privacy policy content | pass (draft) | T010 mapping below; `(T003)` placeholders remain by design until the review; in-app link pending-011 (T018) |
+| FR-007 terms content | pass (draft) | T011 mapping below |
+| FR-008 support page | pass | T012: address as text and `mailto:`, what to include, reply time, four answers, links to privacy and terms, commented postal slot |
+| FR-009 deletion page and founder command | pass | T013 page; T016/T017 `api delete-learner` with `--dry-run`, tested against Docker Postgres |
+| FR-010 form fields, transport, purpose line, error line, done page | pass | T014, T020 |
+| FR-011 route behaviour | pass | T016/T017: 9 `TestBeta` cases green |
+| FR-012 founder reads and prunes with psql; team count reported single-sourced | pass | contracts/api.md and plan.md "Founder-run commands" hold the queries; `DeleteBetaSignup` exists; the checkpoint report reads `SELECT source, count(*) …` by hand next to 005's figures (no code in 005's report changed) |
+| FR-013 package, pinned deps, four checks exit 0 | pass | T006–T008, T019: `check`, `build`, `links`, `lhci` exit 0 on the tree at `b78495f` with `PUBLIC_API_URL` set |
+| FR-014 HTTPS host, headers, 404, robots, sitemap, noindex | pending-user | `dist/_headers` carries the four headers and the `X-Robots-Tag`; live check is T021 (T001, T002, T004) |
+| FR-015 landmarks, one `h1`, focus ring, contrast, keyboard card | pass | T007 layout (`header`, `nav`, `main`, `footer`), `:focus-visible` ring; T019 accessibility 1.0 on all pages (contrast audit included); options are `<button>`s |
+| FR-016 card sends and stores nothing | pass | T009: 0 requests after load, `localStorage.length` 0, `sessionStorage.length` 0 |
+| FR-017 last-updated date, draft line | pass | T010, T011: `updated = '2026-09-29'` equals the date of the commits that created the pages; `draft: true` shows the line |
+
+### Success criteria
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| SC-001 Lighthouse budget | pass | T019, all 8 pages, numbers in plan.md Claims; `/beta/done` per spec.md's noindex clause |
+| SC-002 check, build, links | pass | T014 record: 0 errors, 8 pages, 0 broken links |
+| SC-003 no-JS submit stores the row | pass | T020 |
+| SC-004 API tests | pass | T017: `go -C api test ./...` green |
+| SC-005 inventory and checklist mapping | pass | tables below |
+| SC-006 viewports | pass | T009–T014: every page 360 and 1280 with `scrollWidth <= innerWidth`; `/` order visible in `/tmp/site-shots/index-{360,1280}.png` |
+| SC-007 live checks | pending-user | T021 |
+| SC-008 banned-tells walk | pass | table below |
+
+### User stories
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| US1 AS1 order, no horizontal scroll | pass | T009 |
+| US1 AS2 keyboard verdict, no request | pass | T009 (`✘ exit 1 (0.51s)` on key `1`, 0 requests) |
+| US1 AS3 no JavaScript: card and beta link visible | pass | T009 |
+| US1 AS4 every request same-origin | pass | T009, T019 |
+| US2 AS1 valid email → done, one lower-cased row with time | pass | T016, T020 |
+| US2 AS2 repeat → done, still one row | pass | T016, T020 |
+| US2 AS3 `?src=team` → `source` team | pass | T014, T020 (JavaScript on) |
+| US2 AS4 invalid → `/beta?error=1`, no row | pass | T016, T020 |
+| US2 AS5 no JavaScript: AS1, AS2, AS4 hold; AS3 source not captured | pass | T020: `someone@example.com` stored with `source` NULL from the no-JS submit |
+| US2 AS6 off the list via `/support` | pass | T012 answer, `DeleteBetaSignup` and the psql line in contracts |
+| US3 AS1 inventory rows covered | pass | mapping below |
+| US3 AS2 analytics section: on by default, PostHog EU, two events, no personal data | pass | `/privacy` section 7 |
+| US3 AS3 deletion paths on privacy and deletion page | pass | `/privacy` "Deleting your data", `/delete-account` |
+| US3 AS4 checklist covered | pass | mapping below |
+| US3 AS5 last updated equals last commit date | pass | T010, T011 |
+| US4 AS1 support content | pass | T012 |
+| US4 AS2 deletion content | pass | T013 |
+| US4 AS3 founder commands, no new UI | pass | plan.md "Founder-run commands", T017 |
+
+### Edge cases
+
+| Edge case | Status | Evidence |
+| --- | --- | --- |
+| API down at submit | pass | `/beta` note under the form names the support address |
+| `SITE_URL` misconfigured | pending-user | live submit in T021; boot check refuses an empty value (T017) |
+| Bots | pass | T016 honeypot and limiter cases; key kept in memory only |
+| Submit before the API is deployed | pending-user | T021 dependency note |
+| Case and whitespace | pass | T016 first case (`  Someone@Example.com ` → one row) |
+| `?src=` junk | pass | T016 (`Team!` → NULL) and T014 (page script drops it too) |
+| Legal text changes | pass | `updated` front matter, T010/T011 |
+| Review not done before launch | pass | draft line visible on both pages until T003 |
+| JavaScript disabled | pass | T009, T014, T020 |
+| Reduced motion | pass | T007 `tokens.css` |
+| Reviewer before custom domain | pending-user | T021 |
+
+### SC-005: data inventory → `/privacy`
+
+| Inventory row | Page section |
+| --- | --- |
+| 1 install id | "1. The install id" |
+| 2 sign-in identity | "2. Sign-in identity" |
+| 3 reviews, sessions, tracks | "3. Reviews, sessions and tracks" |
+| 4 time zone | "4. Time zone" |
+| 5 app version, platform, sync times | "5. App version and platform" |
+| 6 install-only done days | "6. Done days without an account" |
+| 7 analytics events, SDK properties, no IP | "7. Analytics" |
+| 8 payer signals | "8. Interest in a paid version" |
+| 9 beta sign-up | "9. The beta sign-up list" |
+| 10 support emails | "10. Support emails" |
+| 11 site visits | "11. Visiting this website" |
+| 12 reminders (004) | "12. Reminders" |
+| controller and contact | "Who is responsible" |
+| rights | "Your rights" |
+| no selling or advertising | "No selling, no advertising" |
+| age | "Age" |
+| deletion paths | "Deleting your data" |
+
+### SC-005: terms checklist → `/terms`
+
+| Checklist item | Page section |
+| --- | --- |
+| 1 beta may change or end; founder may close it or remove a tester | "1. This is a beta" |
+| 2 who may use it, one account per person | "2. Who may use it" |
+| 3 content checked by people, may be wrong, not advice, report via support | "3. The questions" |
+| 4 your data, delete any time, privacy policy governs | "4. Your data" |
+| 5 not allowed | "5. What is not allowed" |
+| 6 no fee, no warranty, liability limited | "6. No fee, no warranty" |
+| 7 governing law, venue, contact, last updated | "7. Law and contact" and the "Last updated" line |
+
+### SC-008: banned tells over `/tmp/site-shots/*-{360,1280}.png`
+
+Pages: `/`, `/privacy`, `/terms`, `/support`, `/delete-account`, `/beta`, `/beta/done`, 404. Every cell is **absent** on both widths.
+
+| Tell | `/` | privacy | terms | support | delete | beta | done | 404 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| middle-dot meta chain | absent (uptime line uses spacing, footer uses separate anchors) | absent | absent | absent | absent | absent | absent | absent |
+| footer watermark / "built with" | absent | absent | absent | absent | absent | absent | absent | absent |
+| phone status bar | absent | absent | absent | absent | absent | absent | absent | absent |
+| three or more identical cards in a row | absent (devices are hairline rows) | absent | absent | absent | absent | absent | absent | absent |
+| synthetic zigzag chart data | absent (no chart) | absent | absent | absent | absent | absent | absent | absent |
+| warning colour on a healthy state | absent (amber only on the freeze cell and the draft notice) | absent (draft notice is a warning state) | absent | absent | absent | absent | absent | absent |
+| chrome brighter than content | absent | absent | absent | absent | absent | absent | absent | absent |
+| gradient text | absent | absent | absent | absent | absent | absent | absent | absent |
+| emoji | absent (glyphs `▚ ❯ ✔ ✘` are text) | absent | absent | absent | absent | absent | absent | absent |
+| stock illustration | absent | absent | absent | absent | absent | absent | absent | absent |
+
+No gaps. Open items are the user-owned tasks T001–T005 (and T021 they block)
+and T018, which 011 carries.
