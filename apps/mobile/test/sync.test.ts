@@ -34,8 +34,18 @@ jest.mock('../src/auth', () => ({
   signOut: jest.fn(async () => {}),
 }));
 
+// 005: the SDK never runs here; sync.ts only has to call these at the right moments.
+jest.mock('../src/analytics', () => ({
+  captureDayDone: jest.fn(),
+  captureInstallLinked: jest.fn(),
+  flushAnalytics: jest.fn(async () => {}),
+  dropQueuedEvents: jest.fn(),
+}));
+
 import { AppState } from 'react-native';
 import { openDatabaseSync } from 'expo-sqlite';
+import { violations } from 'posthog-react-native';
+import * as analytics from '../src/analytics';
 import * as auth from '../src/auth';
 import {
   UUID_SQL,
@@ -46,6 +56,10 @@ import {
   openDb,
   overrule,
   pendingBatch,
+  recordFakeDoorTap,
+  recordInvite,
+  recordWorkDomain,
+  replaceAll,
   saveSession,
   type ExportData,
 } from '../src/db';
@@ -99,18 +113,51 @@ function unsynced() {
   return { review: n('review'), session: n('session'), track_event: n('track_event') };
 }
 
+/** seed() plus the second answer, so the day is done at `noon`. */
+function seedDone() {
+  seed();
+  expect(answer({ cardId: 'go-b', track: 'go', localDay: DAY, verdict: 'pass', selfGraded: false, msTaken: 1000, now: noon, timeZone: TZ, bundleVersion: 'b1' })!.done).toBe(true);
+}
+
+/** A done session written directly, as a day done before 005 (`event_captured` is set by migration 4 only for rows that predate it, so this one is uncaptured). */
+function doneDay(day: string, doneAt: number, zone: string | null) {
+  raw.runSync(
+    `INSERT INTO session (uid, local_day, card_ids, created_at, done_at, time_zone, synced) VALUES (${UUID_SQL}, ?, '[]', ?, ?, ?, 0)`,
+    day,
+    doneAt,
+    doneAt,
+    zone,
+  );
+}
+
+function installUnsynced() {
+  return {
+    days: raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM session WHERE done_at IS NOT NULL AND install_synced = 0')!.n,
+    signals: raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM payer_signal WHERE synced = 0')!.n,
+  };
+}
+
+const uncaptured = () => raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM session WHERE done_at IS NOT NULL AND event_captured = 0')!.n;
+const urls = () => calls.map((c) => c.url.slice(API.length));
+
 beforeAll(() => {
   openDb();
   process.env.EXPO_PUBLIC_API_URL = API;
   global.fetch = fetchMock as unknown as typeof fetch;
 });
 
+afterAll(() => {
+  // SC-005: nothing in this file may reach the SDK mock, let alone break its rules.
+  expect(violations).toEqual([]);
+});
+
 beforeEach(() => {
-  ['review', 'session', 'card_state', 'active_track', 'track_event'].forEach((t) => raw.runSync(`DELETE FROM ${t}`));
+  ['review', 'session', 'card_state', 'active_track', 'track_event', 'payer_signal'].forEach((t) => raw.runSync(`DELETE FROM ${t}`));
   raw.runSync(`DELETE FROM kv WHERE key <> 'install_id'`);
   calls = [];
   replies = [reply(200)];
   jest.clearAllMocks();
+  (auth.accessToken as jest.Mock).mockResolvedValue('tok');
   setAppState('active');
 });
 
@@ -145,12 +192,14 @@ describe('syncNow', () => {
     expect(getSyncStatus()).toBe('ok');
   });
 
-  it('does nothing when signed out', async () => {
-    seed();
-    (auth.accessToken as jest.Mock).mockResolvedValueOnce(null);
+  it('uploads the install records but not the learner batch when signed out', async () => {
+    seedDone();
+    (auth.accessToken as jest.Mock).mockResolvedValue(null);
     await syncNow();
-    expect(calls).toHaveLength(0);
+    expect(urls()).toEqual(['/v1/install/sync']);
+    expect(calls[0].headers.Authorization).toBeUndefined();
     expect(unsynced().review).toBe(1);
+    expect(installUnsynced()).toEqual({ days: 0, signals: 0 });
   });
 
   it('keeps rows unsynced when the upload fails', async () => {
@@ -310,6 +359,201 @@ describe('syncNow', () => {
     await syncNow();
     expect(calls[2].body.time_zone).toEqual({ zone: 'America/New_York', since: later.getTime() });
     expect(getKv('tz_sent')).toBe('Europe/Berlin');
+  });
+});
+
+describe('install upload and events (005 FR-003, FR-017, FR-021)', () => {
+  it('captures each uncaptured done day once, then posts the install batch without a token, then the learner batch', async () => {
+    seedDone();
+    recordFakeDoorTap('pro');
+    recordInvite('team', 'a@b.example');
+    recordWorkDomain('acme.example');
+    await syncNow();
+
+    expect(analytics.captureDayDone).toHaveBeenCalledTimes(1);
+    expect(analytics.captureDayDone).toHaveBeenCalledWith({ local_day: DAY, done_at: noon.getTime(), time_zone: TZ });
+    expect(uncaptured()).toBe(0);
+
+    expect(urls()).toEqual(['/v1/install/sync', '/v1/sync']);
+    const c = calls[0];
+    expect(c.method).toBe('POST');
+    expect(c.headers).toEqual({ 'Content-Type': 'application/json', 'X-App-Version': app.expo.version, 'X-Platform': 'ios' });
+    expect(c.body).toEqual({
+      install_id: getKv('install_id'),
+      days: [{ local_day: DAY, done_at: noon.getTime(), time_zone: TZ }],
+      signals: [
+        { id: expect.any(String), kind: 'fake_door_tap', door: 'pro', at: expect.any(Number) },
+        { id: expect.any(String), kind: 'fake_door_invite', door: 'team', email: 'a@b.example', at: expect.any(Number) },
+        { id: expect.any(String), kind: 'work_domain', domain: 'acme.example', at: expect.any(Number) },
+      ],
+    });
+    expect(calls[1].headers.Authorization).toBe('Bearer tok');
+    expect(installUnsynced()).toEqual({ days: 0, signals: 0 });
+    expect(unsynced()).toEqual({ review: 0, session: 0, track_event: 0 });
+    expect(getSyncStatus()).toBe('ok');
+    expect(analytics.captureInstallLinked).not.toHaveBeenCalled();
+  });
+
+  it('skips the install call when nothing is pending', async () => {
+    seed();
+    await syncNow();
+    expect(urls()).toEqual(['/v1/sync']);
+    expect(analytics.captureDayDone).not.toHaveBeenCalled();
+  });
+
+  it('captures a day only once across repeated syncs (FR-017)', async () => {
+    seedDone();
+    await syncNow();
+    await syncNow();
+    raw.runSync('UPDATE review SET synced = 0');
+    await syncNow();
+    expect(analytics.captureDayDone).toHaveBeenCalledTimes(1);
+    expect(urls()).toEqual(['/v1/install/sync', '/v1/sync', '/v1/sync', '/v1/sync']);
+  });
+
+  it('keeps uploading after sign-out, and a new done day is captured and sent', async () => {
+    (auth.accessToken as jest.Mock).mockResolvedValue(null);
+    doneDay('2026-09-20', 1000, TZ);
+    await syncNow();
+    expect(urls()).toEqual(['/v1/install/sync']);
+    doneDay('2026-09-21', 2000, TZ);
+    await syncNow();
+    expect(urls()).toEqual(['/v1/install/sync', '/v1/install/sync']);
+    expect(calls[1].body.days).toEqual([{ local_day: '2026-09-21', done_at: 2000, time_zone: TZ }]);
+    expect(analytics.captureDayDone).toHaveBeenCalledTimes(2);
+    expect(installUnsynced()).toEqual({ days: 0, signals: 0 });
+    expect(getSyncStatus()).toBe('ok');
+  });
+
+  it('a 200 marks only the rows that were sent', async () => {
+    doneDay('2026-09-20', 1000, TZ);
+    recordFakeDoorTap('pro');
+    replies = [
+      (c) => {
+        if (c.url.endsWith('/v1/install/sync')) {
+          // Done and tapped while the request was in flight.
+          doneDay('2026-09-21', 2000, TZ);
+          recordFakeDoorTap('team');
+        }
+        return { status: 200, body: {} };
+      },
+    ];
+    await syncNow();
+    expect(calls[0].body.days).toHaveLength(1);
+    expect(calls[0].body.signals).toHaveLength(1);
+    expect(raw.getAllSync<{ local_day: string; install_synced: number }>('SELECT local_day, install_synced FROM session ORDER BY local_day')).toEqual([
+      { local_day: '2026-09-20', install_synced: 1 },
+      { local_day: '2026-09-21', install_synced: 0 },
+    ]);
+    expect(raw.getAllSync<{ door: string; synced: number }>('SELECT door, synced FROM payer_signal ORDER BY at, rowid')).toEqual([
+      { door: 'pro', synced: 1 },
+      { door: 'team', synced: 0 },
+    ]);
+  });
+
+  it('halves the install batch on 413 and retries', async () => {
+    for (let i = 0; i < 300; i++) doneDay(`2025-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`, 1000 + i, TZ);
+    replies = [reply(413, { error: 'too_large' }), reply(200)];
+    await syncNow();
+    expect(urls()).toEqual(['/v1/install/sync', '/v1/install/sync', '/v1/install/sync', '/v1/sync']);
+    expect(calls.slice(0, 3).map((c) => c.body.days.length)).toEqual([300, 250, 50]);
+    expect(installUnsynced().days).toBe(0);
+    expect(analytics.captureDayDone).toHaveBeenCalledTimes(300);
+  });
+
+  it('retries a 5xx on the install upload with the 003 back-off, before the learner batch', async () => {
+    jest.useFakeTimers();
+    seedDone();
+    replies = [reply(503, { error: 'server_error' })];
+    await syncNow();
+    expect(urls()).toEqual(['/v1/install/sync']);
+    expect(getSyncStatus()).toBe('retrying');
+    expect(installUnsynced().days).toBe(1);
+    expect(unsynced().review).toBe(1);
+
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(urls()).toEqual(['/v1/install/sync', '/v1/install/sync']);
+
+    replies = [reply(200)];
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(urls()).toEqual(['/v1/install/sync', '/v1/install/sync', '/v1/install/sync', '/v1/sync']);
+    expect(getSyncStatus()).toBe('ok');
+    expect(installUnsynced().days).toBe(0);
+    expect(unsynced().review).toBe(0);
+  });
+
+  it('stops on 426 from the install upload and flags "update the app"', async () => {
+    seedDone();
+    replies = [reply(426, { error: 'app_too_old' })];
+    await syncNow();
+    expect(urls()).toEqual(['/v1/install/sync']);
+    expect(getSyncStatus()).toBe('update_required');
+    await syncNow();
+    expect(urls()).toEqual(['/v1/install/sync']);
+  });
+
+  it('a 400 on the install upload leaves its rows unsent and still runs the learner batch', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    seedDone();
+    replies = [(c) => (c.url.endsWith('/v1/install/sync') ? { status: 400, body: { error: 'bad_request' } } : { status: 200, body: {} })];
+    await syncNow();
+    expect(urls()).toEqual(['/v1/install/sync', '/v1/sync']);
+    expect(installUnsynced().days).toBe(1);
+    expect(unsynced()).toEqual({ review: 0, session: 0, track_event: 0 });
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('a network failure on the install upload schedules a retry and skips the learner batch', async () => {
+    jest.useFakeTimers();
+    seedDone();
+    fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
+    await syncNow();
+    expect(calls).toHaveLength(0);
+    expect(getSyncStatus()).toBe('retrying');
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(urls()).toEqual(['/v1/install/sync', '/v1/sync']);
+  });
+
+  it('neither captures nor uploads restored sessions (replaceAll)', async () => {
+    const data: ExportData = {
+      time_zone: TZ,
+      active_tracks: [{ track: 'go', goal: 'refresh', position: 0 }],
+      reviews: [],
+      sessions: [
+        { id: '00000000-0000-4000-8000-000000000001', local_day: '2026-09-20', card_ids: [], created_at: 1, done_at: 1000, time_zone: TZ },
+        { id: '00000000-0000-4000-8000-000000000002', local_day: '2026-09-21', card_ids: [], created_at: 2, done_at: 2000, time_zone: null },
+      ],
+      track_events: [],
+    };
+    replaceAll(data, 'L1');
+    await syncNow();
+    expect(analytics.captureDayDone).not.toHaveBeenCalled();
+    expect(urls()).toEqual(['/v1/sync']);
+  });
+
+  it('sends a pre-003 done session with time_zone null', async () => {
+    doneDay('2026-09-20', 1000, null);
+    await syncNow();
+    expect(analytics.captureDayDone).toHaveBeenCalledWith({ local_day: '2026-09-20', done_at: 1000, time_zone: null });
+    expect(calls[0].body.days).toEqual([{ local_day: '2026-09-20', done_at: 1000, time_zone: null }]);
+  });
+
+  it('SC-004 device half: 4 unsigned done days are captured once and sent in one batch, and sign-in adds no second capture', async () => {
+    (auth.accessToken as jest.Mock).mockResolvedValue(null);
+    const days = ['2026-09-21', '2026-09-22', '2026-09-23', '2026-09-24'];
+    days.forEach((d, i) => doneDay(d, 1000 + i, TZ));
+    await syncNow();
+    expect(analytics.captureDayDone).toHaveBeenCalledTimes(4);
+    expect(urls()).toEqual(['/v1/install/sync']);
+    expect(calls[0].body.days.map((d: { local_day: string }) => d.local_day)).toEqual(days);
+    expect(installUnsynced().days).toBe(0);
+
+    (auth.accessToken as jest.Mock).mockResolvedValue('tok');
+    await syncNow();
+    expect(analytics.captureDayDone).toHaveBeenCalledTimes(4);
+    expect(urls()).toEqual(['/v1/install/sync', '/v1/sync']);
+    expect(calls[1].body.sessions.map((s: { local_day: string }) => s.local_day)).toEqual(days);
   });
 });
 
