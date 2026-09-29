@@ -112,6 +112,43 @@ def p(text):
     return {"type": "p", "text": text}
 
 
+def blocks_from_spans(blocks):
+    """Bundle/export blocks ({"p": spans}, {"code", "lang"}, {"ul"}, {"table"}) to document blocks."""
+    out = []
+    for b in blocks:
+        if "p" in b:
+            out.append(p(encode_spans(b["p"])))
+        elif "code" in b:
+            out.append({"type": "code", "lang": b["lang"] or None, "text": b["code"]})
+        elif "ul" in b:
+            out.append({"type": "ul", "items": [encode_spans(item) for item in b["ul"]]})
+        elif "table" in b:
+            out.append({"type": "table", "header": [encode_spans(c) for c in b["table"]["header"]],
+                        "rows": [[encode_spans(c) for c in row] for row in b["table"]["rows"]]})
+        else:
+            raise DocError(f"unknown span block {list(b)}")
+    return out
+
+
+def blocks_to_spans(blocks):
+    """Document blocks to the bundle contract's blocks (001 contracts/content-bundle.md "Block")."""
+    out = []
+    for b in blocks:
+        t = b["type"]
+        if t == "p":
+            out.append({"p": decode_prose(b["text"])})
+        elif t == "code":
+            out.append({"code": b["text"], "lang": b["lang"] or ""})
+        elif t == "ul":
+            out.append({"ul": [decode_prose(item) for item in b["items"]]})
+        elif t == "table":
+            out.append({"table": {"header": [decode_prose(c) for c in b["header"]],
+                                  "rows": [[decode_prose(c) for c in row] for row in b["rows"]]}})
+        else:
+            raise DocError(f"unknown block type {t!r}")
+    return out
+
+
 def expand_blocks(value, path):
     """Shorthand in: a string is one paragraph; a list may mix strings and block dicts."""
     if isinstance(value, str):
@@ -204,6 +241,8 @@ def expand_question(q):
     for k, default in QUESTION_DEFAULTS.items():
         if out.get(k) is None:
             out[k] = default
+    if isinstance(out["also"], list):
+        out["also"] = sorted(set(out["also"]))  # the bank stores cross-listings as rows, so order is not content
     if out.get("launch"):
         launch = dict(out["launch"])
         for k in ("body", "choices", "answer", "reveal"):

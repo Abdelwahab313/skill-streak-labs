@@ -66,8 +66,10 @@ CREATE TABLE content.question (
     sha256         text NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
     change_set_id  text REFERENCES content.change_set (id),
     updated_at     timestamptz NOT NULL DEFAULT now(),
-    CHECK (id = lesson_id || '-q' || lpad(q_no::text, 2, '0')),
-    UNIQUE (lesson_id, q_no)
+    -- A question keeps its id when it moves to another lesson (spec 010 edge case), so the
+    -- lesson prefix of the id is not tied to lesson_id; q_no is the id's suffix.
+    CHECK (id ~ '^[a-z][a-z0-9-]*-(L[1-4]|BR)-[0-9]{2}-[a-z0-9-]+-q[0-9]{2}$'),
+    CHECK (id LIKE '%-q' || lpad(q_no::text, 2, '0'))
 );
 CREATE INDEX question_tags ON content.question USING gin (tags);
 CREATE INDEX question_format_status ON content.question (format, status);

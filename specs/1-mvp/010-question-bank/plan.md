@@ -153,8 +153,10 @@ migration:
   `retired`, `target_q`, `schema_version`, `version_pin`, `sha256`,
   `change_set_id`, `updated_at`; id pattern check; unique `(track, level,
   lesson_no)`), `question` (spec FR-002 columns, `q_no`, `doc`, `sha256`,
-  `change_set_id`, `updated_at`; format and status checks; id = lesson id +
-  `-qNN`; `variant_of` self-FK `DEFERRABLE INITIALLY DEFERRED`),
+  `change_set_id`, `updated_at`; format and status checks; id pattern
+  `<lesson id>-qNN` with `q_no` equal to the suffix, but the lesson prefix is
+  not tied to `lesson_id`, so a question keeps its id when it moves lesson
+  (spec edge case); `variant_of` self-FK `DEFERRABLE INITIALLY DEFERRED`),
   `cross_listing` (question, lesson). Every row kind carries `sha256` so a
   `lesson` or `track` entry has a base like a question and `rebuild --verify`
   compares `(id, sha256)` on all three. `change_set_id` is null on draft rows

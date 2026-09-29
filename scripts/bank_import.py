@@ -24,39 +24,8 @@ TABLE_ROW = re.compile(r"^\| ([a-z0-9-]+-(?:L[1-4]|BR)-\d\d-[a-z0-9-]+) \| (.+?)
 
 # ---------------------------------------------------------------- blocks
 
-def blocks_from_export(blocks):
-    out = []
-    for b in blocks:
-        if "p" in b:
-            out.append({"type": "p", "text": bank_doc.encode_spans(b["p"])})
-        elif "code" in b:
-            out.append({"type": "code", "lang": b["lang"] or None, "text": b["code"]})
-        elif "ul" in b:
-            out.append({"type": "ul", "items": [bank_doc.encode_spans(item) for item in b["ul"]]})
-        elif "table" in b:
-            out.append({"type": "table", "header": [bank_doc.encode_spans(c) for c in b["table"]["header"]],
-                        "rows": [[bank_doc.encode_spans(c) for c in row] for row in b["table"]["rows"]]})
-        else:
-            raise bank_doc.DocError(f"unknown export block {list(b)}")
-    return out
-
-
-def blocks_to_export(blocks):
-    out = []
-    for b in blocks:
-        t = b["type"]
-        if t == "p":
-            out.append({"p": bank_doc.decode_prose(b["text"])})
-        elif t == "code":
-            out.append({"code": b["text"], "lang": b["lang"] or ""})
-        elif t == "ul":
-            out.append({"ul": [bank_doc.decode_prose(item) for item in b["items"]]})
-        elif t == "table":
-            out.append({"table": {"header": [bank_doc.decode_prose(c) for c in b["header"]],
-                                  "rows": [[bank_doc.decode_prose(c) for c in row] for row in b["rows"]]}})
-        else:
-            raise bank_doc.DocError(f"unknown block type {t!r}")
-    return out
+blocks_from_export = bank_doc.blocks_from_spans
+blocks_to_export = bank_doc.blocks_to_spans
 
 
 def lettered_from_export(items):
