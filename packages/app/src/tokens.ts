@@ -1,0 +1,7 @@
+// The one source of design values for every client (spec FR-015): docs/design/tokens.json.
+import tokens from '../../../docs/design/tokens.json';
+
+export { tokens };
+export type Tokens = typeof tokens;
+export type TypeRole = keyof Tokens['type'];
+export type ColorName = keyof Tokens['color'];

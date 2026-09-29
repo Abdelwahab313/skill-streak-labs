@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SkillStreak design tokens",
+  "type": "object",
+  "required": ["version", "color", "font", "type", "space", "radius", "ring", "motion", "contrast", "skins"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "integer", "const": 1 },
+    "color": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "pattern": "^(#[0-9A-Fa-f]{6}|rgba\\(\\d+,\\d+,\\d+,(0|1|0?\\.\\d+)\\))$" },
+      "required": ["canvas", "surface", "hairline", "text", "textMuted", "textDim", "accent", "accentTint", "error", "errorTint", "amber"]
+    },
+    "font": {
+      "type": "object",
+      "required": ["sans", "mono"],
+      "additionalProperties": {
+        "type": "object",
+        "required": ["family", "weights"],
+        "properties": { "family": { "type": "string" }, "weights": { "type": "array", "items": { "type": "integer" } } }
+      }
+    },
+    "type": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["size", "line", "font", "weight"],
+        "properties": {
+          "size": { "type": "number" },
+          "line": { "type": "number" },
+          "font": { "enum": ["sans", "mono"] },
+          "weight": { "enum": [400, 600] },
+          "letterSpacing": { "type": "number" }
+        }
+      }
+    },
+    "space": { "type": "array", "items": { "type": "integer" } },
+    "radius": { "type": "object", "additionalProperties": { "type": "integer" } },
+    "ring": { "type": "object", "required": ["width"], "properties": { "width": { "type": "integer" } } },
+    "motion": {
+      "type": "object",
+      "required": ["instant", "transition", "transitionRange", "payoff", "payoffDotsEnd", "payoffTypeStart", "typeOnPerChar", "navigation"],
+      "additionalProperties": { "type": ["number", "array"] }
+    },
+    "contrast": {
+      "type": "object",
+      "required": ["minReadable", "readable", "textDimAllowedFor"],
+      "properties": {
+        "minReadable": { "type": "number" },
+        "readable": { "type": "array", "items": { "type": "string" } },
+        "textDimAllowedFor": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "skins": {
+      "type": "object",
+      "required": ["terminal", "plain"],
+      "additionalProperties": { "type": "object", "required": ["labelFont"], "properties": { "labelFont": { "enum": ["sans", "mono"] } } }
+    }
+  }
+}
