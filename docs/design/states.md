@@ -14,24 +14,24 @@ action that cannot be taken right now).
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
-| loading | n/a — the track list is the bundle, already in memory | | 002 FR-002 |
-| empty | n/a — the bundle always has at least one track; a bundle with none is a build failure | | 002 FR-002 |
-| error | n/a — no port call can fail: `completeOnboarding` is a local write | | 002 FR-007 |
+| loading | n/a — the track list is the bundle, already in memory | — | 002 FR-002 |
+| empty | n/a — the bundle always has at least one track; a bundle with none is a build failure | — | 002 FR-002 |
+| error | n/a — no port call can fail: `completeOnboarding` is a local write | — | 002 FR-007 |
 | offline | identical to online; no network is used | pick, continue, confirm, sign in | 002 FR-007 |
-| busy | n/a — writes are synchronous | | |
-| done | the first card of today's session (screen changes) | | 002 US1 AS4 |
-| disabled | `continue` until ≥ 1 track picked; `confirm` until every pick has a goal; a 4th pick shows `onboarding.cap` and is not taken | | 002 FR-003, FR-004 |
+| busy | n/a — writes are synchronous | — | — |
+| done | the first card of today's session (screen changes) | — | 002 US1 AS4 |
+| disabled | `continue` until ≥ 1 track picked; `confirm` until every pick has a goal; a 4th pick shows `onboarding.cap` and is not taken | — | 002 FR-003, FR-004 |
 
 ## Session
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
-| loading | n/a — reviews and the card are local reads on mount | | 001 FR-008 |
-| empty | n/a — an empty session shows NothingDue instead | | `pickDayScreen` |
-| error | n/a — `answer` cannot fail; a duplicate is refused silently and the verdict still shows | | 001 edge "double submit" |
+| loading | n/a — reviews and the card are local reads on mount | — | 001 FR-008 |
+| empty | n/a — an empty session shows NothingDue instead | — | `pickDayScreen` |
+| error | n/a — `answer` cannot fail; a duplicate is refused silently and the verdict still shows | — | 001 edge "double submit" |
 | offline | identical to online; the loop never touches the network | everything | 001 FR-011 |
-| busy | n/a — grading and storing are synchronous; verdict is instant | | 001 SC-003 |
-| done | after `next` on the last card the Done screen replaces it | | 001 US1 AS4 |
+| busy | n/a — grading and storing are synchronous; verdict is instant | — | 001 SC-003 |
+| done | after `next` on the last card the Done screen replaces it | — | 001 US1 AS4 |
 | disabled | `check` while the response is incomplete (no option, order not fully placed, empty text); option and step rows after `checked`; `undo` with nothing placed; `I was right` unless typed fail not yet overruled | change selection before Check | 011 FR-007, 001 FR-005 |
 
 Option row states (011 FR-011): idle (hairline ring), selected (accent ring +
@@ -42,37 +42,37 @@ Check (error ring + `errorTint`), other rows after Check (`textMuted`).
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
-| loading | n/a — the day's reviews are a local read | | |
-| empty | n/a — a done day has ≥ 1 review; zero reviews render `real 0:00 · 0%` (test only) | | `summary()` |
-| error | n/a | | |
+| loading | n/a — the day's reviews are a local read | — | — |
+| empty | n/a — a done day has ≥ 1 review; zero reviews render `real 0:00 · 0%` (test only) | — | `summary()` |
+| error | n/a | — | — |
 | offline | identical; sync runs in the background and never shows here | open profile | 003 FR-014 |
 | busy | the payoff (1.2 s) is decorative, nothing is blocked; reduced motion shows the final state | open profile | 001 FR-014 |
 | done | seal, summary line, `done.today`, `done.next` with the local time | open profile | 001 FR-010 |
-| disabled | n/a — no actions but the avatar | | |
+| disabled | n/a — no actions but the avatar | — | — |
 
 ## NothingDue
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
-| loading | n/a | | |
+| loading | n/a | — | — |
 | empty | this is the empty state: `done.nothing` and `done.next` | open profile | 001 edge "nothing to show" |
-| error | n/a | | |
-| offline | identical | open profile | |
-| busy | n/a | | |
-| done | n/a — the day is neither done nor missed | | 001 edge "nothing to show" |
-| disabled | n/a | | |
+| error | n/a | — | — |
+| offline | identical | open profile | — |
+| busy | n/a | — | — |
+| done | n/a — the day is neither done nor missed | — | 001 edge "nothing to show" |
+| disabled | n/a | — | — |
 
 ## Profile
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
 | loading | the email row shows `profile.accountSub` until `currentEmail` resolves (one frame) | tap rows | 003 plan "Profile" |
-| empty | n/a — rows are fixed | | |
-| error | n/a — `currentEmail` failure reads as signed out | | `App.tsx` |
-| offline | identical | everything | |
-| busy | n/a | | |
-| done | n/a | | |
-| disabled | n/a — every row is always tappable; the selected skin is marked selected, not disabled | | 011 FR-013 |
+| empty | n/a — rows are fixed | — | — |
+| error | n/a — `currentEmail` failure reads as signed out | — | `App.tsx` |
+| offline | identical | everything | — |
+| busy | n/a | — | — |
+| done | n/a | — | — |
+| disabled | n/a — every row is always tappable; the selected skin is marked selected, not disabled | — | 011 FR-013 |
 
 Rows: tracks, account (email or `profile.accountSub`), skin (two-way control,
 Terminal selected by default), privacy (opens the site), then 004's reminder
@@ -82,49 +82,49 @@ row when it lands.
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
-| loading | n/a — local read | | |
-| empty | n/a — a learner always has ≥ 1 active track | | 002 FR-004 |
-| error | n/a — local writes | | |
+| loading | n/a — local read | — | — |
+| empty | n/a — a learner always has ≥ 1 active track | — | 002 FR-004 |
+| error | n/a — local writes | — | — |
 | offline | identical | everything | 002 FR-007 |
-| busy | n/a | | |
-| done | n/a — `tracks.note` says changes apply tomorrow | | 002 FR-006 |
+| busy | n/a | — | — |
+| done | n/a — `tracks.note` says changes apply tomorrow | — | 002 FR-006 |
 | disabled | `remove` when one track is active; the add list is replaced by `tracks.cap` at 3 | change goals | 002 US3 AS2, AS4 |
 
 ## SignIn
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
-| loading | n/a | | |
-| empty | n/a | | |
+| loading | n/a | — | — |
+| empty | n/a | — | — |
 | error | the copy key for the failed step under the buttons: `signin.errSocial`, `signin.errSend`, `signin.errCode`, `signin.errServer`; the learner stays on the screen | retry, `not now` | 003 plan "SignIn" |
 | offline | the provider call fails and shows the matching error; `not now` always works | dismiss | 003 FR-003 |
 | busy | one call in flight; further taps are ignored | wait | `useSignIn` |
-| done | returns to where the learner came from (client navigation) | | 003 US1 AS2 |
-| disabled | `send code` with an empty address is a no-op | | |
+| done | returns to where the learner came from (client navigation) | — | 003 US1 AS2 |
+| disabled | `send code` with an empty address is a no-op | — | — |
 
 ## KeepWhich
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
-| loading | n/a — both summaries are known when the screen opens | | 003 FR-012 |
-| empty | a side with no tracks reads `keep.noTracks` and `0 days done` | pick either | |
+| loading | n/a — both summaries are known when the screen opens | — | 003 FR-012 |
+| empty | a side with no tracks reads `keep.noTracks` and `0 days done` | pick either | — |
 | error | `keep.err`; nothing changed | retry | `useKeepWhich` |
-| offline | the chosen action fails → error state | retry | |
-| busy | the pick is in flight; further taps ignored | wait | |
-| done | returns to the previous view; sync resumes | | 003 FR-012 |
-| disabled | n/a | | |
+| offline | the chosen action fails → error state | retry | — |
+| busy | the pick is in flight; further taps ignored | wait | — |
+| done | returns to the previous view; sync resumes | — | 003 FR-012 |
+| disabled | n/a | — | — |
 
 ## Account
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
-| loading | n/a | | |
-| empty | n/a | | |
+| loading | n/a | — | — |
+| empty | n/a | — | — |
 | error | `account.errSignOut` or `account.errDelete`; nothing on the phone changed | retry | 003 US4 |
 | offline | sign-out shows the unsynced count (`account.unsynced`) and offers `sign out anyway`; delete fails → error | sign out anyway, retry | 003 US4 AS1 |
-| busy | one call in flight | wait | |
-| done | signed out → Profile; deleted → onboarding | | 003 FR-006 |
-| disabled | n/a | | |
+| busy | one call in flight | wait | — |
+| done | signed out → Profile; deleted → onboarding | — | 003 FR-006 |
+| disabled | n/a | — | — |
 
 ## Update-required notice (every day screen)
 
