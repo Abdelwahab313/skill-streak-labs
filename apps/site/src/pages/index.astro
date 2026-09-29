@@ -1,7 +1,120 @@
 ---
 import Base from '../layouts/Base.astro';
+import QuestionCard from '../components/QuestionCard.astro';
+import Devices from '../components/Devices.astro';
 ---
 
-<Base title="SkillStreak — Skills decay. Yours won't." description="A three-minute daily session that keeps the skills you already have from fading. Kubernetes, Go, SQL and more, one question at a time.">
-  <h1>SkillStreak</h1>
+<Base
+  title="SkillStreak — Skills decay. Yours won't."
+  description="A three-minute daily session that keeps the skills you already have from fading. Real questions, written and checked by people. Now in beta."
+>
+  <section class="hero">
+    <div class="claim">
+      <h1>Skills decay.<br />Yours won't.</h1>
+      <p class="sub">One three-minute session a day. Pick a skill and say what it is for: <b>Learn</b> it, <b>Refresh</b> what has faded, or <b>Polish</b> what you use every day. The questions are written and checked by people, and the schedule brings each one back just before you would forget it.</p>
+    </div>
+    <div class="card">
+      <QuestionCard />
+    </div>
+    <div class="cta">
+      <a class="btn-cta" href="/beta/">Join the beta</a>
+      <p class="cta-note">Free during the beta. iOS and Android first; a web version follows.</p>
+    </div>
+  </section>
+
+  <Devices />
+
+  <p class="teams">Bring your team? <a href="/beta/?src=team">Tell us.</a></p>
 </Base>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+    grid-template-areas:
+      'claim card'
+      'cta card';
+    gap: 0 64px;
+    align-items: start;
+    padding: 56px 0 72px;
+  }
+  .claim {
+    grid-area: claim;
+    min-width: 0;
+  }
+  .card {
+    grid-area: card;
+    justify-self: end;
+    width: 100%;
+    max-width: 440px;
+    min-width: 0;
+  }
+  .cta {
+    grid-area: cta;
+    min-width: 0;
+  }
+  h1 {
+    font-size: 50px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    margin-bottom: 20px;
+  }
+  .sub {
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--text-2);
+    max-width: 480px;
+    margin-bottom: 30px;
+  }
+  .sub b {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .btn-cta {
+    display: inline-block;
+    height: 52px;
+    line-height: 52px;
+    padding: 0 28px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #04150c;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    transition: filter 0.15s ease;
+  }
+  .btn-cta:hover { filter: brightness(1.06); }
+  .cta-note {
+    margin-top: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-2);
+  }
+  .teams {
+    margin-top: 40px;
+    font-size: 15px;
+    color: var(--text-2);
+  }
+  .teams a {
+    color: var(--accent);
+    text-underline-offset: 3px;
+  }
+  @media (max-width: 1080px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'claim'
+        'card'
+        'cta';
+      gap: 36px 0;
+      padding: 32px 0 56px;
+    }
+    .card { justify-self: start; }
+    h1 { font-size: 40px; }
+  }
+  @media (max-width: 480px) {
+    h1 { font-size: 34px; }
+  }
+</style>

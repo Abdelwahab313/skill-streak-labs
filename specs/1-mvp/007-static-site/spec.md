@@ -234,8 +234,8 @@ and confirm the deletion page states what to send and what happens next.
   together under 10 KB compressed.
 - **FR-003**: `/` shows, in this order: the one-line claim ("Skills decay.
   Yours won't."), a sub-line that names the daily 3-minute session and the
-  three goals (Learn, Refresh, Polish), the "join the beta" action linking to
-  `/beta`, one question card, the three devices (verdict map, ghost race,
+  three goals (Learn, Refresh, Polish), one question card, the "join the beta"
+  action linking to `/beta`, the three devices (verdict map, ghost race,
   uptime streak) each with its own fragment as in `mockups/landing.html`, one
   line for teams ("Bring your team? Tell us.") linking to `/beta?src=team`,
   and the footer. The card shows a real question from the question bank

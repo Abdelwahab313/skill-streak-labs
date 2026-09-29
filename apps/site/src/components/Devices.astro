@@ -1,0 +1,143 @@
+---
+// The three signature devices (mockups/landing.html:353-377), each with its own
+// fragment. Rendered as three separated rows, not three identical cards.
+---
+
+<section class="devices" aria-labelledby="devices-h">
+  <h2 id="devices-h" class="kicker">what a session leaves behind</h2>
+
+  <div class="row">
+    <div class="frag" aria-hidden="true">
+      <span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot bad"></span><span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot bad"></span><span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot bad"></span>
+    </div>
+    <div class="text">
+      <h3>Verdict map</h3>
+      <p>Every question ends as a green or red dot. A session is ten of them; the row is what you got right, in order.</p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="frag" aria-hidden="true">
+      <span class="ghost-strip">83% <span class="delta">+6</span> <span class="vs">vs your last 5</span></span>
+    </div>
+    <div class="text">
+      <h3>Ghost race</h3>
+      <p>You are compared with your own last five sessions and nobody else. There is no leaderboard.</p>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="frag" aria-hidden="true">
+      <span class="uptime-line"><span>uptime 14d</span><span>0 restarts</span></span>
+      <span class="weekcells">
+        <span class="wcell done"></span><span class="wcell done"></span><span class="wcell freeze"></span><span class="wcell done"></span><span class="wcell done"></span><span class="wcell today"></span><span class="wcell"></span>
+      </span>
+    </div>
+    <div class="text">
+      <h3>Uptime streak</h3>
+      <p>The streak is counted like a server's uptime. A day off you planned is a maintenance window, not a restart.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .devices {
+    padding: 8px 0 0;
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-2);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 24px 40px;
+    align-items: center;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .frag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .text h3 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+  }
+  .text p {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-2);
+    max-width: 52ch;
+  }
+  .qdot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--line);
+  }
+  .qdot.ok { background: var(--accent); }
+  .qdot.bad { background: var(--error); }
+  .ghost-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--surface-2);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-sm);
+    padding: 8px 12px;
+    color: var(--text);
+  }
+  .ghost-strip .delta {
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .ghost-strip .vs { color: var(--text-2); }
+  .uptime-line {
+    display: inline-flex;
+    gap: 14px;
+    color: var(--text-2);
+  }
+  .weekcells {
+    display: inline-flex;
+    gap: 4px;
+    margin-left: 6px;
+  }
+  .wcell {
+    width: 13px;
+    height: 13px;
+    border-radius: 3px;
+    flex: none;
+    background: var(--surface-2);
+    border: 1px solid var(--line-soft);
+  }
+  .wcell.done {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .wcell.freeze {
+    background: var(--amber-tint);
+    border-color: rgba(245, 166, 35, 0.45);
+  }
+  .wcell.today {
+    background: transparent;
+    border: 1px dashed var(--accent-ring);
+  }
+  @media (max-width: 720px) {
+    .row {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+  }
+</style>
