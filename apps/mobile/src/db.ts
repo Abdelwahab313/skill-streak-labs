@@ -81,6 +81,23 @@ CREATE UNIQUE INDEX track_event_uid ON track_event (uid);
 CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO kv (key, value) VALUES ('install_id', ${UUID_SQL});
 `,
+  // 4: the install outbox and the payer-signal outbox (specs/1-mvp/005-instrumentation/data-model.md "Migration 4").
+  `
+ALTER TABLE session ADD COLUMN install_synced INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE session ADD COLUMN event_captured INTEGER NOT NULL DEFAULT 0;
+-- No PostHog backfill: days done before 005 are pre-beta (spec edge case).
+UPDATE session SET event_captured = 1 WHERE done_at IS NOT NULL;
+
+CREATE TABLE payer_signal (
+  uid TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('fake_door_tap', 'fake_door_invite', 'work_domain')),
+  door TEXT CHECK (door IN ('pro', 'team')),
+  email TEXT,
+  domain TEXT,
+  at INTEGER NOT NULL,
+  synced INTEGER NOT NULL DEFAULT 0
+);
+`,
 ];
 
 const db = openDatabaseSync('skillstreak.db');
@@ -482,9 +499,107 @@ export function markAllUnsynced(): void {
 /** After account deletion (FR-006): back to a fresh install, except the install id (FR-017). */
 export function wipeLocal(): void {
   db.withTransactionSync(() => {
-    ['review', 'session', 'card_state', 'active_track', 'track_event'].forEach((t) => db.runSync(`DELETE FROM ${t}`));
+    ['review', 'session', 'card_state', 'active_track', 'track_event', 'payer_signal'].forEach((t) => db.runSync(`DELETE FROM ${t}`));
     db.runSync("DELETE FROM kv WHERE key <> 'install_id'");
   });
+}
+
+// Install outbox (specs/1-mvp/005-instrumentation/contracts/api.md "POST /v1/install/sync"). Wire shapes are the API's.
+
+/** One done day as an install-only record; `time_zone` is null for a session saved before 003. */
+export interface WireInstallDay {
+  local_day: string;
+  done_at: number;
+  time_zone: string | null;
+}
+
+export type Door = 'pro' | 'team';
+export type SignalKind = 'fake_door_tap' | 'fake_door_invite' | 'work_domain';
+
+/** A payer signal; only the fields its kind allows are present. */
+export interface WireSignal {
+  id: string;
+  kind: SignalKind;
+  door?: Door;
+  email?: string;
+  domain?: string;
+  at: number;
+}
+
+/** Body of `POST /v1/install/sync`. */
+export interface InstallBatch {
+  install_id: string;
+  days: WireInstallDay[];
+  signals: WireSignal[];
+}
+
+export type InstallOutbox = Pick<InstallBatch, 'days' | 'signals'>;
+
+const DAY_COLUMNS = 'local_day, done_at, time_zone';
+
+/** Up to `limit` done days not yet reported for this install, and up to `limit` unsent payer signals. */
+export function pendingInstallBatch(limit: number): InstallOutbox {
+  const days = db.getAllSync<WireInstallDay>(
+    `SELECT ${DAY_COLUMNS} FROM session WHERE done_at IS NOT NULL AND install_synced = 0 ORDER BY local_day LIMIT ?`,
+    limit,
+  );
+  const signals = db
+    .getAllSync<{ uid: string; kind: SignalKind; door: Door | null; email: string | null; domain: string | null; at: number }>(
+      'SELECT uid, kind, door, email, domain, at FROM payer_signal WHERE synced = 0 ORDER BY at, rowid LIMIT ?',
+      limit,
+    )
+    .map(({ uid, kind, door, email, domain, at }) => ({
+      id: uid,
+      kind,
+      ...(door === null ? {} : { door }),
+      ...(email === null ? {} : { email }),
+      ...(domain === null ? {} : { domain }),
+      at,
+    }));
+  return { days, signals };
+}
+
+/** After a 200 for `batch`: marks exactly the days and signals it held as sent. */
+export function markInstallSynced(batch: InstallOutbox): void {
+  db.withTransactionSync(() => {
+    batch.days.forEach((d) => db.runSync('UPDATE session SET install_synced = 1 WHERE local_day = ? AND done_at IS NOT NULL', d.local_day));
+    batch.signals.forEach((s) => db.runSync('UPDATE payer_signal SET synced = 1 WHERE uid = ?', s.id));
+  });
+}
+
+/** Done days whose `daily_session_done` event has not been handed to the SDK yet (FR-017). */
+export function uncapturedDoneDays(): WireInstallDay[] {
+  return db.getAllSync<WireInstallDay>(`SELECT ${DAY_COLUMNS} FROM session WHERE done_at IS NOT NULL AND event_captured = 0 ORDER BY local_day`);
+}
+
+export function markCaptured(localDay: string): void {
+  db.runSync('UPDATE session SET event_captured = 1 WHERE local_day = ?', localDay);
+}
+
+function recordSignal(kind: SignalKind, door: Door | null, email: string | null, domain: string | null): void {
+  db.runSync(
+    `INSERT INTO payer_signal (uid, kind, door, email, domain, at, synced) VALUES (${UUID_SQL}, ?, ?, ?, ?, ?, 0)`,
+    kind,
+    door,
+    email,
+    domain,
+    Date.now(),
+  );
+}
+
+// FR-022: the one function per payer-signal record that 006 calls. Each stores the row and queues it for the next sync.
+
+export function recordFakeDoorTap(door: Door): void {
+  recordSignal('fake_door_tap', door, null, null);
+}
+
+export function recordInvite(door: Door, email: string): void {
+  recordSignal('fake_door_invite', door, email, null);
+}
+
+/** The domain only; the work email itself never leaves the device (FR-021). */
+export function recordWorkDomain(domain: string): void {
+  recordSignal('work_domain', null, null, domain);
 }
 
 /** What the phone holds, for the FR-012 "keep which" comparison. */
@@ -532,9 +647,10 @@ export function replaceAll(data: ExportData, learnerId: string): void {
     for (const [cardId, card] of cards) {
       db.runSync('INSERT INTO card_state (card_id, track, due, fsrs) VALUES (?, ?, ?, ?)', cardId, trackOf.get(cardId)!, card.due.getTime(), JSON.stringify(card));
     }
+    // Restored days were reported and captured by the install that did them (005 data-model.md "Restore").
     for (const x of sessions.values()) {
       db.runSync(
-        'INSERT INTO session (uid, local_day, card_ids, created_at, done_at, time_zone, synced) VALUES (?, ?, ?, ?, ?, ?, 1)',
+        'INSERT INTO session (uid, local_day, card_ids, created_at, done_at, time_zone, synced, install_synced, event_captured) VALUES (?, ?, ?, ?, ?, ?, 1, 1, 1)',
         x.id, x.local_day, JSON.stringify(x.card_ids), x.created_at, x.done_at, x.time_zone,
       );
     }
