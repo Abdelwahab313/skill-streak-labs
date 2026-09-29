@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -33,6 +34,8 @@ type config struct {
 	PostHogProjectID string
 	PostHogKey       string
 	PostHogTimeout   time.Duration // zero means 5 s
+	// The static site's origin, no trailing slash (007 contracts/api.md "Config").
+	SiteURL string
 }
 
 func loadConfig() config {
@@ -46,6 +49,7 @@ func loadConfig() config {
 		PostHogHost:        os.Getenv("POSTHOG_HOST"),
 		PostHogProjectID:   os.Getenv("POSTHOG_PROJECT_ID"),
 		PostHogKey:         os.Getenv("POSTHOG_PERSONAL_API_KEY"),
+		SiteURL:            strings.TrimSuffix(os.Getenv("SITE_URL"), "/"),
 	}
 	if c.MigrateDatabaseURL == "" {
 		c.MigrateDatabaseURL = c.DatabaseURL
@@ -58,7 +62,7 @@ func loadConfig() config {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: api serve | api migrate | api report --launch YYYY-MM-DD [--as-of YYYY-MM-DD] | api exclude add|remove|list")
+		fmt.Fprintln(os.Stderr, "usage: api serve | api migrate | api report --launch YYYY-MM-DD [--as-of YYYY-MM-DD] | api exclude add|remove|list | api delete-learner <email> [--dry-run]")
 		os.Exit(2)
 	}
 	cfg := loadConfig()
@@ -75,6 +79,8 @@ func main() {
 		err = report(ctx, cfg, os.Args[2:])
 	case "exclude":
 		err = exclude(ctx, cfg, os.Args[2:])
+	case "delete-learner":
+		err = deleteLearnerCmd(ctx, cfg, os.Args[2:])
 	default:
 		err = fmt.Errorf("unknown command %q", os.Args[1])
 	}
@@ -119,6 +125,9 @@ func migrate(ctx context.Context, url string) error {
 }
 
 func serve(ctx context.Context, cfg config) error {
+	if cfg.SiteURL == "" {
+		return errors.New("SITE_URL is not set: the beta form needs the site origin to redirect to")
+	}
 	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err

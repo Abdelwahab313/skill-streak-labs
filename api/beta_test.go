@@ -83,7 +83,7 @@ func TestBeta(t *testing.T) {
 	t.Run("valid email is stored once across three submits, lower-cased", func(t *testing.T) {
 		h, _ := newTestAPI(t, "")
 		email := uniq("someone")
-		mixed := strings.ToUpper(email[:1]) + email[1:len(email)-11] + "@Example.com"
+		mixed := strings.ToUpper(email[:1]) + strings.TrimSuffix(email[1:], "@example.com") + "@Example.com"
 		for i := range 3 {
 			wantRedirect(t, postBeta(t, h, form("  "+mixed+" ", "", "")), done)
 			if n := betaRows(t, email); n != 1 {
@@ -94,8 +94,9 @@ func TestBeta(t *testing.T) {
 
 	t.Run("invalid email redirects to the error URL with no row", func(t *testing.T) {
 		h, _ := newTestAPI(t, "")
-		for _, bad := range []string{"nope", "a@b", "two@at@signs.example", "@example.com", "x@.", strings.Repeat("a", 250) + "@b.cd"} {
-			wantRedirect(t, postBeta(t, h, form(bad, "", "")), oops)
+		for i, bad := range []string{"nope", "a@b", "two@at@signs.example", "@example.com", "x@.", strings.Repeat("a", 250) + "@b.cd"} {
+			// One address per request: the limiter counts invalid submits too.
+			wantRedirect(t, postBeta(t, h, form(bad, "", ""), fromAddr(fmt.Sprintf("192.0.2.%d:1", 100+i))), oops)
 			if n := betaRows(t, strings.ToLower(bad)); n != 0 {
 				t.Errorf("%q stored", bad)
 			}

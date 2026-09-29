@@ -21,7 +21,7 @@ func (q *Queries) DeleteBetaSignup(ctx context.Context, email string) error {
 	return err
 }
 
-const insertBetaSignup = `-- name: InsertBetaSignup :exec
+const insertBetaSignup = `-- name: InsertBetaSignup :execrows
 INSERT INTO beta_signup (email, source) VALUES ($1, $2)
 ON CONFLICT (email) DO NOTHING
 `
@@ -31,8 +31,11 @@ type InsertBetaSignupParams struct {
 	Source pgtype.Text
 }
 
-// A repeat of the same email is a no-op (007 FR-011).
-func (q *Queries) InsertBetaSignup(ctx context.Context, arg InsertBetaSignupParams) error {
-	_, err := q.db.Exec(ctx, insertBetaSignup, arg.Email, arg.Source)
-	return err
+// A repeat of the same email is a no-op (007 FR-011); 0 rows means duplicate.
+func (q *Queries) InsertBetaSignup(ctx context.Context, arg InsertBetaSignupParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertBetaSignup, arg.Email, arg.Source)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

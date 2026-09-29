@@ -28,6 +28,8 @@ type server struct {
 	minAppVersion string
 	supabase      *supabaseAdmin
 	posthog       *posthogAPI // nil when POSTHOG_* is unset
+	siteURL       string      // 007: where the beta form is redirected back to
+	beta          *limiter    // 007: per-address limiter for the beta form
 }
 
 func newServer(ctx context.Context, pool *pgxpool.Pool, cfg config) (*server, error) {
@@ -44,6 +46,8 @@ func newServer(ctx context.Context, pool *pgxpool.Pool, cfg config) (*server, er
 		minAppVersion: cfg.MinAppVersion,
 		supabase:      &supabaseAdmin{baseURL: base, secretKey: cfg.SupabaseSecretKey, client: &http.Client{Timeout: 10 * time.Second}},
 		posthog:       newPosthogAPI(cfg),
+		siteURL:       strings.TrimSuffix(cfg.SiteURL, "/"),
+		beta:          newLimiter(betaLimit, betaWindow),
 	}, nil
 }
 
@@ -56,6 +60,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("DELETE /v1/me/data", s.authed(false, s.deleteData))
 	mux.Handle("DELETE /v1/me", s.authed(true, s.deleteMe))
 	mux.HandleFunc("POST /v1/install/sync", s.postInstallSync) // no sign-in (005 FR-001)
+	mux.HandleFunc("POST /v1/beta/signup", s.postBetaSignup)   // browser form: no sign-in, no version check (007)
 	return mux
 }
 
@@ -495,12 +500,18 @@ func (s *server) deleteData(w http.ResponseWriter, r *http.Request, learner pgty
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// deleteMe erases the learner's installs and their install-only and payer-signal rows
-// (005 FR-025), hard-deletes the learner (FK cascades), asks PostHog to delete every
+// authDeleteError marks a failure at the identity provider after the rows are gone.
+type authDeleteError struct{ err error }
+
+func (e authDeleteError) Error() string { return "auth user delete: " + e.err.Error() }
+func (e authDeleteError) Unwrap() error { return e.err }
+
+// deleteLearner erases the learner's installs and their install-only and payer-signal
+// rows (005 FR-025), hard-deletes the learner (FK cascades), asks PostHog to delete every
 // pending install (FR-026, FR-027; failures only logged), then deletes the Supabase user.
-// It runs without a learner row so a retry after a failed auth delete still works.
-func (s *server) deleteMe(w http.ResponseWriter, r *http.Request, learner pgtype.UUID) {
-	ctx := r.Context()
+// It runs without a learner row so a retry after a failed auth delete still works. Shared
+// by DELETE /v1/me and the founder-run `api delete-learner` (007).
+func (s *server) deleteLearner(ctx context.Context, learner pgtype.UUID) error {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		if err := q.LockLearner(ctx, uuidString(learner)); err != nil {
@@ -520,17 +531,28 @@ func (s *server) deleteMe(w http.ResponseWriter, r *http.Request, learner pgtype
 		return q.DeleteLearner(ctx, learner)
 	})
 	if err != nil {
-		log.Printf("delete learner %s: %v", uuidString(learner), err)
-		writeError(w, http.StatusInternalServerError, "server_error")
-		return
+		return err
 	}
 	if pending, err := s.posthog.deletePending(ctx, s.q); err != nil {
 		log.Printf("delete learner %s: %d installs still pending posthog deletion: %v", uuidString(learner), pending, err)
 	}
 	if err := s.supabase.deleteUser(ctx, uuidString(learner)); err != nil {
-		log.Printf("delete auth user %s: %v", uuidString(learner), err)
-		writeError(w, http.StatusBadGateway, "server_error")
-		return
+		return authDeleteError{err}
 	}
-	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *server) deleteMe(w http.ResponseWriter, r *http.Request, learner pgtype.UUID) {
+	err := s.deleteLearner(r.Context(), learner)
+	var auth authDeleteError
+	switch {
+	case errors.As(err, &auth):
+		log.Printf("delete auth user %s: %v", uuidString(learner), auth.err)
+		writeError(w, http.StatusBadGateway, "server_error")
+	case err != nil:
+		log.Printf("delete learner %s: %v", uuidString(learner), err)
+		writeError(w, http.StatusInternalServerError, "server_error")
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
 }

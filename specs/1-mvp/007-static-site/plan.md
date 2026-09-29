@@ -370,7 +370,7 @@ apps/mobile/test/app.test.tsx         # one case
 | lhci `staticDistDir` audits every HTML file it finds | Verified: T008's run on the scaffold audited `404.html` and `index.html` with no `url` entry, 2026-09-29. Chrome comes from `CHROME_PATH` (this Mac has no system Chrome; the Playwright Chrome for Testing 153 binary under `~/Library/Caches/ms-playwright/` is used) |
 | The SC-001 thresholds are reachable with six woff2 files | Assumed; T019 measures; font weights are cut before any threshold moves |
 | `auth.users` can be read by the API's role for the email lookup | Verified for 005's design (005 plan.md Constitution row IV) and assumed to hold for the same connection here; T016's test uses a seeded `auth.users` row as 005's tests do |
-| 003's deletion function is callable outside the HTTP handler | Assumed; T016 extracts it if it is not (a refactor within `api/handlers.go`) |
+| 003's deletion function is callable outside the HTTP handler | Verified after a refactor at T017, 2026-09-29: the body of `deleteMe` became `(*server).deleteLearner(ctx, learner) error` in `api/handlers.go`; `deleteMe` maps an `authDeleteError` to 502 and any other error to 500 as before (`TestDelete` unchanged and passing), and `api delete-learner` calls the same function |
 | Apple, Google and Astro facts in spec.md Claims | As recorded there, 2026-09-29 |
 | `Linking.openURL` is available in the Expo app without a new dependency | Assumed (React Native core); T018 checks the jest run |
 | PostHog Cloud EU is hosted in Frankfurt | Assumed; T003 confirms from PostHog's own page for the policy text |
