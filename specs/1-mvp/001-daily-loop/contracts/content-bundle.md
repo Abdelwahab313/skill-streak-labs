@@ -1,8 +1,9 @@
 # Contract: Content Bundle
 
-This is the interface between `scripts/build_content.py` (the producer) and the
-app and `packages/core` (the consumers). The producer builds only if
-`scripts/validate_content.py` passes.
+This is the interface between `scripts/bank_bundle.py` (the producer, run by
+`bank.py publish`, 010) and the app and `packages/core` (the consumers). The
+producer builds from the bank's rows and `publish` writes the file only when the
+invariants below hold.
 
 ## File
 
@@ -12,6 +13,7 @@ edited by hand.
 ```jsonc
 {
   "version": "2026-09-27.a71d762",   // build date + git short sha of content/
+  "bank_version": "cs-20260929-1500-import",   // id of the last published change set (010)
   "tracks": ["go", "kubernetes", "..."],
   "cards": [ /* Card, ordered by track, level, lesson ordinal, question number */ ]
 }
@@ -53,9 +55,8 @@ edited by hand.
 
 `tradeoffs` and `also` come only from the scenario tracks (backend-engineering,
 frontend-engineering, sre), which are held out of the launch bundle until the
-MVP checkpoint (ADR-0003). `build_content.py --check <lesson files>` converts
-any lessons, held ones included, and applies the invariants without writing
-the bundle.
+MVP checkpoint (ADR-0003). Held tracks are the `held` flag on the bank's
+`track` rows.
 
 ## Block
 
