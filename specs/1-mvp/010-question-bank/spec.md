@@ -313,4 +313,4 @@ edits.
 | Schema migrations run through goose from `api/db/migrations` via `api migrate` | Verified 2026-09-29: `api/db/embed.go`, `api/db/migrations/00001_init.sql`, 003 plan.md l.70–92 |
 | No Supabase project exists yet | Verified 2026-09-29: 003 tasks.md T001 (create the dev project) unchecked |
 | A Supabase project can host a second schema that API roles cannot see | Assumed; verify when T001 lands |
-| YAML `safe_load` plus string-typed schema fields catch YAML type coercion (`no`, `1.20`) | Assumed; covered by a test in this feature |
+| YAML `safe_load` plus string-typed schema fields catch YAML type coercion (`no`, `1.20`) | Verified 2026-09-29: `scripts/tests/test_schema.py` rejects unquoted `accepted: [48]`, `min_version: 1.20`, `last_verified: 2026-09-29` and `trap: no` with the field path |

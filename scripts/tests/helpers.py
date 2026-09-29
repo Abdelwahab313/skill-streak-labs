@@ -97,20 +97,16 @@ _FROZEN = None
 
 
 def frozen_entries():
-    """Every track, lesson and question of the bank at `bank-freeze`, as change set entries
-    (`op`, `id`, `base`, payload), tracks first, then lessons, then questions."""
+    """Every track, lesson and question of the bank at `bank-freeze`, as the import change set's
+    entries (`op`, `id`, `base`, payload), tracks first, then lessons, then questions."""
     global _FROZEN
     if _FROZEN is None:
+        import bank_doc
         files = sorted(glob.glob(str(ROOT / "content" / "changes" / "cs-*-import.yaml")))
-        if files:
-            import bank_doc
-            _FROZEN = bank_doc.read_changeset(Path(files[-1]))["entries"]
-            for e in _FROZEN:  # the file holds the shorthand form; tests want the canonical document
-                if e["op"] == "put":
-                    e["question"] = bank_doc.expand_question(e["question"])
-        else:
-            import bank_import
-            _FROZEN = bank_import.import_entries()
+        _FROZEN = bank_doc.read_changeset(Path(files[-1]))["entries"]
+        for e in _FROZEN:  # the file holds the shorthand form; tests want the canonical document
+            if e["op"] == "put":
+                e["question"] = bank_doc.expand_question(e["question"])
     return _FROZEN
 
 
