@@ -1,0 +1,40 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="You're on the list — SkillStreak" description="Your beta sign-up was received. The invite comes by email." noindex>
+  <section class="page">
+    <p class="code" aria-hidden="true">✔ exit 0</p>
+    <h1>You're on the list</h1>
+    <p>The invite comes by email when your place is ready. Until then there is nothing to do; if the address was wrong, sign up again with the right one.</p>
+    <p><a href="/">Back to the front page</a></p>
+  </section>
+</Base>
+
+<style>
+  .page {
+    padding: 64px 0 24px;
+    max-width: 56ch;
+  }
+  .code {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+  p {
+    color: var(--text-2);
+  }
+  p + p {
+    margin-top: 12px;
+  }
+  p a {
+    color: var(--accent);
+  }
+</style>
