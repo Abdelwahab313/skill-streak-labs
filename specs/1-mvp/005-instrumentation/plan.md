@@ -253,8 +253,9 @@ struct and one golden test covers the text.
   and `recordWorkDomain(domain)`, each one insert with `UUID_SQL`. It updates
   `replaceAll` to insert with `install_synced = 1, event_captured = 1`, and
   `wipeLocal` to delete `payer_signal` too.
-- **`src/sync.ts`**, inside the existing single-flight `run()`, before the
-  `update_required` return:
+- **`src/sync.ts`**, inside the existing single-flight `run()`, after the
+  `update_required` check (an app the server has refused as too old sends
+  nothing, install records included) and before the learner batch:
   1. for each `uncapturedDoneDays()` row: `captureDayDone(row)`, then
      `markCaptured(uid)`. This is FR-017's "first sync trigger after the day
      is done", exactly once per day. It is local only: the SDK queues the
@@ -438,7 +439,7 @@ apps/mobile/test/analytics.test.ts              # new; sync, migrations, account
 | Account deletion flow: `deleteAccount`, `signOut`, `wipeLocal` | Verified: `apps/mobile/src/screens/Account.tsx:61-67`, 2026-09-28 |
 | `wipeLocal` keeps only `install_id` in `kv` | Verified: `apps/mobile/src/db.ts:483-487`, 2026-09-28 |
 | App tests run `expo-sqlite` on `node:sqlite` with fetch mocked | Verified: `apps/mobile/test/sync.test.ts:1-28`, 2026-09-28 |
-| A `__mocks__` directory next to `node_modules` mocks a node module without `jest.mock` under `jest-expo` | Assumed (jest's documented rule; the `jest-expo` preset's `roots` not checked). Fallback: a `setupFiles` entry calling `jest.mock` |
+| A `__mocks__` directory under jest's `roots` mocks a node module without `jest.mock` under `jest-expo` | Verified: `jest --showConfig` gives `rootDir` and `roots` = `apps/mobile`; a throwaway test importing `posthog-react-native` received the mock class with no `jest.mock` call, 2026-09-29. The rule is "within `roots`", not adjacency to the hoisted root `node_modules` |
 | Go API tests use testcontainers `postgres:17-alpine` and an `httptest` fake for Supabase | Verified: `api/main_test.go:27-32`, `api/helpers_test.go:25-63`, 2026-09-28 |
 | Core exports `localDay`, `endOfLocalDay` used by the 003 fixture generator | Verified: `packages/core/scripts/history.ts:10`, 2026-09-28 |
 | Europe/Berlin starts DST on 2027-03-28 and America/New_York on 2027-03-14; neither zone changes offset between 2026-12-20 and 2027-02-14 | Verified: `Intl.DateTimeFormat` offsets in Node (Berlin GMT+1 → GMT+2 across 03-28, New York GMT-5 → GMT-4 across 03-14, 0 hourly changes in the window), 2026-09-28 |
