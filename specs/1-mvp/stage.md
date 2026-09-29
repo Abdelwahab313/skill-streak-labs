@@ -139,6 +139,7 @@ written, and the order below is the proposed build order.
 6. `006-payer-signals`: fake-door cards and work email capture.
 7. `007-static-site`: Astro site and beta sign-up.
 8. `009-beta-launch`: test-channel distribution and the cohort recruitment plan.
+   Store URLs from 007: `/privacy`, `/support`, `/delete-account` (Data safety form)
 9. `008-widget`: native home-screen widget, which is also the first thing cut.
 10. `010-question-bank`: authoring infrastructure, not learner-facing: the
     question bank moves to Postgres with change sets (ADR-0010). Built now,
@@ -201,6 +202,6 @@ These run alongside the build rather than at their feature's slot.
 | README 8–12 week estimate | Verified that README says it (`README.md:119`); assumed still realistic after scope changes |
 | The 12-week build fits a solo side-project pace | Assumed |
 | 50 recruited learners reach day 0 within 26 days of launch | Assumed. Highest-cost assumption; `009` must turn it into a plan |
-| App stores require privacy policy and support URLs | Assumed; verify when `007` is specced |
+| App stores require a privacy policy URL (both stores), a support URL with contact details (Apple), the privacy link inside the app (both), and a web page for account-deletion requests (Google Play) | Verified: 007 research.md section 1, 2026-09-29; served by `/privacy`, `/support`, `/delete-account` |
 | External TestFlight testers need Beta App Review before install | Assumed; verify when `009` is specced, since it affects the launch date |
 | Kill-limit metrics can be computed from server review logs plus a second analytics source | Assumed; `005` must provide both sources |
