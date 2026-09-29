@@ -11,10 +11,14 @@
 
 ```bash
 pnpm install
-python3 scripts/build_content.py          # validates content, writes apps/mobile/assets/content.json
 pnpm --filter core test                   # scheduler, session builder, grader, bundle invariants
 pnpm --filter mobile start                # Expo dev server; press i or a
 ```
+
+The bundle `apps/mobile/assets/content.json` is committed; it is written only
+by `bank.py publish` (010, owner-only) from the question bank and carries
+`bank_version`. Developers do not build it locally, and no database is
+needed to run the app or the tests.
 
 ## Scenarios
 
