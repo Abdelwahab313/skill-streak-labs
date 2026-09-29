@@ -1,24 +1,26 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Goal } from '../db';
-import { colors, fonts, ring } from '../theme';
+import { useCopy, type CopyKey } from 'app';
+import type { Goal } from 'core';
+import { colors, radius, ring, space, typeStyle } from '../theme';
 
-// Copy from CONTEXT.md, Goal.
-const GOALS: { goal: Goal; meaning: string }[] = [
-  { goal: 'learn', meaning: 'new to me' },
-  { goal: 'refresh', meaning: 'knew it once, decayed' },
-  { goal: 'polish', meaning: 'use it daily, keep it sharp' },
+// Copy from CONTEXT.md, Goal, through the skin's copy map.
+const GOALS: { goal: Goal; label: CopyKey; meaning: CopyKey }[] = [
+  { goal: 'learn', label: 'goal.learn', meaning: 'goal.learnMeaning' },
+  { goal: 'refresh', label: 'goal.refresh', meaning: 'goal.refreshMeaning' },
+  { goal: 'polish', label: 'goal.polish', meaning: 'goal.polishMeaning' },
 ];
 
 export interface GoalChoiceProps {
-  /** `null` until the learner picks; nothing is preselected (FR-003). */
+  /** `null` until the learner picks; nothing is preselected (002 FR-003). */
   value: Goal | null;
   onChange: (goal: Goal) => void;
 }
 
 export function GoalChoice({ value, onChange }: GoalChoiceProps) {
+  const { t, labelFont } = useCopy();
   return (
     <View style={styles.list}>
-      {GOALS.map(({ goal, meaning }) => (
+      {GOALS.map(({ goal, label, meaning }) => (
         <Pressable
           key={goal}
           testID={`goal-${goal}`}
@@ -27,8 +29,8 @@ export function GoalChoice({ value, onChange }: GoalChoiceProps) {
           onPress={() => onChange(goal)}
           style={[styles.row, value === goal && styles.selected]}
         >
-          <Text style={[styles.goal, value === goal && styles.goalSelected]}>{goal}</Text>
-          <Text style={styles.meaning}>{meaning}</Text>
+          <Text style={[typeStyle('meta', labelFont), styles.goal, value === goal && styles.goalSelected]}>{t(label)}</Text>
+          <Text style={styles.meaning}>{t(meaning)}</Text>
         </Pressable>
       ))}
     </View>
@@ -36,10 +38,10 @@ export function GoalChoice({ value, onChange }: GoalChoiceProps) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 6 },
-  row: { ...ring, flexDirection: 'row', alignItems: 'baseline', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 6 },
+  list: { gap: space[2] },
+  row: { ...ring, flexDirection: 'row', alignItems: 'baseline', gap: space[5], paddingVertical: space[4], paddingHorizontal: space[5], borderRadius: radius.md },
   selected: { borderColor: colors.accent },
-  goal: { fontFamily: fonts.mono, fontSize: 14, lineHeight: 20, color: colors.text, width: 64 },
+  goal: { color: colors.text, width: 64 },
   goalSelected: { color: colors.accent },
-  meaning: { flex: 1, fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  meaning: { flex: 1, ...typeStyle('meaning'), color: colors.textMuted },
 });

@@ -2,14 +2,18 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { Bundle } from 'core';
 import { Onboarding } from '../src/screens/Onboarding';
 
-jest.mock('../src/db', () => ({}));
+jest.mock('../src/db', () => ({ completeOnboarding: jest.fn() }));
+
+import { completeOnboarding } from '../src/db';
 
 const bundle = require('../assets/content.json') as Bundle;
 
+afterEach(() => jest.clearAllMocks());
+
 async function setup() {
-  const onConfirm = jest.fn();
-  await render(<Onboarding tracks={bundle.tracks} onConfirm={onConfirm} />);
-  return onConfirm;
+  const onConfirmed = jest.fn();
+  await render(<Onboarding tracks={bundle.tracks} onConfirmed={onConfirmed} />);
+  return onConfirmed;
 }
 
 const selected = (testID: string) => screen.getByTestId(testID).props.accessibilityState;
@@ -35,7 +39,7 @@ describe('Onboarding', () => {
   });
 
   it('preselects no goal and disables confirm until every pick has one (FR-003)', async () => {
-    const onConfirm = await setup();
+    const onConfirmed = await setup();
     await fireEvent.press(screen.getByTestId('track-go'));
     await fireEvent.press(screen.getByTestId('track-kubernetes'));
     await fireEvent.press(screen.getByTestId('continue'));
@@ -48,32 +52,38 @@ describe('Onboarding', () => {
     await fireEvent.press(screen.getAllByTestId('goal-polish')[0]!);
     expect(selected('confirm')).toEqual({ disabled: true });
     await fireEvent.press(screen.getByTestId('confirm'));
-    expect(onConfirm).not.toHaveBeenCalled();
+    expect(completeOnboarding).not.toHaveBeenCalled();
+    expect(onConfirmed).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getAllByTestId('goal-learn')[1]!);
     expect(selected('confirm')).toEqual({ disabled: false });
   });
 
-  it('confirms the picks in pick order (FR-008)', async () => {
-    const onConfirm = await setup();
+  it('stores the picks in pick order on confirm, then reports (FR-008)', async () => {
+    const onConfirmed = await setup();
     await fireEvent.press(screen.getByTestId('track-rust'));
     await fireEvent.press(screen.getByTestId('track-go'));
     await fireEvent.press(screen.getByTestId('continue'));
     await fireEvent.press(screen.getAllByTestId('goal-learn')[0]!);
     await fireEvent.press(screen.getAllByTestId('goal-refresh')[1]!);
     await fireEvent.press(screen.getByTestId('confirm'));
-    expect(onConfirm).toHaveBeenCalledTimes(1);
-    expect(onConfirm).toHaveBeenCalledWith([
-      { track: 'rust', goal: 'learn' },
-      { track: 'go', goal: 'refresh' },
-    ]);
+    expect(completeOnboarding).toHaveBeenCalledTimes(1);
+    expect(completeOnboarding).toHaveBeenCalledWith(
+      [
+        { track: 'rust', goal: 'learn' },
+        { track: 'go', goal: 'refresh' },
+      ],
+      expect.any(Date),
+      expect.any(String),
+    );
+    expect(onConfirmed).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('Onboarding sign-in link (US3 AS1)', () => {
   it('opens sign-in from step 1', async () => {
     const onSignIn = jest.fn();
-    await render(<Onboarding tracks={bundle.tracks} onConfirm={jest.fn()} onSignIn={onSignIn} />);
+    await render(<Onboarding tracks={bundle.tracks} onConfirmed={jest.fn()} onSignIn={onSignIn} />);
     await fireEvent.press(screen.getByTestId('onboarding-signin'));
     expect(onSignIn).toHaveBeenCalledTimes(1);
   });
