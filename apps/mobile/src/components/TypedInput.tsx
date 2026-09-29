@@ -1,61 +1,45 @@
-import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
-import type { Card } from 'core';
-import { colors, fonts, ring } from '../theme';
-import { ActionButton } from './OrderInput';
+import { StyleSheet, TextInput } from 'react-native';
+import { useCopy } from 'app';
+import { colors, radius, ring, space, typeStyle } from '../theme';
 
 export interface TypedInputProps {
-  card: Card;
-  /** Called once with the typed text, whitespace-normalized like `grade`. */
-  onSubmit: (response: string, meta?: { selfGraded?: boolean }) => void;
+  text: string;
+  checked: boolean;
+  onType: (text: string) => void;
+  /** The keyboard's done key; Session maps it to Check. */
+  onSubmitEditing: () => void;
 }
 
-const normalize = (s: string) => s.trim().replace(/\s+/g, ' ');
-
-export function TypedInput({ onSubmit }: TypedInputProps) {
-  const [text, setText] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-  const response = normalize(text);
-
-  const submit = () => {
-    if (submitted || response === '') return;
-    setSubmitted(true);
-    onSubmit(response);
-  };
-
+export function TypedInput({ text, checked, onType, onSubmitEditing }: TypedInputProps) {
+  const { t } = useCopy();
   return (
-    <View style={styles.stack}>
-      <TextInput
-        testID="typed"
-        value={text}
-        onChangeText={setText}
-        onSubmitEditing={submit}
-        editable={!submitted}
-        autoCorrect={false}
-        autoCapitalize="none"
-        autoComplete="off"
-        spellCheck={false}
-        multiline={false}
-        returnKeyType="done"
-        blurOnSubmit
-        placeholder="answer"
-        placeholderTextColor={colors.textMuted}
-        style={styles.field}
-      />
-      <ActionButton testID="submit" label="submit" disabled={submitted || response === ''} onPress={submit} />
-    </View>
+    <TextInput
+      testID="typed"
+      value={text}
+      onChangeText={onType}
+      onSubmitEditing={onSubmitEditing}
+      editable={!checked}
+      autoCorrect={false}
+      autoCapitalize="none"
+      autoComplete="off"
+      spellCheck={false}
+      multiline={false}
+      returnKeyType="done"
+      blurOnSubmit
+      placeholder={t('field.answerPlaceholder')}
+      placeholderTextColor={colors.textMuted}
+      style={styles.field}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 8 },
   field: {
     ...ring,
     backgroundColor: colors.surface,
-    borderRadius: 6,
-    padding: 12,
-    fontFamily: fonts.mono,
-    fontSize: 14,
+    borderRadius: radius.md,
+    padding: space[5],
+    ...typeStyle('inlineCode'),
     color: colors.text,
   },
 });

@@ -1,11 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { Card } from 'core';
+import { shuffledOrder } from 'app';
 import { OptionsInput } from '../src/components/OptionsInput';
 import { OrderInput } from '../src/components/OrderInput';
 import { Reveal } from '../src/components/Reveal';
 import { RevealInput } from '../src/components/RevealInput';
 import { TypedInput } from '../src/components/TypedInput';
 import { VerdictDots } from '../src/components/VerdictDots';
+import { colors } from '../src/theme';
 
 const p = (t: string) => [{ p: [{ t }] }];
 
@@ -56,6 +58,7 @@ const revealCard: Card = {
 };
 
 const stepLetters = () => screen.getAllByTestId(/^step-/).map((n) => n.props.testID);
+const state = (testID: string) => screen.getByTestId(testID).props.accessibilityState;
 
 describe('VerdictDots', () => {
   it('renders one dot-<i> per card', async () => {
@@ -64,77 +67,92 @@ describe('VerdictDots', () => {
   });
 });
 
-describe('OptionsInput', () => {
-  it('submits the tapped letter once and disables afterwards', async () => {
-    const onSubmit = jest.fn();
-    await render(<OptionsInput card={optionsCard} onSubmit={onSubmit} />);
+describe('OptionsInput (controlled, 011 FR-007, FR-011)', () => {
+  it('reports every tap and never submits; the chosen row reads selected', async () => {
+    const onSelect = jest.fn();
+    await render(<OptionsInput card={optionsCard} chosen="C" checked={false} onSelect={onSelect} />);
     await fireEvent.press(screen.getByTestId('option-C'));
     await fireEvent.press(screen.getByTestId('option-A'));
-    await fireEvent.press(screen.getByTestId('option-C'));
-    expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(onSubmit).toHaveBeenCalledWith('C');
+    expect(onSelect.mock.calls.map(([l]) => l)).toEqual(['C', 'A']);
+    expect(state('option-C')).toEqual({ selected: true, disabled: false });
+    expect(state('option-A')).toEqual({ selected: false, disabled: false });
+    expect(screen.getByTestId('option-C')).toHaveStyle({ borderColor: colors.accent });
+  });
+
+  it('after Check disables the rows and colours the correct and the wrong one', async () => {
+    const onSelect = jest.fn();
+    await render(<OptionsInput card={optionsCard} chosen="C" checked onSelect={onSelect} />);
+    await fireEvent.press(screen.getByTestId('option-A'));
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(state('option-A').disabled).toBe(true);
+    expect(screen.getByTestId('option-B')).toHaveStyle({ borderColor: colors.accent });
+    expect(screen.getByTestId('option-C')).toHaveStyle({ borderColor: colors.error });
+    expect(screen.getByTestId('option-A')).toHaveStyle({ borderColor: colors.hairline });
   });
 });
 
-describe('OrderInput', () => {
-  it('shuffles identically for the same card id', async () => {
-    const first = await render(<OrderInput card={orderCard} onSubmit={jest.fn()} />);
-    const a = stepLetters();
-    await first.unmount();
-    await render(<OrderInput card={orderCard} onSubmit={jest.fn()} />);
-    expect(stepLetters()).toEqual(a);
-    expect(a.sort()).toEqual(['step-A', 'step-B', 'step-C', 'step-D', 'step-E']);
+describe('OrderInput (controlled)', () => {
+  const order = shuffledOrder(orderCard.id, 5);
+
+  it('shows the steps in the flow order, with ranks for placed ones', async () => {
+    await render(<OrderInput card={orderCard} order={order} placed={[1, 3]} checked={false} onPlace={jest.fn()} onUndo={jest.fn()} />);
+    expect(stepLetters()).toEqual(order.map((i) => `step-${String.fromCharCode(65 + i)}`));
+    expect(within(screen.getByTestId('step-B')).getByText('1')).toBeTruthy();
+    expect(within(screen.getByTestId('step-D')).getByText('2')).toBeTruthy();
+    expect(within(screen.getByTestId('step-A')).getByText('·')).toBeTruthy();
+    expect(state('step-B').disabled).toBe(true);
+    expect(state('step-A').disabled).toBe(false);
   });
 
-  it('submits the placed letters in key form, with undo, only when complete', async () => {
-    const onSubmit = jest.fn();
-    await render(<OrderInput card={orderCard} onSubmit={onSubmit} />);
-    await fireEvent.press(screen.getByTestId('step-B'));
-    await fireEvent.press(screen.getByTestId('step-C'));
-    await fireEvent.press(screen.getByTestId('undo'));
+  it('reports place and undo, disables undo with nothing placed', async () => {
+    const onPlace = jest.fn();
+    const onUndo = jest.fn();
+    const first = await render(<OrderInput card={orderCard} order={order} placed={[]} checked={false} onPlace={onPlace} onUndo={onUndo} />);
     await fireEvent.press(screen.getByTestId('step-D'));
-    await fireEvent.press(screen.getByTestId('submit'));
-    expect(onSubmit).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByTestId('step-A'));
-    await fireEvent.press(screen.getByTestId('step-E'));
-    await fireEvent.press(screen.getByTestId('step-C'));
-    await fireEvent.press(screen.getByTestId('submit'));
-    await fireEvent.press(screen.getByTestId('submit'));
-    expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(onSubmit).toHaveBeenCalledWith('B, D, A, E, C');
+    expect(onPlace).toHaveBeenCalledWith(3);
+    expect(state('undo').disabled).toBe(true);
+    await first.unmount();
+    await render(<OrderInput card={orderCard} order={order} placed={[3]} checked={false} onPlace={onPlace} onUndo={onUndo} />);
+    await fireEvent.press(screen.getByTestId('undo'));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('submit')).toBeNull();
   });
 });
 
-describe('TypedInput', () => {
-  it('submits whitespace-normalized text once', async () => {
-    const onSubmit = jest.fn();
-    await render(<TypedInput card={typedCard} onSubmit={onSubmit} />);
+describe('TypedInput (controlled)', () => {
+  it('reports text and the done key, read-only once checked', async () => {
+    const onType = jest.fn();
+    const onSubmitEditing = jest.fn();
+    const first = await render(<TypedInput text="" checked={false} onType={onType} onSubmitEditing={onSubmitEditing} />);
     await fireEvent.changeText(screen.getByTestId('typed'), '  restartPolicy:   Always ');
-    await fireEvent.press(screen.getByTestId('submit'));
-    await fireEvent.press(screen.getByTestId('submit'));
-    expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(onSubmit).toHaveBeenCalledWith('restartPolicy: Always');
+    expect(onType).toHaveBeenCalledWith('  restartPolicy:   Always ');
+    await fireEvent(screen.getByTestId('typed'), 'submitEditing');
+    expect(onSubmitEditing).toHaveBeenCalledTimes(1);
+    await first.unmount();
+    await render(<TypedInput text="x" checked onType={onType} onSubmitEditing={onSubmitEditing} />);
+    expect(screen.getByTestId('typed').props.editable).toBe(false);
   });
 });
 
-describe('RevealInput', () => {
-  it('reveals the answer, then submits the self-grade', async () => {
-    const onSubmit = jest.fn();
-    await render(<RevealInput card={revealCard} onSubmit={onSubmit} />);
+describe('RevealInput (controlled)', () => {
+  it('asks to reveal, then offers the self-grade until checked', async () => {
+    const onReveal = jest.fn();
+    const onSelfGrade = jest.fn();
+    const first = await render(<RevealInput card={revealCard} revealed={false} checked={false} onReveal={onReveal} onSelfGrade={onSelfGrade} />);
     expect(screen.queryByText('go test ./...')).toBeNull();
     await fireEvent.press(screen.getByTestId('reveal'));
+    expect(onReveal).toHaveBeenCalledTimes(1);
+    await first.unmount();
+    await render(<RevealInput card={revealCard} revealed checked={false} onReveal={onReveal} onSelfGrade={onSelfGrade} />);
     expect(screen.getByText('go test ./...')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('fail'));
-    await fireEvent.press(screen.getByTestId('pass'));
-    expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(onSubmit).toHaveBeenCalledWith('fail', { selfGraded: true });
+    expect(onSelfGrade).toHaveBeenCalledWith('fail');
   });
 });
 
 describe('Reveal', () => {
-  it('shows the diff on a fail and the sections in order, with Probe for BR', async () => {
-    const onNext = jest.fn();
-    await render(<Reveal card={optionsCard} verdict="fail" response="C" onNext={onNext} />);
+  it('shows the diff on a fail and the sections in order, with Probe for BR, and no next button', async () => {
+    await render(<Reveal card={optionsCard} verdict="fail" response="C" />);
     expect(screen.getByTestId('verdict')).toHaveTextContent('fail');
     expect(screen.getByTestId('diff-chosen')).toHaveTextContent('- C');
     expect(screen.getByTestId('diff-correct')).toHaveTextContent('+ B');
@@ -142,16 +160,19 @@ describe('Reveal', () => {
     expect(screen.getByText('Why not')).toBeTruthy();
     expect(screen.queryByText('Handle')).toBeNull();
     expect(screen.getByText('Probe')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('next'));
-    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('next')).toBeNull();
+    expect(screen.queryByTestId('overrule')).toBeNull();
   });
 
-  it('hides the diff on a pass and shows accepted[0] on a typed fail', async () => {
-    const first = await render(<Reveal card={typedCard} verdict="pass" response="x" onNext={jest.fn()} />);
+  it('hides the diff on a pass, shows accepted[0] on a typed fail, and the overrule button when allowed', async () => {
+    const first = await render(<Reveal card={typedCard} verdict="pass" response="x" />);
     expect(screen.queryByTestId('diff-chosen')).toBeNull();
     expect(screen.queryByText('Why not')).toBeNull();
     await first.unmount();
-    await render(<Reveal card={typedCard} verdict="fail" response="restartPolicy: Never" onNext={jest.fn()} />);
+    const onOverrule = jest.fn();
+    await render(<Reveal card={typedCard} verdict="fail" response="restartPolicy: Never" canOverrule onOverrule={onOverrule} />);
     expect(screen.getByTestId('diff-correct')).toHaveTextContent('+ restartPolicy: Always');
+    await fireEvent.press(screen.getByTestId('overrule'));
+    expect(onOverrule).toHaveBeenCalledTimes(1);
   });
 });
