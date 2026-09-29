@@ -16,6 +16,13 @@ type ActiveTrack struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type CohortExclusion struct {
+	Kind    string
+	Value   string
+	AddedAt pgtype.Timestamptz
+	Note    pgtype.Text
+}
+
 type DailySession struct {
 	ID         pgtype.UUID
 	LearnerID  pgtype.UUID
@@ -29,10 +36,20 @@ type DailySession struct {
 }
 
 type Install struct {
-	ID          pgtype.UUID
-	LearnerID   pgtype.UUID
-	FirstSeenAt pgtype.Timestamptz
-	LinkedAt    pgtype.Timestamptz
+	ID               pgtype.UUID
+	LearnerID        pgtype.UUID
+	FirstSeenAt      pgtype.Timestamptz
+	LinkedAt         pgtype.Timestamptz
+	ErasedAt         pgtype.Timestamptz
+	PosthogDeletedAt pgtype.Timestamptz
+}
+
+type InstallDayDone struct {
+	InstallID  pgtype.UUID
+	LocalDay   pgtype.Date
+	DoneAt     pgtype.Timestamptz
+	TimeZone   pgtype.Text
+	ReceivedAt pgtype.Timestamptz
 }
 
 type Learner struct {
@@ -42,6 +59,17 @@ type Learner struct {
 	AppVersion pgtype.Text
 	Platform   pgtype.Text
 	LastSyncAt pgtype.Timestamptz
+}
+
+type PayerSignal struct {
+	ID         pgtype.UUID
+	InstallID  pgtype.UUID
+	Kind       string
+	Door       pgtype.Text
+	Email      pgtype.Text
+	Domain     pgtype.Text
+	At         pgtype.Timestamptz
+	ReceivedAt pgtype.Timestamptz
 }
 
 type Review struct {

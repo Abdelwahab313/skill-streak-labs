@@ -71,6 +71,123 @@ func (b *InsertActiveTrackBatchResults) Close() error {
 	return b.br.Close()
 }
 
+const insertInstallDay = `-- name: InsertInstallDay :batchexec
+INSERT INTO install_day_done (install_id, local_day, done_at, time_zone)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (install_id, local_day) DO NOTHING
+`
+
+type InsertInstallDayBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type InsertInstallDayParams struct {
+	InstallID pgtype.UUID
+	LocalDay  pgtype.Date
+	DoneAt    pgtype.Timestamptz
+	TimeZone  pgtype.Text
+}
+
+// The first write wins; a re-send, changed or not, is a no-op (FR-001).
+func (q *Queries) InsertInstallDay(ctx context.Context, arg []InsertInstallDayParams) *InsertInstallDayBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.InstallID,
+			a.LocalDay,
+			a.DoneAt,
+			a.TimeZone,
+		}
+		batch.Queue(insertInstallDay, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &InsertInstallDayBatchResults{br, len(arg), false}
+}
+
+func (b *InsertInstallDayBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *InsertInstallDayBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const insertPayerSignal = `-- name: InsertPayerSignal :batchexec
+INSERT INTO payer_signal (id, install_id, kind, door, email, domain, at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (id) DO NOTHING
+`
+
+type InsertPayerSignalBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type InsertPayerSignalParams struct {
+	ID        pgtype.UUID
+	InstallID pgtype.UUID
+	Kind      string
+	Door      pgtype.Text
+	Email     pgtype.Text
+	Domain    pgtype.Text
+	At        pgtype.Timestamptz
+}
+
+func (q *Queries) InsertPayerSignal(ctx context.Context, arg []InsertPayerSignalParams) *InsertPayerSignalBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.InstallID,
+			a.Kind,
+			a.Door,
+			a.Email,
+			a.Domain,
+			a.At,
+		}
+		batch.Queue(insertPayerSignal, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &InsertPayerSignalBatchResults{br, len(arg), false}
+}
+
+func (b *InsertPayerSignalBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *InsertPayerSignalBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const insertTrackEvent = `-- name: InsertTrackEvent :batchexec
 INSERT INTO track_event (id, learner_id, install_id, kind, track, old_goal, new_goal, at, local_day)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
