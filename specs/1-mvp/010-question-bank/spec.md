@@ -234,7 +234,10 @@ edits.
 - **FR-004**: `bank.py put` MUST accept one or more questions as JSON or
   YAML, run every per-question and per-lesson validator rule, and on success
   record them in the caller's open change set and apply them to the draft
-  copy; on failure it MUST change nothing and name each broken rule.
+  copy; on failure it MUST change nothing and name each broken rule. The
+  per-lesson quotas apply to lessons with status `drafted` or `verified`; a
+  `planned` lesson accepts `draft` questions one at a time (never `verified`
+  ones), and the quotas run when `bank.py lesson` flips it to `drafted`.
 - **FR-005**: `bank.py` MUST offer `get`, `list` (filters of US4), `put`,
   `retire`, `changeset new|show`, `refresh`, `publish`, `check` and
   `rebuild --verify`. Output is JSON by default and YAML on request.

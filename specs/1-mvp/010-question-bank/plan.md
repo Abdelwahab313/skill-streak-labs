@@ -213,7 +213,7 @@ entries:
 | `list [--draft] --track/--lesson/--level/--format/--status/--tag/--launch yes\|no` | JSON lines of matching questions (US4) |
 | `lesson-status [--track]` | Lessons with status, target and live count (replaces TRACKS.md tables) |
 | `changeset new --slug --reason` | Creates the file, prints its id |
-| `put --cs <id> <file\|->` | Validates one or more questions (JSON or YAML), then the lesson rules on the lesson as it would be; on success writes the entry and applies it to the draft |
+| `put --cs <id> <file\|->` | Validates one or more questions (JSON or YAML), then the lesson rules on the lesson as it would be (skipped while the lesson is `planned`, spec FR-004); on success writes the entry and applies it to the draft. Records `base` = the draft row's `sha256` or `new`; refuses an id that another unpublished change set already added to the draft (rows with `change_set_id` null not in this set) |
 | `retire --cs <id> <qid>` / `lesson --cs <id> <file>` / `track --cs <id> <file>` | The other entry kinds, same validate-then-write path |
 | `changeset show <id> [--diff]` | Entries; `--diff` prints a unified diff of base YAML against new YAML per entry |
 | `blind <lesson> <out.yaml>` | Answer-free copy for a cold re-key, order-steps relabelled with the mapping in `<out>.steps` (replaces `rekey_strip.py`); `blind --keys <lesson>` prints keys |
@@ -347,7 +347,7 @@ docs/examples/                           deleted at cutover (superseded by conte
 | DDL loads 419 lessons and 5,238 questions with every constraint holding | Verified 2026-09-29, research.md section 3 |
 | Reader login cannot update or delete; writer cannot delete questions | Verified 2026-09-29, research.md section 3 |
 | Advisory lock serialises publishers | Verified 2026-09-29, research.md section 3 |
-| SHA-256 over sorted-key JSON survives jsonb | Verified 2026-09-29, 5,238 of 5,238 |
+| SHA-256 over sorted-key JSON survives jsonb | Verified 2026-09-29, 5,238 of 5,238, and via `bank_db`: `test_db` reads every imported row back and re-hashes it equal |
 | ruamel.yaml 0.19.1 round-trips all 5,238 rows with code in literal blocks, byte-stable | Verified 2026-09-29, research.md section 4 |
 | Prose as strings with code spans is lossless given longer delimiters for 34 spans | Verified 2026-09-29 by span count (research.md section 2); codec verified by `test_import_map`, `doc_to_row(row_to_doc(row)) == row` for 5,238/5,238 rows at `bank-freeze` |
 | No host `pg_dump`/`psql`; refresh uses `COPY` | Verified 2026-09-29, `which pg_dump psql` |
