@@ -71,16 +71,31 @@ Rules:
 
 ### Out of the spec flow
 
-- **Content freeze (010).** Markdown content edits are frozen from 2026-09-29
-  (spec `specs/1-mvp/010-question-bank/`, tag `bank-freeze`): nothing under
-  `content/*/` changes until the bank is in Postgres. The pending items become the
-  first change sets after cutover: go, 42 non-launch items without `### Launch`;
-  go, 28 frontmatters still pinned "Go 1.23"/"1.23+"; the BR distractor repair
-  (`docs/br-distractor-audit-2026-09-28.md`); the sql and appsec fan-out after the
-  three pilots each; linux BR-03 q12 conntrack stem.
-- **Content** (`content/`) already has its spec: `content/SCHEMA.md`,
-  `content/AUTHORING.md`, `content/TRACKS.md`. Run
-  `python3 scripts/validate_content.py` after any content edit; never ship content
-  that fails it. Then regenerate `exports/` with `python3 scripts/export_questions.py`.
+- **Content** (`content/`) lives in Postgres (`content` schema, ADR-0010), not in
+  files. Docs: `content/SCHEMA.md` (question document format over
+  `content/schema/*.json`), `content/AUTHORING.md` (quality rules, quotas, bank
+  logins, workflow), `content/TRACKS.md` (track charters; lesson status comes from
+  `bank.py lesson-status`). The only way to read or change content is
+  `.venv/bin/python scripts/bank.py` (setup: `python3 -m venv .venv &&
+  .venv/bin/pip install -r scripts/requirements.txt`; draft copy is the `content`
+  schema in the 003 container `ss-pg`; logins in AUTHORING.md "Bank logins").
+  - Workflow: `bank.py changeset new --slug <x> --reason "<why>"` prints an id
+    and creates `content/changes/<id>.yaml`; `put --cs <id> <file.yaml|->`
+    (also `retire`, `lesson`, `track`) validates against the schema, every rule
+    and the lesson quotas, and only on success records the entry and applies it to
+    the draft; reviewers read `changeset show <id> --diff`; `refresh` rebuilds the
+    draft as bank + unpublished change sets; `check` compares the bank with the
+    committed `apps/mobile/assets/content.json` and re-runs every rule.
+    `publish <id>` is owner-only, from a clean `main`, on a merged change set;
+    agents never hold `BANK_PUBLISH_URL`.
+  - Never edit `content/changes/*.yaml` or bank rows by hand, and never write
+    lesson markdown. Quotas apply once a lesson is `drafted`; a `planned` lesson
+    takes `draft` questions one at a time and `bank.py lesson` flips it.
+  - First change sets after cutover, in this order: (1) go, 42 non-launch items
+    without a launch rendition (`bank.py list --track go --launch missing`);
+    (2) go, 28 lessons still pinned "Go 1.23"/"1.23+" (a `lesson` entry each);
+    (3) the BR distractor repair (`docs/br-distractor-audit-2026-09-28.md`);
+    (4) sql and appsec fan-out after the three pilots each; (5) linux BR-03 q12
+    conntrack stem.
 - **Mockups** (`mockups/`) are grooming artifacts for exploring design, not product
   code. Decisions that come out of them go into the relevant `spec.md` or `plan.md`.
