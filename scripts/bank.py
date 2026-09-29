@@ -479,14 +479,17 @@ def git_publish_commit(cs):
         raise Fail(f"the bank has {cs['id']} but git commit failed; fix the cause and run `bank.py publish --recommit {cs['id']}`")
 
 
-def publish_guards(cs_id):
+def publish_guards(cs_id, recommit=False):
     if not os.environ.get(bank_db.BANK_PUBLISH_URL):
         raise Fail(f"{bank_db.BANK_PUBLISH_URL} is not set; publish runs in the owner's shell only")
     if git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip() != "main":
         raise Fail("publish runs only from main")
-    dirty = git("status", "--porcelain").stdout.strip()
+    dirty = git("status", "--porcelain").stdout.splitlines()
+    if recommit:  # the two files the failed commit left behind may be dirty, nothing else
+        allowed = {str(BUNDLE.relative_to(REPO)), str(LOG.relative_to(REPO))}
+        dirty = [line for line in dirty if line[3:] not in allowed]
     if dirty:
-        raise Fail("publish needs a clean tree:", dirty)
+        raise Fail("publish needs a clean tree:", *dirty)
     path = cs_path(cs_id)
     if not path.exists():
         raise Fail(f"{path}: no such change set")
@@ -496,7 +499,7 @@ def publish_guards(cs_id):
 
 def cmd_publish(args):
     import bank_bundle
-    publish_guards(args.id)
+    publish_guards(args.id, args.recommit)
     cs = read_cs(args.id)
     sha = file_sha256(cs_path(args.id))
     conn = bank_db.connect(bank_db.BANK_PUBLISH_URL)
