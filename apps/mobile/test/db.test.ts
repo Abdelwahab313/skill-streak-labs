@@ -34,6 +34,7 @@ jest.mock('expo-sqlite', () => {
 import { openDatabaseSync } from 'expo-sqlite';
 import { schedule } from 'core';
 import {
+  UUID_SQL,
   addTrack,
   answer,
   completeOnboarding,
@@ -46,10 +47,16 @@ import {
   hasLocalData,
   localSummary,
   markAllUnsynced,
+  markCaptured,
+  markInstallSynced,
   wipeLocal,
   markSynced,
   openDb,
   pendingBatch,
+  pendingInstallBatch,
+  recordFakeDoorTap,
+  recordInvite,
+  recordWorkDomain,
   replaceAll,
   setKv,
   type ExportData,
@@ -57,6 +64,7 @@ import {
   removeTrack,
   saveSession,
   setGoal,
+  uncapturedDoneDays,
 } from '../src/db';
 
 const TZ = 'Europe/Berlin';
@@ -397,7 +405,117 @@ describe('sync helpers (003)', () => {
       expect(getKv('install_id')).toBe(installId);
       expect(getKv('learner_id')).toBe('learner-1');
       expect(localSummary()).toEqual({ daysDone: fx.expected.done_days.length, activeTracks: fx.active_tracks.map((t: Row) => t.track) });
+      // 005: restored days were reported by the install that did them, so they are neither captured nor uploaded again.
+      expect(raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM session WHERE install_synced = 0 OR event_captured = 0')!.n).toBe(0);
+      expect(pendingInstallBatch(500)).toEqual({ days: [], signals: [] });
+      expect(uncapturedDoneDays()).toEqual([]);
     });
+  });
+});
+
+describe('install outbox (005)', () => {
+  type Row = Record<string, string | number | null>;
+  const D1 = '2027-01-01';
+  const D2 = '2027-01-02';
+  const D3 = '2027-01-03';
+  const D4 = '2027-01-04';
+  const insertSession = (day: string, doneAt: number | null, zone: string | null) =>
+    raw.runSync(
+      `INSERT INTO session (uid, local_day, card_ids, created_at, done_at, time_zone, synced) VALUES (${UUID_SQL}, ?, '[]', ?, ?, ?, 0)`,
+      day,
+      doneAt ?? 1,
+      doneAt,
+      zone,
+    );
+  const signals = () => raw.getAllSync<Row>('SELECT kind, synced FROM payer_signal ORDER BY at, rowid');
+
+  it('pendingInstallBatch returns done days not yet sent, a pre-003 session with time_zone null, at most limit', () => {
+    insertSession(D1, 1000, TZ);
+    insertSession(D2, 2000, null); // saved before 003
+    insertSession(D3, 3000, 'America/New_York');
+    insertSession(D4, null, TZ); // not done
+    const b = pendingInstallBatch(500);
+    expect(b.days).toEqual([
+      { local_day: D1, done_at: 1000, time_zone: TZ },
+      { local_day: D2, done_at: 2000, time_zone: null },
+      { local_day: D3, done_at: 3000, time_zone: 'America/New_York' },
+    ]);
+    expect(b.signals).toEqual([]);
+    expect(pendingInstallBatch(2).days.map((d) => d.local_day)).toEqual([D1, D2]);
+  });
+
+  it('the FR-022 functions each insert one payer_signal row with a v4 uid, synced = 0 and only the columns of its kind', () => {
+    recordFakeDoorTap('pro');
+    recordInvite('team', 'A@B.example');
+    recordWorkDomain('acme.example');
+    const rows = raw.getAllSync<Row>('SELECT * FROM payer_signal ORDER BY at, rowid');
+    expect(rows).toHaveLength(3);
+    for (const r of rows) {
+      expect(r.uid).toMatch(UUID_V4);
+      expect(r.synced).toBe(0);
+      expect(r.at).toBeGreaterThan(0);
+    }
+    expect(new Set(rows.map((r) => r.uid)).size).toBe(3);
+    expect(rows.map(({ uid: _u, at: _a, synced: _s, ...r }) => r)).toEqual([
+      { kind: 'fake_door_tap', door: 'pro', email: null, domain: null },
+      { kind: 'fake_door_invite', door: 'team', email: 'A@B.example', domain: null },
+      { kind: 'work_domain', door: null, email: null, domain: 'acme.example' },
+    ]);
+  });
+
+  it('pendingInstallBatch carries unsent signals in the contract shape without null fields, at most limit', () => {
+    const b = pendingInstallBatch(500);
+    expect(b.signals).toEqual([
+      { id: expect.stringMatching(UUID_V4), kind: 'fake_door_tap', door: 'pro', at: expect.any(Number) },
+      { id: expect.stringMatching(UUID_V4), kind: 'fake_door_invite', door: 'team', email: 'A@B.example', at: expect.any(Number) },
+      { id: expect.stringMatching(UUID_V4), kind: 'work_domain', domain: 'acme.example', at: expect.any(Number) },
+    ]);
+    expect(pendingInstallBatch(1).signals.map((s) => s.kind)).toEqual(['fake_door_tap']);
+  });
+
+  it('markInstallSynced marks only the days and signals it was given, and never an undone day', () => {
+    const sent = pendingInstallBatch(2);
+    expect(sent.days.map((d) => d.local_day)).toEqual([D1, D2]);
+    expect(sent.signals).toHaveLength(2);
+    // A day not done cannot be marked even if it is named.
+    sent.days.push({ local_day: D4, done_at: 0, time_zone: TZ });
+    markInstallSynced(sent);
+
+    expect(raw.getAllSync<Row>('SELECT local_day, install_synced FROM session WHERE local_day >= ? ORDER BY local_day', D1)).toEqual([
+      { local_day: D1, install_synced: 1 },
+      { local_day: D2, install_synced: 1 },
+      { local_day: D3, install_synced: 0 },
+      { local_day: D4, install_synced: 0 },
+    ]);
+    expect(signals()).toEqual([
+      { kind: 'fake_door_tap', synced: 1 },
+      { kind: 'fake_door_invite', synced: 1 },
+      { kind: 'work_domain', synced: 0 },
+    ]);
+    const again = pendingInstallBatch(500);
+    expect(again.days.map((d) => d.local_day)).toEqual([D3]);
+    expect(again.signals.map((s) => s.kind)).toEqual(['work_domain']);
+  });
+
+  it('uncapturedDoneDays lists done days with event_captured = 0 and markCaptured clears one', () => {
+    expect(uncapturedDoneDays()).toEqual([
+      { local_day: D1, done_at: 1000, time_zone: TZ },
+      { local_day: D2, done_at: 2000, time_zone: null },
+      { local_day: D3, done_at: 3000, time_zone: 'America/New_York' },
+    ]);
+    markCaptured(D2);
+    expect(uncapturedDoneDays().map((d) => d.local_day)).toEqual([D1, D3]);
+    expect(raw.getFirstSync<Row>('SELECT event_captured, install_synced FROM session WHERE local_day = ?', D2)).toEqual({ event_captured: 1, install_synced: 1 });
+  });
+
+  it('a session done through answer() is uncaptured and unsent until marked', () => {
+    const day = '2027-02-01';
+    const at = new Date('2027-02-01T10:00:00Z');
+    saveSession(day, ['x1'], TZ);
+    expect(uncapturedDoneDays().map((d) => d.local_day)).not.toContain(day);
+    expect(answer({ ...base, cardId: 'x1', localDay: day, verdict: 'pass', now: at })!.done).toBe(true);
+    expect(uncapturedDoneDays().at(-1)).toEqual({ local_day: day, done_at: at.getTime(), time_zone: TZ });
+    expect(pendingInstallBatch(500).days.at(-1)).toEqual({ local_day: day, done_at: at.getTime(), time_zone: TZ });
   });
 });
 
@@ -405,9 +523,10 @@ describe('wipeLocal (FR-006)', () => {
   it('empties every table and kv except install_id', () => {
     const installId = getKv('install_id');
     setKv('learner_id', 'learner-1');
+    recordFakeDoorTap('team');
     expect(hasLocalData()).toBe(true);
     wipeLocal();
-    for (const t of ['review', 'session', 'card_state', 'active_track', 'track_event']) {
+    for (const t of ['review', 'session', 'card_state', 'active_track', 'track_event', 'payer_signal']) {
       expect(raw.getFirstSync<{ n: number }>(`SELECT count(*) AS n FROM ${t}`)!.n).toBe(0);
     }
     expect(raw.getAllSync<{ key: string }>('SELECT key FROM kv')).toEqual([{ key: 'install_id' }]);

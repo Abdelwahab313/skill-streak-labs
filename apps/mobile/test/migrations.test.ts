@@ -97,8 +97,8 @@ describe('migrations', () => {
   it('bring a fresh database to the latest version with no active track', () => {
     const { db, sqlite } = load();
     db.openDb();
-    expect(version(sqlite)).toBe(3);
-    expect(tables(sqlite)).toEqual(['active_track', 'card_state', 'kv', 'review', 'session', 'track_event']);
+    expect(version(sqlite)).toBe(4);
+    expect(tables(sqlite)).toEqual(['active_track', 'card_state', 'kv', 'payer_signal', 'review', 'session', 'track_event']);
     expect(count(sqlite, 'active_track')).toBe(0);
     expect(installId(sqlite)).toMatch(UUID_V4);
   });
@@ -113,7 +113,7 @@ describe('migrations', () => {
 
     db.openDb();
 
-    expect(version(sqlite)).toBe(3);
+    expect(version(sqlite)).toBe(4);
     expect(count(sqlite, 'active_track')).toBe(0);
     expect(count(sqlite, 'card_state')).toBe(1);
     expect(count(sqlite, 'review')).toBe(1);
@@ -125,7 +125,7 @@ describe('migrations', () => {
     sqlite.exec(`INSERT INTO active_track VALUES ('go', 'learn', 0)`);
     const id = installId(sqlite);
     db.openDb();
-    expect(version(sqlite)).toBe(3);
+    expect(version(sqlite)).toBe(4);
     expect(count(sqlite, 'active_track')).toBe(1);
     expect(count(sqlite, 'kv')).toBe(1);
     expect(installId(sqlite)).toBe(id);
@@ -157,7 +157,7 @@ describe('migrations', () => {
 
     db.openDb();
 
-    expect(version(sqlite)).toBe(3);
+    expect(version(sqlite)).toBe(4);
     const uids: string[] = [];
     for (const table of ['review', 'session', 'track_event'] as const) {
       expect(rows(table)).toEqual(before[table]);
@@ -174,12 +174,51 @@ describe('migrations', () => {
     expect(installId(sqlite)).toMatch(UUID_V4);
   });
 
+  it('mark done sessions captured and every session unsent on a 003 database, rows otherwise unchanged (005 migration 4)', () => {
+    const { db, sqlite } = load();
+    db.MIGRATIONS.slice(0, 3).forEach((sql) => sqlite.exec(sql));
+    sqlite.exec('PRAGMA user_version = 3');
+    sqlite.exec(`
+      INSERT INTO session (uid, local_day, card_ids, created_at, done_at, time_zone, synced) VALUES
+        ('u1', '2026-09-26', '["a"]', 10, 20, 'Europe/Berlin', 1),
+        ('u2', '2026-09-27', '["b"]', 30, NULL, 'Europe/Berlin', 0),
+        ('u3', '2026-09-28', '["c"]', 40, 50, NULL, 0);
+    `);
+    const cols = 'uid, local_day, card_ids, created_at, done_at, time_zone, synced';
+    const before = sqlite.prepare(`SELECT ${cols} FROM session ORDER BY local_day`).all();
+
+    db.openDb();
+
+    expect(version(sqlite)).toBe(4);
+    expect(sqlite.prepare(`SELECT ${cols} FROM session ORDER BY local_day`).all()).toEqual(before);
+    expect(sqlite.prepare('SELECT local_day, install_synced, event_captured FROM session ORDER BY local_day').all()).toEqual([
+      { local_day: '2026-09-26', install_synced: 0, event_captured: 1 },
+      { local_day: '2026-09-27', install_synced: 0, event_captured: 0 },
+      { local_day: '2026-09-28', install_synced: 0, event_captured: 1 },
+    ]);
+    expect(tables(sqlite)).toContain('payer_signal');
+    expect(count(sqlite, 'payer_signal')).toBe(0);
+  });
+
+  it('roll back migration 4 together with its version bump when it fails', () => {
+    const { db, sqlite } = load();
+    db.MIGRATIONS.slice(0, 3).forEach((sql) => sqlite.exec(sql));
+    sqlite.exec('PRAGMA user_version = 3');
+    // A stray table of that name makes migration 4's CREATE TABLE fail after its ALTERs ran.
+    sqlite.exec('CREATE TABLE payer_signal (x TEXT)');
+    expect(() => db.openDb()).toThrow();
+    expect(version(sqlite)).toBe(3);
+    const columns = (sqlite.prepare('PRAGMA table_info(session)').all() as { name: string }[]).map((c) => c.name);
+    expect(columns).not.toContain('install_synced');
+    expect(columns).not.toContain('event_captured');
+  });
+
   it('roll back a failing migration together with its version bump', () => {
     const { db, sqlite } = load();
     db.openDb();
     db.MIGRATIONS.push('CREATE TABLE partial (a TEXT); INSERT INTO no_such_table VALUES (1);');
     expect(() => db.openDb()).toThrow();
-    expect(version(sqlite)).toBe(3);
+    expect(version(sqlite)).toBe(4);
     expect(tables(sqlite)).not.toContain('partial');
   });
 });
