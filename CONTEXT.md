@@ -109,3 +109,21 @@ _Avoid_: Grace period, second chance
 **Hard kill**:
 The end of a stage after a missed extension: product code stops, the repo is archived and a post-mortem is written.
 _Avoid_: Sunset, pause
+
+### Content operations
+
+**Question bank**:
+The single published set of every track's lessons and questions. It lives in one place; every other copy is derived from it.
+_Avoid_: Content repo, markdown, exports (those are copies)
+
+**Draft copy**:
+A local copy of the question bank refreshed from the published one, where authors and agents make changes before they are published.
+_Avoid_: Staging, dev content
+
+**Change set**:
+One reviewed batch of question additions, edits and retirements, recorded with who made it and why. It is the only way a change reaches the question bank.
+_Avoid_: Patch, migration (when meaning content), sync
+
+**Publish**:
+Applying a change set to the question bank. A change set is published whole or not at all.
+_Avoid_: Deploy, push, sync

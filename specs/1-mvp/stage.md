@@ -135,6 +135,10 @@ written, and the order below is the proposed build order.
 7. `007-static-site`: Astro site and beta sign-up.
 8. `009-beta-launch`: test-channel distribution and the cohort recruitment plan.
 9. `008-widget`: native home-screen widget, which is also the first thing cut.
+10. `010-question-bank`: authoring infrastructure, not learner-facing: the
+    question bank moves to Postgres with change sets (ADR-0010). Built now,
+    by the owner's choice on 2026-09-29, while markdown content edits are
+    frozen.
 
 005 comes before 004 because it is never cut and its metrics need two
 independent sources; the widget is last because it is the first thing cut.

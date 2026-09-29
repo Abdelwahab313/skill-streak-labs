@@ -13,9 +13,9 @@ authoritative streak and timezone, push scheduling and payer-signal capture. No 
 framework, no service layer that only forwards calls.
 
 ### III. Content is versioned data
-Lessons stay markdown validated by `scripts/validate_content.py` and are shipped as
-versioned data, never as code or DB rows edited by hand. Content that fails the validator
-MUST NOT ship.
+The question bank lives in Postgres and changes only through published change sets
+written by `bank.py` and checked by its validator (ADR-0010). No one edits bank rows by
+hand. Content that fails the validator MUST NOT ship.
 
 ### IV. Minimal diffs, no speculative abstraction
 Each change solves the task in front of it with the smallest diff. No layers, flags,
@@ -44,4 +44,4 @@ This constitution defers to `CLAUDE.md` where they overlap. Amendments need user
 approval and a version bump (MAJOR: principle removed or redefined; MINOR: principle
 added; PATCH: wording).
 
-**Version**: 1.0.0 | **Ratified**: 2026-09-27 | **Last Amended**: 2026-09-27
+**Version**: 2.0.0 | **Ratified**: 2026-09-27 | **Last Amended**: 2026-09-29

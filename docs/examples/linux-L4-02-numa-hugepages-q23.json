@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "id": "linux-L4-02-numa-hugepages-q23",
+  "lesson_id": "linux-L4-02-numa-hugepages",
+  "status": "verified",
+  "title": "Touched pages leave Free",
+  "difficulty": 4,
+  "intent": [
+    "refresh",
+    "polish"
+  ],
+  "tags": [
+    "hugetlb",
+    "hugepages-free",
+    "meminfo"
+  ],
+  "trap": false,
+  "variant_of": "linux-L4-02-numa-hugepages-q14",
+  "min_version": null,
+  "also": [],
+  "source": "https://docs.kernel.org/admin-guide/mm/hugetlbpage.html",
+  "last_verified": "2026-09-26",
+  "format": "trace-state",
+  "stem": "Same pool of 64 and same program. What does the `?` cell hold?",
+  "body": {
+    "code": [
+      {
+        "type": "code",
+        "lang": null,
+        "text": "$ ./hugetlb 32 16 30 &     # map 32, touch 16\n$ grep -E '^HugePages_' /proc/meminfo"
+      }
+    ],
+    "frames": [
+      {
+        "type": "table",
+        "header": [
+          "step",
+          "state",
+          "HugePages_Free",
+          "HugePages_Rsvd"
+        ],
+        "rows": [
+          [
+            "1",
+            "pool of 64, unused",
+            "64",
+            "0"
+          ],
+          [
+            "2",
+            "32 mapped, 16 touched",
+            "?",
+            "16"
+          ]
+        ]
+      }
+    ]
+  },
+  "choices": {},
+  "answer": {
+    "accepted": [
+      "48"
+    ]
+  },
+  "reveal": {
+    "why": [
+      {
+        "type": "p",
+        "text": "Only faulted pages leave `Free`: 64 − 16 = 48. The 16 untouched pages of the mapping stay counted as free but reserved (`Rsvd` 16), so no other mapping can claim them."
+      }
+    ],
+    "handle": [
+      {
+        "type": "p",
+        "text": "Free counts untouched pages, reserved ones included."
+      }
+    ],
+    "verified_output": {
+      "env": "QEMU guest: Ubuntu 24.04 kernel 6.8.0-142-generic (arm64), Hugepagesize 2048 kB",
+      "runs": [
+        "-- mapped 32, touched 16\nHugePages_Total:      64\nHugePages_Free:       48\nHugePages_Rsvd:       16\nHugePages_Surp:        0"
+      ]
+    }
+  },
+  "launch": {
+    "format": "predict-output",
+    "stem": "A pool of 64 huge pages sits unused. The program maps 32 of them and writes one byte into each of the first 16. What does the `HugePages_Free` line read?",
+    "body": {
+      "code": [
+        {
+          "type": "code",
+          "lang": null,
+          "text": "$ ./hugetlb 32 16 30 &     # map 32, touch 16\n$ grep -E '^HugePages_' /proc/meminfo"
+        }
+      ]
+    },
+    "choices": {
+      "options": {
+        "A": "`HugePages_Free: 64`",
+        "B": "`HugePages_Free: 32`",
+        "C": "`HugePages_Free: 48`",
+        "D": "`HugePages_Free: 16`"
+      }
+    },
+    "answer": {
+      "key": "C"
+    },
+    "reveal": {
+      "why_not": {
+        "A": "A fault on any byte maps a whole 2 MiB page from the pool, so 16 touches take 16 pages out of `Free`.",
+        "B": "Mapping 32 reserves them but does not remove them from `Free`; only the 16 touched pages leave.",
+        "D": "16 is `Rsvd`, the mapped but untouched pages; `Free` also counts the 32 pages nobody mapped."
+      }
+    }
+  }
+}
