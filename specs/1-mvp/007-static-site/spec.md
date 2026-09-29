@@ -385,8 +385,12 @@ and confirm the deletion page states what to send and what happens next.
 - **SC-001**: Lighthouse CI over `dist/` for every page asserts: performance
   score at least 0.95, accessibility 1.0, best practices at least 0.95, SEO
   at least 0.95, `errors-in-console` passing, third-party request count 0,
-  total transfer at most 250 KB, script transfer at most 10 KB. Checked
-  automatically.
+  total transfer at most 250 KB, script transfer at most 10 KB. On
+  `/beta/done` the SEO category is replaced by its individual audits
+  (`document-title`, `meta-description`, `http-status-code`, `link-text`,
+  `crawlable-anchors`, `robots-txt`, `hreflang`, `canonical`), because the
+  `noindex` that FR-001 requires fails the `is-crawlable` audit by design and
+  holds the category at 0.66. Checked automatically.
 - **SC-002**: `astro check` reports 0 errors; the build succeeds; the link
   check finds 0 broken internal links and every page has a `<title>`, a
   meta description, a canonical URL and the favicon link. Checked
