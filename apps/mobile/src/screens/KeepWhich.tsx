@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { localSummary, markAllUnsynced, setKv } from '../db';
-import { deleteData, restore, syncNow, type Me } from '../sync';
-import { colors, fonts, ring } from '../theme';
+import { useCopy, useKeepWhich, type Kept, type Me } from 'app';
+import * as db from '../db';
+import * as sync from '../sync';
+import { colors, radius, ring, space, typeStyle } from '../theme';
 
-export type Kept = 'phone' | 'account';
+export type { Kept };
 
 export interface KeepWhichProps {
   /** `PUT /v1/me` for the account just signed in to. */
@@ -13,68 +13,38 @@ export interface KeepWhichProps {
   onDone: (kept: Kept) => void;
 }
 
-interface Side {
-  daysDone: number;
-  activeTracks: string[];
-}
+/** 003 FR-012: the phone and the account both hold progress; the learner keeps one. A renderer of `useKeepWhich`. */
+export function KeepWhich({ me, onDone }: KeepWhichProps) {
+  const flow = useKeepWhich({ me, ports: { storage: db, network: sync }, onDone });
+  const { t, labelFont } = useCopy();
 
-function Summary({ side }: { side: Side }) {
-  return (
+  const side = (s: { daysDone: number; activeTracks: string[] }) => (
     <>
-      <Text style={styles.days}>
-        {side.daysDone} {side.daysDone === 1 ? 'day' : 'days'} done
+      <Text style={[typeStyle('row', labelFont), styles.days]}>
+        {t('keep.days', { n: s.daysDone, unit: t(s.daysDone === 1 ? 'keep.day' : 'keep.dayPlural') })}
       </Text>
-      <Text style={styles.tracks}>{side.activeTracks.length > 0 ? side.activeTracks.join(', ') : 'no tracks'}</Text>
+      <Text style={styles.tracks}>{s.activeTracks.length > 0 ? s.activeTracks.join(', ') : t('keep.noTracks')}</Text>
     </>
   );
-}
-
-/** FR-012: the phone and the account both hold progress; the learner keeps one. Nothing changes before a pick. */
-export function KeepWhich({ me, onDone }: KeepWhichProps) {
-  const [phone] = useState(localSummary);
-  const account: Side = { daysDone: me.summary.days_done, activeTracks: me.summary.active_tracks };
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const choose = async (kept: Kept) => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      if (kept === 'phone') {
-        await deleteData();
-        markAllUnsynced();
-        setKv('learner_id', me.learner_id);
-        syncNow();
-      } else {
-        await restore(me.learner_id);
-      }
-      onDone(kept);
-    } catch {
-      setError('the server did not answer, nothing was changed, try again');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <Text style={styles.heading}>which progress do you keep?</Text>
-        <Text style={styles.sub}>this phone and your account both have progress. the one you don't pick is replaced.</Text>
+        <Text style={styles.heading}>{t('keep.title')}</Text>
+        <Text style={styles.sub}>{t('keep.sub')}</Text>
       </View>
       <View style={styles.body}>
-        <Pressable testID="keep-phone" accessibilityRole="button" onPress={() => choose('phone')} style={styles.option}>
-          <Text style={styles.label}>this phone</Text>
-          <Summary side={phone} />
+        <Pressable testID="keep-phone" accessibilityRole="button" onPress={() => flow.choose('phone')} style={styles.option}>
+          <Text style={[typeStyle('button', labelFont), styles.label]}>{t('keep.phone')}</Text>
+          {side(flow.phone)}
         </Pressable>
-        <Pressable testID="keep-account" accessibilityRole="button" onPress={() => choose('account')} style={styles.option}>
-          <Text style={styles.label}>the account</Text>
-          <Summary side={account} />
+        <Pressable testID="keep-account" accessibilityRole="button" onPress={() => flow.choose('account')} style={styles.option}>
+          <Text style={[typeStyle('button', labelFont), styles.label]}>{t('keep.account')}</Text>
+          {side(flow.account)}
         </Pressable>
-        {error && (
+        {flow.error && (
           <Text testID="keep-error" style={styles.error}>
-            {error}
+            {t(flow.error)}
           </Text>
         )}
       </View>
@@ -84,13 +54,13 @@ export function KeepWhich({ me, onDone }: KeepWhichProps) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  header: { paddingTop: 56, paddingHorizontal: 20, paddingBottom: 20, gap: 6 },
-  heading: { fontFamily: fonts.sansSemiBold, fontSize: 20, lineHeight: 28, color: colors.text },
-  sub: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.textMuted },
-  body: { paddingHorizontal: 20, gap: 12 },
-  option: { ...ring, borderRadius: 8, backgroundColor: colors.surface, padding: 16, gap: 4 },
-  label: { fontFamily: fonts.monoSemiBold, fontSize: 15, lineHeight: 22, color: colors.accent, marginBottom: 4 },
-  days: { fontFamily: fonts.mono, fontSize: 15, lineHeight: 22, color: colors.text },
-  tracks: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: colors.textMuted },
-  error: { fontFamily: fonts.mono, fontSize: 13, lineHeight: 18, color: colors.error },
+  header: { paddingTop: space[12], paddingHorizontal: space[8], paddingBottom: space[8], gap: space[2] },
+  heading: { ...typeStyle('display'), color: colors.text },
+  sub: { ...typeStyle('meaning'), color: colors.textMuted },
+  body: { paddingHorizontal: space[8], gap: space[5] },
+  option: { ...ring, borderRadius: radius.lg, backgroundColor: colors.surface, padding: space[7], gap: space[1] },
+  label: { lineHeight: 22, color: colors.accent, marginBottom: space[1] },
+  days: { color: colors.text },
+  tracks: { ...typeStyle('label'), fontFamily: 'Inter_400Regular', lineHeight: 18, color: colors.textMuted },
+  error: { ...typeStyle('small'), color: colors.error },
 });

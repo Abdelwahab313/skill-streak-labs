@@ -2,15 +2,21 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
 jest.mock('../src/auth', () => ({
+  methods: ['google', 'email'],
   sendEmailCode: jest.fn(async () => {}),
   verifyEmailCode: jest.fn(async () => {}),
   signInWithApple: jest.fn(async () => true),
   signInWithGoogle: jest.fn(async () => true),
 }));
 
+import * as auth from '../src/auth';
 import { sendEmailCode, signInWithApple, signInWithGoogle, verifyEmailCode } from '../src/auth';
 import { SignIn } from '../src/screens/SignIn';
 
+// 011: the platform's methods come from the auth port, not from Platform.OS inside the screen.
+const setMethods = (m: string[]) => {
+  (auth as { methods: string[] }).methods = m;
+};
 const originalOS = Platform.OS;
 
 async function setup() {
@@ -20,7 +26,10 @@ async function setup() {
   return { onSignedIn, onDismiss };
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  setMethods(['google', 'email']);
+});
 afterEach(() => {
   Platform.OS = originalOS;
 });
@@ -28,6 +37,7 @@ afterEach(() => {
 describe('SignIn (FR-001)', () => {
   it('shows no Apple button on Android', async () => {
     Platform.OS = 'android';
+    setMethods(['google', 'email']);
     await setup();
     expect(screen.queryByTestId('signin-apple')).toBeNull();
     expect(screen.getByTestId('signin-google')).toBeTruthy();
@@ -36,6 +46,7 @@ describe('SignIn (FR-001)', () => {
 
   it('shows the Apple button on iOS and signs in with it', async () => {
     Platform.OS = 'ios';
+    setMethods(['apple', 'google', 'email']);
     const { onSignedIn } = await setup();
     await fireEvent.press(screen.getByTestId('signin-apple'));
     expect(signInWithApple).toHaveBeenCalledTimes(1);

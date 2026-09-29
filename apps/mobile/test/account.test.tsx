@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 const empty = { reviews: [], sessions: [], track_events: [] };
 jest.mock('../src/db', () => ({
   pendingBatch: jest.fn(() => ({ reviews: [], sessions: [], track_events: [] })),
+  unsyncedCount: jest.fn(() => 0),
   wipeLocal: jest.fn(),
   // 005
   pendingInstallBatch: jest.fn(() => ({ days: [], signals: [] })),
@@ -27,7 +28,7 @@ jest.mock('../src/analytics', () => ({
 
 import { dropQueuedEvents, flushAnalytics } from '../src/analytics';
 import { signOut } from '../src/auth';
-import { pendingBatch, wipeLocal } from '../src/db';
+import { pendingBatch, unsyncedCount, wipeLocal } from '../src/db';
 import { Account } from '../src/screens/Account';
 import { deleteAccount, syncNow } from '../src/sync';
 
@@ -43,6 +44,7 @@ let order: string[];
 beforeEach(() => {
   jest.clearAllMocks();
   (pendingBatch as jest.Mock).mockReturnValue(empty);
+  (unsyncedCount as jest.Mock).mockReturnValue(0);
   order = [];
   (flushAnalytics as jest.Mock).mockImplementation(async () => void order.push('flush'));
   (deleteAccount as jest.Mock).mockImplementation(async () => void order.push('delete'));
@@ -67,7 +69,7 @@ describe('Account (FR-006, US4)', () => {
   });
 
   it('reports rows still unsynced and signs out only when asked, keeping them', async () => {
-    (pendingBatch as jest.Mock).mockReturnValue({ ...empty, reviews: [{}, {}], sessions: [{}] });
+    (unsyncedCount as jest.Mock).mockReturnValue(3);
     const { onSignedOut } = await setup();
     await fireEvent.press(screen.getByTestId('sign-out'));
     expect(screen.getByTestId('unsynced')).toHaveTextContent(/^3 changes are not backed up yet/);
