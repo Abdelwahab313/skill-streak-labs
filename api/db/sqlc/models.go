@@ -16,11 +16,80 @@ type ActiveTrack struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type BetaSignup struct {
+	Email     string
+	Source    pgtype.Text
+	CreatedAt pgtype.Timestamptz
+}
+
 type CohortExclusion struct {
 	Kind    string
 	Value   string
 	AddedAt pgtype.Timestamptz
 	Note    pgtype.Text
+}
+
+type ContentChangeSet struct {
+	ID          string
+	Seq         pgtype.Int4
+	FileSha256  string
+	Author      string
+	Reason      string
+	Publisher   string
+	PublishedAt pgtype.Timestamptz
+}
+
+type ContentCrossListing struct {
+	QuestionID string
+	LessonID   string
+}
+
+type ContentLesson struct {
+	ID            string
+	Track         string
+	Domain        string
+	Level         string
+	LessonNo      int32
+	Title         string
+	Status        string
+	TargetQ       int32
+	SchemaVersion int32
+	VersionPin    pgtype.Text
+	Sha256        string
+	ChangeSetID   pgtype.Text
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type ContentQuestion struct {
+	ID            string
+	LessonID      string
+	QNo           int32
+	Format        string
+	Status        string
+	Difficulty    int32
+	Intent        []string
+	Tags          []string
+	Title         pgtype.Text
+	Trap          bool
+	VariantOf     pgtype.Text
+	MinVersion    pgtype.Text
+	Source        string
+	LastVerified  pgtype.Date
+	SchemaVersion int32
+	Doc           []byte
+	Sha256        string
+	ChangeSetID   pgtype.Text
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type ContentTrack struct {
+	Slug          string
+	Held          bool
+	VersionPin    pgtype.Text
+	DomainWeights []byte
+	Sha256        string
+	ChangeSetID   pgtype.Text
+	UpdatedAt     pgtype.Timestamptz
 }
 
 type DailySession struct {

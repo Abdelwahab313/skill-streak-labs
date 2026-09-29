@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -98,11 +99,12 @@ func TestMigrations(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer rows.Close()
-	// 003's seven tables and 005's three. Other features add their own tables in
-	// their own migrations; every public table must have RLS on, listed here or not.
+	// 003's seven tables, 005's three and 007's one. Other features add their own tables
+	// in their own migrations; every public table must have RLS on, listed here or not.
 	want := map[string]bool{"learner": true, "install": true, "review": true, "daily_session": true,
 		"track_event": true, "active_track": true, "timezone_change": true,
-		"install_day_done": true, "payer_signal": true, "cohort_exclusion": true}
+		"install_day_done": true, "payer_signal": true, "cohort_exclusion": true,
+		"beta_signup": true}
 	seen := 0
 	for rows.Next() {
 		var name string
@@ -132,5 +134,24 @@ func TestMigrations(t *testing.T) {
 		if n != 1 {
 			t.Errorf("install.%s missing", col)
 		}
+	}
+
+	// 007: beta_signup holds exactly email, source, created_at (no address, agent or learner column).
+	cols, err := pool.Query(ctx, `SELECT column_name FROM information_schema.columns
+		WHERE table_schema = 'public' AND table_name = 'beta_signup' ORDER BY ordinal_position`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cols.Close()
+	var got []string
+	for cols.Next() {
+		var c string
+		if err := cols.Scan(&c); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, c)
+	}
+	if want := []string{"email", "source", "created_at"}; !slices.Equal(got, want) {
+		t.Errorf("beta_signup columns %v, want %v", got, want)
 	}
 }
