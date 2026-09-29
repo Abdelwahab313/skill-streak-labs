@@ -69,11 +69,14 @@ migration; the options considered are listed so the owner can reverse them.
      measure exposure, not interest); once ever per door (a single missed
      glance loses the signal); a random schedule (untestable and unfair
      between the two doors).
-3. **A show lasts the local day.** The same door stays on the Done screen for
-   the rest of that day across re-opens, in whatever state the learner left
-   it (offer, invite panel, sent). One tap record per show, at the first tap;
-   later taps on the same show record nothing. A new day re-decides.
-   Reversible.
+3. **A show lasts the local day, or until an invite is sent.** The same door
+   stays on the Done screen for the rest of that day across re-opens, in the
+   offer or invite state the learner left it. Sending the invite ends the
+   show: the confirmation line is on screen until the learner leaves the
+   Done screen, and no card shows on a later open that day. That way the
+   invite email lives only in the outbox row 005 owns; 006 keeps no copy of
+   it for a re-render. One tap record per show, at the first tap; later taps
+   on the same show record nothing. A new day re-decides. Reversible.
 4. **The invite panel prefills the account email when the learner is signed
    in**, editable. Leaving an invite is then one tap for a signed-in learner
    and one field for an unsigned one. Reversible.
@@ -340,7 +343,8 @@ outside the cohort) gives hand-computed figures.
 - **App killed with the invite panel open.** The show and its tapped state
   are in `kv`, so the panel re-opens on the next Done screen the same day;
   the typed email is memory only and is lost (nothing personal is persisted
-  before "invite me").
+  before "invite me"). Killed after "invite me": the row is in the outbox,
+  the door is retired, and the next open that day shows no card (FR-007).
 - **Two installs, one account.** Door state is per install: each install
   runs its own schedule and may show a door on the same day. The report
   counts the learner once per door (005 FR-023). The work-email step is per
@@ -399,10 +403,11 @@ outside the cohort) gives hand-computed figures.
   has been shown 3 times; no door when both are skipped. Days are compared as
   calendar dates, never through timestamps (005 edge cases).
 - **FR-003**: A show is bound to the local day it started on and persists on
-  the device: the same door, in the state the learner left it (offer, invite,
-  sent), is on the Done screen for the rest of that day across re-opens and
-  foregrounds. A new local day runs FR-002 again. A show counts once toward
-  the door's show count, when it starts.
+  the device: the same door, in the offer or invite state the learner left
+  it, is on the Done screen for the rest of that day across re-opens and
+  foregrounds. Sending an invite ends the show (FR-007). A new local day
+  runs FR-002 again. A show counts once toward the door's show count, when
+  it starts.
 - **FR-004**: In its offer state the card shows: a title, a body of at most
   two lines naming what the door would add, one ring button, and a "hide
   these" link. It shows no price, no currency, no discount, no seat count,
@@ -428,8 +433,9 @@ outside the cohort) gives hand-computed figures.
   there. An invalid email shows one error line and writes nothing.
 - **FR-007**: The sent state shows one confirmation line naming the email
   (Terminal: "queued — we'll write to {email}"; Plain: "Thanks — we'll email
-  {email}") and no button. The card stays in this state for the rest of the
-  show's day and is not shown on later days.
+  {email}") and no button, until the learner leaves the Done screen. The
+  show is then over: no card shows on a later open that day, the email is
+  kept nowhere but the 005 outbox row, and the door is retired (FR-006).
 - **FR-008**: "hide these" on any card, in any state, sets the doors hidden
   on this install, removes the card at once, writes no payer-signal record,
   and no door is shown again on this install. The hidden state is cleared
