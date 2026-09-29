@@ -53,6 +53,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("GET /v1/me/export", s.authed(false, s.getExport))
 	mux.Handle("DELETE /v1/me/data", s.authed(false, s.deleteData))
 	mux.Handle("DELETE /v1/me", s.authed(true, s.deleteMe))
+	mux.HandleFunc("POST /v1/install/sync", s.postInstallSync) // no sign-in (005 FR-001)
 	return mux
 }
 

@@ -16,8 +16,7 @@ type authedHandler func(w http.ResponseWriter, r *http.Request, learner pgtype.U
 // allowNewLearner) requires the learner row to exist.
 func (s *server) authed(allowNewLearner bool, h authedHandler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if s.minAppVersion != "" && versionLess(r.Header.Get("X-App-Version"), s.minAppVersion) {
-			writeError(w, http.StatusUpgradeRequired, "app_too_old")
+		if !s.versionOK(w, r) {
 			return
 		}
 		learner, ok := s.verifyToken(r)
@@ -38,6 +37,16 @@ func (s *server) authed(allowNewLearner bool, h authedHandler) http.Handler {
 		}
 		h(w, r, learner)
 	})
+}
+
+// versionOK answers 426 and returns false when the app is older than MIN_APP_VERSION.
+// It runs before any token check, on authed routes and on the account-free install route.
+func (s *server) versionOK(w http.ResponseWriter, r *http.Request) bool {
+	if s.minAppVersion != "" && versionLess(r.Header.Get("X-App-Version"), s.minAppVersion) {
+		writeError(w, http.StatusUpgradeRequired, "app_too_old")
+		return false
+	}
+	return true
 }
 
 func (s *server) verifyToken(r *http.Request) (pgtype.UUID, bool) {
