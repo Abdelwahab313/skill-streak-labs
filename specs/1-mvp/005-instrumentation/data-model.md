@@ -57,7 +57,7 @@ CREATE TABLE payer_signal (
 
 None. The PostHog distinct id is `kv.install_id` (research.md section 2).
 
-## Server database (Postgres 17): `00002_instrumentation.sql`
+## Server database (Postgres 17): `00003_instrumentation.sql`
 
 Created by goose in `api/db/migrations/`. The three new tables get `ENABLE ROW
 LEVEL SECURITY` with no policies, as in 003, and `TestMigrations`' table list

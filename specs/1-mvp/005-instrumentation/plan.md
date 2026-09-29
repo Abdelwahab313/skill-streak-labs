@@ -44,7 +44,7 @@ lines of `net/http`, like `api/supabase.go`. Time zones are loaded with
 `time.LoadLocation`, and `time/tzdata` is imported so the report does not
 depend on the host's zoneinfo.
 
-**Storage**: Postgres 17, one new migration `api/db/migrations/00002_instrumentation.sql`.
+**Storage**: Postgres 17, one new migration `api/db/migrations/00003_instrumentation.sql`.
 
 **Testing**: tests are written before code, task by task. Go `testing` covers
 the pure metric and reconcile code with no database. Go `testing` with
@@ -72,7 +72,7 @@ generator.
 
 ### Server schema
 
-One migration, `00002_instrumentation.sql` (full SQL in
+One migration, `00003_instrumentation.sql` (full SQL in
 [data-model.md](./data-model.md)):
 
 | Change | For |
@@ -349,7 +349,7 @@ dependencies.
 
 | Set | Files | Depends on |
 | --- | --- | --- |
-| **A. Go schema** | `api/db/migrations/00002_instrumentation.sql`, `api/db/queries/instrumentation.sql`, `api/db/queries/report.sql`, `api/db/sqlc/*` (generated), `api/main_test.go` (table list) | none |
+| **A. Go schema** | `api/db/migrations/00003_instrumentation.sql`, `api/db/queries/instrumentation.sql`, `api/db/queries/report.sql`, `api/db/sqlc/*` (generated), `api/main_test.go` (table list) | none |
 | **B. Go API** | `api/install.go`, `api/posthog.go`, `api/auth.go`, `api/handlers.go`, `api/main.go` (config fields and the `report` and `exclude` cases calling `report(ctx, cfg, args)` and `exclude(ctx, cfg, args)`), `api/install_test.go`, `api/delete_test.go`, `api/posthog_fake_test.go` (fake PostHog used by B and C), `api/helpers_test.go` (config in `newTestAPI`) | A |
 | **C. Go founder commands** | `api/report.go`, `api/metrics.go`, `api/exclude.go`, `api/metrics_test.go`, `api/report_test.go`, `api/exclude_test.go` | A; E for fixtures; B for `posthog.go`, the fake and the `main.go` cases |
 | **D. Mobile** | `apps/mobile/package.json`, `pnpm-lock.yaml`, `apps/mobile/src/analytics.ts`, `apps/mobile/src/db.ts`, `apps/mobile/src/sync.ts`, `apps/mobile/App.tsx`, `apps/mobile/src/screens/Account.tsx`, `apps/mobile/__mocks__/posthog-react-native.ts`, `apps/mobile/test/{analytics,sync,migrations,account,db}.test.*` | none (contract only) |
@@ -370,7 +370,7 @@ specs/1-mvp/005-instrumentation/
 ├── quickstart.md
 └── tasks.md                # next, after this plan is approved
 
-api/db/migrations/00002_instrumentation.sql     # new
+api/db/migrations/00003_instrumentation.sql     # new
 api/db/queries/{instrumentation,report}.sql     # new
 api/{install,posthog,report,metrics,exclude}.go  # new
 api/{auth,handlers,main}.go                     # changed
