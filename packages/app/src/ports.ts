@@ -1,0 +1,146 @@
+// Ports of the headless package (spec FR-004). The package declares these; each client
+// implements them. Mobile: apps/mobile/src/{db,auth,sync,analytics,lifecycle,clock}.ts.
+// Kept in step with specs/1-mvp/011-shared-layer/contracts/ports.ts.
+import type { ActiveTrack, Bundle, Goal, Input, Verdict } from 'core';
+
+// ---------------------------------------------------------------- storage
+
+export interface Session {
+  localDay: string;
+  cardIds: string[];
+  createdAt: number;
+  doneAt: number | null;
+}
+
+export interface Review {
+  id: number;
+  cardId: string;
+  localDay: string;
+  answeredAt: number;
+  verdict: Verdict;
+  overruled: boolean;
+  selfGraded: boolean;
+  msTaken: number;
+  cardBefore: string | null;
+}
+
+export interface CardState {
+  due: number;
+  fsrs: string;
+}
+
+export interface AnswerArgs {
+  cardId: string;
+  track: string;
+  localDay: string;
+  verdict: Verdict;
+  selfGraded: boolean;
+  msTaken: number;
+  now: Date;
+  timeZone: string;
+  bundleVersion: string;
+}
+
+export interface AnswerResult {
+  reviewId: number;
+  done: boolean;
+}
+
+/** The learner database. Mobile: expo-sqlite (`db.ts`). Web (012): browser storage. */
+export interface StoragePort {
+  getActiveTracks(): ActiveTrack[];
+  getCardStates(): Map<string, CardState>;
+  getSession(localDay: string): Session | null;
+  saveSession(localDay: string, cardIds: string[], timeZone: string): void;
+  getReviews(localDay: string): Review[];
+  answer(a: AnswerArgs): AnswerResult | null;
+  overrule(reviewId: number, input: Input, now: Date): boolean;
+  completeOnboarding(picks: { track: string; goal: Goal }[], now: Date, timeZone: string): void;
+  setGoal(track: string, goal: Goal, now: Date, timeZone: string): void;
+  addTrack(track: string, goal: Goal, now: Date, timeZone: string): void;
+  removeTrack(track: string, now: Date, timeZone: string): void;
+  getKv(key: string): string | null;
+  setKv(key: string, value: string): void;
+  hasLocalData(): boolean;
+  localSummary(): { daysDone: number; activeTracks: string[] };
+  markAllUnsynced(): void;
+  wipeLocal(): void;
+  /** Rows not yet uploaded; shown before sign-out (003 US4 AS1). */
+  unsyncedCount(): number;
+}
+
+// ------------------------------------------------------------------- auth
+
+export type SignInMethod = 'apple' | 'google' | 'email';
+
+export interface AuthPort {
+  /** What this client offers, in display order. */
+  methods: SignInMethod[];
+  sendEmailCode(email: string): Promise<void>;
+  verifyEmailCode(email: string, code: string): Promise<void>;
+  /** False when the learner cancels. */
+  signInWithApple(): Promise<boolean>;
+  signInWithGoogle(): Promise<boolean>;
+  signOut(): Promise<void>;
+  accessToken(): Promise<string | null>;
+  currentEmail(): Promise<string | null>;
+  onAuthChange(listener: (signedIn: boolean) => void): () => void;
+}
+
+// ---------------------------------------------------------------- network
+
+export type SyncStatus = 'ok' | 'retrying' | 'signin_again' | 'update_required';
+
+export interface Me {
+  learner_id: string;
+  summary: { days_done: number; active_tracks: string[] };
+}
+
+export interface NetworkPort {
+  syncNow(): Promise<void>;
+  getSyncStatus(): SyncStatus;
+  noteTimeZone(zone: string, now: Date): void;
+  putMe(): Promise<Me>;
+  restore(learnerId: string): Promise<void>;
+  deleteData(): Promise<void>;
+  deleteAccount(): Promise<void>;
+  /** Fires when the internet becomes reachable after being unreachable. */
+  onReachable(listener: () => void): () => void;
+}
+
+// -------------------------------------------------------------- lifecycle
+
+export interface LifecyclePort {
+  onForeground(listener: () => void): () => void;
+}
+
+// ------------------------------------------------------------------ clock
+
+export interface ClockPort {
+  now(): Date;
+  timeZone(): string;
+}
+
+// -------------------------------------------------------------- analytics
+
+export interface AnalyticsPort {
+  captureInstallLinked(learnerId: string): void;
+  flushAnalytics(): Promise<void>;
+  dropQueuedEvents(): void;
+}
+
+// ------------------------------------------------------------------ bundle
+
+export interface Ports {
+  storage: StoragePort;
+  auth: AuthPort;
+  network: NetworkPort;
+  lifecycle: LifecyclePort;
+  clock: ClockPort;
+  analytics: AnalyticsPort;
+  /** Optional measurement sink (001 SC-003 `verdict_ms`, 002 SC-001 `first_card_ms`). */
+  log?: (name: string, value: number) => void;
+}
+
+/** The content bundle is an input, not a port: how it is loaded is the client's (ADR-0013). */
+export type Content = Bundle;
