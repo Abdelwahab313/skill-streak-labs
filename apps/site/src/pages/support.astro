@@ -1,0 +1,54 @@
+---
+import Base from '../layouts/Base.astro';
+import { SUPPORT_EMAIL } from '../components/Footer.astro';
+---
+
+<Base title="Support — SkillStreak" description="How to reach SkillStreak, what to include, and short answers about sync, sign-in, deleting your account, the beta list and wrong questions.">
+  <article class="prose page">
+    <h1>Support</h1>
+    <p class="lead">One person answers support, and reads every message.</p>
+
+    <h2 id="contact">Write to us</h2>
+    <p>Email <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>. Plain text is fine. You will normally get a reply within two working days.</p>
+    <p>Please include:</p>
+    <ul>
+      <li>your device and its OS version (for example "Pixel 8, Android 15");</li>
+      <li>the app version, shown at the bottom of the Profile screen;</li>
+      <li>what you did, what you expected, and what happened instead.</li>
+    </ul>
+    <!-- Postal or legal contact line, if the legal review (tasks.md T003) requires one:
+    <p>Postal address: (T003)</p>
+    -->
+
+    <h2 id="sync">How does sync work, and why is sign-in optional?</h2>
+    <p>Everything you do in the app is saved on your phone first, so it works offline. If you sign in, your answers are also copied to our server so you can restore them on another phone. If you never sign in, nothing about you leaves the phone except the anonymous done-day records and analytics described in the <a href="/privacy/">privacy policy</a>.</p>
+
+    <h2 id="delete">How do I delete my account?</h2>
+    <p>In the app, from Profile › Account › Delete account, or by email if you have already uninstalled it. The steps are on <a href="/delete-account/">the account deletion page</a>.</p>
+
+    <h2 id="beta-list">How do I get off the beta list?</h2>
+    <p>Write to <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a> from the address you signed up with and say so; the row is deleted and you will not be invited. No confirmation emails are sent in either direction.</p>
+
+    <h2 id="wrong-question">A question is wrong. How do I report it?</h2>
+    <p>Every card shows its id, such as <code>kubernetes-L2-01-debugging-pods-q02</code>. Send that id and what you think is wrong; questions are checked by people, and a confirmed error is fixed or the question is withdrawn.</p>
+
+    <h2 id="legal">Legal</h2>
+    <p>The <a href="/privacy/">privacy policy</a> says what is collected and why; the <a href="/terms/">terms of use</a> say what you agree to during the beta.</p>
+  </article>
+</Base>
+
+<style>
+  .page {
+    padding: 40px 0 24px;
+  }
+  h1 {
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: 10px;
+  }
+  .lead {
+    color: var(--text-2);
+  }
+</style>
