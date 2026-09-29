@@ -236,7 +236,7 @@ quality claim faster than a missing lesson.
 | nestjs | `NestJS 12.x (Node 22)` | 12.1.0 released 2026-09-23 (v11 is `legacy`); v12 ships ESM and defaults to Vitest; Express 5 route syntax; re-run code items on each minor, because routing and lifecycle behavior shifted across 11→12 |
 | data-intensive | `DDIA 2nd ed. (2026)` | concept facts cite papers, jepsen.io or the book chapter by title (never by number); concrete system behavior names its version in the stem |
 | agentic-engineering | `MCP 2026-07-28 / vendor docs 2026-09` | fastest-rotting skill: test mechanisms, never model names, prices or benchmark numbers; API field names copied from the docs page opened on `last-verified` |
-| ai-fundamentals | none (concepts); code pins its libraries | concept facts cite the arXiv paper; code items pin what they ran on (Python 3.12, NumPy 2.5, PyTorch 2.14, tokenizers 0.23); no model names, parameter counts or scores |
+| ai-fundamentals | none (concepts); code pins its libraries | concept facts cite the arXiv paper; code items pin what they ran on (Python 3.12, NumPy 2.5, PyTorch 2.14, tokenizers 0.23); a model may be named only as the artifact an item ran on (the `gpt2` tokenizer) or as a cited paper's subject, never with a capability, ranking, parameter-count or benchmark-score claim; method names (FlashAttention, QLoRA) are techniques, not models |
 | backend-engineering | none (concepts); code pins what it ran on | e.g. PostgreSQL 17, Go 1.27, Node 22, named in `### Verified-output` |
 | frontend-engineering | none (concepts); code pins what it ran on | framework version as reported by npm on the authoring date, never recalled |
 | sre | none | practice facts cite sre.google (SRE book, workbook) |
