@@ -19,7 +19,7 @@ entries:
       trap: true
       source: https://www.postgresql.org/docs/17/functions-comparison.html
       last_verified: '2026-09-29'
-      stem: The support dashboard's "users without a phone number" tile has read 0 since launch, although support knows Grace has none. What does the count return on PostgreSQL 17, MySQL 8.4 and SQLite 3.51?
+      stem: Support is building a "users without a phone number" tile from the query below. What does the count return on PostgreSQL 17, MySQL 8.4 and SQLite 3.51?
       body:
         code:
           - type: code
