@@ -68,14 +68,16 @@ files plus 2 copy maps and a schema; 9 mobile screens and 8 components edited,
 ```text
 packages/app/
 ├── package.json            name "app", main src/index.ts, peer react 19.2.3, dep core workspace:*
-├── tsconfig.json           strict, lib ["ES2022"], jsx react-jsx, resolveJsonModule, include src test ../../docs/design
+├── tsconfig.json           strict, lib ["ES2022"], types [], jsx react-jsx, resolveJsonModule; include src and ../../docs/design only
+├── tsconfig.test.json      extends it with lib DOM and types node for test/ and vitest.config.ts (vitest's types reference the DOM lib, so the src check must run alone)
 ├── eslint.config.js        no-restricted-imports + no-restricted-globals over src/**
 ├── vitest.config.ts        environment node (hook tests opt into jsdom per file)
 ├── src/
 │   ├── index.ts            public surface = contracts/flows.ts + ports types + tokens + copy
 │   ├── ports.ts            contracts/ports.ts, verbatim
 │   ├── tokens.ts           import tokens from '../../../docs/design/tokens.json'
-│   ├── copy/index.ts       COPY, copyFor, fill, CopyKey, CopyMap, useCopy, SkinContext
+│   ├── copy/index.ts       Skin, COPY, copyFor, fill, CopyKey, CopyMap, useCopy, SkinContext
+│   ├── skin.ts             readSkin, useSkin, DEFAULT_SKIN (outside flows/, which stay skin-free)
 │   ├── screens.ts          pickDayScreen, signInPromptDue, decideAfterSignIn
 │   └── flows/
 │       ├── session.ts      initSession, reduceSession, selectors, shuffledOrder, keyToEvent, useSessionFlow
@@ -85,8 +87,7 @@ packages/app/
 │       ├── appView.ts      useAppView
 │       ├── signin.ts       reduceSignIn, useSignIn, useAfterSignIn
 │       ├── keepWhich.ts    useKeepWhich
-│       ├── account.ts      useAccount
-│       └── skin.ts         readSkin, useSkin, DEFAULT_SKIN
+│       └── account.ts      useAccount
 └── test/
     ├── boundary.test.ts    SC-001 second check: no `Skin` under flows/, no forbidden import strings in src/**
     ├── tokens.test.ts      schema, contrast (SC-005), every type role present
@@ -373,7 +374,7 @@ boundary; items 6 and 7 are reversible and recorded as assumed.
 | `@testing-library/react@16.3.3` peers `react-dom`, `@testing-library/dom ^10`, `@types/react-dom` | Verified: `npm view --json`, 2026-09-29 |
 | Vitest sets the environment per file with `// @vitest-environment jsdom` | Verified: ctx7 `/vitest-dev/vitest` `guide/environment.md`, 2026-09-29 |
 | `renderHook` returns `result.current` and `rerender`, act-wrapped | Verified: ctx7 `/testing-library/testing-library-docs` `api.mdx`, 2026-09-29 |
-| ESLint flat config takes `languageOptions.parser` and `no-restricted-imports` `paths` | Verified: ctx7 `/eslint/eslint` `custom-parsers.md`, `migrate-to-9.0.0.md`, 2026-09-29; `patterns` and `no-restricted-globals` are documented core options, exercised by the deliberate-violation check |
+| ESLint flat config takes `languageOptions.parser` and `no-restricted-imports` `paths` | Verified: ctx7 `/eslint/eslint` `custom-parsers.md`, `migrate-to-9.0.0.md`, 2026-09-29. T004 deliberate violation (`import 'react-native'` and `document.title` in `src/scratch.ts`): `pnpm --filter app lint` reported both (`no-restricted-imports`, `no-restricted-globals`) and exited non-zero; `tsc -p tsconfig.json` reported TS2584 `document` and TS2304 `window`; both exit 0 after removal. 2026-09-29 |
 | ESLint's default parser does not parse TypeScript | Verified: `npm view eslint@10.11.0 dependencies` lists `espree` and no TypeScript parser, 2026-09-29 |
 | No ESLint is installed in the workspace today | Verified: `ls node_modules/.bin` has no `eslint`, 2026-09-29 |
 | React is pinned to 19.2.3 by the mobile app; one hoisted copy | Verified: `apps/mobile/package.json:18`, `.npmrc` `node-linker=hoisted`, 2026-09-29 |
