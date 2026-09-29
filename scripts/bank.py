@@ -121,7 +121,11 @@ def cmd_changeset_show(args):
     print("entries: " + ", ".join(f"{n} {op}" for op, n in sorted(counts.items())) if counts else "entries: none")
     conn = None
     if args.diff and any(e["base"] != "new" for e in cs["entries"]):
-        conn = bank_db.connect(bank_db.BANK_READ_URL)
+        if os.environ.get(bank_db.BANK_READ_URL):
+            conn = bank_db.connect(bank_db.BANK_READ_URL)
+        else:
+            print(f"({bank_db.BANK_READ_URL} is not set: bases come from the draft, which already carries this change set)")
+            conn = read_conn(True)
     for e in cs["entries"]:
         print(f"  {e['op']:6} {e['id']}  base {e['base'][:12]}")
         if args.diff:
@@ -668,105 +672,6 @@ def cmd_rebuild(args):
         raise Fail()
 
 
-# ---------------------------------------------------------------- import (one shot, deleted at cutover)
-
-def import_cs_path():
-    files = sorted(CHANGES.glob("cs-*-import.yaml"))
-    if not files:
-        raise Fail("no content/changes/cs-*-import.yaml; run `bank.py import` first")
-    return files[-1]
-
-
-def cmd_import(args):
-    import bank_import
-    if args.load:
-        cs = bank_doc.read_changeset(import_cs_path())
-        lessons = {e["id"]: e["lesson"] for e in cs["entries"] if e["op"] == "lesson"}
-        by_lesson = {}
-        for e in cs["entries"]:
-            if e["op"] == "put":
-                e["question"] = bank_doc.expand_question(e["question"])  # the file holds the shorthand form
-                by_lesson.setdefault(e["question"]["lesson_id"], []).append(e["question"])
-        errors, warnings = [], []
-        for lesson_id, lesson in lessons.items():
-            e, w = bank_rules.check_lesson(lesson, by_lesson.get(lesson_id, []))
-            errors += e
-            warnings += w
-        errors += bank_rules.bank_errors(list(lessons.values()), [q for qs in by_lesson.values() for q in qs])
-        report(errors, warnings)
-        conn = bank_db.connect(bank_db.DRAFT_URL)
-        bank_db.apply_entries(conn, cs["entries"], None)
-        conn.commit()
-        conn.close()
-        print(f"loaded {cs['id']}: {len(lessons)} lessons, {sum(map(len, by_lesson.values()))} questions into the draft")
-        return
-    if args.check_bundle or args.check_rows or args.check_yaml:
-        conn = read_conn(True)
-        rows = bank_db.all_rows(conn)
-        conn.close()
-        problems = []
-        if args.check_bundle:
-            import bank_bundle
-            old = json.loads(git("show", f"{bank_import.TAG}:apps/mobile/assets/content.json").stdout)
-            new = bank_bundle.build_bundle(rows["tracks"], rows["lessons"], rows["questions"], "check", None)
-            same_tracks, same_cards = new["tracks"] == old["tracks"], new["cards"] == old["cards"]
-            first = next((c["id"] for c, o in zip(new["cards"], old["cards"]) if c != o), None)
-            print(f"check-bundle: tracks equal {same_tracks}; cards equal {same_cards} ({len(new['cards'])} vs {len(old['cards'])})"
-                  + (f"; first difference {first}" if first else ""))
-            if not (same_tracks and same_cards):
-                problems.append("bundle differs")
-        if args.check_rows:
-            frozen = {r["id"]: r for r in bank_import.frozen_export("questions.json")}
-            frozen_lessons = {l["id"]: l for l in bank_import.frozen_export("lessons.json")}
-            by_lesson = {l["id"]: l for l in rows["lessons"]}
-            equal, diff = 0, []
-            for q in rows["questions"]:
-                row = bank_import.doc_to_row(q, by_lesson[q["lesson_id"]])
-                if row == frozen.get(q["id"]):
-                    equal += 1
-                else:
-                    diff.append(q["id"])
-            from collections import Counter
-            counts = {}
-            for name, key in (("track", lambda r: r["track"]), ("lesson", lambda r: r["lesson_id"]), ("status", lambda r: r["status"])):
-                mine = Counter(key(bank_import.doc_to_row(q, by_lesson[q["lesson_id"]])) for q in rows["questions"])
-                theirs = Counter(key(r) for r in frozen.values())
-                counts[name] = mine == theirs
-            planned = sum(l["status"] == "planned" for l in rows["lessons"])
-            lesson_status_equal = all(by_lesson[i]["status"] == l["status"] for i, l in frozen_lessons.items())
-            print(f"check-rows: {equal}/{len(frozen)} rows equal; per-track {counts['track']}, per-lesson {counts['lesson']}, "
-                  f"per-status {counts['status']}; lessons {len(rows['lessons'])} ({planned} planned), "
-                  f"lesson statuses equal the markdown's: {lesson_status_equal}"
-                  + (f"; first differences {diff[:3]}" if diff else ""))
-            if diff or not all(counts.values()) or len(rows["lessons"]) != 471 or not lesson_status_equal:
-                problems.append("rows differ")
-        if args.check_yaml:
-            bad = []
-            for q in rows["questions"]:
-                canon = bank_doc.expand_question(q)
-                back = bank_doc.expand_question(bank_doc.yaml_load(bank_doc.question_yaml(canon)))
-                if back != canon:
-                    bad.append(q["id"])
-            print(f"check-yaml: {len(rows['questions']) - len(bad)}/{len(rows['questions'])} round-trip identical, {len(bad)} differences"
-                  + (f" {bad[:3]}" if bad else ""))
-            if bad:
-                problems.append("yaml differs")
-        if problems:
-            raise Fail(*problems)
-        return
-    now = datetime.datetime.now(datetime.timezone.utc)
-    cs_id = f"cs-{now:%Y%m%d-%H%M}-import"
-    path = cs_path(cs_id)
-    entries = bank_import.import_entries(log=print)
-    CHANGES.mkdir(parents=True, exist_ok=True)
-    bank_doc.write_changeset(path, {"id": cs_id, "author": "import", "created": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                                    "reason": f"Import the markdown bank at tag {bank_import.TAG}", "entries": entries})
-    from collections import Counter
-    counts = Counter(e["op"] for e in entries)
-    print(f"{path.relative_to(REPO)}: {counts['track']} tracks, {counts['lesson']} lessons, {counts['put']} questions, "
-          f"{path.stat().st_size} bytes")
-
-
 # ---------------------------------------------------------------- main
 
 def main(argv=None):
@@ -835,12 +740,6 @@ def main(argv=None):
     p = sub.add_parser("rebuild", help="replay published.log into a scratch database")
     p.add_argument("--verify", action="store_true", help="compare the replay with the bank per (id, sha256)")
     p.set_defaults(fn=cmd_rebuild)
-    p = sub.add_parser("import", help="one shot: the markdown bank at tag bank-freeze as a change set")
-    p.add_argument("--load", action="store_true", help="validate the import change set like put and apply it to the draft")
-    p.add_argument("--check-bundle", action="store_true", help="bundle from the draft equals content.json at the tag")
-    p.add_argument("--check-rows", action="store_true", help="every draft question equals its frozen export row")
-    p.add_argument("--check-yaml", action="store_true", help="every draft question survives JSON -> YAML -> JSON")
-    p.set_defaults(fn=cmd_import)
 
     args = ap.parse_args(argv)
     try:
