@@ -182,17 +182,17 @@
   .term.sealed{border-color:rgba(61,214,140,.4)}
 
   /* ------- run summary (completion) ------- */
-  .trio{display:flex;gap:10px;margin-top:14px}
-  .trio .cell{
+  .pair{display:flex;gap:10px;margin-top:14px}
+  .pair .cell{
     flex:1;min-width:0;
     background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);
     padding:10px 12px;
   }
-  .trio .cell b{
+  .pair .cell b{
     display:block;font-family:var(--mono);font-size:16px;font-weight:600;
     font-variant-numeric:tabular-nums;
   }
-  .trio .cell span{display:block;margin-top:3px;font-family:var(--sans);font-size:10px;color:var(--text-3)}
+  .pair .cell span{display:block;margin-top:3px;font-family:var(--sans);font-size:10px;color:var(--text-3)}
   .sum-dots{margin-top:14px;gap:6px}
   .btn-ghost{
     margin-top:16px;display:inline-flex;align-items:center;gap:7px;
@@ -226,13 +226,12 @@
     background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
     font-family:var(--mono);font-size:12.5px;line-height:1.5;color:var(--text);
-    transition:border-color .15s ease, background-color .15s ease;
+    transition:none;
   }
   .opt .key{
     width:22px;height:22px;flex:none;border-radius:5px;
     border:1px solid var(--line);color:var(--text-3);
     font-size:10px;display:grid;place-items:center;
-    transition:border-color .12s ease, color .12s ease;
   }
   .opt .cmd{overflow-wrap:break-word;min-width:0}
   .opt .flag{color:var(--tok-flag)}
@@ -252,60 +251,52 @@
     .opt .key{display:none}
   }
 
-  /* ------- feedback sheet + CTA ------- */
+  /* ------- inline verdict (rendered under the options, no sheet, no slide) ------- */
+  .verdict{
+    display:none;margin-top:16px;
+    padding:16px 18px;
+    border:1px solid var(--line);border-radius:var(--r-lg);
+  }
+  .verdict.show{display:block}
+  .verdict.ok{background:#0B1712;border-color:#1D4A34}
+  .verdict.bad{background:#170D0E;border-color:#54282B}
+  .verdict h2{
+    font-family:var(--mono);font-size:14px;font-weight:600;margin-bottom:6px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .verdict.ok h2{color:var(--accent)}
+  .verdict.bad h2{color:var(--error)}
+  .verdict p{font-size:13px;line-height:1.55;color:var(--text-2)}
+  .verdict p code{
+    font-family:var(--mono);font-size:12px;color:var(--text);
+    background:rgba(255,255,255,.05);border:1px solid var(--line);
+    border-radius:4px;padding:1px 5px;
+  }
+  .verdict .mode-line{
+    margin-top:10px;font-family:var(--sans);font-size:11px;color:var(--text-3);
+  }
+  .verdict .requeue{
+    margin-top:10px;font-family:var(--sans);font-size:11px;color:var(--text-3);
+  }
+  .verdict .requeue:empty{display:none}
+
+  /* ------- CTA: hairline ring, mono label, accent when primary ------- */
   .cta-wrap{
     position:absolute;left:0;right:0;bottom:0;z-index:3;
     padding:12px 16px 28px;
     background:linear-gradient(to top, var(--canvas) 78%, transparent);
   }
   .btn-cta{
-    width:100%;height:52px;border-radius:12px;
-    background:var(--accent);color:#04150C;
-    font-family:var(--sans);font-weight:600;font-size:15px;letter-spacing:.01em;
-    transition:filter .15s ease, opacity .15s ease;
+    width:100%;height:52px;border-radius:8px;
+    background:none;border:1px solid var(--accent);color:var(--accent);
+    font-family:var(--mono);font-weight:600;font-size:15px;letter-spacing:.01em;
   }
-  .btn-cta:hover:not(:disabled){filter:brightness(1.06)}
   .btn-cta:disabled{
-    background:var(--surface-2);color:var(--text-3);cursor:default;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);border:1px solid var(--line);
+    border-color:var(--line);color:var(--text-2);background:none;cursor:default;
   }
-  .sheet{
-    position:absolute;left:0;right:0;bottom:0;z-index:2;
-    padding:18px 20px 104px;
-    border-top:1px solid var(--line);
-    border-radius:var(--r-lg) var(--r-lg) 0 0;
-    transform:translateY(105%);
-    transition:transform .3s cubic-bezier(.3,.9,.35,1);
-  }
-  .sheet.show{transform:translateY(0)}
-  .sheet.ok{background:#0B1712;border-top-color:#1D4A34}
-  .sheet.bad{background:#170D0E;border-top-color:#54282B}
-  .sheet h2{
-    font-family:var(--mono);font-size:14px;font-weight:600;margin-bottom:6px;
-    display:flex;align-items:center;gap:8px;
-  }
-  .sheet.ok h2{color:var(--accent)}
-  .sheet.bad h2{color:var(--error)}
-  .sheet p{font-size:13px;line-height:1.55;color:var(--text-2)}
-  .sheet p code{
-    font-family:var(--mono);font-size:12px;color:var(--text);
-    background:rgba(255,255,255,.05);border:1px solid var(--line);
-    border-radius:4px;padding:1px 5px;
-  }
-  .sheet .xp{
-    margin-top:10px;font-family:var(--sans);font-size:11px;color:var(--text-3);
-  }
-  .sheet .mode-line{
-    margin-top:10px;font-family:var(--sans);font-size:11px;color:var(--text-3);
-  }
-  .sheet .next{
-    margin-top:10px;display:flex;align-items:center;gap:7px;
-    font-family:var(--sans);font-size:11px;color:var(--text-3);
-  }
-  .sheet .next i{width:6px;height:6px;border-radius:50%;background:#5B8DEF;flex:none}
 
   @media (prefers-reduced-motion: reduce){
-    .sheet,.opt,.btn-cta,.qdot,.opt .key{transition:none}
+    .qdot{transition:none}
     .term.seal::after{animation:none;display:none}
     .streak-line b.tick{animation:none}
   }
@@ -375,6 +366,13 @@ api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</sp
       </button>
     </div>
 
+    <div class="verdict" id="verdict" role="status" aria-live="polite">
+      <h2 id="verdictTitle"></h2>
+      <p id="verdictBody"></p>
+      <p class="mode-line">Polish: last seen 6 days ago.</p>
+      <p class="requeue" id="verdictRequeue"></p>
+    </div>
+
     <section class="term" id="sumCard" hidden aria-label="Run summary">
       <div class="term-bar">
         <span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span>
@@ -382,10 +380,9 @@ api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</sp
       </div>
       <div class="term-body">
         <div class="exit-line show ok" id="sumExit" aria-live="polite"></div>
-        <div class="trio" id="trio">
+        <div class="pair" id="pair">
           <div class="cell"><b id="statTime">0:00</b><span>real</span></div>
           <div class="cell"><b id="statAcc">0%</b><span>first-attempt</span></div>
-          <div class="cell"><b id="statXp">+0</b><span>pts</span></div>
         </div>
         <div class="dots sum-dots" id="sumDots" aria-label="Per-question results"></div>
         <div class="streak-line" aria-live="polite">uptime <b id="streakDays">14d</b> <span class="t">| 0 restarts | longest 31d</span></div>
@@ -394,16 +391,8 @@ api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</sp
     </section>
   </main>
 
-  <div class="sheet" id="sheet" role="status" aria-live="polite">
-    <h2 id="sheetTitle"></h2>
-    <p id="sheetBody"></p>
-    <p class="mode-line">Polish: last seen 6 days ago.</p>
-    <p class="xp" id="sheetXp"></p>
-    <p class="next"><i aria-hidden="true"></i>next: Spanish</p>
-  </div>
-
   <div class="cta-wrap">
-    <button class="btn-cta" id="cta" disabled>Check</button>
+    <button class="btn-cta" id="cta" disabled>check</button>
   </div>
 </div>
 
@@ -416,18 +405,20 @@ api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</sp
     sumTitle:'daily-mix — run summary',
     correct: 'pass',
     wrong:   'fail',
+    check:   'check',
+    next:    'next',
     requeue: 'this card re-queues for tomorrow'
   };
 
   var RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var TOTAL = 12, BASELINE = 63, XP_PER = 5;
+  var TOTAL = 12, BASELINE = 63;
 
   var opts = Array.prototype.slice.call(document.querySelectorAll('.opt'));
   var cta = document.getElementById('cta');
-  var sheet = document.getElementById('sheet');
-  var sheetTitle = document.getElementById('sheetTitle');
-  var sheetBody = document.getElementById('sheetBody');
-  var sheetXp = document.getElementById('sheetXp');
+  var verdict = document.getElementById('verdict');
+  var verdictTitle = document.getElementById('verdictTitle');
+  var verdictBody = document.getElementById('verdictBody');
+  var verdictRequeue = document.getElementById('verdictRequeue');
   var exitLine = document.getElementById('exitLine');
   var dotsEl = document.getElementById('dots');
   var sessAcc = document.getElementById('sessAcc');
@@ -440,7 +431,6 @@ api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</sp
   var sumDots = document.getElementById('sumDots');
   var statTime = document.getElementById('statTime');
   var statAcc = document.getElementById('statAcc');
-  var statXp = document.getElementById('statXp');
   var streakDays = document.getElementById('streakDays');
   var STREAK = 14;
   var streakExtended = false; /* the tick plays once — only when the run actually extends the streak */
@@ -521,10 +511,10 @@ api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</sp
       selected.classList.add('reveal-correct');
       exitLine.className = 'exit-line show ok';
       exitLine.innerHTML = COPY.exitOk + ' <span class="t">' + elapsed + '</span>';
-      sheet.className = 'sheet show ok';
-      sheetTitle.textContent = COPY.correct;
-      sheetBody.innerHTML = '<code>--previous</code> targets the last terminated instance; <code>describe</code> only shows events.';
-      sheetXp.textContent = '';
+      verdict.className = 'verdict show ok';
+      verdictTitle.textContent = COPY.correct;
+      verdictBody.innerHTML = '<code>--previous</code> targets the last terminated instance; <code>describe</code> only shows events.';
+      verdictRequeue.textContent = '';
     } else {
       selected.classList.add('reveal-wrong');
       var rightOpt = null;
@@ -535,16 +525,24 @@ api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</sp
         '<span class="dl minus">- ' + selected.querySelector('.cmd').textContent + '</span>' +
         '<span class="dl plus">+ ' + rightOpt.querySelector('.cmd').textContent + '</span>' +
         '</span>';
-      sheet.className = 'sheet show bad';
-      sheetTitle.textContent = COPY.wrong;
-      sheetBody.innerHTML = '<code>--previous</code> targets the last terminated instance; <code>describe</code> only shows events.';
-      sheetXp.textContent = COPY.requeue;
+      verdict.className = 'verdict show bad';
+      verdictTitle.textContent = COPY.wrong;
+      verdictBody.innerHTML = '<code>--previous</code> targets the last terminated instance; <code>describe</code> only shows events.';
+      verdictRequeue.textContent = COPY.requeue;
     }
-    cta.textContent = results.length >= TOTAL ? 'Finish' : 'Continue';
+    cta.textContent = COPY.next;
+    revealVerdict();
+  }
+
+  /* instant scroll so the inline verdict clears the CTA overlay — no smooth behaviour */
+  function revealVerdict(){
+    var body = document.querySelector('.quiz-body');
+    var overlap = verdict.getBoundingClientRect().bottom - (body.getBoundingClientRect().bottom - 100);
+    if (overlap > 0) body.scrollTop += overlap;
   }
 
   function next(){
-    sheet.className = 'sheet';
+    verdict.className = 'verdict';
     exitLine.className = 'exit-line';
     if (results.length >= TOTAL){ complete(); return; }
     state = 'answering';
@@ -556,11 +554,11 @@ api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</sp
       o.classList.remove('reveal-correct','reveal-wrong');
       o.setAttribute('aria-checked','false');
     });
-    cta.textContent = 'Check';
+    cta.textContent = COPY.check;
     cta.disabled = true;
   }
 
-  /* completion payoff: dots flash L→R, perimeter sweep, exit line types on, trio counts up */
+  /* completion payoff: dots flash L→R, perimeter sweep, exit line types on, pair counts up */
   function complete(){
     state = 'done';
     metaRow.hidden = true;
@@ -568,7 +566,7 @@ api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</sp
     optionsEl.hidden = true;
     document.getElementById('manLink').hidden = true;
     sumCard.hidden = false;
-    cta.textContent = 'Continue';
+    cta.textContent = COPY.next;
     cta.disabled = false;
     renderDots();
 
@@ -582,13 +580,11 @@ api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</sp
     var okCount = results.filter(Boolean).length;
     var acc = Math.round(100 * okCount / TOTAL);
     var secs = 422; /* 7m02s demo run time */
-    var xp = okCount * XP_PER;
 
     if (RM){
       sumExit.textContent = COPY.exitOk;
       statTime.textContent = fmtTime(secs);
       statAcc.textContent = acc + '%';
-      statXp.textContent = '+' + xp;
       if (!streakExtended){
         streakExtended = true;
         streakDays.textContent = (STREAK + 1) + 'd';
@@ -616,7 +612,6 @@ api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</sp
     typeOn(sumExit, COPY.exitOk, 30, function(){
       countUp(statTime, secs, 600, fmtTime);
       countUp(statAcc, acc, 600, function(v){ return v + '%'; });
-      countUp(statXp, xp, 600, function(v){ return '+' + v; });
       setTimeout(tickStreak, 750); /* count-up (600ms) + one beat — chained, never concurrent */
     });
   }
@@ -673,7 +668,7 @@ api-7d4b9   0/1    <span class="tok-err">CrashLoopBackOff</span>  6 (9m ago)</sp
       o.classList.remove('reveal-correct','reveal-wrong');
       o.setAttribute('aria-checked','false');
     });
-    cta.textContent = 'Check';
+    cta.textContent = COPY.check;
     cta.disabled = true;
   });
 

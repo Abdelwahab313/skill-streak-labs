@@ -140,13 +140,12 @@
     background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
     font-family:var(--sans);font-size:15px;line-height:1.4;color:var(--text);
-    transition:border-color .15s ease, background-color .15s ease;
+    transition:none;
   }
   .opt .key{
     width:22px;height:22px;flex:none;border-radius:5px;
     border:1px solid var(--line);color:var(--text-3);
     font-size:10px;display:grid;place-items:center;
-    transition:border-color .12s ease, color .12s ease;
   }
   .opt .key.pressed{border-color:var(--track);color:var(--track)}
   .opt:hover{border-color:#2C2F38}
@@ -162,50 +161,43 @@
   .opt:disabled{cursor:default}
   .opt:disabled:not(.reveal-correct):not(.reveal-wrong){opacity:.45}
 
+  /* ------- inline verdict (rendered under the options, no sheet, no slide) ------- */
+  .verdict{
+    display:none;margin-top:16px;
+    padding:16px 18px;
+    border:1px solid var(--line);border-radius:var(--r-lg);
+  }
+  .verdict.show{display:block}
+  .verdict.ok{background:#0B1712;border-color:#1D4A34}
+  .verdict.bad{background:#170D0E;border-color:#54282B}
+  .verdict h2{
+    font-family:var(--sans);font-size:14px;font-weight:600;margin-bottom:6px;
+  }
+  .verdict.ok h2{color:var(--accent)}
+  .verdict.bad h2{color:var(--error)}
+  .verdict p{font-size:13px;line-height:1.55;color:var(--text-2)}
+  .verdict p em{font-family:var(--serif);font-style:italic;color:var(--text)}
+  .verdict .mode-line{margin-top:10px;font-size:11px;color:var(--text-3)}
+  .verdict .requeue{margin-top:10px;font-size:11px;color:var(--text-3)}
+  .verdict .requeue:empty{display:none}
+
+  /* ------- CTA: hairline ring, mono label, accent when primary ------- */
   .cta-wrap{
     position:absolute;left:0;right:0;bottom:0;z-index:3;
     padding:12px 16px 28px;
     background:linear-gradient(to top, var(--canvas) 78%, transparent);
   }
   .btn-cta{
-    width:100%;height:52px;border-radius:12px;
-    background:var(--accent);color:#04150C;
-    font-family:var(--sans);font-weight:600;font-size:15px;letter-spacing:.01em;
-    transition:filter .15s ease, opacity .15s ease;
+    width:100%;height:52px;border-radius:8px;
+    background:none;border:1px solid var(--accent);color:var(--accent);
+    font-family:var(--mono);font-weight:600;font-size:15px;letter-spacing:.01em;
   }
-  .btn-cta:hover:not(:disabled){filter:brightness(1.06)}
   .btn-cta:disabled{
-    background:var(--surface-2);color:var(--text-3);cursor:default;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);border:1px solid var(--line);
+    border-color:var(--line);color:var(--text-2);background:none;cursor:default;
   }
-  .sheet{
-    position:absolute;left:0;right:0;bottom:0;z-index:2;
-    padding:18px 20px 104px;
-    border-top:1px solid var(--line);
-    border-radius:var(--r-lg) var(--r-lg) 0 0;
-    transform:translateY(105%);
-    transition:transform .3s cubic-bezier(.3,.9,.35,1);
-  }
-  .sheet.show{transform:translateY(0)}
-  .sheet.ok{background:#0B1712;border-top-color:#1D4A34}
-  .sheet.bad{background:#170D0E;border-top-color:#54282B}
-  .sheet h2{
-    font-family:var(--sans);font-size:14px;font-weight:600;margin-bottom:6px;
-  }
-  .sheet.ok h2{color:var(--accent)}
-  .sheet.bad h2{color:var(--error)}
-  .sheet p{font-size:13px;line-height:1.55;color:var(--text-2)}
-  .sheet p em{font-family:var(--serif);font-style:italic;color:var(--text)}
-  .sheet .xp{margin-top:10px;font-size:11px;color:var(--text-3)}
-  .sheet .mode-line{margin-top:10px;font-size:11px;color:var(--text-3)}
-  .sheet .next{
-    margin-top:10px;display:flex;align-items:center;gap:7px;
-    font-size:11px;color:var(--text-3);
-  }
-  .sheet .next i{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
 
   @media (prefers-reduced-motion: reduce){
-    .sheet,.opt,.btn-cta,.qdot,.opt .key{transition:none}
+    .qdot{transition:none}
   }
   @media (max-width:430px){
     body{padding:0}
@@ -257,15 +249,14 @@
         <span class="key">4</span><span lang="es">puede</span>
       </button>
     </div>
-  </main>
 
-  <div class="sheet" id="sheet" role="status" aria-live="polite">
-    <h2 id="sheetTitle"></h2>
-    <p id="sheetBody"></p>
-    <p class="mode-line">Refresh: you knew this in March, it faded.</p>
-    <p class="xp" id="sheetXp"></p>
-    <p class="next"><i aria-hidden="true"></i>next: Kubernetes</p>
-  </div>
+    <div class="verdict" id="verdict" role="status" aria-live="polite">
+      <h2 id="verdictTitle"></h2>
+      <p id="verdictBody"></p>
+      <p class="mode-line">Refresh: you knew this in March, it faded.</p>
+      <p class="requeue" id="verdictRequeue"></p>
+    </div>
+  </main>
 
   <div class="cta-wrap">
     <button class="btn-cta" id="cta" disabled>Check</button>
@@ -276,10 +267,10 @@
 (function(){
   var opts = Array.prototype.slice.call(document.querySelectorAll('.opt'));
   var cta = document.getElementById('cta');
-  var sheet = document.getElementById('sheet');
-  var sheetTitle = document.getElementById('sheetTitle');
-  var sheetBody = document.getElementById('sheetBody');
-  var sheetXp = document.getElementById('sheetXp');
+  var verdict = document.getElementById('verdict');
+  var verdictTitle = document.getElementById('verdictTitle');
+  var verdictBody = document.getElementById('verdictBody');
+  var verdictRequeue = document.getElementById('verdictRequeue');
   var blank = document.getElementById('blank');
   var dotsEl = document.getElementById('dots');
   var sessAcc = document.getElementById('sessAcc');
@@ -360,20 +351,28 @@
     if (correct){
       selected.classList.add('reveal-correct');
       blank.className = 'blank ok';
-      sheet.className = 'sheet show ok';
-      sheetTitle.textContent = 'Correct';
-      sheetBody.innerHTML = '<em>Ojalá</em> triggers the present subjunctive — <em>pueda</em>, not the indicative <em>puedo</em>.';
-      sheetXp.textContent = '';
+      verdict.className = 'verdict show ok';
+      verdictTitle.textContent = 'Correct';
+      verdictBody.innerHTML = '<em>Ojalá</em> triggers the present subjunctive — <em>pueda</em>, not the indicative <em>puedo</em>.';
+      verdictRequeue.textContent = '';
     } else {
       selected.classList.add('reveal-wrong');
       opts.forEach(function(o){ if (o.dataset.correct === 'true') o.classList.add('reveal-correct'); });
       blank.className = 'blank ok';
-      sheet.className = 'sheet show bad';
-      sheetTitle.textContent = 'Incorrect';
-      sheetBody.innerHTML = 'Correct: <em>pueda</em>. <em>Ojalá</em> triggers the present subjunctive — <em>pueda</em>, not the indicative <em>puedo</em>.';
-      sheetXp.textContent = 'this card re-queues for tomorrow';
+      verdict.className = 'verdict show bad';
+      verdictTitle.textContent = 'Incorrect';
+      verdictBody.innerHTML = 'Correct: <em>pueda</em>. <em>Ojalá</em> triggers the present subjunctive — <em>pueda</em>, not the indicative <em>puedo</em>.';
+      verdictRequeue.textContent = 'this card re-queues for tomorrow';
     }
-    cta.textContent = 'Continue';
+    cta.textContent = 'Next';
+    revealVerdict();
+  }
+
+  /* instant scroll so the inline verdict clears the CTA overlay — no smooth behaviour */
+  function revealVerdict(){
+    var body = document.querySelector('.quiz-body');
+    var overlap = verdict.getBoundingClientRect().bottom - (body.getBoundingClientRect().bottom - 100);
+    if (overlap > 0) body.scrollTop += overlap;
   }
 
   function next(){
@@ -381,7 +380,7 @@
     selected = null;
     qIndex = Math.min(results.length + 1, TOTAL);
     renderDots();
-    sheet.className = 'sheet';
+    verdict.className = 'verdict';
     blank.className = 'blank';
     blank.innerHTML = '&nbsp;';
     opts.forEach(function(o){
