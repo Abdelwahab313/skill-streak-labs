@@ -367,7 +367,7 @@ apps/mobile/test/app.test.tsx         # one case
 | `wrangler pages deploy <dir> --project-name <name>` is the direct-upload command | Assumed; T021 confirms |
 | A plain form POST across origins is a navigation and needs no CORS | Assumed from the standard; SC-003 checks in a browser |
 | The API host sets `X-Forwarded-For` | Assumed; depends on 003 T005; the limiter falls back to the socket address, which behind a proxy would be one shared address and would limit everyone together — T017's test covers both paths and T021 checks live |
-| lhci `staticDistDir` audits every HTML file it finds | Assumed; T019 adds explicit `url` entries if not |
+| lhci `staticDistDir` audits every HTML file it finds | Verified: T008's run on the scaffold audited `404.html` and `index.html` with no `url` entry, 2026-09-29. Chrome comes from `CHROME_PATH` (this Mac has no system Chrome; the Playwright Chrome for Testing 153 binary under `~/Library/Caches/ms-playwright/` is used) |
 | The SC-001 thresholds are reachable with six woff2 files | Assumed; T019 measures; font weights are cut before any threshold moves |
 | `auth.users` can be read by the API's role for the email lookup | Verified for 005's design (005 plan.md Constitution row IV) and assumed to hold for the same connection here; T016's test uses a seeded `auth.users` row as 005's tests do |
 | 003's deletion function is callable outside the HTTP handler | Assumed; T016 extracts it if it is not (a refactor within `api/handlers.go`) |
