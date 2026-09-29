@@ -128,17 +128,17 @@
   .pv-verdict.term{font-family:var(--mono)}
   .pv-verdict.plain{font-family:var(--sans)}
   .pv-verdict .t{color:var(--text-3);font-weight:400}
-  .pv-trio{display:flex;gap:8px;margin-top:12px}
-  .pv-trio .cell{
+  .pv-pair{display:flex;gap:8px;margin-top:12px}
+  .pv-pair .cell{
     flex:1;min-width:0;
     background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);
     padding:8px 10px;
   }
-  .pv-trio .cell b{
+  .pv-pair .cell b{
     display:block;font-family:var(--mono);font-size:13px;font-weight:600;
     font-variant-numeric:tabular-nums;
   }
-  .pv-trio .cell span{display:block;margin-top:2px;font-family:var(--sans);font-size:10px;color:var(--text-3)}
+  .pv-pair .cell span{display:block;margin-top:2px;font-family:var(--sans);font-size:10px;color:var(--text-3)}
   .pv-note{
     margin-top:12px;font-family:var(--sans);font-size:11px;line-height:1.5;color:var(--text-3);
   }
@@ -200,10 +200,9 @@
       </div>
       <div class="preview" aria-label="Skin preview" aria-live="polite">
         <div class="pv-verdict term" id="pvVerdict"></div>
-        <div class="pv-trio">
+        <div class="pv-pair">
           <div class="cell"><b>5:44</b><span id="pvL1"></span></div>
           <div class="cell"><b>83%</b><span id="pvL2"></span></div>
-          <div class="cell"><b>+40</b><span id="pvL3"></span></div>
         </div>
       </div>
       <p class="pv-note">Same mechanics, different vocabulary. Tracks never change behavior.</p>
@@ -270,12 +269,12 @@
     terminal: {
       verdict: '✔ exit 0 <span class="t">(0.31s)</span>',
       verdictClass: 'pv-verdict term',
-      labels: ['real', 'first-attempt', 'pts']
+      labels: ['real', 'first-attempt']
     },
     plain: {
       verdict: 'Correct · 0.31s',
       verdictClass: 'pv-verdict plain',
-      labels: ['time', 'accuracy', 'points']
+      labels: ['time', 'accuracy']
     }
   };
 
@@ -284,8 +283,7 @@
   var pvVerdict = document.getElementById('pvVerdict');
   var pvLabels = [
     document.getElementById('pvL1'),
-    document.getElementById('pvL2'),
-    document.getElementById('pvL3')
+    document.getElementById('pvL2')
   ];
 
   function applySkin(name){
