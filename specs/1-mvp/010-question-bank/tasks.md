@@ -201,7 +201,7 @@ and T016. Docs start after T025 (the commands they describe exist).
 | FR-013 bundle contract + `bank_version` | Verified: T017/T018 (cards byte-equal), T036 |
 | SC-001 | Verified: T028 (4,417 cards equal; 5,238/5,238 rows; 0 YAML diffs) |
 | SC-002 | Verified: T034 (`git ls-files` empty; doc grep empty) |
-| SC-003 | In progress: T037 authoring agent running against the draft; publish half pending-user (T001/T035) |
+| SC-003 | Authoring half verified: T037 change set `cs-20260929-1941-sql-l1-01` (1 lesson, 12 put) written through `bank.py` only, commits b2c49c6 and 683fd8a touch only `content/changes/`, cold re-key 12/12, draft shows the lesson `verified` with 12 live (2026-09-29); publish half pending-user (T001/T035) |
 | SC-004 | Local half verified: T024 (`rebuild --verify` after import + 3 sets); bank half pending-user (T038) |
 | SC-005 | Verified: T021 `test_02_stale_base_fails_and_bank_is_unchanged` |
 | SC-006 | Verified: T036 (core 48, render-all 14, no DB env) |
