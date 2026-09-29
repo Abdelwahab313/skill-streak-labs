@@ -386,7 +386,7 @@ boundary; items 6 and 7 are reversible and recorded as assumed.
 | The mobile app has no filled button | Verified: every `Pressable` style in `src/**` uses `ring` or no background; `SignIn.tsx:137-140` and `Account.tsx:144` use `surface` fill on secondary buttons, which FR-010 replaces with the hairline ring on canvas |
 | `verdict_ms` and `first_card_ms` logs exist | Verified: `Session.tsx:60-64`, `App.tsx:147-151`, 2026-09-29 |
 | The Maestro flows and their `testID`s | Verified: `apps/mobile/e2e/*.yaml`, 2026-09-29 |
-| `pnpm --filter app test` runs under 10 s | Assumed; measured in the final task and recorded here |
+| `pnpm --filter app test` runs under 10 s | Verified: 14 files, 90 tests, 1.21 s wall (`vitest run` Duration line), dev Mac, 2026-09-29 (T021) |
 | `verdict_ms` median moves by at most 20 ms | Assumed; measured before and after in tasks.md |
 | The 005 lane owns the three untracked e2e files today | Verified: `git status` 2026-09-29 (`?? apps/mobile/e2e/answer-*.yaml`) |
 
