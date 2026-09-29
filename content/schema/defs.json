@@ -1,0 +1,586 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skillstreak.app/content/schema/defs.json",
+  "title": "Shared definitions for the question document (plan.md \"Question document\")",
+  "$defs": {
+    "prose": {
+      "type": "string",
+      "description": "Prose; inline code as CommonMark code spans in backticks"
+    },
+    "block": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "text"
+          ],
+          "properties": {
+            "type": {
+              "const": "p"
+            },
+            "text": {
+              "$ref": "defs.json#/$defs/prose"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "items"
+          ],
+          "properties": {
+            "type": {
+              "const": "ul"
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "defs.json#/$defs/prose"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "lang",
+            "text"
+          ],
+          "properties": {
+            "type": {
+              "const": "code"
+            },
+            "lang": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "header",
+            "rows"
+          ],
+          "properties": {
+            "type": {
+              "const": "table"
+            },
+            "header": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "defs.json#/$defs/prose"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "defs.json#/$defs/prose"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "defs.json#/$defs/block"
+      }
+    },
+    "lettered4": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "properties": {
+        "A": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "B": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "C": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "D": {
+          "$ref": "defs.json#/$defs/blocks"
+        }
+      }
+    },
+    "lettered3": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "B": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "C": {
+          "$ref": "defs.json#/$defs/blocks"
+        }
+      }
+    },
+    "steps": {
+      "type": "object",
+      "minProperties": 4,
+      "maxProperties": 10,
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[A-J]$": {
+          "$ref": "defs.json#/$defs/blocks"
+        }
+      }
+    },
+    "key4": {
+      "type": "string",
+      "pattern": "^[A-D]$"
+    },
+    "key3": {
+      "type": "string",
+      "pattern": "^[A-C]$"
+    },
+    "sequence": {
+      "type": "string",
+      "pattern": "^[A-J](, [A-J])+$"
+    },
+    "accepted": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "line": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "verdict": {
+      "enum": [
+        "fits",
+        "wins when",
+        "breaks at"
+      ]
+    },
+    "tradeoffs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "properties": {
+        "A": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "text"
+          ],
+          "properties": {
+            "verdict": {
+              "$ref": "defs.json#/$defs/verdict"
+            },
+            "text": {
+              "$ref": "defs.json#/$defs/blocks"
+            }
+          }
+        },
+        "B": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "text"
+          ],
+          "properties": {
+            "verdict": {
+              "$ref": "defs.json#/$defs/verdict"
+            },
+            "text": {
+              "$ref": "defs.json#/$defs/blocks"
+            }
+          }
+        },
+        "C": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "text"
+          ],
+          "properties": {
+            "verdict": {
+              "$ref": "defs.json#/$defs/verdict"
+            },
+            "text": {
+              "$ref": "defs.json#/$defs/blocks"
+            }
+          }
+        },
+        "D": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "text"
+          ],
+          "properties": {
+            "verdict": {
+              "$ref": "defs.json#/$defs/verdict"
+            },
+            "text": {
+              "$ref": "defs.json#/$defs/blocks"
+            }
+          }
+        }
+      }
+    },
+    "lesson_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*-(L[1-4]|BR)-[0-9]{2}-[a-z0-9-]+$"
+    },
+    "question_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*-(L[1-4]|BR)-[0-9]{2}-[a-z0-9-]+-q[0-9]{2}$"
+    },
+    "meta": {
+      "$comment": "Column fields of a question; each format schema references them one by one",
+      "properties": {
+        "id": {
+          "$ref": "defs.json#/$defs/question_id"
+        },
+        "lesson_id": {
+          "$ref": "defs.json#/$defs/lesson_id"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "verified",
+            "retired"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "intent": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "learn",
+              "refresh",
+              "polish"
+            ]
+          }
+        },
+        "tags": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^\\S+$"
+          }
+        },
+        "trap": {
+          "type": "boolean"
+        },
+        "variant_of": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "defs.json#/$defs/question_id"
+            }
+          ]
+        },
+        "min_version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "also": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "defs.json#/$defs/lesson_id"
+          }
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "last_verified": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "schema_version": {
+          "enum": [
+            1,
+            2
+          ]
+        }
+      }
+    },
+    "launch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "stem",
+        "body",
+        "choices",
+        "answer",
+        "reveal"
+      ],
+      "properties": {
+        "format": {
+          "enum": [
+            "mcq",
+            "what-breaks",
+            "debug-snippet",
+            "fill-blank",
+            "cloze-config",
+            "predict-output",
+            "order-steps",
+            "command-recall"
+          ]
+        },
+        "stem": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "$ref": "defs.json#/$defs/blocks"
+            },
+            "config": {
+              "$ref": "defs.json#/$defs/blocks"
+            },
+            "scenario": {
+              "$ref": "defs.json#/$defs/blocks"
+            }
+          }
+        },
+        "choices": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "options": {
+              "$ref": "defs.json#/$defs/lettered4"
+            },
+            "steps": {
+              "$ref": "defs.json#/$defs/steps"
+            }
+          }
+        },
+        "answer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "$ref": "defs.json#/$defs/key4"
+            },
+            "sequence": {
+              "$ref": "defs.json#/$defs/sequence"
+            },
+            "accepted": {
+              "$ref": "defs.json#/$defs/accepted"
+            },
+            "text": {
+              "$ref": "defs.json#/$defs/blocks"
+            }
+          }
+        },
+        "reveal": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "why": {
+              "$ref": "defs.json#/$defs/blocks"
+            },
+            "why_not": {
+              "$ref": "defs.json#/$defs/blocks"
+            }
+          }
+        }
+      }
+    },
+    "case_step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n",
+        "title",
+        "format",
+        "answer"
+      ],
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "enum": [
+            "mcq",
+            "predict-output",
+            "fill-blank",
+            "debug-snippet",
+            "order-steps",
+            "cloze-config",
+            "what-breaks",
+            "command-recall",
+            "predict-run",
+            "tap-line",
+            "parsons",
+            "compiler-says",
+            "read-the-output",
+            "trace-state",
+            "scheduler",
+            "make-it-break",
+            "min-edit",
+            "review-diff",
+            "same-or-not",
+            "version-shift",
+            "critique",
+            "case-file"
+          ]
+        },
+        "stem": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "answer": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "options": {
+          "$ref": "defs.json#/$defs/lettered4"
+        },
+        "comments": {
+          "$ref": "defs.json#/$defs/lettered4"
+        },
+        "explanations": {
+          "$ref": "defs.json#/$defs/lettered3"
+        },
+        "steps": {
+          "$ref": "defs.json#/$defs/steps"
+        },
+        "code": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "config": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "scenario": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "output": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "diff": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "lines": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "decoys": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "frames": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "goroutines": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "goal": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "expected": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "code_a": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "code_b": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "bug": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "why": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "why_not": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "handle": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "deeper": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "probe": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "verified_output": {
+          "$ref": "defs.json#/$defs/blocks"
+        }
+      }
+    }
+  }
+}

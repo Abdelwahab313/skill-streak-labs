@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skillstreak.app/content/schema/fill-blank.json",
+  "title": "fill-blank",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "lesson_id",
+    "format",
+    "status",
+    "difficulty",
+    "tags",
+    "source",
+    "last_verified",
+    "stem",
+    "body",
+    "choices",
+    "answer",
+    "reveal"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "defs.json#/$defs/meta/properties/id"
+    },
+    "lesson_id": {
+      "$ref": "defs.json#/$defs/meta/properties/lesson_id"
+    },
+    "status": {
+      "$ref": "defs.json#/$defs/meta/properties/status"
+    },
+    "title": {
+      "$ref": "defs.json#/$defs/meta/properties/title"
+    },
+    "difficulty": {
+      "$ref": "defs.json#/$defs/meta/properties/difficulty"
+    },
+    "intent": {
+      "$ref": "defs.json#/$defs/meta/properties/intent"
+    },
+    "tags": {
+      "$ref": "defs.json#/$defs/meta/properties/tags"
+    },
+    "trap": {
+      "$ref": "defs.json#/$defs/meta/properties/trap"
+    },
+    "variant_of": {
+      "$ref": "defs.json#/$defs/meta/properties/variant_of"
+    },
+    "min_version": {
+      "$ref": "defs.json#/$defs/meta/properties/min_version"
+    },
+    "also": {
+      "$ref": "defs.json#/$defs/meta/properties/also"
+    },
+    "source": {
+      "$ref": "defs.json#/$defs/meta/properties/source"
+    },
+    "last_verified": {
+      "$ref": "defs.json#/$defs/meta/properties/last_verified"
+    },
+    "schema_version": {
+      "$ref": "defs.json#/$defs/meta/properties/schema_version"
+    },
+    "format": {
+      "const": "fill-blank"
+    },
+    "stem": {
+      "$ref": "defs.json#/$defs/blocks"
+    },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "defs.json#/$defs/blocks"
+        }
+      }
+    },
+    "choices": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted",
+        "text"
+      ],
+      "properties": {
+        "accepted": {
+          "$ref": "defs.json#/$defs/accepted"
+        },
+        "text": {
+          "$ref": "defs.json#/$defs/blocks"
+        }
+      }
+    },
+    "reveal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "why"
+      ],
+      "properties": {
+        "why": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "why_not": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "handle": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "deeper": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "probe": {
+          "$ref": "defs.json#/$defs/blocks"
+        },
+        "verified_output": {
+          "$ref": "defs.json#/$defs/blocks"
+        }
+      }
+    },
+    "case_steps": {
+      "type": "null"
+    },
+    "launch": {
+      "type": "null"
+    }
+  }
+}
