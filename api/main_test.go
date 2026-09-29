@@ -98,8 +98,11 @@ func TestMigrations(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer rows.Close()
+	// 003's seven tables and 005's three. Other features add their own tables in
+	// their own migrations; every public table must have RLS on, listed here or not.
 	want := map[string]bool{"learner": true, "install": true, "review": true, "daily_session": true,
-		"track_event": true, "active_track": true, "timezone_change": true}
+		"track_event": true, "active_track": true, "timezone_change": true,
+		"install_day_done": true, "payer_signal": true, "cohort_exclusion": true}
 	seen := 0
 	for rows.Next() {
 		var name string
@@ -107,16 +110,27 @@ func TestMigrations(t *testing.T) {
 		if err := rows.Scan(&name, &rls); err != nil {
 			t.Fatal(err)
 		}
-		if !want[name] {
-			t.Errorf("unexpected table %s", name)
-			continue
+		if want[name] {
+			seen++
 		}
-		seen++
 		if !rls {
 			t.Errorf("table %s has row level security off", name)
 		}
 	}
 	if seen != len(want) {
 		t.Errorf("found %d of %d tables", seen, len(want))
+	}
+
+	// 005 extends install with the erasure and PostHog deletion state.
+	for _, col := range []string{"erased_at", "posthog_deleted_at"} {
+		var n int
+		err := pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.columns
+			WHERE table_schema = 'public' AND table_name = 'install' AND column_name = $1`, col).Scan(&n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n != 1 {
+			t.Errorf("install.%s missing", col)
+		}
 	}
 }
