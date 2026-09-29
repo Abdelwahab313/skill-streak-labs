@@ -182,6 +182,37 @@ and T016. Docs start after T025 (the commands they describe exist).
 
 ---
 
+## Final check (T039, 2026-09-29)
+
+| Spec item | Status |
+| --- | --- |
+| FR-001 tracks/lessons/questions/cross-listings/change sets | Verified: T007 migration, `TestContentSchema`; T027 import 17/471/5,238 |
+| FR-002 one row, columns + `doc` | Verified: T007, T009, T011, T015 (`test_db` re-hashes every read-back row) |
+| FR-003 DB checks + per-format schema on put/publish | Verified: T007 (`test_roles`), T012 (`test_schema`), T014, T020/T022 |
+| FR-004 put validates, records, applies; nothing on failure | Verified: T019/T020 `test_put` (AS1–AS3, quotas from `drafted`) |
+| FR-005 commands, JSON/YAML | Verified: T020, T022, T023, T025, T026; `bank.py --help` lists 13 |
+| FR-006 change set files only by bank.py, with base | Verified: T019 (`base` new/sha, first base kept) |
+| FR-007 publish: clean main, one txn, base/rule refuse, record, regenerate | Verified: T021/T022 `test_publish` |
+| FR-008 held from `track.held` | Verified: T017 `test_bundle` |
+| FR-009 refresh = bank + pending | Verified: T024/T025 `test_refresh` (full bank < 5 s) |
+| FR-010 read-only role for agents; only publish writes the bank | Verified locally: T007 `test_roles`; bank half pending-user (T001) |
+| FR-011 import from freeze + three checks before deletion | Verified: T002, T027, T028 (SC-001 outputs in plan.md) |
+| FR-012 docs describe the bank workflow | Verified: T029–T033 greps, T034 SC-002 grep |
+| FR-013 bundle contract + `bank_version` | Verified: T017/T018 (cards byte-equal), T036 |
+| SC-001 | Verified: T028 (4,417 cards equal; 5,238/5,238 rows; 0 YAML diffs) |
+| SC-002 | Verified: T034 (`git ls-files` empty; doc grep empty) |
+| SC-003 | In progress: T037 authoring agent running against the draft; publish half pending-user (T001/T035) |
+| SC-004 | Local half verified: T024 (`rebuild --verify` after import + 3 sets); bank half pending-user (T038) |
+| SC-005 | Verified: T021 `test_02_stale_base_fails_and_bank_is_unchanged` |
+| SC-006 | Verified: T036 (core 48, render-all 14, no DB env) |
+| US1 AS1–AS4 | Verified: T019/T020, T007 |
+| US2 AS1–AS5 | Verified: T021/T022 |
+| US3 AS1–AS4 | Verified: T028, T034 (`get linux-L4-02-numa-hugepages-q23 --draft --yaml`) |
+| US4 AS1–AS2 | Verified: T023 (`list` vs reader SQL, 42 go items missing a launch; 25 sql planned), T032 |
+| US5 AS1–AS3 | Local verified: T024/T025; bank half pending-user (T035, T038) |
+| Edge cases (move lesson, retire, held, duplicate new id, tab/space/backslash, DB unreachable) | Verified: T015, T017, T019, T021, T008/T009, T036 |
+| T001, T035, T038, T037 publish half | Pending-user: Supabase dev project + `bank_agent`/`bank_publisher` logins |
+
 ## Dependencies & execution order
 
 ### Phases
