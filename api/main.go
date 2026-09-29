@@ -28,6 +28,11 @@ type config struct {
 	SupabaseSecretKey  string
 	MinAppVersion      string
 	Port               string
+	// PostHog private API (005 contracts/api.md "Config"). All three or none.
+	PostHogHost      string
+	PostHogProjectID string
+	PostHogKey       string
+	PostHogTimeout   time.Duration // zero means 5 s
 }
 
 func loadConfig() config {
@@ -38,6 +43,9 @@ func loadConfig() config {
 		SupabaseSecretKey:  os.Getenv("SUPABASE_SECRET_KEY"),
 		MinAppVersion:      os.Getenv("MIN_APP_VERSION"),
 		Port:               os.Getenv("PORT"),
+		PostHogHost:        os.Getenv("POSTHOG_HOST"),
+		PostHogProjectID:   os.Getenv("POSTHOG_PROJECT_ID"),
+		PostHogKey:         os.Getenv("POSTHOG_PERSONAL_API_KEY"),
 	}
 	if c.MigrateDatabaseURL == "" {
 		c.MigrateDatabaseURL = c.DatabaseURL

@@ -27,6 +27,7 @@ type server struct {
 	issuer        string
 	minAppVersion string
 	supabase      *supabaseAdmin
+	posthog       *posthogAPI // nil when POSTHOG_* is unset
 }
 
 func newServer(ctx context.Context, pool *pgxpool.Pool, cfg config) (*server, error) {
@@ -42,6 +43,7 @@ func newServer(ctx context.Context, pool *pgxpool.Pool, cfg config) (*server, er
 		issuer:        base + "/auth/v1",
 		minAppVersion: cfg.MinAppVersion,
 		supabase:      &supabaseAdmin{baseURL: base, secretKey: cfg.SupabaseSecretKey, client: &http.Client{Timeout: 10 * time.Second}},
+		posthog:       newPosthogAPI(cfg),
 	}, nil
 }
 
@@ -493,14 +495,37 @@ func (s *server) deleteData(w http.ResponseWriter, r *http.Request, learner pgty
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// deleteMe hard-deletes the learner (FK cascades), then the Supabase user. It
-// runs without a learner row so a retry after a failed auth delete still works.
+// deleteMe erases the learner's installs and their install-only and payer-signal rows
+// (005 FR-025), hard-deletes the learner (FK cascades), asks PostHog to delete every
+// pending install (FR-026, FR-027; failures only logged), then deletes the Supabase user.
+// It runs without a learner row so a retry after a failed auth delete still works.
 func (s *server) deleteMe(w http.ResponseWriter, r *http.Request, learner pgtype.UUID) {
 	ctx := r.Context()
-	if err := s.q.DeleteLearner(ctx, learner); err != nil {
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		if err := q.LockLearner(ctx, uuidString(learner)); err != nil {
+			return err
+		}
+		// Before DeleteLearner: ON DELETE SET NULL would clear the links first.
+		ids, err := q.EraseLearnerInstalls(ctx, learner)
+		if err != nil {
+			return err
+		}
+		if err := q.DeleteInstallDays(ctx, ids); err != nil {
+			return err
+		}
+		if err := q.DeletePayerSignals(ctx, ids); err != nil {
+			return err
+		}
+		return q.DeleteLearner(ctx, learner)
+	})
+	if err != nil {
 		log.Printf("delete learner %s: %v", uuidString(learner), err)
 		writeError(w, http.StatusInternalServerError, "server_error")
 		return
+	}
+	if pending, err := s.posthog.deletePending(ctx, s.q); err != nil {
+		log.Printf("delete learner %s: %d installs still pending posthog deletion: %v", uuidString(learner), pending, err)
 	}
 	if err := s.supabase.deleteUser(ctx, uuidString(learner)); err != nil {
 		log.Printf("delete auth user %s: %v", uuidString(learner), err)

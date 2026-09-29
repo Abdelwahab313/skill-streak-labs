@@ -131,11 +131,9 @@ func TestDelete(t *testing.T) {
 		if len(calls) != 1 {
 			t.Fatalf("%d bulk_delete calls, want 1", len(calls))
 		}
-		got := slices.Clone(calls[0].DistinctIDs)
-		slices.Sort(got)
-		want := []string{a, b}
-		slices.Sort(want)
-		if !slices.Equal(got, want) || !calls[0].DeleteEvents {
+		// The one request covers both installs (and any left pending by earlier
+		// deletions in the shared database, FR-027) with their events.
+		if !slices.Contains(calls[0].DistinctIDs, a) || !slices.Contains(calls[0].DistinctIDs, b) || !calls[0].DeleteEvents {
 			t.Errorf("bulk_delete ids %v delete_events %v", calls[0].DistinctIDs, calls[0].DeleteEvents)
 		}
 		if calls[0].Auth != "Bearer "+testPostHogKey || calls[0].ContentType != "application/json" {
