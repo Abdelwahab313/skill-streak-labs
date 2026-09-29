@@ -3,13 +3,22 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ES2022"],
+    "lib": [
+      "ES2022"
+    ],
     "jsx": "react-jsx",
     "strict": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": []
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src", "test", "vitest.config.ts", "../../docs/design/**/*.json"]
+  "include": [
+    "src",
+    "test",
+    "vitest.config.ts",
+    "../../docs/design/**/*.json"
+  ]
 }
