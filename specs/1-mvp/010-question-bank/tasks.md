@@ -90,7 +90,7 @@ and T016. Docs start after T025 (the commands they describe exist).
 ### Doc (owner: Doc)
 
 - [x] T008 [P] Create `scripts/tests/test_doc.py` before the code: prose codec round-trips a code span holding one and two backticks, a span that starts with a backtick, tabs, trailing spaces, backslashes; YAML dump of a doc emits every multi-line string as a `|` literal block and dumping twice is byte-identical; shorthand (plain string = one `p`) is emitted exactly when a value is a single `p` and loads back to the same Blocks; the character rule rejects `\r`, C0 controls except tab/newline, DEL, U+0085, U+2028, U+2029, U+FEFF with the JSON path; hash equals `sha256` over sorted-key compact JSON with `ensure_ascii=False`, excluding `change_set_id`, `updated_at`, `sha256`. **Verify**: `UT -k test_doc` runs and fails only because `bank_doc` does not exist.
-- [ ] T009 Create `scripts/bank_doc.py` per plan.md "Question document": prose codec, Blocks shorthand, ruamel.yaml YAML 1.2 load/dump with the research.md section 4 settings, key order of `docs/examples/*.json`, character rule, `doc_hash`. **Verify**: `UT -k test_doc` passes (spec edge case "tab, trailing space or backslash").
+- [x] T009 Create `scripts/bank_doc.py` per plan.md "Question document": prose codec, Blocks shorthand, ruamel.yaml YAML 1.2 load/dump with the research.md section 4 settings, key order of `docs/examples/*.json`, character rule, `doc_hash`. **Verify**: `UT -k test_doc` passes (spec edge case "tab, trailing space or backslash").
 
 ### Import mapping (owner: Import)
 
