@@ -160,7 +160,7 @@ Tests are written first and fail first. Package tests run with
 | FR-009 | `apps/mobile/test/app.test.tsx`: first sign-in → WorkEmail view then `signinFrom`; keep-which path; second sign-in → no WorkEmail; onboarding → never; `skip` marks asked | jest |
 | FR-011 | `workEmail.hook.test.tsx`: `save()` with `Me@Acme.Example ` → `recordWorkDomain('acme.example')` once, `setKv('work_domain','acme.example')`; a spy over every `setKv` value and `console.*` argument finds no `@` | hook |
 | FR-012 | `account.test.tsx`, `app.test.tsx`: row text, opens WorkEmail with `action.back`, a second save writes a second record | jest |
-| SC-005 | `api/metrics_test.go` `TestPayerFiguresDoorScenarios`: 8 learners (7 in the cohort), hand-computed Pro taps 3, team taps 1, invites Pro 2 / team 2, shared domains 1 (exact rows in tasks.md T011) | pure Go |
+| SC-005 | `api/metrics_test.go` `TestPayerFiguresDoorScenarios`: 8 learners (7 in the cohort), hand-computed Pro taps 3, team taps 1, invites Pro 2 / team 2, shared domains 1 (exact rows in tasks.md T013) | pure Go |
 | SC-006 | `db.test.ts`: rows from the three functions read back through `pendingInstallBatch` with only the fields the contract allows; 005 `TestInstall` already accepts each shape with 200 | jest + Go (existing) |
 | SC-007 | `maestro test apps/mobile/e2e/onboarding.yaml` unchanged; `app.test.tsx` case: onboarding, 3 sessions, restart, no sign-in → WorkEmail never mounted | device + jest |
 | SC-008 | AVD dev build: 20 sessions ending with a door on screen vs 20 with `doors_hidden = 1`, last-answer-to-Done medians (004 SC-002 method, else `verdict_ms` of the last card + a `done_ms` log added for the measurement and removed after) within 20 ms | device |
@@ -277,8 +277,8 @@ copy string that reverses without a migration.
 | 004 (draft) shows the streak on Done and Profile, never on a card | Verified: `specs/1-mvp/004-streak-push/spec.md:88-91`, FR-010, 2026-09-29 |
 | 007 FR-006 privacy policy covers 006's invite emails and work domains; 007 FR-010 reports `source = team` next to the payer figures | Verified: `specs/1-mvp/007-static-site/spec.md:280-287`, `:351-353`, 2026-09-29 |
 | The 3 / 7 / 3 schedule constants | Assumed (spec Assumptions) |
-| A `ScrollView` on Done keeps the seal test ids and the Maestro flows green | Assumed; 011 SC-003 regression net, run in tasks.md T014 |
-| SC-008: the card adds at most 20 ms to last-answer-to-Done | Assumed; measured in tasks.md T016 |
+| A `ScrollView` on Done keeps the seal test ids and the Maestro flows green | Assumed; 011 SC-003 regression net, run in tasks.md T023 |
+| SC-008: the card adds at most 20 ms to last-answer-to-Done | Assumed; measured in tasks.md T022 |
 
 ## Complexity Tracking
 
