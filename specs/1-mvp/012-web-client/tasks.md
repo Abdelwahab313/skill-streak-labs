@@ -604,7 +604,7 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   return route, clearing `kv.oauth_return` at the end) and `returnRoute`,
   which reads `from` out of a saved `/sign-in` URL (the auth port saves the
   page that started the redirect).
-- [ ] T033 [US3] Write `test/screens/keepWhich.test.tsx` and
+- [x] T033 [US3] Write `test/screens/keepWhich.test.tsx` and
   `account.test.tsx` first: KeepWhich mounts from `kv.keep_which_pending`,
   pauses sync (`pauseSync(true)` on mount, `false` on unmount), `choose`
   clears the key and navigates to the saved route; Account shows the email,
@@ -612,7 +612,9 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   (flush → delete → drop → sign out → wipe), then navigates to `/`
   (onboarding by redirect) with `kv.install_id` unchanged. Then
   `src/screens/{KeepWhich,Account}.tsx`. **Verify**: tests pass (US3 AS4,
-  AS5).
+  AS5). Done 2026-09-30: 5 cases in `keepWhich.test.tsx` (KeepWhich 3,
+  Account 2). After a choice KeepWhich goes on through the same
+  `nextAfterSignIn` as a sign-in (the work-email step, else the saved route).
 - [ ] T034 [US6] **After 006 T010 is ticked** (`useDoors`, `useWorkEmail`,
   `workEmailDue` exported from `app`). Write `test/screens/door.test.tsx`
   and `workEmail.test.tsx` first (the 006 plan.md `done.test.tsx` and

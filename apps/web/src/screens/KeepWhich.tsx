@@ -1,8 +1,58 @@
-/** Placeholder until its task lands (tasks.md Phase 3). */
+import { useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router';
+import { useCopy, useKeepWhich, type Me } from 'app';
+import { useApp } from '../app/context';
+import { nextAfterSignIn, returnRoute } from '../app/signIn';
+
+/** 003 FR-012: the phone and the account both hold progress; the learner keeps one. Survives a reload (spec Decision 7). */
 export function KeepWhich() {
+  const { ports, view } = useApp();
+  const navigate = useNavigate();
+  const { t } = useCopy();
+  const me = useMemo(() => JSON.parse(ports.storage.getKv('keep_which_pending')!) as Me, [ports]);
+
+  // Nothing is uploaded to the account while the learner chooses.
+  const { pauseSync } = view;
+  useEffect(() => {
+    pauseSync(true);
+    return () => pauseSync(false);
+  }, [pauseSync]);
+
+  const flow = useKeepWhich({
+    me,
+    ports,
+    onDone: (kept) => {
+      ports.storage.setKv('keep_which_pending', '');
+      if (kept === 'account') view.reloadToday();
+      navigate(nextAfterSignIn(ports.storage, returnRoute(ports.storage.getKv('oauth_return'))), { replace: true });
+    },
+  });
+
+  const side = (label: string, s: { daysDone: number; activeTracks: string[] }) => (
+    <>
+      <span className="t-button">{label}</span>
+      <span className="t-row">{t('keep.days', { n: s.daysDone, unit: t(s.daysDone === 1 ? 'keep.day' : 'keep.dayPlural') })}</span>
+      <span className="t-meaning muted">{s.activeTracks.length > 0 ? s.activeTracks.join(', ') : t('keep.noTracks')}</span>
+    </>
+  );
+
   return (
-    <main data-testid="screen-keepwhich">
-      <h1>KeepWhich</h1>
+    <main className="keep" data-testid="screen-keepwhich">
+      <div className="intro">
+        <h1 className="t-display">{t('keep.title')}</h1>
+        <p className="t-meaning muted">{t('keep.sub')}</p>
+      </div>
+      <button type="button" data-testid="keep-phone" className="row ring" disabled={flow.busy} onClick={() => void flow.choose('phone')}>
+        {side(t('keep.phone'), flow.phone)}
+      </button>
+      <button type="button" data-testid="keep-account" className="row ring" disabled={flow.busy} onClick={() => void flow.choose('account')}>
+        {side(t('keep.account'), flow.account)}
+      </button>
+      {flow.error && (
+        <p data-testid="keep-error" role="alert" className="t-small error">
+          {t(flow.error)}
+        </p>
+      )}
     </main>
   );
 }
