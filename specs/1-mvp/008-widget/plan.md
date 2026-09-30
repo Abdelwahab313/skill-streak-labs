@@ -14,12 +14,12 @@ findings in [research.md](./research.md); the record, functions and stores in
 The app computes one small JSON record (state, counts, rendered strings, font
 name, next local midnight) with a pure function in `packages/app`, and a
 mobile hook writes it through a local Expo module, `skillstreak-widget`, at
-every daily-session state change. The module writes the record to an App
-Group `UserDefaults` suite on iOS and to `SharedPreferences` on Android and
-asks the platform to re-render. Two native renderers read it and nothing else:
-a WidgetKit extension in SwiftUI (generated at prebuild by
-`@bacons/apple-targets` from `apps/mobile/targets/widget/`) and a Jetpack
-Glance widget inside the same local module. A tap opens `skillstreak://today`,
+every daily-session state change. The module writes the record to
+`SharedPreferences` and asks Android to re-render. One native renderer reads
+it and nothing else: a Jetpack Glance widget inside the same local module.
+Before the 2026-12-20 launch the widget is Android only (owner, 2026-09-30);
+on iOS the module is absent and the bridge is a no-op. The SwiftUI widget is
+in "Post-launch: iOS widget" below. A tap opens `skillstreak://today`,
 which `App.tsx` maps to the day screen. Copy comes from the two copy maps,
 colours from `tokens.json`, both enforced by tests over the native files. No
 route, no table, no event, no network, no timer. The streak line is reserved
@@ -29,41 +29,31 @@ and stays absent until 004 is built.
 
 **Mobile**: Expo SDK `~57.0.25`, React Native 0.86.3, Kotlin 2.0.21 (Expo's
 default unless the version catalog pins newer; research.md 4), compileSdk 35.
-New dependency: `@bacons/apple-targets@5.0.0` (dev dependency; config
-plugin). New Gradle dependency inside the local module only:
+No new JS dependency. New Gradle dependency inside the local module only:
 `androidx.glance:glance-appwidget:1.2.0` and `androidx.glance:glance:1.2.0`
 with the Kotlin Compose compiler plugin applied to that module (the
 `expo-modules-core` pattern). No new JS runtime dependency: `Linking` is React
 Native's. Versions checked with `npm view` and the Glance release page on
 2026-09-30 (spec Claims, research.md 1, 3).
 
-**Native change**: yes on both platforms (a module, a receiver, an
-extension target), so the AVD dev build is rebuilt once
-(`expo run:android`) and the change ships only in a store build (009
-FR-006). `ios/` and `android/` stay generated and ignored; everything native
-that 008 owns is committed under `apps/mobile/modules/skillstreak-widget/`
-and `apps/mobile/targets/widget/`.
-
-**iOS without Xcode**: Swift is type-checked locally with
-`swiftc -typecheck -target arm64-apple-macos14.0` against the Command Line
-Tools' macOS SDK, which ships WidgetKit and SwiftUI (research.md 6); the
-generated Xcode project is inspected as text after
-`npx expo prebuild --platform ios --no-install`; compilation happens on EAS
-(009); rendering on a device is pending-device (owner).
+**Native change**: Android only (a module and a receiver), so the AVD dev
+build is rebuilt once (`expo run:android`) and the change ships only in a
+store build (009 FR-006). `ios/` and `android/` stay generated and ignored;
+everything native that 008 owns is committed under
+`apps/mobile/modules/skillstreak-widget/`.
 
 **Testing**: Vitest in `packages/app` for the record function (SC-001);
 jest in `apps/mobile` for the hook's write count with the module mocked
 (SC-009), the token and placeholder equality over the native files (SC-006),
 the no-network text scan (SC-007) and the URL handler; Maestro on the AVD for
 SC-002, SC-003, SC-004 and the `kill-mid-session` guard; `adb logcat` for
-SC-005; `swiftc -typecheck` and a prebuild inspection for SC-008's local
-half.
+SC-005; jest plus an iOS prebuild inspection for SC-008 (no widget, no-op
+bridge).
 
 **Scale/Scope**: 1 pure module + test in `packages/app`; 1 mobile hook + 1
 module (2 Kotlin classes for the bridge and the widget, 1 receiver, 1
-provider XML, 1 strings file, 1 manifest, 1 Gradle file; 1 Swift module file,
-1 podspec); 1 iOS target folder (4 Swift files, 1 config); 8 copy keys in 2
-files; 3 `app.json` fields; 1 plugin entry; `App.tsx` gains a URL effect and
+provider XML, 1 strings file, 1 manifest, 1 Gradle file); 8 copy keys in 2
+files; 1 `app.json` field (`scheme`); `App.tsx` gains a URL effect and
 the hook; `Session.tsx` gains an `onProgress` prop; 2 Maestro flows; 1 table in
 `docs/design/states.md`.
 
@@ -74,8 +64,8 @@ the hook; `Session.tsx` gains an `onProgress` prop; 2 Maestro flows; 1 table in
 | I. FSRS only in TS core | Pass. Native code renders strings and a number it is given. Due counts come from the playable session and its reviews in `packages/app`; the streak comes from 004's `computeStreak` on the device (Assumed pending 004). Nothing is scheduled or counted natively. |
 | II. Thin Go API | N/A. No server change; the widget never talks to the API. |
 | III. Content is versioned data | Pass. Untouched. |
-| IV. Minimal diffs | Pass. One local module instead of a published package; the Android receiver rides the module's own manifest (no config plugin); the iOS target is one folder and one plugin entry; the record is rendered strings so the readers hold no copy and no skin logic; `Linking` from React Native, no router; no new analytics, table, route or timer. `expo-widgets` was rejected for adding a JavaScript runtime to the extension and covering one platform (research.md 5). |
-| V. Verified or assumed | Pass. Claims below; research.md tags every finding; iOS on-device rows are pending-device by name. |
+| IV. Minimal diffs | Pass. One local module instead of a published package; the Android receiver rides the module's own manifest (no config plugin); the record is rendered strings so the readers hold no copy and no skin logic; `Linking` from React Native, no router; no new analytics, table, route or timer. `expo-widgets` was rejected for adding a JavaScript runtime to the extension and covering one platform (research.md 5). |
+| V. Verified or assumed | Pass. Claims below; research.md tags every finding. |
 
 ## Design
 
@@ -88,15 +78,16 @@ Session onProgress(n)     │      │ widgetRecord() from packages/app/src/widg
 useSkin (skin)            ┘      │ JSON differs from the last write?
 004 streak (later)               ▼
                        setWidgetState(json)   ← modules/skillstreak-widget (AsyncFunction, never awaited)
-                 ┌───────────────┴────────────────┐
-   iOS: UserDefaults(suiteName: group.…)    Android: SharedPreferences("skillstreak_widget")
-        WidgetCenter.reloadAllTimelines()          SkillstreakWidget().updateAll(context)
-                 │                                      │
-   targets/widget Provider.getTimeline           SkillstreakWidget.provideGlance
-   [entry(now), entry(next_day_at → pending)]     read → pending if now ≥ next_day_at → render
-                 │                                      │
-   EntryView (SwiftUI) .widgetURL(skillstreak://today)   Glance Column, actionStartActivity(VIEW skillstreak://today)
-                 └───────────────┬────────────────┘
+                 (iOS: module absent → no-op)
+                                 ▼
+                 Android: SharedPreferences("skillstreak_widget")
+                      SkillstreakWidget().updateAll(context)
+                                 │
+                      SkillstreakWidget.provideGlance
+                      read → pending if now ≥ next_day_at → render
+                                 │
+                      Glance Column, actionStartActivity(VIEW skillstreak://today)
+                                 │
                      App.tsx: Linking url → setScreen('today') → pickDayScreen
 ```
 
@@ -152,11 +143,9 @@ chooses). `today` then shows whatever `pickDayScreen` returns (spec FR-004).
 
 ```text
 modules/skillstreak-widget/
-├── expo-module.config.json     platforms apple+android; apple.modules [SkillstreakWidgetModule]; android.modules [com.skillstreak.widget.SkillstreakWidgetModule]
+├── expo-module.config.json     platforms ["android"]; android.modules [com.skillstreak.widget.SkillstreakWidgetModule]
 ├── index.ts                    export { setWidgetState, clearWidgetState } from './src/SkillstreakWidgetModule'
-├── src/SkillstreakWidgetModule.ts   requireNativeModule<{ setWidgetState(json: string): Promise<void>; clearWidgetState(): Promise<void> }>('SkillstreakWidget')
-├── ios/SkillstreakWidget.podspec    from create-expo-module (frameworks WidgetKit)
-├── ios/SkillstreakWidgetModule.swift
+├── src/SkillstreakWidgetModule.ts   requireOptionalNativeModule<{ setWidgetState(json: string): Promise<void>; clearWidgetState(): Promise<void> }>('SkillstreakWidget'); null (iOS) → both functions resolve as no-ops
 ├── android/build.gradle        expo-module-gradle-plugin; buildscript classpath + apply 'org.jetbrains.kotlin.plugin.compose' (expo-modules-core:14-27 pattern); buildFeatures.compose; deps glance-appwidget:1.2.0, glance:1.2.0
 ├── android/src/main/AndroidManifest.xml     <receiver android:name=".SkillstreakWidgetReceiver" android:exported="false"> APPWIDGET_UPDATE + meta-data @xml/skillstreak_widget_info
 ├── android/src/main/java/com/skillstreak/widget/
@@ -173,39 +162,14 @@ modules/skillstreak-widget/
 Font family: Glance `FontFamily.Monospace` for `mono`, the default for
 `sans`; sizes 14 sp title, 18 sp line, 14 sp streak; `maxLines = 1`.
 
-iOS module (`SkillstreakWidgetModule.swift`): `Name("SkillstreakWidget")`;
-`AsyncFunction("setWidgetState") { (json: String) in UserDefaults(suiteName:
-"group.com.skillstreak.mobile")?.set(json, forKey: "widget_state_v1");
-WidgetCenter.shared.reloadAllTimelines() }`; `clearWidgetState` removes the
-key and reloads. `import WidgetKit` only here and in the target.
-
-### `apps/mobile/targets/widget/` (set C; layout)
-
-```text
-targets/widget/
-├── expo-target.config.js   module.exports = { type: 'widget', name: 'SkillstreakWidget', bundleIdentifier: 'com.skillstreak.mobile.widget', deploymentTarget: '17.0', frameworks: ['WidgetKit', 'SwiftUI'] }   // App Groups auto-sync from the app
-├── WidgetRecord.swift      struct WidgetRecord: Codable (v, local_day, next_day_at, written_at, state, remaining, total, title, line, pending_line, label_font, streak?, streak_line?); static placeholder; enum State: String
-├── Tokens.swift            enum Tokens { static let canvas = Color(hex: 0x040506); text 0xE6E7EB; textMuted 0x8A8F98; accent 0x3DD68C }   // hex literals as "#040506" strings in a comment-free table so the test can read them
-├── Provider.swift          struct Entry: TimelineEntry { date, record, pending }; struct Provider: TimelineProvider { read() from UserDefaults(suiteName:) + JSONDecoder; placeholder/getSnapshot → placeholder; getTimeline → [Entry(now), Entry(next_day_at, pending: state != none)], .never }
-├── EntryView.swift         VStack(alignment: .leading, spacing: 4) { Text(title).font(.system(.caption, design: family)).foregroundStyle(textMuted); Text(pending ? pending_line : line).font(.system(.title3, design: family)).foregroundStyle(colour(state, pending)).lineLimit(1).minimumScaleFactor(0.8); if let s = streak_line { Text(s)… } }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).containerBackground(Tokens.canvas, for: .widget).widgetURL(URL(string: "skillstreak://today"))
-└── SkillstreakWidget.swift @main struct SkillstreakWidget: Widget { kind "skillstreak.today"; StaticConfiguration(kind:, provider: Provider()) { EntryView(entry: $0) }.configurationDisplayName("SkillStreak").description("Today's session at a glance").supportedFamilies([.systemSmall]) }
-```
-
-`family` is `.monospaced` for `mono`, `.default` for `sans`. The files import
-only `SwiftUI`, `WidgetKit` and `Foundation` and avoid iOS-only symbols so the
-macOS type-check (research.md 6) covers them; `#if os(iOS)` guards nothing
-today.
-
-### `app.json` (set A, after 009 T010)
+### `app.json` (set A)
 
 ```json
-"scheme": "skillstreak",
-"ios": { "...": "as 009 T010 leaves it", "entitlements": { "com.apple.security.application-groups": ["group.com.skillstreak.mobile"] } },
-"plugins": [ "...existing...", "@bacons/apple-targets" ]
+"scheme": "skillstreak"
 ```
 
-The group id derives from `ios.bundleIdentifier` (`com.skillstreak.mobile`,
-set by 009 T010), which is why 008's `app.json` edit waits for that task.
+The scheme serves the Android tap. It does not depend on 009 T010; the iOS
+entitlement and plugin entry are post-launch.
 
 ### Copy and design data (set A)
 
@@ -216,38 +180,34 @@ and the placeholder) after the update-notice table; the 9 × 7 screen count
 
 ### Tokens → native colours
 
-The four hex values appear once per platform (`Tokens.swift`, `Colors.kt`).
-`apps/mobile/test/widget-native.test.ts` reads both files as text, extracts
-the `#RRGGBB` / `0xFFRRGGBB` literals next to the names `canvas`, `text`,
-`textMuted`, `accent`, and asserts equality with `tokens.color.*`; it also
-asserts the placeholder strings in `WidgetRecord.swift` and `WidgetRecord.kt`
-equal `terminal.json`'s `widget.title` and `widget.none`, and that neither
-folder contains a networking symbol (spec SC-006, SC-007).
+The four hex values appear once, in `Colors.kt`.
+`apps/mobile/test/widget-native.test.ts` reads it as text, extracts the
+`0xFFRRGGBB` literals next to the names `canvas`, `text`, `textMuted`,
+`accent`, and asserts equality with `tokens.color.*`; it also asserts the
+placeholder strings in `WidgetRecord.kt` equal `terminal.json`'s
+`widget.title` and `widget.none`, and that the module contains no networking
+symbol (spec SC-006, SC-007).
 
 ### EAS, prebuild and 009
 
-- **Profiles unchanged.** `production` and `preview` build the module and the
-  target because prebuild runs in the cloud and `@bacons/apple-targets` writes
-  `extra.eas.build.experimental.ios.appExtensions` (research.md 1); EAS
-  provisions `com.skillstreak.mobile.widget` with the App Group on the first
-  iOS build after 008 lands. That build is the first cloud proof that the
-  Swift compiles (SC-008, user-owned).
+- **Profiles unchanged.** `production` and `preview` build the module on
+  Android because prebuild runs in the cloud; the iOS build autolinks nothing
+  for it.
 - **Ordering.** If 008 lands before 009 T013's first production build, it
   rides that build; if after the launch build, 009 FR-006 applies: a minor
   bump (`1.1.0`) and a new build on both tracks, which the L + 45 refresh
   (009 T027) already schedules. No OTA can carry it.
 - **`app.json` ownership.** 009 T010 rewrites `app.json` (name, slug, owner,
-  bundle id, updates); 008's three fields are added afterwards in one commit.
+  bundle id, updates); 008 adds only `scheme`, in its own commit, on a clean
+  `app.json`.
 - **Dev loop.** `expo run:android` rebuilds the AVD dev build with the module;
   the `preview` APK includes the widget for a sideload smoke test.
-- **Credentials.** No new credential: the extension's profile is generated by
-  EAS under the same Apple team (009 T001, T013).
+- **Credentials.** None.
 
 ### Reduced motion and accessibility
 
 No animation exists in the widget (spec FR-008). Text scales with the system;
-one line each, tail-truncated, iOS `minimumScaleFactor(0.8)` on the state line
-so a count is never cut.
+one line each, tail-truncated.
 
 ## Verification
 
@@ -256,14 +216,11 @@ so a count is never cut.
 | SC-001, FR-001, FR-005, FR-006, FR-011 | `packages/app/test/widget.test.ts`: the fixture in spec SC-001 under both copy maps; `next_day_at === nextLocalMidnight`; `streak_line` only for `streak ≥ 1`; throw on day mismatch | pure |
 | SC-002, FR-002, FR-003, FR-013 (Android) | Maestro `apps/mobile/e2e/widget-state.yaml` on the AVD with the widget placed: fresh install → `assertVisible: "not started"` on the launcher; onboarding → `"12 due"` (or the session's count); 5 answers, Home → `"7 due"`; finish, Home → `"✔ exit 0"`; Profile → Plain, Home → `"Done for today"`; each with `timeout: 2000` | device |
 | SC-003, FR-005 (Android) | AVD: done today, `adb shell` clock past midnight (the 001/004 emulator-clock method), poll `uiautomator dump` every minute up to 30 minutes for `"session ready"`; open the app; assert the new line within 2 s | device |
-| SC-003 (iOS) | pending-device: the owner places the widget on an iPhone with a 009 build, finishes a session, checks the widget reads the ready line after midnight | pending-device |
 | SC-004, FR-004 (Android) | Maestro `widget-tap.yaml`: `stopApp`, tap the widget text on the launcher, assert `card` / `seal` / `nothing-due`; open Profile, Home, tap, assert again; fresh install (no tracks) → onboarding | device |
-| SC-004 (iOS) | pending-device: same steps by hand on an iPhone | pending-device |
 | SC-005, FR-012 | 20 answers on the AVD dev build with the hook mounted; `verdict_ms` median from `adb logcat -s ReactNativeJS` within 20 ms of 35.5 ms; `maestro test kill-mid-session.yaml` 20/20 | device |
 | SC-006, FR-007, FR-009 | `apps/mobile/test/widget-native.test.ts` (text over the native files vs `tokens.json` and `terminal.json`); 011's `copy.test.ts` for the identical key sets | jest / vitest |
 | SC-007, FR-010 | same test's networking-symbol scan; `pnpm --filter mobile test` with the 005 analytics mock unchanged; `grep -rn "uses-permission\|UsageDescription" apps/mobile/modules apps/mobile/targets` empty | jest / command |
-| SC-008, FR-013 (iOS), FR-014 | `swiftc -typecheck -target arm64-apple-macos14.0 apps/mobile/targets/widget/*.swift apps/mobile/modules/skillstreak-widget/ios/*.swift` exits 0; `npx expo prebuild --platform ios --no-install` then `grep -c SkillstreakWidget ios/*.xcodeproj/project.pbxproj ≥ 1` and the App Group in both `.entitlements`; then `git clean` the `ios/` output | local, no Xcode |
-| SC-008 cloud half | the next EAS iOS `production` build (009 T013 or T027) succeeds with the target; build id recorded here | user-owned |
+| SC-008, FR-013, FR-014 | `apps/mobile/test/widget.test.tsx` with `requireOptionalNativeModule` mocked to null: both functions resolve, no warning; `npx expo prebuild --platform ios --no-install` then `grep -c SkillstreakWidget ios/*.xcodeproj/project.pbxproj` is 0; then remove the `ios/` output | jest / local |
 | SC-009, FR-002 | `apps/mobile/test/widget.test.tsx`: `useWidgetSync` with the module mocked: mount → 1 call; `remaining` 12 → 11 → 10 → 3 calls; `markDone` → 1; skin → 1; re-render with no change → 0; fake timers advance 1 h → 0 | jest |
 | US2 AS3 | covered by the foreground effect in `appView.ts:75-88` (existing 011 test) plus the SC-009 test's day-change case | jest |
 | Widget states table | `docs/design/states.md` has the table; walked in the final check | walk |
@@ -272,9 +229,8 @@ so a count is never cut.
 
 | Set | Files | Depends on |
 | --- | --- | --- |
-| **A. Record, hook, bridge JS, config, copy** | `packages/app/src/widget.ts`, `packages/app/src/index.ts`, `packages/app/test/widget.test.ts`, `docs/design/copy/*.json`, `docs/design/states.md`, `apps/mobile/src/widget.ts`, `apps/mobile/App.tsx`, `apps/mobile/src/screens/Session.tsx`, `apps/mobile/modules/skillstreak-widget/{expo-module.config.json,index.ts,src/**}`, `apps/mobile/app.json`, `apps/mobile/package.json`, `pnpm-lock.yaml`, `apps/mobile/test/widget*.test.*` | 009 T010 for `app.json` only |
+| **A. Record, hook, bridge JS, config, copy** | `packages/app/src/widget.ts`, `packages/app/src/index.ts`, `packages/app/test/widget.test.ts`, `docs/design/copy/*.json`, `docs/design/states.md`, `apps/mobile/src/widget.ts`, `apps/mobile/App.tsx`, `apps/mobile/src/screens/Session.tsx`, `apps/mobile/modules/skillstreak-widget/{expo-module.config.json,index.ts,src/**}`, `apps/mobile/app.json`, `apps/mobile/test/widget*.test.*` | none |
 | **B. Android Glance** | `apps/mobile/modules/skillstreak-widget/android/**` | A's module scaffold (config and JS names) |
-| **C. iOS SwiftUI** | `apps/mobile/targets/widget/**`, `apps/mobile/modules/skillstreak-widget/ios/**` | A's module scaffold |
 | **D. AVD e2e and final check** | `apps/mobile/e2e/widget-*.yaml`, measurement rows, tasks.md Final check | A, B |
 
 ## Project Structure
@@ -291,12 +247,31 @@ packages/app/src/widget.ts, test/widget.test.ts
 apps/mobile/src/widget.ts
 apps/mobile/App.tsx, src/screens/Session.tsx           # URL effect, hook, onProgress
 apps/mobile/modules/skillstreak-widget/**                # bridge + Android widget (committed)
-apps/mobile/targets/widget/**                            # iOS extension source (committed)
-apps/mobile/app.json, package.json, pnpm-lock.yaml
+apps/mobile/app.json
 apps/mobile/test/{widget,widget-native}.test.*
 apps/mobile/e2e/{widget-state,widget-tap}.yaml
 docs/design/copy/{terminal,plain}.json, docs/design/states.md
 ```
+
+## Post-launch: iOS widget
+
+Not built before the 2026-12-20 launch (spec "Post-launch: iOS widget").
+When it is: `pnpm --filter mobile add -D @bacons/apple-targets@5.0.0`;
+`apps/mobile/targets/widget/` with `expo-target.config.js` (`type: 'widget'`,
+`bundleIdentifier: 'com.skillstreak.mobile.widget'`, `deploymentTarget:
+'17.0'`, frameworks WidgetKit and SwiftUI), `WidgetRecord.swift` (Codable,
+placeholder), `Tokens.swift` (the four hex literals), `Provider.swift` (App
+Group suite, two entries, `.never`), `EntryView.swift` (three `Text`s,
+`lineLimit(1)`, `minimumScaleFactor(0.8)`, `containerBackground`,
+`widgetURL`), `SkillstreakWidget.swift` (kind `skillstreak.today`,
+`systemSmall`); the module gains `apple` in its platforms plus
+`ios/SkillstreakWidget.podspec` and `ios/SkillstreakWidgetModule.swift`
+(writes `widget_state_v1` in the suite, then `reloadAllTimelines()`);
+`app.json` gains `ios.entitlements["com.apple.security.application-groups"]
+= ["group.com.skillstreak.mobile"]` and the `@bacons/apple-targets` plugin
+entry; `widget-native.test.ts` extends to the Swift files. Verified by
+`swiftc -typecheck -target arm64-apple-macos14.0`, an iOS prebuild
+inspection, the next EAS iOS build and the owner's iPhone.
 
 ## Conflicts found
 
@@ -340,11 +315,12 @@ versioned, and a renderer swap is a new build with no data migration.
 | `MainActivity` is `android:launchMode="singleTask"` and exported, so a `VIEW` intent from the widget reaches the running instance as a `url` event rather than a second activity | Verified: `apps/mobile/android/app/src/main/AndroidManifest.xml:19` (generated 2026-09-28), 2026-09-30 |
 | `expo-widgets` is iOS-only and runs a JavaScript bundle in the extension | Verified: research.md 5, 2026-09-30 |
 | `swiftc -typecheck` against the macOS SDK type-checks the WidgetKit/SwiftUI API this plan uses | Verified: research.md 6, 2026-09-30 |
-| `expo prebuild --platform ios --no-install` completes on this Mac without Xcode or CocoaPods and emits the target | Assumed; the first C task records the result (SC-008) |
+| `expo prebuild --platform ios --no-install` completes on this Mac without Xcode or CocoaPods | Assumed; the SC-008 task records the result |
+| `requireOptionalNativeModule` exists in the installed `expo-modules-core` (57.0.19) and returns null when the module is absent | Verified: `node_modules/expo-modules-core/src/requireNativeModule.ts:32`, 2026-09-30 |
 | The module's `build.gradle` compiles Glance with the Compose plugin inside Expo SDK 57 | Assumed; the first B task's `expo run:android` is the check |
 | `AsyncFunction("…") Coroutine { }` is available in SDK 57's Kotlin module API for the suspending `updateAll` | Assumed; fallback is `runBlocking` inside a plain `AsyncFunction` |
-| React Native's `Linking` receives the scheme on both platforms without `expo-linking` | Assumed; SC-004 on the AVD verifies Android; iOS pending-device |
-| iOS 17.0 deployment target; system fonts; 30-minute Android staleness | Assumed (spec Assumptions) |
+| React Native's `Linking` receives the scheme on Android without `expo-linking` | Assumed; SC-004 on the AVD verifies it |
+| System fonts; 30-minute Android staleness | Assumed (spec Assumptions) |
 | The streak value and its meaning | Assumed pending 004's approval |
 | 011 T037 after-value 35.5 ms is the SC-005 baseline | Verified: `specs/1-mvp/011-shared-layer/tasks.md` T037, 2026-09-30 |
 | Maestro can assert and tap text on the launcher after `pressKey: Home` (it drives any foreground app) | Verified by use: 011 T039–T041 press Home and relaunch through Maestro on the AVD (2026-09-30); asserting launcher text is Assumed until D's first flow |

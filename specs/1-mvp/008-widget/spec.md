@@ -25,18 +25,17 @@ changes words, glyphs and colours, never what a surface does or when
 
 Owner's constraints (2026-09-30), restated as the frame of this spec:
 
-- The widget is native: SwiftUI on iOS, Jetpack Glance on Android. It shows
+- The widget is native. Before the 2026-12-20 beta launch it ships on
+  Android only, as a Jetpack Glance widget (owner's decision, 2026-09-30);
+  the SwiftUI widget for iOS is built after launch ("Post-launch: iOS
+  widget" below), and the beta iOS build has no widget. It shows
   today's session state (due count, done, nothing due), the streak once 004
   lands, and one tap opens the app to today's screen. Nothing else.
 - Data reaches the widget through a shared store the app writes after each
   daily session state change. The widget never computes session state.
 - No new analytics event, no network from the widget, no new ADR.
-- This Mac has no Xcode and no iOS simulator (memory
-  `project_dev_machine_no_simulator.md`). Android is verified on the AVD
-  `skillstreak` with Maestro and adb. iOS is specified and coded here, type-
-  checked locally against the macOS SDK (research.md 6), built in the cloud by
-  EAS through 009, and checked on a device only by the owner: every iOS
-  on-device verification is **pending-device** (user-owned).
+- Android is verified on the AVD `skillstreak` with Maestro and adb (memory
+  `project_dev_machine_no_simulator.md`).
 
 What earlier features already provide, and 008 builds on rather than repeats:
 
@@ -62,9 +61,8 @@ What earlier features already provide, and 008 builds on rather than repeats:
   depends on 004's final task by name (tasks.md).
 - 009 builds both store binaries with EAS from `apps/mobile/eas.json` and
   `app.json` (009 plan.md "Build profiles", "`app.json` changes"). 008 adds an
-  iOS app extension target and an Android broadcast receiver to that build,
-  through a config plugin and a local Expo module, and changes nothing in
-  009's profiles.
+  Android broadcast receiver to that build through a local Expo module, and
+  changes nothing in 009's profiles.
 - 005 allows exactly two analytics events (005 FR-017; the mock in
   `apps/mobile/src/analytics.ts` throws on any other). 008 adds none.
 
@@ -125,14 +123,13 @@ is the one lie that costs a day (and, once 004 lands, the streak).
 the done line, move the emulator clock past local midnight without opening the
 app (`adb shell date`, or the `-change-clock` method 001 T-tests used), wait,
 and confirm the widget reads the ready line within 30 minutes (Android floor,
-FR-005); open the app and confirm the widget reads the new day's due line. iOS:
-pending-device (the ready entry is a timeline entry dated at midnight).
+FR-005); open the app and confirm the widget reads the new day's due line.
 
 **Acceptance Scenarios**:
 
 1. **Given** a record written today, **When** local midnight passes and the
-   app is not opened, **Then** the widget shows the ready line: on iOS at
-   midnight, on Android within 30 minutes of it (FR-005).
+   app is not opened, **Then** the widget shows the ready line within 30
+   minutes of midnight (FR-005).
 2. **Given** the ready line is showing, **When** the app is opened, **Then**
    the widget shows the new day's due line (or nothing due) within 2 seconds
    of the app reaching today's screen (FR-002, FR-005).
@@ -155,7 +152,7 @@ sticker.
 **Independent Test**: on the AVD: from a cold start, tap the widget (Maestro
 `tapOn` the widget text on the launcher) and assert the session's first card
 (or `seal` / `nothing-due`) is visible; open the app, go to Profile, press
-Home, tap the widget, and assert today's screen again. iOS: pending-device.
+Home, tap the widget, and assert today's screen again.
 
 **Acceptance Scenarios**:
 
@@ -227,15 +224,9 @@ shows; with `streak` absent from the record, the widget shows two lines.
   or re-enters the app, which triggers the foreground rewrite. Accepted: the
   learner is in the app.
 - **Twelve writes per session.** Each answer rewrites the record (the count
-  changes). iOS reloads requested while the containing app is in the foreground
-  do not count against the widget's daily budget (research.md 2), and Android's
-  `updateAll` is a local RemoteViews update; neither is on the answer path
-  (FR-012). No write happens without a state change; there is no timer.
-- **iOS refresh budget exhausted.** WidgetKit may defer a reload when the app is
-  not in the foreground (40–70 refreshes a day, research.md 2). Every write
-  this spec makes happens while the app is in the foreground, so in practice
-  the widget lags only if the system defers; the next app open rewrites and
-  reloads again. Accepted.
+  changes). Android's `updateAll` is a local RemoteViews update, off the
+  answer path (FR-012). No write happens without a state change; there is no
+  timer.
 - **Android staleness after midnight.** `updatePeriodMillis` cannot be under
   30 minutes (research.md 3), so the ready line can appear up to 30 minutes
   late on Android when the app is not opened. Accepted and stated in US2 AS1;
@@ -244,16 +235,10 @@ shows; with `streak` absent from the record, the widget shows two lines.
 - **Widget removed and re-added.** Reads the current record; no app involvement.
 - **Several instances of the widget.** All render the same record; `updateAll`
   and `reloadAllTimelines` cover every instance.
-- **Extension killed or store unreadable on iOS.** The provider returns the
-  placeholder entry; the next app write repairs it. The App Group entitlement
-  is on both targets (plan.md); if it were missing, `UserDefaults(suiteName:)`
-  returns a suite the app never wrote, which renders as the placeholder, never
-  as a crash.
 - **Write fails (native call throws).** Logged through `ports.log`; the learner
   sees nothing; the loop is unaffected (FR-012).
-- **Accessibility text sizes.** System fonts scale with Dynamic Type and
-  Android font scale; each line is one line with tail truncation and a minimum
-  scale of 0.8 on iOS so the count is never cut. No wrapping.
+- **Accessibility text sizes.** System fonts scale with Android font scale;
+  each line is one line with tail truncation. No wrapping.
 - **Reduced motion.** The widget has no animation and no transition of its own
   (FR-008); system-driven entry changes are the OS's. Nothing to reduce.
 - **Light mode.** The widget is always canvas-dark. A skin is not a light/dark
@@ -265,8 +250,8 @@ shows; with `streak` absent from the record, the widget shows two lines.
   answer (001 FR-008 persists every answer; the write follows the answer).
 - **Launcher without widget support (Android).** The app is unaffected; the
   receiver simply never runs.
-- **iOS home screen widget gallery.** The gallery shows the placeholder entry;
-  its description string is native metadata, not learner copy.
+- **iOS beta build.** There is no widget; the bridge finds no native module
+  and every write resolves as a no-op (FR-013). The loop is unaffected.
 
 ## Requirements *(mandatory)*
 
@@ -302,28 +287,26 @@ shows; with `streak` absent from the record, the widget shows two lines.
   the playable session, the day's reviews, the copy map). Native code reads the
   record and renders it; it never opens the learner database, never runs FSRS
   or `buildSession`, and never derives a count (constitution I; ADR-0012).
-- **FR-003**: The shared store is, on iOS, the App Group
-  `group.com.skillstreak.mobile` `UserDefaults` suite, key `widget_state_v1`;
-  on Android, `SharedPreferences` file `skillstreak_widget`, key `state_v1`.
+- **FR-003**: The shared store is the Android `SharedPreferences` file
+  `skillstreak_widget`, key `state_v1`.
   The value is one JSON string in the shape of data-model.md, versioned by the
   key name; a reader that finds a missing key or a version it does not know
   renders the placeholder (`none`). The store holds the rendered strings and
   the label font name, not the skin name, so a skin exists in native code only
   as "which font family".
 - **FR-004**: A tap anywhere on the widget opens the app with the URL
-  `skillstreak://today` (app.json `scheme: "skillstreak"`; iOS `widgetURL`,
-  Android `actionStartActivity` with a `VIEW` intent for that URL). The app
+  `skillstreak://today` (app.json `scheme: "skillstreak"`; Glance
+  `actionStartActivity` with a `VIEW` intent for that URL). The app
   handles the URL by setting its view to `today`, so the day screen
   `pickDayScreen` returns is shown (session, done, nothing due, or onboarding);
   a cold start reads it from `Linking.getInitialURL`, a warm start from the
   `url` event. No other URL is handled; no route or router is added.
 - **FR-005**: The record carries `local_day` and `next_day_at` (epoch ms of the
   next local midnight in the zone the record was written in). From
-  `next_day_at` on, the widget shows `pending` until a new record arrives. On
-  iOS the timeline holds two entries, now and `next_day_at`, with reload policy
-  `.never`. On Android the widget compares the clock with `next_day_at` at
-  render and is re-rendered at least every 30 minutes (`updatePeriodMillis`
-  1,800,000, the platform floor) and on every app write.
+  `next_day_at` on, the widget shows `pending` until a new record arrives. The
+  widget compares the clock with `next_day_at` at render and is re-rendered at
+  least every 30 minutes (`updatePeriodMillis` 1,800,000, the platform floor)
+  and on every app write.
 - **FR-006**: The widget follows the skin: the app resolves the strings from
   the active copy map and writes `label_font` (`mono` or `sans`, from
   `tokens.skins.<skin>.labelFont`); the widget renders mono lines in the
@@ -363,30 +346,18 @@ shows; with `streak` absent from the record, the widget shows two lines.
 
 **Build and platforms**
 
-- **FR-013**: iOS: one WidgetKit extension target generated at prebuild by the
-  `@bacons/apple-targets` config plugin from `apps/mobile/targets/widget/`
-  (Swift source committed; `ios/` stays generated and ignored), bundle id
-  `com.skillstreak.mobile.widget`, deployment target 17.0 (001 plan.md:44
-  targets iOS 17+), `supportedFamilies` `systemSmall` only, App Group
-  entitlement on the app and the extension. Android: one `GlanceAppWidget`
-  and its receiver inside the local Expo module
-  `apps/mobile/modules/skillstreak-widget/`, declared in the module's own
-  manifest (merged at build), 2×1 cells minimum, horizontally resizable, one
-  widget kind. The same module exposes the two JS functions the app calls
-  (`setWidgetState`, `clearWidgetState`) on both platforms; on iOS it writes
-  the App Group suite and calls `WidgetCenter.shared.reloadAllTimelines()`, on
-  Android it writes `SharedPreferences` and calls `updateAll`.
+- **FR-013**: One `GlanceAppWidget` and its receiver inside the local Expo
+  module `apps/mobile/modules/skillstreak-widget/`, declared in the module's
+  own manifest (merged at build), 2×1 cells minimum, horizontally resizable,
+  one widget kind. The module declares Android only
+  (`expo-module.config.json` `platforms: ["android"]`) and exposes the two JS
+  functions the app calls (`setWidgetState`, `clearWidgetState`); on Android
+  they write `SharedPreferences` and call `updateAll`. The JS side loads the
+  native module with `requireOptionalNativeModule`, so on iOS, where it does
+  not exist, both functions resolve without doing anything.
 - **FR-014**: The change is native, so it ships in a store build (009 FR-006:
   minor bump if it lands after the launch build) and in the AVD dev build; no
-  OTA update can carry it. 009's `eas.json` profiles are unchanged; the
-  plugin writes the extension's bundle id and entitlements into
-  `extra.eas.build.experimental.ios.appExtensions` so EAS provisions the
-  extension on the first cloud build (research.md 1). Every iOS on-device
-  check is pending-device: the owner's iPhone with an EAS `preview`-style iOS
-  build is not possible (internal iOS distribution needs registered UDIDs and
-  a Mac cannot install it; 009 plan.md "Build profiles"), so iOS checks run on
-  the `production` build through TestFlight's internal group (009 T020) or
-  later.
+  OTA update can carry it. 009's `eas.json` profiles are unchanged.
 
 ### Key Entities
 
@@ -395,12 +366,12 @@ shows; with `streak` absent from the record, the widget shows two lines.
   `title`, `line`, `pending_line`, `label_font`, optional `streak`,
   `streak_line`, `written_at`. Shape in data-model.md.
 - **Widget state**: `due`, `done`, `nothing`, `pending`, `none` (FR-001).
-- **Shared store**: the App Group `UserDefaults` suite (iOS) or the
-  `SharedPreferences` file (Android) that holds the record (FR-003).
+- **Shared store**: the `SharedPreferences` file that holds the record
+  (FR-003).
 - **Widget bridge**: the local Expo module `skillstreak-widget` with
   `setWidgetState(json)` and `clearWidgetState()` (FR-013).
-- **Widget extension** (iOS) / **widget receiver** (Android): the native
-  renderer; reads the store, never the database.
+- **Widget receiver**: the Glance renderer; reads the store, never the
+  database.
 
 ## Success Criteria *(mandatory)*
 
@@ -419,17 +390,17 @@ shows; with `streak` absent from the record, the widget shows two lines.
 - **SC-003**: On the AVD with today done, moving the clock past local midnight
   without opening the app makes the widget read the ready line within 30
   minutes, and opening the app makes it read the new day's line within 2
-  seconds. Checked on device. iOS: pending-device (the midnight entry).
+  seconds. Checked on device.
 - **SC-004**: On the AVD, tapping the widget from a cold start and from the
   app backgrounded on Profile lands on today's screen (`card`, `seal` or
   `nothing-due` visible, or onboarding when no track is active) within 3
-  seconds. Checked on device. iOS: pending-device.
+  seconds. Checked on device.
 - **SC-005**: `verdict_ms` median over 20 answers on the AVD dev build with the
   widget write enabled is within 20 ms of 011 T037's after-value on the same
   build type (35.5 ms, `specs/1-mvp/011-shared-layer/tasks.md` T037), and the
   Maestro flow `kill-mid-session.yaml` still passes 20 of 20 (001 SC-004
   regression guard). Checked on device.
-- **SC-006**: Every hex constant in `targets/widget/*.swift` and
+- **SC-006**: Every hex constant in
   `modules/skillstreak-widget/android/**/*.kt` equals the named token in
   `docs/design/tokens.json`; the two native placeholder strings equal
   `widget.title` and `widget.none` in `docs/design/copy/terminal.json`; the
@@ -437,18 +408,15 @@ shows; with `streak` absent from the record, the widget shows two lines.
   Checked automatically (a test that reads the native files as text).
 - **SC-007**: No new analytics event and no network: the 005 analytics mock
   throws on any event other than its two and every mobile suite passes; a text
-  search of `targets/` and `modules/` for `URLSession`, `URLRequest`,
+  search of `modules/` for `URLSession`, `URLRequest`,
   `NSURLConnection`, `OkHttp`, `HttpURLConnection`, `Socket`, `fetch(` and
-  `XMLHttpRequest` finds nothing; the widget adds no `<uses-permission>` and
-  no `NS…UsageDescription`. Checked automatically.
-- **SC-008**: Without Xcode: `swiftc -typecheck -target arm64-apple-macos14.0`
-  over the widget's Swift files exits 0 (the macOS SDK ships WidgetKit and
-  SwiftUI; research.md 6), and `npx expo prebuild --platform ios --no-install`
-  produces an `ios/*.xcodeproj/project.pbxproj` that names the widget target
-  and an entitlements file listing the App Group for both targets. Checked
-  locally. The EAS iOS build of the same tree succeeding is checked once per
-  build (user-owned through 009 T013 or later) and the widget rendering on an
-  iPhone is pending-device.
+  `XMLHttpRequest` finds nothing; the widget adds no `<uses-permission>`.
+  Checked automatically.
+- **SC-008**: The beta iOS build carries no widget and no crash from its
+  absence: with `requireOptionalNativeModule` returning null (the iOS case),
+  a jest test shows `setWidgetState` and `clearWidgetState` resolve and the
+  hook logs nothing; `npx expo prebuild --platform ios --no-install` emits no
+  widget target. Checked locally.
 - **SC-009**: The app requests at most one re-render per record write and
   writes only at FR-002's moments: a jest test with the bridge mocked counts
   exactly one `setWidgetState` call per event in a scripted sequence (open,
@@ -480,31 +448,51 @@ shows; with `streak` absent from the record, the widget shows two lines.
 - **System monospaced and default fonts are an acceptable stand-in for
   JetBrains Mono and Inter on a 2-line widget.** Assumed (FR-007); the owner
   may bundle the fonts later as an Xcode-side task.
-- **iOS 17.0 as the extension's deployment target loses no beta learner.**
-  Assumed from 001 plan.md:44 ("iOS 17+") and TestFlight's audience; the app's
-  own minimum stays Expo's default.
 - **Up to 30 minutes of staleness after midnight on Android is acceptable.**
   Assumed; the alternative needs an exact-alarm permission (edge case).
-- **`@bacons/apple-targets` 5.0.0 works with Expo SDK 57 and EAS Build.**
-  Verified for the peer range (`expo >=52`) and the EAS `appExtensions` path
-  (research.md 1); that the generated target compiles in EAS with these Swift
-  files is Assumed until the first cloud build (SC-008, user-owned).
 - **A local Expo module can apply the Compose compiler plugin and depend on
   Glance 1.2.0 inside Expo SDK 57's Gradle setup.** Assumed from the pattern
   `expo-modules-core` itself uses (research.md 4); verified by the first AVD
   dev build (tasks.md).
-- **`swiftc -typecheck` against the macOS SDK catches the errors that matter.**
-  Verified that WidgetKit, SwiftUI, `TimelineProvider`, `widgetURL`,
-  `containerBackground(_:for:)` and `UserDefaults(suiteName:)` type-check on
-  this Mac (research.md 6); iOS-only APIs would slip through, so the widget
-  avoids them.
-- **The owner can check iOS on a device through 009's TestFlight internal
-  group or their own iPhone.** Assumed; every iOS device check is
-  pending-device and named in tasks.md.
 - **The streak's meaning is 004's proposed one.** Assumed pending 004; FR-011
   reserves the field only.
 - **Plain wordings** in FR-001 are the author's. Assumed; re-wordable without
   code change.
+
+## Post-launch: iOS widget
+
+Outside the beta gate (owner's decision, 2026-09-30). Built after the
+2026-12-20 launch, shipped in the next store build (009 FR-006 minor bump,
+009 T027 at the earliest); not part of 008's stage-1 final check.
+
+- **FR-I01**: One WidgetKit extension target generated at prebuild by the
+  `@bacons/apple-targets` config plugin from `apps/mobile/targets/widget/`
+  (Swift source committed; `ios/` stays generated and ignored), bundle id
+  `com.skillstreak.mobile.widget`, deployment target 17.0 (001 plan.md:44
+  targets iOS 17+), `supportedFamilies` `systemSmall` only, App Group
+  `group.com.skillstreak.mobile` entitlement on the app and the extension.
+  The module gains `apple` in its platforms; its iOS side writes the suite key
+  `widget_state_v1` and calls `WidgetCenter.shared.reloadAllTimelines()`. The
+  plugin writes the extension into
+  `extra.eas.build.experimental.ios.appExtensions` so EAS provisions it on the
+  first cloud build (research.md 1).
+- **FR-I02**: The timeline holds two entries, now and `next_day_at`, with
+  reload policy `.never`; the tap is `widgetURL(skillstreak://today)`; the
+  state line has a minimum scale of 0.8 so the count is never cut.
+- **SC-I01**: Without Xcode, `swiftc -typecheck -target arm64-apple-macos14.0`
+  over the widget's Swift files exits 0 (research.md 6), and
+  `npx expo prebuild --platform ios --no-install` produces a project that
+  names the widget target and entitlements listing the App Group for both
+  targets. The EAS iOS build succeeding and the widget rendering on an iPhone
+  (US1–US3 by hand, the midnight entry, the tap) are user-owned.
+- Edge cases: WidgetKit may defer reloads outside the foreground (40–70 a
+  day, research.md 2); every write happens in the foreground, so the next app
+  open repairs any lag. An unreadable suite renders the placeholder, never a
+  crash. The gallery shows the placeholder entry.
+- Assumptions: iOS 17.0 loses no learner; `@bacons/apple-targets` 5.0.0
+  compiles in EAS (Assumed until the first cloud build); `swiftc -typecheck`
+  against the macOS SDK catches the errors that matter; the owner has an
+  iPhone path (TestFlight internal group).
 
 ## Conflicts with stale docs
 
@@ -566,5 +554,6 @@ Final values are the ones in this spec; nothing outside
 | A local Expo module lives under `modules/`, is autolinked, and declares its native classes in `expo-module.config.json`; it needs a development build | Verified: research.md 4, 2026-09-30 |
 | `scheme` in app.json adds the URL scheme at prebuild; the app reads incoming URLs with `Linking` | Verified: research.md 4 (Expo linking docs), 2026-09-30; `react-native`'s `Linking` is enough (no new dependency) is Assumed until the AVD check (SC-004) |
 | 011 T037 after-value for `verdict_ms`: 35.5 ms median, AVD dev build, 2026-09-30 | Verified: `specs/1-mvp/011-shared-layer/tasks.md` T037, 2026-09-30 |
-| System fonts are acceptable in the widget; iOS 17.0 deployment target; 30-minute Android staleness | Assumed (see Assumptions) |
+| Before launch the widget is Android only; iOS is post-launch | Verified: owner's decision 2026-09-30, `specs/1-mvp/stage.md` Scope |
+| System fonts are acceptable in the widget; 30-minute Android staleness | Assumed (see Assumptions) |
 | The streak's meaning and its Terminal word "uptime" | Assumed pending 004's approval (004 spec.md Decisions 1–3, `:22-25`) |

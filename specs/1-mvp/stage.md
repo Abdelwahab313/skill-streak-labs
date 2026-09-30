@@ -27,8 +27,10 @@ dropped on 2026-09-26, so Stage 0 is skipped
 - **Goal picker.** For each skill, the learner chooses Learn, Refresh or Polish.
 - **All 12 tech tracks**, frozen for the stage, with a retire-on-rot rule
   ([ADR-0003](../../docs/adr/0003-mvp-ships-all-tracks.md)).
-- **Streak, push reminder, and home-screen widget.** The widget is native: SwiftUI
-  with App Intents on iOS, Glance on Android.
+- **Streak, push reminder, and home-screen widget.** Before beta launch the
+  widget ships on Android only, as a native Glance widget (owner, 2026-09-30);
+  the SwiftUI widget for iOS follows after launch (`008-widget` spec
+  "Post-launch: iOS widget").
 - **Go API on Postgres** for auth, review-log sync, the authoritative streak and
   timezone, and push scheduling.
 - **Payer signals:**
@@ -179,8 +181,8 @@ These run alongside the build rather than at their feature's slot.
   launch** ([ADR-0008](../../docs/adr/0008-uncapped-cohort-fixed-checkpoint.md)).
   This is the most likely way to miss, because a beta cohort under 50 counts
   as a miss. `009` needs a named channel before beta launch.
-- **The 12-week build.** The mobile interface is about 40% of the work and the
-  native widget is duplicated for iOS and Android. The fixed cut order is the
+- **The 12-week build.** The mobile interface is about 40% of the work. The
+  widget is Android-only before launch, and the fixed cut order is the
   mitigation.
 - **Content rot across 12 tracks.** Re-verification is a recurring cost from
   day one. The mitigation is the retire-on-rot rule.
