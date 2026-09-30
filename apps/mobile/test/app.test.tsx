@@ -111,6 +111,13 @@ jest.mock('core', () => ({
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 
+let mockUpdateId: string | null = null;
+jest.mock('expo-updates', () => ({
+  get updateId() {
+    return mockUpdateId;
+  },
+}));
+
 // See session.test.tsx: the libraries' own jest mocks, reduced motion on.
 jest.mock('react-native-worklets', () => require('react-native-worklets/lib/module/mock'));
 jest.mock('react-native-reanimated', () => ({
@@ -306,6 +313,17 @@ describe('App profile menu (FR-012)', () => {
     expect(screen.getByTestId('profile-tracks')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('profile-tracks'));
     expect(screen.getByTestId('active-go')).toBeTruthy();
+  });
+
+  it.each([
+    [null, 'embedded'],
+    ['3f2a9c1e-77b0-4d2e-9a51-0c6f1b2d4e8a', '3f2a9c1e'],
+  ])('shows the version and update id %s on Profile (009 T014)', async (id, shown) => {
+    mockUpdateId = id;
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('avatar'));
+    expect(screen.getByTestId('profile-version')).toHaveTextContent(`v1.0.0 · ${shown}`);
+    mockUpdateId = null;
   });
 
   it('leaves today’s built session unchanged after a goal change (FR-006)', async () => {

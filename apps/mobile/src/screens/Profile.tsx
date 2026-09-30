@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Updates from 'expo-updates';
 import { SKINS, readStreak, useCopy, type Skin } from 'app';
 import { localDay, type WeekCell } from 'core';
 import { clock } from '../clock';
 import { SITE_URL } from '../config';
 import * as db from '../db';
+import app from '../../app.json';
 import { ReminderRow } from '../components/ReminderRow';
 import { colors, radius, ring, space, typeStyle } from '../theme';
 
@@ -57,6 +59,11 @@ function StreakBlock() {
   );
 }
 
+/** The build a learner quotes to support (009 FR-006): the app version and the OTA update it runs. */
+export function versionLine(version: string, updateId: string | null): string {
+  return `v${version} · ${updateId ? updateId.slice(0, 8) : 'embedded'}`;
+}
+
 /** The profile menu (002 FR-012): the streak, then tracks, account, skin, the reminder, privacy. */
 export function Profile({ onTracks, onAccount, email, skin, onSkin, onBack }: ProfileProps) {
   const { t, labelFont } = useCopy();
@@ -88,6 +95,9 @@ export function Profile({ onTracks, onAccount, email, skin, onSkin, onBack }: Pr
           </View>
           <Text style={styles.value}>{t('glyph.forward')}</Text>
         </Pressable>
+        <Text testID="profile-version" style={[styles.sub, styles.version]}>
+          {versionLine(app.expo.version, Updates.updateId)}
+        </Text>
         <View style={styles.divider} />
         {/* 011 FR-013: a two-way control; the skin changes words, glyphs and fonts, never behaviour. */}
         <View style={styles.row}>
@@ -134,6 +144,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[5], paddingVertical: space[5] },
   label: { color: colors.text },
   sub: { ...typeStyle('caption'), color: colors.textMuted },
+  version: { paddingBottom: space[4] },
   value: { ...typeStyle('row'), color: colors.textMuted },
   segment: { flexDirection: 'row', ...ring, borderRadius: radius.md, overflow: 'hidden' },
   segmentOption: { paddingVertical: space[2], paddingHorizontal: space[5] },
