@@ -2,12 +2,16 @@
 import Base from '../layouts/Base.astro';
 import QuestionCard from '../components/QuestionCard.astro';
 import Devices from '../components/Devices.astro';
+import interLatin500 from '@fontsource/inter/files/inter-latin-500-normal.woff2?url';
+import monoLatin500 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2?url';
 ---
 
 <Base
   title="SkillStreak — Skills decay. Yours won't."
   description="A three-minute daily session that keeps the skills you already have from fading. Real questions, written and checked by people. Now in beta."
 >
+  <link slot="head" rel="preload" as="font" type="font/woff2" href={interLatin500} crossorigin />
+  <link slot="head" rel="preload" as="font" type="font/woff2" href={monoLatin500} crossorigin />
   <section class="hero">
     <div class="claim">
       <h1>Skills decay.<br />Yours won't.</h1>

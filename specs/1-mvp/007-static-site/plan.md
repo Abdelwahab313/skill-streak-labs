@@ -73,8 +73,9 @@ apps/site/
 │   └── _headers               # FR-014 headers for every path
 ├── scripts/check-links.mjs    # SC-002: internal links resolve; head tags present
 └── src/
+    ├── styles/fonts.css       # six @font-face rules, latin woff2 from the Fontsource packages, font-display optional
     ├── styles/tokens.css      # :root variables from mockups/landing.html:12-42; base rules; reduced motion
-    ├── layouts/Base.astro     # <html lang="en">, head (title, description, canonical, favicon, fonts), header, footer, slot
+    ├── layouts/Base.astro     # <html lang="en">, head (title, description, canonical, favicon, four font preloads, head slot), header, footer, slot
     ├── components/
     │   ├── Header.astro       # brand mark + word; nav: support, beta
     │   ├── Footer.astro       # "SkillStreak is run by <name>." and three separate anchors: privacy, terms, support
@@ -101,10 +102,27 @@ apps/site/
   `beta/index.astro` for the form's `action`; the build fails if unset (a
   one-line check in the page's front matter). `.env.example` documents
   `PUBLIC_API_URL=http://localhost:8080`.
-- **Fonts**: `Base.astro` imports `@fontsource/inter/{400,500,600}.css` and
-  `@fontsource/jetbrains-mono/{400,500,600}.css`. Astro bundles the CSS; the
-  woff2 files are emitted under `/_astro/` and served from the site origin.
-  The `unicode-range` rules mean a latin page loads only the latin files.
+- **Fonts**: `src/styles/fonts.css` declares the six faces the site uses,
+  Inter and JetBrains Mono at 400, 500 and 600, each as one `@font-face` over
+  the latin woff2 file from the Fontsource package
+  (`@fontsource/<family>/files/<family>-latin-<weight>-normal.woff2`, the
+  Fontsource latin `unicode-range`) with `font-display: optional`; the
+  Fontsource stylesheets are not imported (they declare `swap` and 33 more
+  subsets no page loads). Astro emits the six files under `/_astro/`, served
+  from the site origin. `Base.astro` preloads the four faces every page uses
+  (Inter 400 and 600, JetBrains Mono 400 and 600) with
+  `<link rel="preload" as="font" type="font/woff2" crossorigin>` from the
+  same `?url` imports, and exposes a `head` slot through which `index.astro`
+  preloads both 500 faces and `beta/install.astro` Inter 500; a page preloads
+  exactly the faces it renders, so Chrome never warns about an unused
+  preload. Why both: with `optional` Chrome never swaps a fallback after first
+  layout, which removes the swap reflow (T024, CLS 0.195 on `/support/`), but
+  a face Chrome only discovers from the CSS loses the race to first layout
+  and the fallback stays; a preloaded face holds first render for up to
+  100 ms, so on any fast connection the web fonts paint first. On a first
+  visit over a link where the files take longer than that, the page renders
+  in the system fonts (`--sans`, `--mono` fallbacks) without a later swap, and
+  the cached files serve the next page.
 - **Tokens and rules**: `tokens.css` copies the `:root` block from the
   mockup, drops `--text-3` from any text use (research.md section 7), sets
   `:focus-visible` as the mockup does, `prefers-reduced-motion` →
@@ -361,14 +379,14 @@ apps/mobile/test/app.test.tsx         # one case
 | `astro check` needs `@astrojs/check` and `typescript`; exits 1 on errors | Verified: ctx7 `/withastro/docs`, 2026-09-29 |
 | Astro bundles `<script>` blocks and inlines nothing else by default | Verified: ctx7 `/withastro/docs` (client-side-scripts), 2026-09-29 |
 | `build.inlineStylesheets: 'never'` keeps all CSS external | Verified: `grep -c "<style" apps/site/dist/index.html` is 0 after T007's build, so the CSP keeps `style-src 'self'`, 2026-09-29 |
-| `@fontsource/*` packages ship woff2 with `unicode-range` and need no Astro flag | Verified: T007's build emits 33 woff2 files under `dist/_astro/` and all 39 `@font-face` rules in `dist/_astro/*.css` carry a `unicode-range`, no Astro flag set, 2026-09-29; T019 measures their transfer size |
+| `@fontsource/*` packages ship woff2 with `unicode-range` and need no Astro flag | Verified: the build emits the six latin woff2 files `fonts.css` names under `dist/_astro/` and all six `@font-face` rules in `dist/_astro/Base.*.css` carry the latin `unicode-range` with `font-display: optional`, no Astro flag set, 2026-09-30 (T024); T019's transfer sizes are unchanged since the files are the same bytes |
 | Cloudflare Pages Free: 500 builds/month, 1 concurrent, 20,000 files, 25 MiB per file; direct upload and Git integration; custom root dir for monorepos | Verified: ctx7 `/websites/developers_cloudflare_pages`, 2026-09-29 |
 | Cloudflare Pages honours a `_headers` file in the output directory | Verified indirectly (an Astro integration exists solely to write one for Pages; ctx7 listing 2026-09-29); T021 checks the live headers |
 | `wrangler pages deploy <dir> --project-name <name>` is the direct-upload command | Assumed; T021 confirms |
 | A plain form POST across origins is a navigation and needs no CORS | Assumed from the standard; SC-003 checks in a browser |
 | The API host sets `X-Forwarded-For` | Assumed; depends on 003 T005; the limiter falls back to the socket address, which behind a proxy would be one shared address and would limit everyone together — T017's test covers both paths and T021 checks live |
 | lhci `staticDistDir` audits every HTML file it finds | Verified with one setting: auto-discovery stops at lhci's default of 5 URLs, so `lighthouserc.json` sets `collect.maxAutodiscoverUrls: 20` and T019's run then audited all 8 HTML files with no `url` entry, 2026-09-29. Chrome comes from `CHROME_PATH` (this Mac has no system Chrome; the Playwright Chrome for Testing 153 binary under `~/Library/Caches/ms-playwright/` is used) |
-| The SC-001 thresholds are reachable with six woff2 files | Verified at T019, 2026-09-29 (Lighthouse 12.6.1 via lhci 0.15.1, 3 runs per page, lhci's own static server, uncompressed transfer): `/` performance 0.98, accessibility 1, best-practices 1, SEO 1, total 148,387 B of which fonts 139,078 B (all six woff2), CSS 5,121 B, script 1,239 B, third-party 0; every other page performance 1 with 97,873–101,277 B total (four woff2 files, 92,364 B), script 0 or 577 B (`/beta`). No threshold was lowered and no font weight was cut; `/beta/done` SEO 0.66 is the `noindex` case spec.md SC-001 now names |
+| The SC-001 thresholds are reachable with six woff2 files | Verified at T024, 2026-09-30 (Lighthouse 12.6.1 via lhci 0.15.1, Chrome for Testing 153, 3 runs per page, lhci's own static server, uncompressed transfer): `/` performance 1, accessibility 1, best-practices 1, SEO 1, CLS 0 on every run, total 147,235 B of which fonts 139,078 B (all six woff2), CSS 3,831 B, script 1,239 B, third-party 0; every other page performance 1 and CLS 0 on every run with 96,695–100,100 B total (four woff2 files, 92,364 B; `/beta/install/` 121,835 B with Inter 500 as a fifth), script 0 or 577 B (`/beta`). No threshold was lowered and no font weight was cut; `/beta/done` and `/beta/install/` SEO 0.66 is the `noindex` case spec.md SC-001 names |
 | `auth.users` can be read by the API's role for the email lookup | Verified for 005's design (005 plan.md Constitution row IV) and assumed to hold for the same connection here; T016's test uses a seeded `auth.users` row as 005's tests do |
 | 003's deletion function is callable outside the HTTP handler | Verified after a refactor at T017, 2026-09-29: the body of `deleteMe` became `(*server).deleteLearner(ctx, learner) error` in `api/handlers.go`; `deleteMe` maps an `authDeleteError` to 502 and any other error to 500 as before (`TestDelete` unchanged and passing), and `api delete-learner` calls the same function |
 | Apple, Google and Astro facts in spec.md Claims | As recorded there, 2026-09-29 |
