@@ -177,7 +177,7 @@ implemented and unit-tested; the content loader; the boot sequence.
   is idempotent (`git diff --stat` empty on a second run); `grep -c '^  --'
   apps/web/src/styles/tokens.css` ≥ 15 + 2 + 19×4 + 13 + 4 + 1 + 8 (the
   leaf count); both tests pass (SC-007).
-- [ ] T007 [P] [US4] Write `apps/web/src/styles/fonts.css`
+- [x] T007 [P] [US4] Write `apps/web/src/styles/fonts.css`
   (`@fontsource/inter/400.css`, `/600.css`, `@fontsource/jetbrains-mono/400.css`,
   `/600.css` imports), `base.css` (reset; `html { background: var(--color-canvas);
   color: var(--color-text) }`; type-role classes `.t-<role>` from the
@@ -187,8 +187,11 @@ implemented and unit-tested; the content loader; the boot sequence.
   `transition` except a `.fade` helper at `var(--motion-transition)` on
   opacity for notices), and `src/styles/index.ts` importing the three in
   order. **Verify**: `pnpm --filter web build` emits one CSS file that
-  contains `--color-canvas` and six `@font-face` rules with `unicode-range`;
-  `literals.test.ts` still passes.
+  contains `--color-canvas` and 26 `@font-face` rules, each with a
+  `unicode-range` (Fontsource's per-subset faces; a browser fetches only the
+  subsets a page uses); `literals.test.ts` still passes. Done 2026-09-30:
+  one CSS file, 33.34 kB (16.40 kB gzipped), 26 faces, 26 `unicode-range`;
+  `main.tsx` imports `./styles`.
 - [ ] T008 [US1] Move the learner record to the store. When `git status
   --porcelain apps/mobile/src` is empty: create
   `packages/store/src/sqlite.ts` (`SqlDb`, `SqlParam`, `bind`) and
