@@ -756,4 +756,27 @@ describe('Account from the profile (US4)', () => {
     await fireEvent.press(screen.getByTestId('delete-account-confirm'));
     expect(screen.getByTestId('track-go')).toBeTruthy();
   });
+
+  it('the work-email row opens the step with back, and a second save writes another record and returns to Account (006 FR-012, AS8)', async () => {
+    mockKv.set('work_email_asked', '1');
+    mockKv.set('work_domain', 'acme.example');
+    (recordWorkDomain as jest.Mock).mockClear();
+    await render(<App />);
+    await act(async () => {});
+    await fireEvent.press(screen.getByTestId('avatar'));
+    await fireEvent.press(screen.getByTestId('profile-account'));
+    expect(screen.getByTestId('account-work')).toHaveTextContent(/acme\.example$/);
+    await fireEvent.press(screen.getByTestId('account-work'));
+    expect(screen.getByTestId('work-skip')).toHaveTextContent('back');
+    await fireEvent.press(screen.getByTestId('work-skip'));
+    expect(screen.getByTestId('account-work')).toBeTruthy();
+    expect(recordWorkDomain).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('account-work'));
+    await fireEvent.changeText(screen.getByTestId('work-email'), 'x@newco.example');
+    await fireEvent.press(screen.getByTestId('work-save'));
+    expect(recordWorkDomain).toHaveBeenCalledTimes(1);
+    expect(recordWorkDomain).toHaveBeenCalledWith('newco.example');
+    expect(screen.getByTestId('account-work')).toHaveTextContent(/newco\.example$/);
+  });
 });

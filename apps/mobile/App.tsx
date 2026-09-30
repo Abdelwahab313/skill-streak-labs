@@ -140,6 +140,10 @@ export default function App() {
           setScreen('profile');
         }}
         onDeleted={afterDelete}
+        onWorkEmail={() => {
+          setWorkFrom('account');
+          setScreen('workemail');
+        }}
       />
     );
   else if (screen === 'tracks') body = <Tracks bundleTracks={bundle.tracks} onBack={() => setScreen('profile')} />;

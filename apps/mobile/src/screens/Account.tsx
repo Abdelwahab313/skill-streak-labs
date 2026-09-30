@@ -14,10 +14,12 @@ export interface AccountProps {
   onSignedOut: () => void;
   /** Account and local data gone; the app starts over at onboarding. */
   onDeleted: () => void;
+  /** Opens the work-email step to add or change the stored domain (006 FR-012). */
+  onWorkEmail: () => void;
 }
 
 /** 003 FR-006, US4: sign out (local data kept) or delete the account (two steps). A renderer of `useAccount`. */
-export function Account({ email, onBack, onSignedOut, onDeleted }: AccountProps) {
+export function Account({ email, onBack, onSignedOut, onDeleted, onWorkEmail }: AccountProps) {
   const flow = useAccount({ ports: { storage: db, auth, network: sync, analytics }, onSignedOut, onDeleted });
   const { t, labelFont } = useCopy();
   const { unsynced, confirmDelete, error } = flow;
@@ -37,6 +39,11 @@ export function Account({ email, onBack, onSignedOut, onDeleted }: AccountProps)
           {email}
         </Text>
       </View>
+
+      <Pressable testID="account-work" accessibilityRole="button" onPress={onWorkEmail} style={[styles.card, styles.workRow]}>
+        <Text style={styles.sub}>{t('account.work')}</Text>
+        <Text style={[typeStyle('row', labelFont), styles.email]}>{db.getKv('work_domain') ?? t('account.workNone')}</Text>
+      </Pressable>
 
       <View style={styles.actions}>
         {unsynced === null ? (
@@ -81,6 +88,7 @@ const styles = StyleSheet.create({
   closeText: { ...typeStyle('display'), fontFamily: 'Inter_400Regular', lineHeight: 24, color: colors.textMuted },
   heading: { ...typeStyle('title'), color: colors.text },
   card: { ...ring, marginHorizontal: space[8], borderRadius: radius.lg, backgroundColor: colors.surface, padding: space[7], gap: space[0] },
+  workRow: { marginTop: space[4] },
   sub: { ...typeStyle('caption'), color: colors.textMuted },
   email: { color: colors.text },
   actions: { paddingHorizontal: space[8], paddingTop: space[8], gap: space[6] },

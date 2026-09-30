@@ -13,6 +13,9 @@ jest.mock('../src/db', () => ({
   recordFakeDoorTap: jest.fn(),
   recordInvite: jest.fn(),
   recordWorkDomain: jest.fn(),
+  // 006 FR-012: the work-email row reads kv.work_domain; sign-out must never write kv (SC-009).
+  getKv: jest.fn(() => null),
+  setKv: jest.fn(),
 }));
 jest.mock('../src/auth', () => ({ signOut: jest.fn(async () => {}) }));
 jest.mock('../src/sync', () => ({
@@ -28,14 +31,14 @@ jest.mock('../src/analytics', () => ({
 
 import { dropQueuedEvents, flushAnalytics } from '../src/analytics';
 import { signOut } from '../src/auth';
-import { pendingBatch, unsyncedCount, wipeLocal } from '../src/db';
+import { getKv, pendingBatch, setKv, unsyncedCount, wipeLocal } from '../src/db';
 import { Account } from '../src/screens/Account';
 import { deleteAccount, syncNow } from '../src/sync';
 
 async function setup() {
-  const props = { onBack: jest.fn(), onSignedOut: jest.fn(), onDeleted: jest.fn() };
-  await render(<Account email="ada@example.com" {...props} />);
-  return props;
+  const props = { onBack: jest.fn(), onSignedOut: jest.fn(), onDeleted: jest.fn(), onWorkEmail: jest.fn() };
+  const view = await render(<Account email="ada@example.com" {...props} />);
+  return { ...props, view };
 }
 
 /** The deletion steps in the order they ran (FR-028: flush, delete, drop, sign out, wipe). */
@@ -59,12 +62,26 @@ describe('Account (FR-006, US4)', () => {
     expect(screen.getByTestId('account-email')).toHaveTextContent('ada@example.com');
   });
 
+  it('shows the work-email row as none, then the stored domain, and opens the flow on press (006 FR-012)', async () => {
+    const { onWorkEmail, view } = await setup();
+    expect(screen.getByTestId('account-work')).toHaveTextContent(/none$/);
+    await fireEvent.press(screen.getByTestId('account-work'));
+    expect(onWorkEmail).toHaveBeenCalledTimes(1);
+    (getKv as jest.Mock).mockImplementation((key: string) => (key === 'work_domain' ? 'acme.example' : null));
+    await view.unmount();
+    await setup();
+    expect(screen.getByTestId('account-work')).toHaveTextContent(/acme\.example$/);
+    expect(screen.getByTestId('account-work')).not.toHaveTextContent(/none/);
+  });
+
   it('sign-out syncs first, then signs out without touching local rows', async () => {
     const { onSignedOut } = await setup();
     await fireEvent.press(screen.getByTestId('sign-out'));
     expect(syncNow).toHaveBeenCalledTimes(1);
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(wipeLocal).not.toHaveBeenCalled();
+    // 006 SC-009: sign-out leaves every kv key and payer_signal row in place.
+    expect(setKv).not.toHaveBeenCalled();
     expect(onSignedOut).toHaveBeenCalledTimes(1);
   });
 

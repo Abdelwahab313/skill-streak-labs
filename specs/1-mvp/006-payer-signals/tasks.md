@@ -338,7 +338,7 @@ additions, tested with no renderer.
   of onboarding when a sign-in from there lands on an empty account (FR-009
   "never in onboarding"); covered by an app.test case. Three existing
   app.test cases gained a `work-skip` press where the first sign-in now ends.
-- [ ] T018 [US2] Add the `work email` row to
+- [x] T018 [US2] Add the `work email` row to
   `apps/mobile/src/screens/Account.tsx` (`testID="account-work"`, value
   `getKv('work_domain') ?? t('account.workNone')`, `onWorkEmail` prop →
   `App.tsx` sets `workFrom = 'account'`, view `workemail`). Cases in
