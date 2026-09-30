@@ -132,13 +132,21 @@ type InstallDayDone struct {
 	ReceivedAt pgtype.Timestamptz
 }
 
+type InstallDayEmpty struct {
+	InstallID  pgtype.UUID
+	LocalDay   pgtype.Date
+	ReceivedAt pgtype.Timestamptz
+}
+
 type Learner struct {
-	ID         pgtype.UUID
-	CreatedAt  pgtype.Timestamptz
-	TimeZone   pgtype.Text
-	AppVersion pgtype.Text
-	Platform   pgtype.Text
-	LastSyncAt pgtype.Timestamptz
+	ID             pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+	TimeZone       pgtype.Text
+	AppVersion     pgtype.Text
+	Platform       pgtype.Text
+	LastSyncAt     pgtype.Timestamptz
+	ReminderOn     bool
+	ReminderMinute int32
 }
 
 type PayerSignal struct {
@@ -150,6 +158,27 @@ type PayerSignal struct {
 	Domain     pgtype.Text
 	At         pgtype.Timestamptz
 	ReceivedAt pgtype.Timestamptz
+}
+
+type PushSend struct {
+	ID        pgtype.UUID
+	InstallID pgtype.UUID
+	LocalDay  pgtype.Date
+	Attempts  int32
+	Ticket    pgtype.Text
+	Status    string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type PushToken struct {
+	InstallID  pgtype.UUID
+	Token      string
+	Platform   string
+	TimeZone   string
+	UpdatedAt  pgtype.Timestamptz
+	LastSeenAt pgtype.Timestamptz
+	DisabledAt pgtype.Timestamptz
 }
 
 type Review struct {

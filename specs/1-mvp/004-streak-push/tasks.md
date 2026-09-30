@@ -110,11 +110,12 @@ after C2. E after D and the T021 gate.
 - [x] T007 [US1] [US4] Migration `api/db/migrations/00006_streak_push.sql`
   per data-model.md. **Verify**: `go -C api test -run TestMigrations ./...`
   passes (up, down to 5, up; `main_test.go`).
-- [ ] T008 [US1] [US4] Queries `api/db/queries/streak.sql`
+- [x] T008 [US1] [US4] Queries `api/db/queries/streak.sql`
   (`LearnerDayRecords`, `SetReminder`, `GetReminder`) and `push.sql`
-  (`UpsertPushToken`, `InsertEmptyDays`, `OtherInstallTokens`,
-  `InsertPushSend`, `PendingPushSends`, `UpdatePushSend`, `DisablePushToken`,
-  `DeleteInstallStreakRows`); `sqlc generate`. **Verify**: `go -C api build
+  (`UpsertPushToken`, `InsertEmptyDay`, `InstallToken`, `CancelTargets`,
+  `InsertPushSend`, `PendingPushSends`, `UpdatePushSend`, `ObsoletePushSends`,
+  `DisablePushToken`, `DeletePushTokens`, `DeletePushSends`,
+  `DeleteEmptyDays`); `sqlc generate`. **Verify**: `go -C api build
   ./...` and `go -C api vet ./...` exit 0.
 - [ ] T009 [US1] [US2] `api/streak.go` mirror of `computeStreak`;
   `api/streak_test.go` runs every case of `testdata/streak.json`. **Verify**:

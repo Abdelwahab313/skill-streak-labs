@@ -71,6 +71,56 @@ func (b *InsertActiveTrackBatchResults) Close() error {
 	return b.br.Close()
 }
 
+const insertEmptyDay = `-- name: InsertEmptyDay :batchexec
+INSERT INTO install_day_empty (install_id, local_day) VALUES ($1, $2)
+ON CONFLICT (install_id, local_day) DO NOTHING
+`
+
+type InsertEmptyDayBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type InsertEmptyDayParams struct {
+	InstallID pgtype.UUID
+	LocalDay  pgtype.Date
+}
+
+func (q *Queries) InsertEmptyDay(ctx context.Context, arg []InsertEmptyDayParams) *InsertEmptyDayBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.InstallID,
+			a.LocalDay,
+		}
+		batch.Queue(insertEmptyDay, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &InsertEmptyDayBatchResults{br, len(arg), false}
+}
+
+func (b *InsertEmptyDayBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *InsertEmptyDayBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const insertInstallDay = `-- name: InsertInstallDay :batchexec
 INSERT INTO install_day_done (install_id, local_day, done_at, time_zone)
 VALUES ($1, $2, $3, $4)
