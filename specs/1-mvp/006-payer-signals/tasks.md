@@ -132,7 +132,7 @@ additions, tested with no renderer.
   one package (+9 lines); `domains.json` parses to 14,324 strings (`node -e`);
   raw file 267.8 KB on disk. **Open**: the bundle measurement half waits for
   T017 (the mobile import); the plan.md row stays partly verified until then.
-- [ ] T005 [US1] Create `packages/app/test/doors.test.ts` before the code
+- [x] T005 [US1] Create `packages/app/test/doors.test.ts` before the code
   (node env), against contracts/flows.ts: (a) SC-001 loop: start with
   `daysDone = 0`, day `2027-01-01`; for 60 days increment `daysDone`, call
   `decideDoor`, and when it returns a door apply the same `kv` updates the
