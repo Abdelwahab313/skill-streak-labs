@@ -335,7 +335,7 @@ implemented and unit-tested; the content loader; the boot sequence.
   `pending` contains it; a version change → old keys deleted; `merge`
   version equals `bank_version`. Then `apps/web/src/content/{manifest,cache,load,merge}.ts`
   per data-model.md "Boot algorithm". **Verify**: test passes.
-- [ ] T017 [US1] Write `apps/web/src/ports/index.ts` (`Ports` composed from
+- [x] T017 [US1] Write `apps/web/src/ports/index.ts` (`Ports` composed from
   T011–T015 plus `log` with `console.log` and `performance.mark`) and
   `apps/web/src/boot/boot.ts` (`boot(): Promise<BootResult>`: guard →
   store → content → ports; on a guard failure returns `{ guard }` and no
@@ -346,7 +346,13 @@ implemented and unit-tested; the content loader; the boot sequence.
   short-circuit; a bound store; `keepWhich` read. **Verify**: test passes;
   `pnpm --filter web dev` serves a page whose console shows no error and
   whose response carries the two isolation headers (`curl -sI
-  http://localhost:5173/ | grep -i cross-origin` prints both).
+  http://localhost:5173/ | grep -i cross-origin` prints both). Done
+  2026-09-30: `boot(deps)` takes its store, ports, cache and fetch as
+  `BootDeps` (`browserDeps()` in the page); 3 cases. Headless Chromium on
+  `vite dev` against a local API on `ss-pg`: the page renders `ok` with no
+  console error; a second tab in the same profile renders `guard.otherTab`.
+  A page whose open failed cannot reopen in place (`Invalid VFS state`), so
+  the guard's retry reloads the page (T035).
 - [x] T018 [P] [US4] Add to `docs/design/states.md` the "Content" and
   "Browser guard" tables (data-model.md "Design data 012 adds") and the
   Tracks-row note, and add the 11 web copy keys with the Terminal and Plain

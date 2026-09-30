@@ -1,0 +1,58 @@
+import { describe, expect, it, vi } from 'vitest';
+import { makePorts } from '../../../../packages/app/test/fakes';
+import { boot, type BootDeps } from '../../src/boot/boot';
+
+const cache = { match: vi.fn(async () => undefined), put: vi.fn(async () => {}), keys: vi.fn(async () => []), delete: vi.fn(async () => true) };
+
+function deps(over: Partial<BootDeps> = {}): BootDeps {
+  const ports = makePorts();
+  return {
+    openStore: vi.fn(async () => 'ok' as const),
+    createPorts: vi.fn(() => ports),
+    openCache: vi.fn(async () => cache as never),
+    fetch: vi.fn(async () => {
+      throw new TypeError('offline');
+    }) as never,
+    apiUrl: 'http://api.test',
+    ...over,
+  };
+}
+
+describe('boot', () => {
+  it('stops at the guard: no ports, no content', async () => {
+    const d = deps({ openStore: vi.fn(async () => 'otherTab' as const) });
+    expect(await boot(d)).toEqual({ guard: 'otherTab' });
+    expect(d.createPorts).not.toHaveBeenCalled();
+    expect(d.openCache).not.toHaveBeenCalled();
+  });
+
+  it('opens the store before the ports and hands over the content state', async () => {
+    const order: string[] = [];
+    const d = deps();
+    const create = d.createPorts;
+    d.openStore = vi.fn(async () => {
+      order.push('store');
+      return 'ok' as const;
+    });
+    d.createPorts = vi.fn(() => {
+      order.push('ports');
+      return create();
+    });
+    const r = await boot(d);
+    expect(order).toEqual(['store', 'ports']);
+    if ('guard' in r && r.guard) throw new Error('guarded');
+    expect(r.version).toBe('1.0.0');
+    expect(r.content.state).toBe('offline_first_visit');
+    expect(r.bundle).toBeNull();
+    expect(r.keepWhich).toBeNull();
+  });
+
+  it('reads a pending keep-which choice', async () => {
+    const ports = makePorts();
+    const me = { learner_id: 'l1', summary: { days_done: 3, active_tracks: ['go'] } };
+    ports.storage.setKv('keep_which_pending', JSON.stringify(me));
+    const r = await boot(deps({ createPorts: () => ports }));
+    if ('guard' in r && r.guard) throw new Error('guarded');
+    expect(r.keepWhich).toEqual(me);
+  });
+});
