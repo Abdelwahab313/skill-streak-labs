@@ -18,11 +18,17 @@ export async function reminderPermission(): Promise<Permission> {
   return p.status === 'denied' || !p.canAskAgain ? 'denied' : 'undetermined';
 }
 
-/** From the profile row only, never at first launch or in onboarding (FR-008). */
-export async function requestReminderPermission(): Promise<Permission> {
+// Android posts to a channel that must exist; a permission granted without the request below
+// (Android 12 and older, or granted earlier) would otherwise leave the reminder on Expo's fallback.
+async function ensureChannel(): Promise<void> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Daily reminder', importance: Notifications.AndroidImportance.DEFAULT });
   }
+}
+
+/** From the profile row only, never at first launch or in onboarding (FR-008). */
+export async function requestReminderPermission(): Promise<Permission> {
+  await ensureChannel();
   await Notifications.requestPermissionsAsync();
   return reminderPermission();
 }
@@ -52,6 +58,7 @@ async function assertNow(now: Date, zone: string): Promise<void> {
   });
   if (plan.key === db.getKv('reminder_for')) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
+  if (plan.at.length > 0) await ensureChannel();
   const copy = copyFor(readSkin(db));
   for (const date of plan.at) {
     await Notifications.scheduleNotificationAsync({
@@ -60,6 +67,16 @@ async function assertNow(now: Date, zone: string): Promise<void> {
     });
   }
   db.setKv('reminder_for', plan.key);
+}
+
+/** 004 SC-003: a tap on the reminder opens today's screen, from a cold start or the background. */
+export function onReminderOpened(open: () => void): () => void {
+  const isReminder = (r: Notifications.NotificationResponse | null) => r?.notification.request.content.data?.kind === 'reminder';
+  Notifications.getLastNotificationResponseAsync().then((r) => isReminder(r) && open(), () => {});
+  const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+    if (isReminder(r)) open();
+  });
+  return () => sub.remove();
 }
 
 /** After account deletion (FR-014): nothing stays scheduled. */

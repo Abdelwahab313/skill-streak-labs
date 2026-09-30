@@ -89,6 +89,7 @@ jest.mock('../src/reminder', () => ({
   assertReminder: jest.fn(async () => {}),
   cancelAllReminders: jest.fn(async () => {}),
   registerPush: jest.fn(async () => {}),
+  onReminderOpened: jest.fn(() => () => {}),
   reminderPermission: jest.fn(async () => 'undetermined'),
   requestReminderPermission: jest.fn(async () => 'granted'),
 }));

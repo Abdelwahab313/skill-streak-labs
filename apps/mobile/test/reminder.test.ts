@@ -22,13 +22,15 @@ jest.mock('expo-notifications', () => ({
   getExpoPushTokenAsync: jest.fn(async () => ({ data: 'ExponentPushToken[t]' })),
   addPushTokenListener: jest.fn(() => ({ remove: jest.fn() })),
   addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  getLastNotificationResponseAsync: jest.fn(async () => null),
   registerTaskAsync: jest.fn(async () => null),
 }));
 
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
-import { assertReminder, cancelAllReminders, DAY_DONE_TASK, reminderPermission, registerPush, requestReminderPermission } from '../src/reminder';
+import { assertReminder, cancelAllReminders, DAY_DONE_TASK, onReminderOpened, reminderPermission, registerPush, requestReminderPermission } from '../src/reminder';
 
 const N = Notifications as jest.Mocked<typeof Notifications>;
 // Defined once at import; captured before beforeEach clears the mock's calls.
@@ -147,5 +149,33 @@ describe('permission and push (004 FR-008, FR-012)', () => {
     await cancelAllReminders();
     expect(N.cancelAllScheduledNotificationsAsync).toHaveBeenCalled();
     expect(mockKv.get('reminder_for')).toBe('none');
+  });
+});
+
+describe('reminder channel and tap (004 SC-003)', () => {
+  it('creates the reminder channel before scheduling when the permission was never requested here', async () => {
+    const os = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    try {
+      await assertReminder(new Date('2026-12-11T11:00:00Z'), BERLIN);
+      expect(N.setNotificationChannelAsync).toHaveBeenCalledWith('reminder', expect.objectContaining({ name: 'Daily reminder' }));
+      expect(N.setNotificationChannelAsync.mock.invocationCallOrder[0]!).toBeLessThan(N.scheduleNotificationAsync.mock.invocationCallOrder[0]!);
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+    }
+  });
+
+  it('opens today on a reminder tap, cold or warm, and ignores other notifications', async () => {
+    const open = jest.fn();
+    const reminder = { notification: { request: { content: { data: { kind: 'reminder' } } } } };
+    N.getLastNotificationResponseAsync.mockResolvedValueOnce(reminder as never);
+    const off = onReminderOpened(open);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(open).toHaveBeenCalledTimes(1);
+    const listener = N.addNotificationResponseReceivedListener.mock.calls[0]![0];
+    listener(reminder as never);
+    listener({ notification: { request: { content: { data: { kind: 'day_done' } } } } } as never);
+    expect(open).toHaveBeenCalledTimes(2);
+    off();
   });
 });

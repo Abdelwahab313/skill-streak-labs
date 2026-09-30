@@ -226,7 +226,21 @@ after C2. E after D and the T021 gate.
 - [ ] T023 [device] [US3] SC-003: reminder 2 minutes ahead, session not done
   → one notification within 60 s, tap opens today's session; next scripted
   day, done 1 minute before → none within 5 minutes. **Verify**: observed;
-  `adb shell dumpsys notification` output noted here.
+  `adb shell dumpsys notification` output noted here. Run 2026-09-30 on the AVD dev build: one
+  notification per day at 19:00 with the session not done, posted at
+  19:00:50 (12-11), 19:01:27 (12-12), 19:01:25 (12-13, `when=1797181285447`):
+  Android holds the one-shot as an inexact `RTC_WAKEUP` (`dumpsys alarm`:
+  `window=+49s`, `maxWhenElapsed=+1m50s`), so the 60 s bound held once in
+  three. **Open for the coordinator**: SC-003's 60 s cannot hold without the
+  exact-alarm permission 004 declined; the spec bound needs the owner's call
+  (for example "within 2 minutes"). Fixed on the way: the notification went to
+  Expo's fallback channel whenever the permission was already granted (the
+  channel was created only in `requestReminderPermission`), so `assertReminder`
+  now creates the `reminder` channel before scheduling; 12-13 posted on
+  `channel=reminder`. A tap opened the app where it was left (Profile); a
+  reminder tap now routes to today (`onReminderOpened`), and on 12-13 it opened
+  `card` from Profile. 12-14: session done at 10:00, clock to 18:59, no
+  notification through 19:05:03 (`dumpsys notification` count 0).
 - [ ] T024 [device] [US3] SC-006: deny the permission → the row says so,
   `getAllScheduledNotificationsAsync` is empty (log line), the streak still
   updates. **Verify**: observed and recorded.

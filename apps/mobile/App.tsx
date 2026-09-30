@@ -10,7 +10,7 @@ import { clock } from './src/clock';
 import { getKv, setKv } from './src/db';
 import * as db from './src/db';
 import { ports } from './src/ports';
-import { assertReminder, cancelAllReminders, registerPush } from './src/reminder';
+import { assertReminder, cancelAllReminders, onReminderOpened, registerPush } from './src/reminder';
 import { onSynced } from './src/sync';
 import { colors, fonts, radius, space, typeStyle } from './src/theme';
 import { useWidgetSync } from './src/widget';
@@ -92,7 +92,12 @@ export default function App() {
     };
     Linking.getInitialURL().then(open, () => {});
     const sub = Linking.addEventListener('url', (e) => open(e.url));
-    return () => sub.remove();
+    // 004 SC-003: the reminder's tap lands on today's screen the same way.
+    const offReminder = onReminderOpened(() => open('skillstreak://today'));
+    return () => {
+      sub.remove();
+      offReminder();
+    };
   }, []);
 
   const cardOnScreen = fontsLoaded && screen === 'today' && dayScreen === 'session';
