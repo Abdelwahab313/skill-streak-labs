@@ -7,7 +7,7 @@ Thank you for helping. SkillStreak is a daily quiz that keeps the tech skills yo
 
 One request before anything else: please sign in with <email> before your first session so we can leave you out of the numbers.
 
-Install it here, on iPhone or Android: https://skillstreak.invalid/beta/install?src=SRC
+Install it here, on iPhone or Android: https://skillstreak.invalid/beta/install
 
 A daily session takes about 3 minutes. The ask: do your session most days for 30 days; that is the whole test.
 
