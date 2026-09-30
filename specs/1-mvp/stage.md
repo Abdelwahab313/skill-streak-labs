@@ -166,11 +166,9 @@ in a grill:
 
 These run alongside the build rather than at their feature's slot.
 
-- **Recruitment channel.** Owner: the user. Deferred on 2026-09-28: 003
-  proceeds without a named channel and the channel is settled in 009. The
-  user accepted the risk that this leaves little slack before the checkpoint,
-  since reaching a 50-learner beta cohort is the highest-cost assumption
-  (see Claims).
+- **Recruitment channel.** Owner: the user. Decided 2026-09-30 in 009
+  spec.md Decisions: developer communities and the founder's network as the
+  base, Product Hunt on launch day, one newsletter slot as the W4 backstop.
 - **Supabase or self-hosted Postgres and auth.** Decided 2026-09-28:
   Supabase as managed Postgres and auth only
   ([ADR-0006](../../docs/adr/0006-supabase-postgres-and-auth.md)).

@@ -4,9 +4,9 @@
 
 **Created**: 2026-09-29
 
-**Status**: Draft (written 2026-09-29 under the owner's pre-authorisation; the
-decisions in "Decisions proposed" are the author's and await the owner's
-confirmation before `plan.md` is approved)
+**Status**: Approved 2026-09-30. The owner kept the device-local reminder with a
+server-sent silent cancel when deciding ADR-0014 and ADR-0015; the other
+decisions below stand under the 2026-09-29 blanket approval.
 
 **Input**: `specs/1-mvp/stage.md` candidate feature 004: "authoritative streak,
 timezone handling, and push reminder", within the stage scope items "Streak,
@@ -46,7 +46,7 @@ What 001–003 and 005 already provide, and 004 builds on rather than repeats:
   (`apps/mobile/src/sync.ts` `noteTimeZone`, `kv.tz`) and sends it to the
   server when signed in.
 
-## Decisions proposed (author, 2026-09-29; owner to confirm)
+## Decisions
 
 1. **The streak counts daily sessions done, on the device's local days.** It
    is the number of consecutive local days, ending today or yesterday, on

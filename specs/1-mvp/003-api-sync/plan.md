@@ -310,9 +310,8 @@ apps/mobile/test/{migrations,sync}.test.ts  # extended / new
 
 ## Needs a user decision (not blocking tasks.md)
 
-- **API host.** Not needed to build or verify 003 (local API), but needed
-  before 004 (push scheduling needs an always-on process) and beta. research.md
-  left Fly.io pricing unverified.
+- **API host.** Decided 2026-09-30: one pinned Fly.io Machine in `fra`
+  ([ADR-0015](../../../docs/adr/0015-api-on-fly-io-frankfurt.md)).
 - **SMTP provider for email codes.** Supabase's built-in SMTP sends only to
   team members, 2 per hour (research.md section 2). Fine for dev; beta needs
   a custom provider.

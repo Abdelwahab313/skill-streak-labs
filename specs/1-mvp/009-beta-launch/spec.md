@@ -622,32 +622,22 @@ test cap and nothing above it without a new decision.
 - **Play developer account verification takes up to 5 days** (Google's own
   figure) plus the Android-device check for new personal accounts.
 
-## Decisions needing an ADR (flagged, not taken)
+## Decisions
 
-1. **Store account type: individual or organisation.** Individual: fastest
-   (no D-U-N-S, no legal entity), $99/year Apple and $25 once Google, but
-   Apple lists the founder's personal legal name as the seller, and a
-   personal Play account created after 2023-11-13 must run a 12-tester,
-   14-day closed test before production (irrelevant for the beta, relevant
-   for stage 2). Organisation: a legal entity and a D-U-N-S number on both
-   stores, seller name is the company, no personal-account testing rule on
-   Play. Switching later: Apple can convert an individual membership to an
-   organisation (assumed); Play cannot convert a personal account and the
-   app would be transferred to a new organisation account (assumed).
-   Recommendation: individual now, because the beta needs no production
-   release and the timebox is 82 days from today; revisit at the stage-2
-   grill.
-2. **OTA updates in the beta build (`expo-updates`) on or off.** On: bug
-   fixes reach every install at the next open without a store round-trip,
-   at the cost of one dependency, a runtime that checks for updates at
-   launch, and the discipline in FR-009. Off: every fix is a new build plus
-   Beta App Review for anything "significant" (Apple guideline 2.2). Hard to
-   reverse once installs exist, because a build without `expo-updates`
-   cannot be reached OTA. Recommendation: on, with FR-009 as the policy.
-
-Not an ADR but the owner's call, recorded in `tasks.md` as user-owned:
-the recruitment channel, the paid budget cap, the invite copy sign-off, the
-launch date confirmation.
+1. Store account type: individual on both stores
+   ([ADR-0016](../../../docs/adr/0016-individual-store-accounts.md)).
+2. OTA updates in the beta build: on, under FR-009
+   ([ADR-0017](../../../docs/adr/0017-ota-updates-in-beta.md)).
+3. Recruitment channels (owner, 2026-09-30): A (developer communities) and
+   B (founder's network) as the base over W1–W3, E (Product Hunt) on L, and
+   C (one newsletter slot) as the backstop, booked for W4 only if the waiting
+   list is under 60 on L − 7. D (paid ads) is not used. Paid budget cap: $500
+   without a new decision. Slugs: `hn`, `r-kubernetes`, `r-devops`,
+   `r-golang`, `r-experienceddevs`, `devto`, `lobsters`, `cncf-slack`,
+   `linkedin`, `x`, `ph`, `nl-<name>`.
+4. Still the owner's (T008, T019): the three dry-run testers, whether an
+   Android-first launch is acceptable if Beta App Review has not passed by
+   L − 3, the invite copy sign-off, the launch date confirmation.
 
 ## Conflicts with stale docs
 
@@ -704,7 +694,7 @@ launch date confirmation.
 | The launch deadline is 2026-12-20 with one slip to 2027-01-17; a learner counts only if day 0 ≤ launch + 26 (day 30 ≤ launch + 56) | Verified: `docs/adr/0004`, `docs/adr/0008` "Consequences", 2026-09-29 |
 | Dates for L = 2026-12-20: L − 21 = 2026-11-29, L − 14 = 2026-12-06, L − 7 = 2026-12-13, L + 24 = 2027-01-13, L + 26 = 2027-01-15, L + 27 = 2027-01-16, L + 45 = 2027-02-03, L + 56 = 2027-02-14, L + 63 = 2027-02-21; for L = 2027-01-17: L + 26 = 2027-02-12, L + 56 = 2027-03-14, L + 63 = 2027-03-21; today to 2026-12-20 is 82 days | Verified: Python `datetime` arithmetic, 2026-09-29 (L + 45 and L + 24 computed the same way) |
 | Supabase must be on Pro before the first beta tester installs | Verified: `docs/adr/0006-supabase-postgres-and-auth.md:16`, 2026-09-29 |
-| 004's push provider and the API host are undecided | Verified: `specs/1-mvp/004-streak-push/plan.md:166-202` ("Decisions needing an ADR"), `003-api-sync/tasks.md` T005 open, 2026-09-29 |
+| 004's push provider is Expo Push Service and the API host is one pinned Fly.io Machine in `fra` | Verified: `docs/adr/0014-expo-push-service-for-remote-push.md`, `docs/adr/0015-api-on-fly-io-frankfurt.md`, 2026-09-30 |
 | The final-check task ids: 001 T037, 002 T025, 003 T043, 005 T029 (done), 006 T024, 011 T043; the outside-tester tasks 001 T036 and 002 T024 are open | Verified: each `tasks.md`, 2026-09-29 |
 | Funnel rates, channel yields, newsletter prices and lead times | Assumed, see Assumptions; measured by SC-001–SC-003 |
 

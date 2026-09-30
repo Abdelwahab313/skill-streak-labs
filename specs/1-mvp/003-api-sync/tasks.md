@@ -65,7 +65,7 @@ block only the live and on-device sign-in checks named below.
 - [ ] T002 **User-owned.** Create Google Cloud OAuth clients: web (its id is `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`), Android with the debug and release SHA-1 (`./gradlew signingReport` from the dev build), and iOS (for the plugin's `iosUrlScheme`). Enable the Google provider in the Supabase dev project with the web client. **Blocks**: T039; T024 uses a placeholder `iosUrlScheme` until this lands. **Verify**: the Supabase Google provider shows enabled with the web client id.
 - [ ] T003 **User-owned.** Join the Apple Developer Program; create the Sign in with Apple capability for `com.skillstreak.mobile` and enable the Apple provider in Supabase. **Blocks**: T040. **Verify**: the Supabase Apple provider shows enabled.
 - [ ] T004 **User-owned.** Pick an SMTP provider for email codes and set it in Supabase Auth. Dev works without it: the built-in sender reaches team members only, 2 per hour (research.md section 2). **Blocks**: beta launch (009), not 003. **Verify**: a code email reaches an address that is not a Supabase team member.
-- [ ] T005 **User-owned.** Choose where the API runs. **Blocks**: 004 (push needs an always-on process) and beta, not 003; every 003 check runs against the local API. **Verify**: the choice is recorded in plan.md "Needs a user decision", replacing that bullet.
+- [x] T005 **User-owned.** Choose where the API runs. **Blocks**: 004 (push needs an always-on process) and beta, not 003; every 003 check runs against the local API. **Verify**: the choice is recorded in plan.md "Needs a user decision", replacing that bullet.
 
 **Checkpoint**: none of Phases 2–4 depend on this phase.
 

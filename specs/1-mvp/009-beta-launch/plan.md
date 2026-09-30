@@ -47,7 +47,7 @@ impossible during a rejection loop.
 **Stores**: App Store Connect (TestFlight internal group `dry-run`,
 external group `beta` with a public link) and Google Play Console (internal
 testing track, closed testing track `beta`). Account type is the owner's
-decision (spec "Decisions needing an ADR" 1); this plan assumes individual.
+decision: individual ([ADR-0016](../../../docs/adr/0016-individual-store-accounts.md)).
 
 **Site**: Astro 7 as 007 (`apps/site/`); one new page using 007's
 `Base.astro` layout and tokens.

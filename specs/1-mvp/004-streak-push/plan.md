@@ -2,11 +2,11 @@
 
 **Branch**: `main` (no feature branches) | **Date**: 2026-09-29 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Draft. Stopped at "Decisions needing an ADR" (below): the push
-provider and the always-on host are hard-to-reverse choices with viable
-alternatives, so no `tasks.md` and no code until the owner decides. The
-spec's own proposed decisions (spec.md "Decisions proposed") also await the
-owner.
+**Status**: Approved 2026-09-30. Push provider: Expo Push Service
+([ADR-0014](../../../docs/adr/0014-expo-push-service-for-remote-push.md)).
+API host: one pinned Fly.io Machine in `fra`
+([ADR-0015](../../../docs/adr/0015-api-on-fly-io-frankfurt.md)). The
+reminder stays device-local, with a server-sent silent cancel.
 
 **Input**: Feature specification from `specs/1-mvp/004-streak-push/spec.md`
 (draft 2026-09-29)
@@ -163,52 +163,16 @@ once). Written to `api/testdata/streak.json`.
 | SC-003, SC-006 | AVD: reminder in 2 minutes; denied permission | device |
 | iOS | not checkable on this Mac (no simulator); TestFlight build, user-owned | pending-user |
 
-## Decisions needing an ADR (stopped here)
+## Decisions
 
-Both are hard to reverse once tokens are in the field and learners depend on
-the reminder. The options were weighed with the facts in research.md; the
-recommendation is the author's and needs the owner's decision, recorded as
-an ADR, before `tasks.md` is written.
-
-### 1. Push provider for the silent cancel (and any future remote push)
-
-| Option | For | Against |
-| --- | --- | --- |
-| **A. Expo Push Service** (`exp.host/--/api/v2/push/send`) | Free; one HTTP call from Go for both platforms; tokens stable across APNs key rotation; receipts and `DeviceNotRegistered` handled for us; the app is already Expo and 009 will need an EAS project id for builds anyway | Depends on Expo's service and account; credentials (FCM V1 JSON, APNs key) still have to be uploaded to Expo; 600/s cap (irrelevant at MVP scale) |
-| **B. Direct FCM v1 from Go** (`firebase-admin-go`), iOS through FCM's APNs bridge | No Expo runtime dependency; one provider for both platforms | Needs a Firebase project and its service account in the API; iOS via FCM still needs the APNs key in Firebase; device tokens rotate and must be re-registered; more Go code and one more Google account to keep |
-| **C. Direct FCM for Android and direct APNs (HTTP/2, `.p8`) for iOS** | No third party between us and the platforms | Two senders, two credential kinds, the most code; nothing at MVP scale justifies it |
-| **D. No remote push at all** (the sync fallback only) | Zero provider dependency; the reminder still works | A multi-device learner can get a reminder for a day already done until their next app open; the stage says the API owns "push scheduling", which this reads as narrowly as possible |
-
-**Recommendation: A**, with D as the explicit fallback path already in the
-spec (FR-009's "left to the install's next sync"). The cost of A is an Expo
-account and two credential uploads, both of which 009's beta build needs
-regardless. If the owner would rather not depend on Expo's service, B is the
-next choice and the `pushSender` interface keeps the swap to one file.
-
-### 2. Where the always-on process runs (003 T005, now blocking)
-
-The reminder design needs no scheduler, so this is the API host only. It
-blocks 004's silent cancel and every beta learner's sync alike.
-
-| Option | For | Against |
-| --- | --- | --- |
-| **A. Fly.io, one `shared-cpu-1x` 512 MB Machine in `fra` or `ams`, `min_machines_running = 1`** | $3.19/month (256 MB: $1.94); EU region next to Supabase EU; Dockerfile deploy; no sleeping when pinned | Single machine, no HA (fine for a beta); Fly's billing needs a card from day one |
-| **B. Railway Hobby, `europe-west4`** | $5/month with $5 usage credit; simplest deploy from the repo; metered so idle is cheap | The $5 is always paid; services are not pinned by default (serverless sleeping is for functions, but confirm the API is not put to sleep) |
-| **C. Render web service, Frankfurt** | Blueprint file; familiar | Free tier spins down when idle (assumed, research.md 4), which breaks sync latency; the paid tier price was not verified |
-| **D. A VPS (Hetzner CX22 or similar) with systemd** | Cheapest per resource; full control | Patching, TLS, deploys and backups are the founder's job inside a 12-week timebox |
-
-**Recommendation: A** (Fly.io, `fra`, pinned to one running Machine),
-recorded as the 003 T005 decision as well. B is a fine second if the owner
-prefers a flat fee.
-
-### Not an ADR, but the owner's call (spec.md "Decisions proposed")
-
-The reminder being device-local with a server cancel (spec Decisions 4–5)
-rather than server-sent is the design that removes the scheduler. If the
-owner wants every reminder sent by the server (for example to change copy
-without an app release), the plan changes: a scheduler process, per-learner
-send times in the server's zone table, and the provider on every reminder.
-Say so before `tasks.md`.
+- Push provider for the silent cancel: Expo Push Service, behind the
+  `pushSender` interface ([ADR-0014](../../../docs/adr/0014-expo-push-service-for-remote-push.md)).
+  If a push is lost, the install's next sync cancels the reminder (FR-009).
+- API host: one Fly.io `shared-cpu-1x` 512 MB Machine in `fra`,
+  `min_machines_running = 1`, no scheduler process
+  ([ADR-0015](../../../docs/adr/0015-api-on-fly-io-frankfurt.md)); also 003 T005.
+- The reminder is device-local with a server cancel (spec.md Decisions 4–5),
+  kept by the owner on 2026-09-30.
 
 ## Ownership (sketch for tasks.md)
 
