@@ -12,6 +12,8 @@ export type { ColorName, Tokens, TypeRole } from './tokens';
 export { COPY, DEFAULT_SKIN, SKINS, SkinContext, copyFor, fill, isSkin, labelFontFor, useCopy } from './copy';
 export type { Copy, CopyKey, CopyMap, LabelFont, Skin } from './copy';
 export { readSkin, useSkin } from './skin';
+export { widgetRecord, widgetState } from './widget';
+export type { WidgetInput, WidgetRecord, WidgetState } from './widget';
 
 // Screen decisions
 export { decideAfterSignIn, pickDayScreen, signInPromptDue } from './screens';
