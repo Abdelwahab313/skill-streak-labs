@@ -573,7 +573,7 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   `/` shows `content.loading` until it is built. In Chromium against the
   local API: go + linux → a 12-card session, answered by keyboard, no
   console error.
-- [ ] T031 [P] [US4] Write `test/screens/profile.test.tsx` and
+- [x] T031 [P] [US4] Write `test/screens/profile.test.tsx` and
   `tracks.test.tsx` first: Profile rows link to `/profile/tracks` and
   `/profile/account` (or `/sign-in?from=/profile` when signed out); the skin
   `radiogroup` with `skin-terminal` checked by default; choosing
@@ -582,7 +582,8 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   rel="noopener">`; Tracks: goal changes, remove refused at one, add refused
   at three, `content.pending` under a track listed in `ContentState.pending`.
   Then `src/screens/{Profile,Tracks}.tsx`. **Verify**: tests pass (US4 AS2,
-  AS3; FR-024).
+  AS3; FR-024). Done 2026-09-30: profile 4 cases, tracks 5 cases; adding
+  a track re-runs the content loader (offline it stays `content.pending`).
 - [ ] T032 [US3] Write `test/screens/signin.test.tsx` and
   `authCallback.test.tsx` first: methods in order Google, Apple, email;
   `not now` navigates to `?from`; email → code step; errors through `t(key)`;

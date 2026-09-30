@@ -406,3 +406,67 @@ main {
 .amber {
   color: var(--color-amber);
 }
+
+/* --------------------------------------------------------- profile, tracks */
+
+.screen-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.screen-head [data-testid='active-count'] {
+  margin-left: auto;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-10);
+  height: var(--space-10);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+}
+
+.rows,
+.skins {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-6) var(--space-7);
+}
+
+.skins {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.skin {
+  padding: var(--space-4) var(--space-7);
+  color: var(--color-text-muted);
+}
+
+.skin[aria-checked='true'] {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+
+.link[disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (max-width: 600px) {
+  .back {
+    width: var(--space-11);
+    height: var(--space-11);
+  }
+}
