@@ -192,7 +192,7 @@ implemented and unit-tested; the content loader; the boot sequence.
   subsets a page uses); `literals.test.ts` still passes. Done 2026-09-30:
   one CSS file, 33.34 kB (16.40 kB gzipped), 26 faces, 26 `unicode-range`;
   `main.tsx` imports `./styles`.
-- [ ] T008 [US1] Move the learner record to the store. When `git status
+- [x] T008 [US1] Move the learner record to the store. When `git status
   --porcelain apps/mobile/src` is empty: create
   `packages/store/src/sqlite.ts` (`SqlDb`, `SqlParam`, `bind`) and
   `packages/store/src/db.ts` = `apps/mobile/src/db.ts` with line 103
@@ -211,7 +211,9 @@ implemented and unit-tested; the content loader; the boot sequence.
   run: store 44 tests (`db`, `migrations` on `openNodeDb()`), mobile 222
   tests, mobile `tsc --noEmit` 0; `expo export --platform android` bundles
   `store` through the workspace link (the bundle holds "store not bound").
-  **Pending device (lane E)**: open the AVD dev build, answer one card.
+  AVD 2026-09-30: the dev build on Metro (`--clear`, after `3d67903`) opened and
+  answered 12 cards a day on 11 scripted days (`fake-door.yaml`, last run
+  `2026-09-30_132845`), rows written through `store`.
 - [x] T009 [US2] Move the sync engine. `packages/store/src/sync.ts` =
   `createSync(deps)` from `apps/mobile/src/sync.ts:21-220` with the eight
   platform reads replaced by `SyncDeps` (data-model.md "sync engine");
