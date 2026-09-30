@@ -679,7 +679,7 @@ needs no browser passes under jsdom.
   reads), `api.ts`, `db.ts` (psql in `ss-pg`, `E2E_DB`), `clock.ts`;
   `smoke.spec.ts` passes. `curl -sI :4173/ | grep -ci cross-origin` = 2;
   `/profile` answers 200 from preview.
-- [ ] T038 [US1] [US4] `e2e/keyboard-urls.spec.ts`: keyboard only (`Tab`,
+- [x] T038 [US1] [US4] `e2e/keyboard-urls.spec.ts`: keyboard only (`Tab`,
   `Shift+Tab`, digits, `Enter`, `Space`, `Backspace`) through onboarding
   (`go`, `refresh`), a 12-card session and the Profile → Tracks → Profile →
   Account (signed out: `/sign-in?from=/profile`, `not now`) → `/` walk;
@@ -687,7 +687,14 @@ needs no browser passes under jsdom.
   reading order and its computed `outline-color` equals the accent ring
   token; assert the URL sequence and `page.goBack()` reversals per FR-002.
   **Verify**: passes; record the number of tab stops here (SC-005, US4
-  AS2).
+  AS2). Done 2026-09-30: passes in Chromium (preview + local API):
+  onboarding go/refresh, the 12-card session by digits, Enter and Tab (typed
+  field, reveal self-grade), the sign-in prompt → not now, Profile →
+  Tracks → Profile → sign-in → not now, then five back steps and one
+  forward. **40 tab stops**, each the next control in reading order with an
+  outline in `--color-accent-ring`. From the last control Chromium moves
+  focus to its own UI, and after a screen change it resumes from where the
+  removed control was; the helper allows both.
 - [ ] T039 [US1] `e2e/kill-safety.spec.ts`: 20 iterations, each a
   `page.reload()` at a random point (between cards, after a select, after
   Check) with the seed logged; after each reload the first card without a
