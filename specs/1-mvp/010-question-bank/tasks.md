@@ -178,40 +178,74 @@ and T016. Docs start after T025 (the commands they describe exist).
 - [x] T036 SC-006 and full suites with no database env set (`env -u DATABASE_URL -u DRAFT_URL -u BANK_READ_URL`): `pnpm --filter core test`, `pnpm --filter mobile test -- render-all`; then with `ss-pg` up: `UT`, `go -C api vet ./...`, `go -C api test ./...`. **Verify**: all pass; core and render-all still see 4,417 cards (SC-006).
 - [ ] T037 SC-003: an agent authors `sql-L1-01-nulls-three-valued` (12 questions, planned in the bank) from `docs/scenario-tracks-authoring-prompt.md` and AUTHORING.md, using only `changeset new`, `put --cs`, `get`, `changeset show --diff`; the owner reviews and merges it. The publish half is **blocked by T001**. **Verify**: `git log -p` of the agent's commits touches only `content/changes/`; no JSON was hand-written (the change set's entries came from YAML `put`); after T001, `bank.py publish <id>` succeeds in one command and `bank.py lesson-status --track sql` shows the lesson with 12 questions.
 - [ ] T038 SC-004 on the bank, **blocked by T001**: after T035 and T037, publish two more freeze-list change sets (the 28 Go frontmatter pins via `lesson`, and linux BR-03 q12 via `put`), then `bank.py rebuild --verify`. **Verify**: matches after import + 3 change sets.
-- [ ] T039 Final check: walk every FR-001…FR-013, SC-001…SC-006, each user story's acceptance scenarios and each edge case in spec.md against the task verifications, using the coverage table below, and write a "Final check" table in this file. **Verify**: every item traced to a passing task or marked pending-user with its blocking task; any gap becomes a new task here before 010 is called done.
+- [x] T039 Final check: walk every FR-001…FR-013, SC-001…SC-006, each user story's acceptance scenarios and each edge case in spec.md against the task verifications, using the coverage table below, and write a "Final check" table in this file. **Verify**: every item traced to a passing task or marked pending-user with its blocking task; any gap becomes a new task here before 010 is called done.
 
----
+### Final check (T039 walk, 2026-09-30)
 
-## Final check (T039, 2026-09-29)
+Runs of this walk on `ff9bd20` with `ss-pg` up: `UT` 104 tests OK in 59 s (the
+frozen-bank rule run: 0 errors, 0 warnings); `go -C api test -run
+'TestMigrations|TestContentSchema' ./...` ok; with no database env set,
+`pnpm --filter core test` 67/67 and `pnpm --filter mobile test -- render-all`
+14/14; the committed `content.json` has 4,417 cards over 12 tracks and no
+`bank_version` yet (the first publish, T035, writes it). Read-only on the draft
+as `bank_agent`: `bank.py check --draft` ran every rule over 5,262 questions
+with no rule problem; its one problem is the 012 `content.bundle` draft rows
+stamped by an earlier draft version than the latest `put`, which
+`bank.py bundle --draft` rewrites (not run: it writes the draft). `bank.py
+check` without `--draft` stops at `BANK_READ_URL is not set`: no bank exists
+before T001. `content/changes/published.log` does not exist: nothing is
+published.
 
-| Spec item | Status |
+| Item | Result |
 | --- | --- |
-| FR-001 tracks/lessons/questions/cross-listings/change sets | Verified: T007 migration, `TestContentSchema`; T027 import 17/471/5,238 |
-| FR-002 one row, columns + `doc` | Verified: T007, T009, T011, T015 (`test_db` re-hashes every read-back row) |
-| FR-003 DB checks + per-format schema on put/publish | Verified: T007 (`test_roles`), T012 (`test_schema`), T014, T020/T022 |
-| FR-004 put validates, records, applies; nothing on failure | Verified: T019/T020 `test_put` (AS1–AS3, quotas from `drafted`) |
-| FR-005 commands, JSON/YAML | Verified: T020, T022, T023, T025, T026; `bank.py --help` lists 13 |
-| FR-006 change set files only by bank.py, with base | Verified: T019 (`base` new/sha, first base kept) |
-| FR-007 publish: clean main, one txn, base/rule refuse, record, regenerate | Verified: T021/T022 `test_publish` |
-| FR-008 held from `track.held` | Verified: T017 `test_bundle` |
-| FR-009 refresh = bank + pending | Verified: T024/T025 `test_refresh` (full bank < 5 s) |
-| FR-010 read-only role for agents; only publish writes the bank | Verified locally: T007 `test_roles`; bank half pending-user (T001) |
-| FR-011 import from freeze + three checks before deletion | Verified: T002, T027, T028 (SC-001 outputs in plan.md) |
-| FR-012 docs describe the bank workflow | Verified: T029–T033 greps, T034 SC-002 grep |
-| FR-013 bundle contract + `bank_version` | Verified: T017/T018 (cards byte-equal), T036 |
-| SC-001 | Verified: T028 (4,417 cards equal; 5,238/5,238 rows; 0 YAML diffs) |
-| SC-002 | Verified: T034 (`git ls-files` empty; doc grep empty) |
-| SC-003 | Authoring half verified: T037 change set `cs-20260929-1941-sql-l1-01` (1 lesson, 12 put) written through `bank.py` only, commits b2c49c6 and 683fd8a touch only `content/changes/`, cold re-key 12/12, draft shows the lesson `verified` with 12 live (2026-09-29); publish half pending-user (T001/T035) |
-| SC-004 | Local half verified: T024 (`rebuild --verify` after import + 3 sets); bank half pending-user (T038) |
-| SC-005 | Verified: T021 `test_02_stale_base_fails_and_bank_is_unchanged` |
-| SC-006 | Verified: T036 (core 48, render-all 14, no DB env) |
-| US1 AS1–AS4 | Verified: T019/T020, T007 |
-| US2 AS1–AS5 | Verified: T021/T022 |
-| US3 AS1–AS4 | Verified: T028, T034 (`get linux-L4-02-numa-hugepages-q23 --draft --yaml`) |
-| US4 AS1–AS2 | Verified: T023 (`list` vs reader SQL, 42 go items missing a launch; 25 sql planned), T032 |
-| US5 AS1–AS3 | Local verified: T024/T025; bank half pending-user (T035, T038) |
-| Edge cases (move lesson, retire, held, duplicate new id, tab/space/backslash, DB unreachable) | Verified: T015, T017, T019, T021, T008/T009, T036 |
-| T001, T035, T038, T037 publish half | Pending-user: Supabase dev project + `bank_agent`/`bank_publisher` logins |
+| FR-001 | Pass: T006/T007 (`00002_content.sql` five tables, `track.held`, `lesson.status`/`target_q`; `TestContentSchema` ok); T027 `changeset show cs-20260929-1645-import` = 471 lesson, 5,238 put, 17 track |
+| FR-002 | Pass: T007 (`00002_content.sql:45-73` filterable columns + `doc jsonb`), T009/T011, T015 (`test_db.py:202` every row re-hashes to its stored `sha256`) |
+| FR-003 | Pass: T007 (`00002_content.sql:46-54` unique id, lesson FK, format and status checks), T012 (23 files in `content/schema/`, `test_schema`), T014 (`test_rules`), T020/T022 (`test_put.py:160`, `test_publish.py:137`) |
+| FR-004 | Pass: T019/T020 `test_put.py:142` (records and applies), `:160` (rule named, file and draft unchanged), `:174` (lesson quota named) |
+| FR-005 | Pass: T020, T022, T023, T025, T026; `bank.py --help` lists `get`, `list`, `put`, `retire`, `changeset`, `refresh`, `publish`, `check`, `rebuild` among its 14 subcommands; `get --yaml` (`test_put.py:142`) |
+| FR-006 | Pass: T019/T020 `test_put.py:134` (id, reason), `:188` (a second `put` keeps the first base); `changeset show` prints the author; T037 commits `b2c49c6`, `683fd8a` touch only the `bank.py`-written change set |
+| FR-007 | Pass: T021/T022 `test_publish.py:81` (one transaction, `change_set` row, `content.json` with `bank_version`), `:120`, `:137`, `:157` (non-`main`, dirty tree, missing `BANK_PUBLISH_URL` refuse) |
+| FR-008 | Pass: T017/T018 `test_bundle.py:48`; `bank_bundle.py:122` reads `track["held"]`, no track list in code |
+| FR-009 | Pass: T024/T025 `test_refresh.py:93` (bank + pending sets in id order), `:184` (full import refresh under 5 s) |
+| FR-010 | Pending-user: T001 (bank logins on the dev project). Local half pass: T007 `test_roles.py:70` (reader cannot write), `:83` (writer cannot delete questions), `:93` (API roles see nothing) |
+| FR-011 | Pass: T002 (`bank-freeze` = `fbeeab6`), T027, T028 (plan.md Claims row "SC-001"), T034 deletion after them (`61db49d`) |
+| FR-012 | Pass: T029–T033 greps re-run: no `validate_content`/`export_questions`/`exports/` in `CLAUDE.md`, `content/*.md`, `docs/*-prompt.md`; every format named in `content/SCHEMA.md`; 0 lesson-table rows in `content/TRACKS.md`, which points at `lesson-status` (l.12) |
+| FR-013 | Pass: T017/T018 `test_bundle.py:34` (tracks and cards equal `build_content.py` at the tag), `:67` (`bank_version`); `contracts/content-bundle.md` names `bank_version`; T036 |
+| SC-001 | Pass: T028, plan.md Claims row "SC-001": 4,417 vs 4,417 cards, 5,238/5,238 rows, 0 round-trip differences |
+| SC-002 | Pass: T034 (`61db49d`); re-run: `git ls-files 'content/*/*.md' exports scripts/validate_content.py` empty, no `docs/examples/` or `rekey_strip.py`; the remaining `validate_content.py` mentions are dated records (`docs/*-track-research-2026-09-28.md`, built specs 001–005, `stage.md` Claims), none instructs an edit |
+| SC-003 | Pending-user: T037 publish half (T001, then T035). Authoring half pass: `cs-20260929-1941-sql-l1-01` = 1 lesson, 12 put via `bank.py`; commits `b2c49c6`, `683fd8a` touch only `content/changes/`; draft `lesson-status --track sql` shows `sql-L1-01-nulls-three-valued verified, 12 live` |
+| SC-004 | Pending-user: T038 (after T035 and T037). Local half pass: T024 `test_refresh.py:126` (`rebuild --verify` after the import + 3 change sets) |
+| SC-005 | Pass: T021/T022 `test_publish.py:120` (second publish fails naming the question, the bank keeps the first version) |
+| SC-006 | Pass: T036; re-run this walk with no database env: core 67/67, render-all 14/14 |
+| US1 AS1 | Pass: T019/T020 `test_put.py:142` (one entry `base new`, 20-line code block byte-identical from `get --yaml --draft`) |
+| US1 AS2 | Pass: `test_put.py:160` |
+| US1 AS3 | Pass: `test_put.py:174` |
+| US1 AS4 | Pass: T006/T007 `test_roles.py:70` (`UPDATE`/`DELETE` as a `content_reader` login refused) |
+| US2 AS1 | Pass: `test_publish.py:81` |
+| US2 AS2 | Pass: `test_publish.py:120` |
+| US2 AS3 | Pass: `test_publish.py:137` (rolled back, no `change_set` row) |
+| US2 AS4 | Pass: `test_publish.py:150` |
+| US2 AS5 | Pass: `test_publish.py:157` |
+| US3 AS1 | Pass: T017 `test_bundle.py:34`, T028 check-bundle |
+| US3 AS2 | Pass: T028 check-rows (5,238/5,238; track, lesson and status counts equal; 471 lessons, 52 planned) |
+| US3 AS3 | Pass: T028 check-yaml (0 differences); T008/T009 `test_doc.py:102` |
+| US3 AS4 | Pass: T034 `61db49d` names `bank-freeze` `fbeeab6`; `get linux-L4-02-numa-hugepages-q23 --draft --yaml` prints the question (re-run) |
+| US4 AS1 | Pass: T023 `test_list.py:51` (each filter equals the reader-login SQL); re-run on the draft: `list --track go --launch missing` = 42 |
+| US4 AS2 | Pass: T023 `test_list.py:82`, T032 (TRACKS.md has no status); draft `lesson-status --track sql` = 24 planned, 4 verified |
+| US5 AS1 | Pass: T024/T025 `test_refresh.py:93` |
+| US5 AS2 | Pass: `test_refresh.py:117` (conflict names the question) |
+| US5 AS3 | Pending-user: T035 and T038 (production). Local half pass: `test_refresh.py:126` against a scratch bank |
+| Edge: question moves lesson | Pass: T015 `test_db.py:132`, `test_bundle.py:75`; learner `review.card_id` is text with no FK (`00001_init.sql:22`) |
+| Edge: question retired | Pass: `test_db.py:98` (retire never deletes), `test_bundle.py:58` (leaves the bundle); `base: new` on an existing id refused (`test_publish.py:132`) |
+| Edge: held-out track | Pass: publish and `apply_entries` have no held branch (`bank.py:342` only type-checks `held`); `test_bundle.py:48`; the held sql track took `cs-20260929-1941-sql-l1-01` through `put` like any other |
+| Edge: two change sets add the same new id | Pass: `test_put.py:217` (same draft), `test_publish.py:132` (at publish) |
+| Edge: tab, trailing space, backslash | Pass: T008/T009 `test_doc.py:29`; `test_put.py:142` round-trips tabs and a trailing space through `put`/`get` |
+| Edge: bank unreachable | Pass: T036 and this walk's no-env core and render-all runs |
+
+No gap. T039 is done; the open items are user-owned: T001 (Supabase dev
+project + `bank_agent`/`bank_publisher` logins) and what it blocks, T035, the
+publish half of T037 and T038. spec.md Claims row "A Supabase project can host
+a second schema that API roles cannot see" stays Assumed until T001.
 
 ## Dependencies & execution order
 
