@@ -149,7 +149,7 @@ additions, tested with no renderer.
   `error = 'field.errEmail'`, `sent` sets phase and `sentTo`, `hidden`
   nulls the door; a `tapped` in `invite` phase changes nothing. **Verify**:
   `pnpm --filter app test -- doors` runs and fails only on missing exports.
-- [ ] T006 [US1] Create `packages/app/src/flows/doors.ts`: the constants,
+- [x] T006 [US1] Create `packages/app/src/flows/doors.ts`: the constants,
   `DoorSchedule`, `readDoorSchedule`, `decideDoor`, `reduceDoors` per
   data-model.md "Doors". No import of `copy/`, `skin.ts` or anything under
   the boundary lists. **Verify**: `pnpm --filter app test -- doors` passes;
@@ -219,11 +219,14 @@ additions, tested with no renderer.
 
 ## Phase 3: Copy and guide (owner: B; parallel with Phase 2)
 
-- [ ] T011 [P] [US3] Add the 18 keys and values of data-model.md "Copy keys"
+- [x] T011 [P] [US3] Add the 18 keys and values of data-model.md "Copy keys"
   to `docs/design/copy/terminal.json` and `docs/design/copy/plain.json`, in
   the same order in both. **Verify**: `pnpm --filter app test -- copy`
   passes (identical key sets, placeholders balanced, the T010 SC-010 case);
-  `pnpm --filter app typecheck` exits 0 (US3 AS1, FR-014, FR-016).
+  `pnpm --filter app typecheck` exits 0 (US3 AS1, FR-014, FR-016). Landed
+  before T006 because `CopyKey` must hold `field.errEmail` for `doors.ts` to
+  typecheck; 113 keys in both files, same order (2026-09-30). The SC-010 case
+  is re-run under T010.
 - [ ] T012 [P] [US1] [US2] Add to `docs/design/states.md` the Done "door"
   block (none, offer, invite empty / prefilled / error, sent, hidden) and
   the WorkEmail screen table (loading n/a, empty, prefilled, error ×2, busy
