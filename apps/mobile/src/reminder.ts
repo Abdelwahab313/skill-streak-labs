@@ -3,7 +3,7 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
-import { copyFor, planReminders, readReminder, readSkin, type Permission } from 'app';
+import { copyFor, planReminders, readReminder, readSkin, serverStreak, type Permission } from 'app';
 import { localDay } from 'core';
 import app from '../app.json';
 import { clock } from './clock';
@@ -51,7 +51,8 @@ async function assertNow(now: Date, zone: string): Promise<void> {
     ...readReminder(db),
     permission: await reminderPermission(),
     today,
-    todayDone: session?.doneAt != null || db.getKv('day_done_remote') === today,
+    // Done here, on another install through the silent push (FR-009), or through the last sync (FR-006).
+    todayDone: session?.doneAt != null || db.getKv('day_done_remote') === today || serverStreak(db)?.last_done_day === today,
     todayEmpty: session !== null && session.cardIds.length === 0,
     now,
     timeZone: zone,

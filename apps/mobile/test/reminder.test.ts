@@ -83,6 +83,20 @@ describe('assertReminder (004 FR-005, FR-006, FR-013)', () => {
     expect(scheduled()[0]).toBe('2026-12-11T18:00:00.000Z');
   });
 
+  it('drops today when the last sync says another install finished today, keeps it when that was yesterday (FR-006, FR-009 fallback)', async () => {
+    const streak = (last: string) => JSON.stringify({ days: 3, freezes: 0, longest: 3, last_done_day: last, extended_today: true, restarts: 0 });
+    mockKv.set('streak_server', streak('2026-12-10'));
+    await assertReminder(noon, BERLIN);
+    expect(scheduled()).toHaveLength(13);
+    expect(scheduled()[0]).toBe('2026-12-11T18:00:00.000Z');
+
+    mockKv.set('streak_server', streak('2026-12-09'));
+    jest.clearAllMocks();
+    await assertReminder(noon, BERLIN);
+    expect(scheduled()).toHaveLength(14);
+    expect(scheduled()[0]).toBe('2026-12-10T18:00:00.000Z');
+  });
+
   it('moves the set when the zone changes', async () => {
     await assertReminder(noon, BERLIN);
     jest.clearAllMocks();

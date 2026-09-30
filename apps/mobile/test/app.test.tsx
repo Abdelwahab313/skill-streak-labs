@@ -69,8 +69,13 @@ jest.mock('../src/auth', () => ({
 }));
 
 // The real decision and timezone logic over the mocked db; network calls are stubs.
+const mockSynced = new Set<() => void>();
 jest.mock('../src/sync', () => ({
   ...jest.requireActual('../src/sync'),
+  onSynced: jest.fn((l: () => void) => {
+    mockSynced.add(l);
+    return () => mockSynced.delete(l);
+  }),
   syncNow: jest.fn(() => Promise.resolve()),
   getSyncStatus: jest.fn(() => 'ok'),
   putMe: jest.fn(),
@@ -190,6 +195,14 @@ describe('App reminder wiring (004 FR-005, FR-008)', () => {
     expect(registerPush).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('track-go')).toBeTruthy(); // onboarding
     expect(requestReminderPermission).not.toHaveBeenCalled();
+  });
+
+  it('re-asserts the reminder after every sync, so a day done on another install drops today (004 FR-006, FR-009)', async () => {
+    mockTracks = [];
+    await render(<App />);
+    (assertReminder as jest.Mock).mockClear();
+    mockSynced.forEach((l) => l());
+    expect(assertReminder).toHaveBeenCalledTimes(1);
   });
 });
 

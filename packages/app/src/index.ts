@@ -32,7 +32,7 @@ export { formatElapsed, nextSessionAt, payoffTimeline, summary } from './flows/d
 export type { Summary } from './flows/done';
 export { DEFAULT_REMINDER_MINUTE, REMINDER_DAYS, planReminders, readReminder, saveReminder, wallClock } from './flows/reminder';
 export type { Permission, ReminderInput, ReminderPlan, ReminderSetting } from './flows/reminder';
-export { readStreak, useStreak } from './flows/streak';
+export { readStreak, serverStreak, useStreak } from './flows/streak';
 export type { ShownStreak, StreakFlow } from './flows/streak';
 export { useAppView } from './flows/appView';
 export type { AppView, Today } from './flows/appView';

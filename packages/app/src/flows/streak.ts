@@ -13,7 +13,8 @@ function dayBefore(day: string): string {
   return new Date(Date.UTC(y!, m! - 1, d! - 1)).toISOString().slice(0, 10);
 }
 
-function serverStreak(storage: Pick<StoragePort, 'getKv'>): WireStreak | null {
+/** The server's streak of record from the last sync or `PUT /v1/me` (`kv.streak_server`), or null. */
+export function serverStreak(storage: Pick<StoragePort, 'getKv'>): WireStreak | null {
   const raw = storage.getKv('streak_server');
   if (!raw) return null;
   try {
