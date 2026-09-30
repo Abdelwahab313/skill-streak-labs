@@ -276,7 +276,7 @@ additions, tested with no renderer.
 **Independent Test**: spec US1 and US2 independent tests on the AVD
 (Phase 6).
 
-- [ ] T014 [US1] [US3] Create `apps/mobile/test/done.test.tsx` before the
+- [x] T014 [US1] [US3] Create `apps/mobile/test/done.test.tsx` before the
   code (`db` and `auth` mocked as `account.test.tsx:12-14` does; `kv`
   backed by a map): render `Done` with `localSummary().daysDone = 2` → no
   `door-pro`/`door-team`; with 3 → `door-pro` visible with the Terminal
