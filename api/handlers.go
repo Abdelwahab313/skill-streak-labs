@@ -65,6 +65,8 @@ func (s *server) routes() http.Handler {
 	mux.Handle("DELETE /v1/me", s.authed(true, s.deleteMe))
 	mux.HandleFunc("POST /v1/install/sync", s.postInstallSync) // no sign-in (005 FR-001)
 	mux.HandleFunc("POST /v1/beta/signup", s.postBetaSignup)   // browser form: no sign-in, no version check (007)
+	mux.HandleFunc("GET /v1/content/manifest", s.getManifest)  // public content, no sign-in, no version check (012)
+	mux.HandleFunc("GET /v1/content/{bank_version}/tracks/{slug}", s.getTrackBundle)
 	return withCORS(mux, s.webOrigin)
 }
 

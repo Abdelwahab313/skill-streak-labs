@@ -386,7 +386,7 @@ open, content cached and every port tested.
   Measured 2026-09-30 on `ss-pg` at `draft-1790711171` (= max
   `updated_at` 2026-09-29T19:46:11Z): 12 rows, 4,417 cards, 6,392,373 bytes;
   go 470,739 = 468,943 + 426 envelope + 1,370 UTF-8 surplus.
-- [ ] T023 [US2] Write `api/content_test.go` first (rows inserted by the
+- [x] T023 [US2] Write `api/content_test.go` first (rows inserted by the
   test): manifest 200 with sorted tracks, `ETag` = `"<bank_version>"`,
   `Cache-Control: no-cache`, 304 on `If-None-Match`; track 200 with the
   row's bytes, `ETag` = `"<sha256>"`, `immutable`, gzip when accepted and
@@ -400,7 +400,9 @@ open, content cached and every port tested.
   http://localhost:8080/v1/content/manifest | python3 -c 'import
   json,sys;print(json.load(sys.stdin)["bank_version"])')/tracks/linux`
   prints the gzipped size and time; record both here and update plan.md
-  Claims row "Gzip about 4:1…" with the ratio.
+  Claims row "Gzip about 4:1…" with the ratio. Measured 2026-09-30 against
+  `go run . serve` on `ss-pg` at `draft-1790711171`: linux 274,918 B gzipped
+  in 0.011 s (935,287 B identity, 3.40:1); go 138,442 B (470,739 B, 3.40:1).
 - [ ] T024 [US5] Extend `api/testdata/cohort-60.json` with `w1`, `w2`
   (unlinked `web` installs, one done day each on launch + 2, in both the
   server and PostHog rows) and `w3` (`web`, linked to an existing cohort
