@@ -493,7 +493,6 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   `src/components/{OptionsInput,OrderInput,TypedInput,RevealInput,Reveal}.tsx`
   and `src/screens/Session.tsx` with the `window` `keydown` binding of
   FR-004 and the testids of plan.md. **Verify**: test passes (US1 AS3–AS6).
-- [ ] T029 [P] [US1] Write `test/screens/done.test.tsx` first: seal, summary
   Done 2026-09-30: the five components, with `test/components/inputs.test.tsx`
   (8 cases: radiogroup and the FR-011 `data-state`s, the placed `<ol>`, the
   typed `<form>` submit and read-only state, reveal → pass/fail, the verdict
@@ -501,6 +500,7 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   `test/vitest.lane-c.config.ts`, lint and the literals test.
   `src/screens/Session.tsx` and `test/screens/session.test.tsx` need
   `@testing-library/user-event`: verify after the owner's `pnpm install` (T005).
+- [ ] T029 [P] [US1] Write `test/screens/done.test.tsx` first: seal, summary
   (`summary`/`formatElapsed` from `app`), `done.today`, `done.next` with the
   local time; under `matchMedia('(prefers-reduced-motion: reduce)')` the
   final state renders at once; otherwise the type-on advances with fake
