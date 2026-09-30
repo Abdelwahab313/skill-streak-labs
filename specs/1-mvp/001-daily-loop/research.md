@@ -118,8 +118,18 @@ claim comes from; anything marked UNVERIFIED is resolved by a task.
   asset plus a file read only if the numbers justify it.
 - **Verified**: the bundle is 5,828,203 bytes (minified JSON, 4,086 cards;
   `python3 scripts/build_content.py`, 2026-09-27, version `2026-09-27.e81a8f3`).
-- **UNVERIFIED**: the startup cost of a `require()` of the bundle. No documented
-  caveat was found. T034 measures cold start.
+- **Measured on the AVD, not yet on a phone** (2026-09-30, T034): release
+  build (`expo run:android --variant release`) on the AVD `skillstreak`
+  (Android 16, arm64 on an Apple-silicon Mac), bundle still loaded with
+  `require()`; 5 cold launches (`am force-stop`, `am start -W`), process start
+  (ActivityManager `Start proc`) to the `first_card_ms` log line: 423, 443,
+  609, 564, 371 ms, median 443 ms; JS-side `first_card_ms` 41–90 ms. Under the
+  2 s budget by a wide margin, so no switch to an embedded asset read. The
+  mid-range phone run is open (T034): an emulator on this Mac is faster than
+  such a phone, so the phone number is the one that decides.
+- **SC-003 on the release build** (2026-09-30, T035, AVD): one full session
+  (`answer-session-continue.yaml`, run `2026-09-30_163129`), 12 `verdict_ms`
+  samples 17–35 ms, median 24 ms, p95 35 ms (nearest rank), under 100 ms.
 
 ## R8. How each launch card is answered and graded
 
