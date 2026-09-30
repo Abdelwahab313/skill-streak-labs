@@ -201,7 +201,7 @@ These run alongside the build rather than at their feature's slot.
 | Stack: RN (Expo), Go (`pgx` + `sqlc`), Postgres, FSRS in TS only | Verified: `docs/idea.md:105-113`, 2026-09-27 |
 | README 8–12 week estimate | Verified that README says it (`README.md:119`); assumed still realistic after scope changes |
 | The 12-week build fits a solo side-project pace | Assumed |
-| 50 recruited learners reach day 0 within 26 days of launch | Assumed. Highest-cost assumption; `009` must turn it into a plan |
+| 50 recruited learners reach day 0 within 26 days of launch | Assumed; planned in 009 spec.md "Funnel": 190 sign-ups by L + 24 at an assumed 35% sign-up → day 0 rate give 65; measured weekly (009 SC-001) and once at L + 27 (009 SC-002) |
 | App stores require a privacy policy URL (both stores), a support URL with contact details (Apple), the privacy link inside the app (both), and a web page for account-deletion requests (Google Play) | Verified: 007 research.md section 1, 2026-09-29; served by `/privacy`, `/support`, `/delete-account` |
-| External TestFlight testers need Beta App Review before install | Assumed; verify when `009` is specced, since it affects the launch date |
+| External TestFlight testers need Beta App Review of the first build; internal testers (up to 100 App Store Connect users) and Play internal testing (up to 100 testers, live within minutes) do not; Play closed testing is reviewed | Verified: 009 spec.md Claims (Apple and Google help pages fetched 2026-09-29). Launch math: first external build submitted at L − 14 |
 | Kill-limit metrics can be computed from server review logs plus a second analytics source | Assumed; `005` must provide both sources |
