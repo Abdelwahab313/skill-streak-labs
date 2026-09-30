@@ -76,6 +76,12 @@ jest.mock('../src/sync', () => ({
   restore: jest.fn(async () => {}),
   deleteData: jest.fn(async () => {}),
   deleteAccount: jest.fn(async () => {}),
+  // The store's noteTimeZone writes the store's kv; here kv is the mocked db's.
+  noteTimeZone: jest.fn((zone: string, now: Date) => {
+    if (mockKv.get('tz') === zone) return;
+    mockKv.set('tz', zone);
+    mockKv.set('tz_since', String(now.getTime()));
+  }),
 }));
 
 let mockReachable: ((e: { isInternetReachable?: boolean }) => void) | null = null;

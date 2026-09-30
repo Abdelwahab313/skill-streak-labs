@@ -212,7 +212,7 @@ implemented and unit-tested; the content loader; the boot sequence.
   tests, mobile `tsc --noEmit` 0; `expo export --platform android` bundles
   `store` through the workspace link (the bundle holds "store not bound").
   **Pending device (lane E)**: open the AVD dev build, answer one card.
-- [ ] T009 [US2] Move the sync engine. `packages/store/src/sync.ts` =
+- [x] T009 [US2] Move the sync engine. `packages/store/src/sync.ts` =
   `createSync(deps)` from `apps/mobile/src/sync.ts:21-220` with the eight
   platform reads replaced by `SyncDeps` (data-model.md "sync engine");
   `packages/store/test/sync.test.ts` = the engine cases of
@@ -226,7 +226,15 @@ implemented and unit-tested; the content loader; the boot sequence.
   wiring). **Verify**: `pnpm --filter store test` passes; `pnpm --filter
   mobile test -- sync app account` passes with unchanged expectations;
   `tsc --noEmit` on mobile exits 0; `grep -n "AppState\|Platform" apps/mobile/src/sync.ts`
-  shows only the deps wiring.
+  shows only the deps wiring. Done 2026-09-30: `createSync` carries 004's
+  `onSynced`, push registration and reminder adoption; `localReminder` and
+  `noteTimeZone` are module functions of the store. `SyncDeps.fetch` is a
+  structural `FetchLike`, called unbound (a browser `fetch` called as a
+  method throws); mobile reads `apiUrl` through a getter so tests set it
+  late. Store 80 tests (36 engine cases); mobile 191 tests with the full
+  pre-move `sync.test.ts` passing against the adapter first, then trimmed to
+  5 adapter cases; `app.test.tsx`'s sync mock routes `noteTimeZone` to its
+  mocked kv (expectations unchanged); mobile `tsc --noEmit` 0.
 - [x] T010 [US1] **Storage spike, one working day, then decide.** Path 1:
   `apps/web/src/storage/shims/{react-native,expo,SQLiteModule}.ts`, the
   worker entry `src/storage/sqlite.worker.ts`, the wasm-URL plugin and the

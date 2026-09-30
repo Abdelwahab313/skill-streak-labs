@@ -1,5 +1,6 @@
-// sync.ts against a real SQLite (node:sqlite behind the expo-sqlite sync API, as in
-// db.test.ts), with fetch and the auth module mocked.
+// Mobile's binding of the store's sync engine: the deps it passes (API URL, version and platform
+// headers, auth, the analytics hand-off, AppState) and onReachable over expo-network. The engine's
+// own cases live in packages/store/test/sync.test.ts.
 /// <reference types="node" />
 
 jest.mock('expo-sqlite', () => {
@@ -42,7 +43,11 @@ jest.mock('../src/analytics', () => ({
   dropQueuedEvents: jest.fn(),
 }));
 
+const mockRemove = jest.fn();
+jest.mock('expo-network', () => ({ addNetworkStateListener: jest.fn(() => ({ remove: mockRemove })) }));
+
 import { AppState } from 'react-native';
+import { addNetworkStateListener } from 'expo-network';
 import { openDatabaseSync } from 'expo-sqlite';
 import * as analytics from '../src/analytics';
 import * as auth from '../src/auth';
@@ -62,17 +67,7 @@ import {
   saveSession,
   type ExportData,
 } from '../src/db';
-import {
-  deleteAccount,
-  deleteData,
-  getSyncStatus,
-  noteTimeZone,
-  onSynced,
-  putMe,
-  restore,
-  stopSync,
-  syncNow,
-} from '../src/sync';
+import { getSyncStatus, onReachable, stopSync, syncNow } from '../src/sync';
 import app from '../app.json';
 
 // The manual SDK mock (apps/mobile/__mocks__), the instance the registry hands to any importer.
@@ -168,7 +163,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('syncNow', () => {
+describe('mobile sync adapter', () => {
   it('sends the contract batch with install id and headers, then marks rows synced', async () => {
     seed();
     await syncNow();
@@ -194,94 +189,6 @@ describe('syncNow', () => {
     expect(getSyncStatus()).toBe('ok');
   });
 
-  it('uploads the install records but not the learner batch when signed out', async () => {
-    seedDone();
-    (auth.accessToken as jest.Mock).mockResolvedValue(null);
-    await syncNow();
-    expect(urls()).toEqual(['/v1/install/sync']);
-    expect(calls[0].headers.Authorization).toBeUndefined();
-    expect(unsynced().review).toBe(2);
-    expect(installUnsynced()).toEqual({ days: 0, signals: 0 });
-  });
-
-  it('keeps rows unsynced when the upload fails', async () => {
-    seed();
-    replies = [reply(400, { error: 'bad_request' })];
-    await syncNow();
-    expect(unsynced()).toEqual({ review: 1, session: 1, track_event: 1 });
-  });
-
-  it('leaves a review overruled between read and 200 unsynced', async () => {
-    seed();
-    replies = [
-      () => {
-        const id = raw.getFirstSync<{ id: number }>('SELECT id FROM review')!.id;
-        expect(overrule(id, 'typed', new Date(noon.getTime() + 1000))).toBe(true);
-        return { status: 200, body: {} };
-      },
-    ];
-    await syncNow();
-    expect(calls[0].body.reviews[0].overruled).toBe(false);
-    expect(raw.getFirstSync<{ overruled: number; synced: number }>('SELECT overruled, synced FROM review')).toEqual({ overruled: 1, synced: 0 });
-    expect(unsynced().session).toBe(0);
-  });
-
-  it('runs one sync at a time', async () => {
-    seed();
-    let release!: () => void;
-    const gate = new Promise<void>((r) => (release = r));
-    fetchMock.mockImplementationOnce(async (url, init) => {
-      calls.push({ url, method: init.method ?? 'GET', headers: init.headers, body: JSON.parse(init.body!) });
-      await gate;
-      return { ok: true, status: 200, json: async () => ({}) };
-    });
-    const first = syncNow();
-    await syncNow();
-    release();
-    await first;
-    expect(calls).toHaveLength(1);
-  });
-
-  it('loops while a full batch of 500 was sent', async () => {
-    for (let i = 0; i < 600; i++) {
-      raw.runSync(
-        `INSERT INTO track_event (uid, kind, track, old_goal, new_goal, at, local_day, synced) VALUES (${UUID_SQL}, 'goal_change', 'go', 'learn', 'refresh', ?, ?, 0)`,
-        i,
-        DAY,
-      );
-    }
-    await syncNow();
-    expect(calls.map((c) => c.body.track_events.length)).toEqual([500, 100]);
-    expect(unsynced().track_event).toBe(0);
-  });
-
-  it('retries a 5xx with back-off 5 s, 15 s, 60 s, then every 60 s', async () => {
-    jest.useFakeTimers();
-    seed();
-    replies = [reply(503, { error: 'server_error' })];
-    await syncNow();
-    expect(calls).toHaveLength(1);
-    expect(getSyncStatus()).toBe('retrying');
-
-    await jest.advanceTimersByTimeAsync(4_999);
-    expect(calls).toHaveLength(1);
-    await jest.advanceTimersByTimeAsync(1);
-    expect(calls).toHaveLength(2);
-    await jest.advanceTimersByTimeAsync(15_000);
-    expect(calls).toHaveLength(3);
-    await jest.advanceTimersByTimeAsync(60_000);
-    expect(calls).toHaveLength(4);
-    await jest.advanceTimersByTimeAsync(60_000);
-    expect(calls).toHaveLength(5);
-
-    replies = [reply(200)];
-    await jest.advanceTimersByTimeAsync(60_000);
-    expect(calls).toHaveLength(6);
-    expect(unsynced().review).toBe(0);
-    await jest.advanceTimersByTimeAsync(600_000);
-    expect(calls).toHaveLength(6);
-  });
-
   it('does not retry while the app is in the background', async () => {
     jest.useFakeTimers();
     seed();
@@ -290,20 +197,6 @@ describe('syncNow', () => {
     setAppState('background');
     await jest.advanceTimersByTimeAsync(120_000);
     expect(calls).toHaveLength(1);
-  });
-
-  it('halves the batch on 413 and retries', async () => {
-    for (let i = 0; i < 300; i++) {
-      raw.runSync(
-        `INSERT INTO track_event (uid, kind, track, old_goal, new_goal, at, local_day, synced) VALUES (${UUID_SQL}, 'goal_change', 'go', 'learn', 'refresh', ?, ?, 0)`,
-        i,
-        DAY,
-      );
-    }
-    replies = [reply(413, { error: 'too_large' }), reply(200)];
-    await syncNow();
-    expect(calls.map((c) => c.body.track_events.length)).toEqual([300, 250, 50]);
-    expect(unsynced().track_event).toBe(0);
   });
 
   it('refreshes once on 401 unauthenticated, then asks to sign in again', async () => {
@@ -322,49 +215,6 @@ describe('syncNow', () => {
     expect(getSyncStatus()).toBe('ok');
   });
 
-  it('signs out and keeps local data on 401 account_gone', async () => {
-    seed();
-    replies = [reply(401, { error: 'account_gone' })];
-    await syncNow();
-    expect(auth.signOut).toHaveBeenCalledTimes(1);
-    expect(unsynced()).toEqual({ review: 1, session: 1, track_event: 1 });
-    expect(raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM review')!.n).toBe(1);
-  });
-
-  it('stops syncing on 426 and flags "update the app"', async () => {
-    seed();
-    replies = [reply(426, { error: 'app_too_old' })];
-    await syncNow();
-    expect(getSyncStatus()).toBe('update_required');
-    await syncNow();
-    expect(calls).toHaveLength(1);
-  });
-
-  it('sends time_zone only while kv.tz differs from kv.tz_sent, and records it after 200', async () => {
-    seed();
-    noteTimeZone('Europe/Berlin', noon);
-    expect(getKv('tz')).toBe('Europe/Berlin');
-    expect(getKv('tz_since')).toBe(String(noon.getTime()));
-    await syncNow();
-    expect(calls[0].body.time_zone).toEqual({ zone: 'Europe/Berlin', since: noon.getTime() });
-    expect(getKv('tz_sent')).toBe('Europe/Berlin');
-
-    noteTimeZone('Europe/Berlin', new Date(noon.getTime() + 1000));
-    expect(getKv('tz_since')).toBe(String(noon.getTime()));
-    raw.runSync('UPDATE review SET synced = 0');
-    await syncNow();
-    expect(calls[1].body.time_zone).toBeUndefined();
-
-    const later = new Date(noon.getTime() + 86_400_000);
-    noteTimeZone('America/New_York', later);
-    replies = [reply(500)];
-    await syncNow();
-    expect(calls[2].body.time_zone).toEqual({ zone: 'America/New_York', since: later.getTime() });
-    expect(getKv('tz_sent')).toBe('Europe/Berlin');
-  });
-});
-
-describe('install upload and events (005 FR-003, FR-017, FR-021)', () => {
   it('captures each uncaptured done day once, then posts the install batch without a token, then the learner batch', async () => {
     seedDone();
     recordFakeDoorTap('pro');
@@ -396,310 +246,15 @@ describe('install upload and events (005 FR-003, FR-017, FR-021)', () => {
     expect(analytics.captureInstallLinked).not.toHaveBeenCalled();
   });
 
-  it('skips the install call when nothing is pending', async () => {
-    seed();
-    await syncNow();
-    expect(urls()).toEqual(['/v1/sync']);
-    expect(analytics.captureDayDone).not.toHaveBeenCalled();
-  });
-
-  it('captures a day only once across repeated syncs (FR-017)', async () => {
-    seedDone();
-    await syncNow();
-    await syncNow();
-    raw.runSync('UPDATE review SET synced = 0');
-    await syncNow();
-    expect(analytics.captureDayDone).toHaveBeenCalledTimes(1);
-    expect(urls()).toEqual(['/v1/install/sync', '/v1/sync', '/v1/sync', '/v1/sync']);
-  });
-
-  it('keeps uploading after sign-out, and a new done day is captured and sent', async () => {
-    (auth.accessToken as jest.Mock).mockResolvedValue(null);
-    doneDay('2026-09-20', 1000, TZ);
-    await syncNow();
-    expect(urls()).toEqual(['/v1/install/sync']);
-    doneDay('2026-09-21', 2000, TZ);
-    await syncNow();
-    expect(urls()).toEqual(['/v1/install/sync', '/v1/install/sync']);
-    expect(calls[1].body.days).toEqual([{ local_day: '2026-09-21', done_at: 2000, time_zone: TZ }]);
-    expect(analytics.captureDayDone).toHaveBeenCalledTimes(2);
-    expect(installUnsynced()).toEqual({ days: 0, signals: 0 });
-    expect(getSyncStatus()).toBe('ok');
-  });
-
-  it('a 200 marks only the rows that were sent', async () => {
-    doneDay('2026-09-20', 1000, TZ);
-    recordFakeDoorTap('pro');
-    replies = [
-      (c) => {
-        if (c.url.endsWith('/v1/install/sync')) {
-          // Done and tapped while the request was in flight.
-          doneDay('2026-09-21', 2000, TZ);
-          recordFakeDoorTap('team');
-        }
-        return { status: 200, body: {} };
-      },
-    ];
-    await syncNow();
-    expect(calls[0].body.days).toHaveLength(1);
-    expect(calls[0].body.signals).toHaveLength(1);
-    expect(raw.getAllSync<{ local_day: string; install_synced: number }>('SELECT local_day, install_synced FROM session ORDER BY local_day')).toEqual([
-      { local_day: '2026-09-20', install_synced: 1 },
-      { local_day: '2026-09-21', install_synced: 0 },
-    ]);
-    expect(raw.getAllSync<{ door: string; synced: number }>('SELECT door, synced FROM payer_signal ORDER BY at, rowid')).toEqual([
-      { door: 'pro', synced: 1 },
-      { door: 'team', synced: 0 },
-    ]);
-  });
-
-  it('halves the install batch on 413 and retries', async () => {
-    for (let i = 0; i < 300; i++) doneDay(`2025-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`, 1000 + i, TZ);
-    replies = [reply(413, { error: 'too_large' }), reply(200)];
-    await syncNow();
-    expect(urls()).toEqual(['/v1/install/sync', '/v1/install/sync', '/v1/install/sync', '/v1/sync']);
-    expect(calls.slice(0, 3).map((c) => c.body.days.length)).toEqual([300, 250, 50]);
-    expect(installUnsynced().days).toBe(0);
-    expect(analytics.captureDayDone).toHaveBeenCalledTimes(300);
-  });
-
-  it('retries a 5xx on the install upload with the 003 back-off, before the learner batch', async () => {
-    jest.useFakeTimers();
-    seedDone();
-    replies = [reply(503, { error: 'server_error' })];
-    await syncNow();
-    expect(urls()).toEqual(['/v1/install/sync']);
-    expect(getSyncStatus()).toBe('retrying');
-    expect(installUnsynced().days).toBe(1);
-    expect(unsynced().review).toBe(2);
-
-    await jest.advanceTimersByTimeAsync(5_000);
-    expect(urls()).toEqual(['/v1/install/sync', '/v1/install/sync']);
-
-    replies = [reply(200)];
-    await jest.advanceTimersByTimeAsync(15_000);
-    expect(urls()).toEqual(['/v1/install/sync', '/v1/install/sync', '/v1/install/sync', '/v1/sync']);
-    expect(getSyncStatus()).toBe('ok');
-    expect(installUnsynced().days).toBe(0);
-    expect(unsynced().review).toBe(0);
-  });
-
-  it('stops on 426 from the install upload and flags "update the app"', async () => {
-    seedDone();
-    replies = [reply(426, { error: 'app_too_old' })];
-    await syncNow();
-    expect(urls()).toEqual(['/v1/install/sync']);
-    expect(getSyncStatus()).toBe('update_required');
-    await syncNow();
-    expect(urls()).toEqual(['/v1/install/sync']);
-  });
-
-  it('a 400 on the install upload leaves its rows unsent and still runs the learner batch', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    seedDone();
-    replies = [(c) => (c.url.endsWith('/v1/install/sync') ? { status: 400, body: { error: 'bad_request' } } : { status: 200, body: {} })];
-    await syncNow();
-    expect(urls()).toEqual(['/v1/install/sync', '/v1/sync']);
-    expect(installUnsynced().days).toBe(1);
-    expect(unsynced()).toEqual({ review: 0, session: 0, track_event: 0 });
-    expect(warn).toHaveBeenCalled();
-    warn.mockRestore();
-  });
-
-  it('a network failure on the install upload schedules a retry and skips the learner batch', async () => {
-    jest.useFakeTimers();
-    seedDone();
-    fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
-    await syncNow();
-    expect(calls).toHaveLength(0);
-    expect(getSyncStatus()).toBe('retrying');
-    await jest.advanceTimersByTimeAsync(5_000);
-    expect(urls()).toEqual(['/v1/install/sync', '/v1/sync']);
-  });
-
-  it('neither captures nor uploads restored sessions (replaceAll)', async () => {
-    const data: ExportData = {
-      time_zone: TZ,
-      active_tracks: [{ track: 'go', goal: 'refresh', position: 0 }],
-      reviews: [],
-      sessions: [
-        { id: '00000000-0000-4000-8000-000000000001', local_day: '2026-09-20', card_ids: [], created_at: 1, done_at: 1000, time_zone: TZ },
-        { id: '00000000-0000-4000-8000-000000000002', local_day: '2026-09-21', card_ids: [], created_at: 2, done_at: 2000, time_zone: null },
-      ],
-      track_events: [],
-    };
-    replaceAll(data, 'L1');
-    await syncNow();
-    expect(analytics.captureDayDone).not.toHaveBeenCalled();
-    expect(urls()).toEqual(['/v1/sync']);
-  });
-
-  it('sends a pre-003 done session with time_zone null', async () => {
-    doneDay('2026-09-20', 1000, null);
-    await syncNow();
-    expect(analytics.captureDayDone).toHaveBeenCalledWith({ local_day: '2026-09-20', done_at: 1000, time_zone: null });
-    expect(calls[0].body.days).toEqual([{ local_day: '2026-09-20', done_at: 1000, time_zone: null }]);
-  });
-
-  it('SC-004 device half: 4 unsigned done days are captured once and sent in one batch, and sign-in adds no second capture', async () => {
-    (auth.accessToken as jest.Mock).mockResolvedValue(null);
-    const days = ['2026-09-21', '2026-09-22', '2026-09-23', '2026-09-24'];
-    days.forEach((d, i) => doneDay(d, 1000 + i, TZ));
-    await syncNow();
-    expect(analytics.captureDayDone).toHaveBeenCalledTimes(4);
-    expect(urls()).toEqual(['/v1/install/sync']);
-    expect(calls[0].body.days.map((d: { local_day: string }) => d.local_day)).toEqual(days);
-    expect(installUnsynced().days).toBe(0);
-
-    (auth.accessToken as jest.Mock).mockResolvedValue('tok');
-    await syncNow();
-    expect(analytics.captureDayDone).toHaveBeenCalledTimes(4);
-    expect(urls()).toEqual(['/v1/install/sync', '/v1/sync']);
-    expect(calls[1].body.sessions.map((s: { local_day: string }) => s.local_day)).toEqual(days);
-  });
-});
-
-describe('streak and reminder (004 FR-002, FR-012)', () => {
-  const STREAK = { days: 4, freezes: 1, longest: 9, last_done_day: DAY, extended_today: true };
-  const setKvRaw = (key: string, value: string) => raw.runSync('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', key, value);
-
-  it('sends the push token with platform and zone on the install route until the server confirms it', async () => {
-    (auth.accessToken as jest.Mock).mockResolvedValue(null);
-    setKvRaw('push_token', 'ExponentPushToken[abc]');
-    noteTimeZone(TZ, noon);
-    await syncNow();
-    expect(urls()).toEqual(['/v1/install/sync']);
-    expect(calls[0].body).toEqual({ install_id: getKv('install_id'), days: [], signals: [], push: { token: 'ExponentPushToken[abc]', platform: 'ios', time_zone: TZ } });
-    expect(getKv('push_token_sent')).toBe('ExponentPushToken[abc]');
-    expect(getKv('push_tz_sent')).toBe(TZ);
-
-    await syncNow();
-    expect(calls).toHaveLength(1);
-
-    noteTimeZone('America/New_York', new Date(noon.getTime() + 1000));
-    await syncNow();
-    expect(calls[1].body.push).toEqual({ token: 'ExponentPushToken[abc]', platform: 'ios', time_zone: 'America/New_York' });
-  });
-
-  it('keeps the token unconfirmed when the install route fails, and sends no push without a zone', async () => {
-    (auth.accessToken as jest.Mock).mockResolvedValue(null);
-    setKvRaw('push_token', 'ExponentPushToken[abc]');
-    await syncNow();
-    expect(calls).toHaveLength(0);
-    noteTimeZone(TZ, noon);
-    replies = [reply(400, { error: 'bad_request' })];
-    await syncNow();
-    expect(getKv('push_token_sent')).toBeNull();
-  });
-
-  it('sends a reminder change once, stores the server streak, and adopts the server setting when nothing is pending', async () => {
-    seed();
-    setKvRaw('reminder_on', '0');
-    setKvRaw('reminder_minute', '450');
-    setKvRaw('reminder_dirty', '1');
-    replies = [reply(200, { streak: STREAK, reminder: { on: false, minute: 450 } })];
-    await syncNow();
-    expect(calls[0].body.reminder).toEqual({ on: false, minute: 450 });
-    expect(getKv('reminder_dirty')).toBe('0');
-    expect(JSON.parse(getKv('streak_server')!)).toEqual(STREAK);
-
-    raw.runSync('UPDATE review SET synced = 0');
-    replies = [reply(200, { streak: { ...STREAK, days: 5 }, reminder: { on: true, minute: 1260 } })];
-    await syncNow();
-    expect(calls[1].body.reminder).toBeUndefined();
-    expect(getKv('reminder_on')).toBe('1');
-    expect(getKv('reminder_minute')).toBe('1260');
-    expect(JSON.parse(getKv('streak_server')!).days).toBe(5);
-  });
-
-  it('keeps a reminder change made while the upload was in flight', async () => {
-    seed();
-    setKvRaw('reminder_minute', '450');
-    setKvRaw('reminder_dirty', '1');
-    replies = [
-      () => {
-        setKvRaw('reminder_minute', '480');
-        return { status: 200, body: { streak: STREAK, reminder: { on: true, minute: 450 } } };
-      },
-    ];
-    await syncNow();
-    expect(getKv('reminder_minute')).toBe('480');
-    expect(getKv('reminder_dirty')).toBe('1');
-  });
-
-  it('putMe stores the server streak and the reminder setting', async () => {
-    replies = [reply(200, { learner_id: 'L1', summary: { days_done: 2, active_tracks: ['go'], streak: STREAK, reminder: { on: true, minute: 1200 } } })];
-    await putMe();
-    expect(JSON.parse(getKv('streak_server')!)).toEqual(STREAK);
-    expect(getKv('reminder_minute')).toBe('1200');
-  });
-
-  it('onSynced listeners run after every sync, and unsubscribe', async () => {
+  it('onReachable fires when the internet comes back, and unsubscribes', () => {
     const listener = jest.fn();
-    const off = onSynced(listener);
-    await syncNow();
+    const off = onReachable(listener);
+    const emit = (addNetworkStateListener as jest.Mock).mock.calls[0][0] as (e: { isInternetReachable?: boolean }) => void;
+    emit({ isInternetReachable: true });
+    emit({ isInternetReachable: false });
+    emit({ isInternetReachable: true });
     expect(listener).toHaveBeenCalledTimes(1);
     off();
-    await syncNow();
-    expect(listener).toHaveBeenCalledTimes(1);
-  });
-});
-
-// decideAfterSignIn moved to packages/app (011 T016); its cases are in packages/app/test/screens.test.ts.
-
-describe('account calls', () => {
-  it('putMe sends the install id and returns the learner and summary', async () => {
-    replies = [reply(200, { learner_id: 'L1', summary: { days_done: 2, active_tracks: ['go'] } })];
-    const me = await putMe();
-    expect(calls[0]).toMatchObject({ url: `${API}/v1/me`, method: 'PUT', body: { install_id: getKv('install_id') } });
-    expect(me).toEqual({ learner_id: 'L1', summary: { days_done: 2, active_tracks: ['go'] } });
-  });
-
-  it('restore of the fixture export gives its card states, tracks and done days', async () => {
-    const fs = process.getBuiltinModule('node:fs');
-    const fx = JSON.parse(fs.readFileSync(`${__dirname}/../../../api/testdata/history-30d.json`, 'utf8'));
-    type Row = Record<string, any>;
-    const exp: ExportData = {
-      time_zone: fx.zones.at(-1).zone,
-      active_tracks: fx.active_tracks,
-      reviews: fx.reviews.map((r: Row) => ({
-        id: r.uid, card_id: r.card_id, track: r.track, local_day: r.local_day, answered_at: r.answered_at,
-        verdict: r.verdict, overruled: r.overruled === 1, overruled_at: r.overruled_at, self_graded: r.self_graded === 1,
-        ms_taken: r.ms_taken, bundle_version: r.bundle_version,
-      })),
-      sessions: fx.sessions.map((x: Row) => ({
-        id: x.uid, local_day: x.local_day, card_ids: JSON.parse(x.card_ids), created_at: x.created_at, done_at: x.done_at, time_zone: x.time_zone,
-      })),
-      track_events: fx.track_events.map(({ uid, ...e }: Row) => ({ id: uid, ...e })),
-    };
-    seed();
-    replies = [reply(200, exp)];
-    await restore('L1');
-
-    expect(calls[0]).toMatchObject({ url: `${API}/v1/me/export`, method: 'GET' });
-    const states = raw.getAllSync<{ card_id: string; track: string; due: number; fsrs: string }>('SELECT * FROM card_state');
-    expect(Object.fromEntries(states.map(({ card_id, ...rest }) => [card_id, rest]))).toEqual(fx.expected.card_states);
-    expect(getActiveTracks()).toEqual(fx.active_tracks);
-    const done = raw.getAllSync<{ local_day: string }>('SELECT local_day FROM session WHERE done_at IS NOT NULL ORDER BY 1');
-    expect(done.map((d) => d.local_day)).toEqual(fx.expected.done_days);
-    expect(pendingBatch(10_000)).toEqual({ reviews: [], sessions: [], track_events: [] });
-    expect(getKv('learner_id')).toBe('L1');
-  });
-
-  it('deleteData calls DELETE /v1/me/data', async () => {
-    replies = [reply(204)];
-    await deleteData();
-    expect(calls[0]).toMatchObject({ url: `${API}/v1/me/data`, method: 'DELETE' });
-  });
-
-  it('deleteAccount calls DELETE /v1/me and throws on 502 so the caller can retry', async () => {
-    replies = [reply(502, { error: 'server_error' })];
-    await expect(deleteAccount()).rejects.toThrow();
-    replies = [reply(204)];
-    await deleteAccount();
-    expect(calls.map((c) => [c.method, c.url])).toEqual([
-      ['DELETE', `${API}/v1/me`],
-      ['DELETE', `${API}/v1/me`],
-    ]);
+    expect(mockRemove).toHaveBeenCalledTimes(1);
   });
 });
