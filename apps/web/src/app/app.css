@@ -1,0 +1,130 @@
+/* Screens and components (lane C). Every value is a custom property from tokens.css; states are
+   data attributes set by the components, so no colour or size literal lives in a .tsx file. */
+
+/* ---------------------------------------------------------------- blocks */
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.blocks[data-muted] {
+  color: var(--color-text-muted);
+}
+
+.blocks code {
+  font: var(--type-inline-code-weight) var(--type-inline-code-size) / inherit var(--type-inline-code-font);
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-0);
+}
+
+.code-block {
+  background: var(--color-surface);
+  padding: var(--space-5);
+}
+
+.code-block code {
+  background: none;
+  padding: 0;
+  font: var(--type-code-weight) var(--type-code-size) / var(--type-code-line) var(--type-code-font);
+}
+
+.blocks li {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.bullet {
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
+}
+
+/* ---------------------------------------------------------------- button */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text);
+  padding: var(--space-4) var(--space-7);
+}
+
+.btn-action {
+  font: var(--type-action-weight) var(--type-action-size) / var(--type-action-line) var(--font-label);
+}
+
+.btn[data-block] {
+  display: flex;
+  width: 100%;
+  padding: var(--space-6) var(--space-7);
+}
+
+.btn[data-primary] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: var(--type-button-weight);
+}
+
+.btn[data-tone='pass'] {
+  color: var(--color-accent);
+}
+
+.btn[data-tone='fail'] {
+  color: var(--color-error);
+}
+
+.btn[disabled] {
+  border-color: var(--color-hairline);
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------------------------------ dots */
+
+.dots {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.dots li {
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--radius-dot);
+  border: var(--ring-width) solid var(--color-hairline);
+}
+
+.dots li[data-state='pass'] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.dots li[data-state='fail'] {
+  background: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.dots li[aria-current='step'] {
+  border-color: var(--color-text);
+}
+
+/* ---------------------------------------------------------------- notice */
+
+.notice {
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+}
+
+.notice[data-tone='amber'] {
+  color: var(--color-amber);
+  border: var(--ring-width) solid var(--color-amber);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+}
+
+.notice-action {
+  text-decoration: underline;
+  text-underline-offset: var(--space-0);
+  color: inherit;
+  min-height: 0;
+}
