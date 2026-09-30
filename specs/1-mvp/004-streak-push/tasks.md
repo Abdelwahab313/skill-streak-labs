@@ -40,10 +40,10 @@ pnpm workspace: `packages/core/`, `packages/app/` (011 shared layer),
 | **A. Core streak + fixture** | `packages/core/src/{streak,index}.ts`, `packages/core/scripts/streak.ts`, `packages/core/test/streak.test.ts`, `api/testdata/streak.json` | T002–T004 |
 | **C1. Mobile store** | `apps/mobile/src/{db,sync}.ts`, `apps/mobile/test/{db,sync}.test.ts`, `packages/app/src/ports.ts` (one method, two `Me` fields), `packages/app/test/fakes.ts` | T005–T006 |
 | **B. Go** | `api/db/migrations/00006_streak_push.sql`, `api/db/queries/{streak,push}.sql`, `api/db/sqlc/*`, `api/{streak,push,install,handlers,main}.go`, `api/{streak,push,install,sync,delete,main}_test.go` | T007–T013 |
-| **C2. Shared flows + reminder** | `packages/app/src/flows/{streak,reminder}.ts`, `packages/app/src/index.ts`, `packages/app/test/{streak,reminder}.test.ts`, `apps/mobile/src/reminder.ts`, `apps/mobile/test/reminder.test.ts`, `apps/mobile/{package.json,app.json}`, `pnpm-lock.yaml`, `docs/design/copy/{terminal,plain}.json`, `docs/design/states.md`, `packages/app/test/copy.test.ts` | T014–T017 |
+| **C2. Shared flows + reminder** | `packages/app/src/flows/{streak,reminder}.ts`, `packages/app/src/index.ts`, `packages/app/test/{streak,reminder}.test.ts`, `apps/mobile/src/reminder.ts`, `apps/mobile/test/reminder.test.ts`, `apps/mobile/{package.json,app.json}`, `pnpm-lock.yaml`, `docs/design/copy/{terminal,plain}.json`, `docs/design/states.md`, `packages/app/test/copy.test.ts` | T014–T017, T030 |
 | **D. Screens** | `apps/mobile/src/screens/{Done,Profile}.tsx`, `apps/mobile/src/components/ReminderRow.tsx`, `apps/mobile/App.tsx`, `apps/mobile/test/{done,profile,app}.test.tsx` | T018–T020 |
 | **E. Device** | AVD runs; measurement rows here; plan.md Claims rows | T022–T026 |
-| **Final** | this file | T028 |
+| **Final** | this file | T028, T029 (owner) |
 
 A first; C1 right after A so 012's move of `db.ts`/`sync.ts` into
 `packages/store` carries the 004 additions. B after A. C2 after A and C1. D
@@ -287,6 +287,114 @@ after C2. E after D and the T021 gate.
   build and the task verifications above; write a "Final check" table here,
   one row per item (pass, pending-device with the task, or gap). **Verify**:
   every item traced; any gap becomes a new task before 004 is called done.
+- [ ] T029 **User-owned decision** (gap from the T028 walk). SC-003's "one
+  notification arrives within 60 s of that time": on the AVD the reminder
+  posted 50 s, 87 s and 85 s after 19:00 (T023), because Android holds the
+  one-shot as an inexact `RTC_WAKEUP` alarm (`window=+49s`,
+  `maxWhenElapsed=+1m50s`) and 004 does not request `SCHEDULE_EXACT_ALARM`
+  (research.md:18). Decide whether SC-003's bound becomes a looser one (for
+  example "within 2 minutes", which all three runs met and the alarm window
+  bounds), or the app requests the exact-alarm permission (a new permission,
+  and FR-005, FR-008 and research.md change with it). **Verify**: SC-003
+  carries the final wording, the T028 row for SC-003 reads pass, and T023 can
+  be ticked.
+- [ ] T030 [US4] (gap from the T028 walk) The sync fallback of FR-006 and
+  FR-009 is not wired on the device: after a sync, `assertReminder` decides
+  "today is done" from this install's `session.done_at` or
+  `kv.day_done_remote` only (`apps/mobile/src/reminder.ts:54`), and
+  `kv.day_done_remote` is set only by the silent push (`reminder.ts:128`).
+  The sync response's `streak.last_done_day` is stored in `kv.streak_server`
+  (`packages/store/src/sync.ts:175`) but nothing reads it for the reminder, so
+  a day finished on install B leaves today's reminder scheduled on install A
+  after A syncs, while the server already marks A's pending cancel `obsolete`
+  on A's own sync (`api/push_test.go:198-206`). In `assertNow`, also treat
+  today as done when `kv.streak_server` parses and its `last_done_day` is
+  today; `reminder.test.ts` case first. **Verify**: `pnpm --filter mobile test
+  -- reminder` passes with a case where `kv.streak_server.last_done_day` =
+  today leaves today out of the set and one where it is yesterday keeps it;
+  `pnpm --filter mobile exec tsc --noEmit` exits 0 (FR-006, FR-009, US4 AS2,
+  US4 AS3 fallback).
+
+### Final check (T028 walk, 2026-09-30)
+
+Suites re-run for this walk on `6630ad1` (pnpm through `corepack pnpm`): core
+67, app 159, mobile 243, store 84 tests pass; `go -C api test -count=1 -v
+./...` ok 17.6 s, 33 top-level tests pass, 0 fail (`TestStreakFixture`,
+`TestStreakIgnoresFutureRecords`, `TestInstallStreakPush`, `TestSyncStreak`,
+`TestPush`, `TestPushOffSender`, `TestDelete`, `TestMigrations` among them).
+The fixture `api/testdata/streak.json` holds 16 histories, run by both
+`packages/core/test/streak.test.ts` and `api/streak_test.go`. Commits: T002
+`e073190`, T003–T004 `f4c2a14`, T005 `c68f733`, T006 `405ea9b`, T007
+`8119abd`, T008 `0a8b1e3`, T009 `68ff822`, T010 `01f25ac`, T011 `99c4647`,
+T012 `73fa803`, T013 `5593c95`, T014 `85238b2` (`2e4b15b`), T015 `5d01db5`,
+T016 `74da328`, T017 `1e4da6c`, T018 `df05041`, T019 `1865bfb`, T020
+`615f3c3`, T021 `8b46b56`, T022 `5cd2727`, T023 `8a121f2`, T024 `89a9086`,
+T025 `09f5ae0`, T026 `c85f11b`.
+
+| Item | Result | Evidence |
+| --- | --- | --- |
+| FR-001 | pass | `packages/core/src/streak.ts:41-103`, `api/streak.go`; 16 fixture histories in both languages (T004, T009); T022 device 1d…5d |
+| FR-002 | pending-user: T022 sign-in half (003 T001) | Server: `TestSyncStreak` both sync responses and `PUT /v1/me` carry one streak (`api/sync_test.go:420-477`, T011); device: `readStreak` shows the live server value and logs `streak_diff` (`packages/app/src/flows/streak.ts:38-41`, `packages/app/test/streak.test.ts:25-47`, T014); `kv.streak_server` stored on sync and `putMe` (`packages/store/src/sync.ts:174-180`, `:316`, T006). The on-device sign-in and `psql` check is open in T022 |
+| FR-003 | pass | Fixture "missed day covered by the starting freeze", "missed day without a freeze restarts", "a local date skipped by a zone change is a missed day" (T004, T009); T022 12-09 skipped, freeze used |
+| FR-004 | pass | `streak.ts:26-28`, `:64-67`; fixture "a freeze is earned on the 7th session", "freezes cap at 2", "a restart, then an earn, then the earned freeze used" (T004, T009) |
+| FR-005 | pass | `planReminders` 14 one-shot DATE instants (`packages/app/src/flows/reminder.ts:61-69`, `packages/app/test/reminder.test.ts:19-54`, T015); `assertReminder` at open, after every sync and after a session is done (`apps/mobile/App.tsx:71-78`, `:199-204`, `apps/mobile/test/app.test.tsx:183`, `:466`, T020); T023 one notification per day, T026 instants in `dumpsys alarm` |
+| FR-006 | gap: T030 | Same-install half pass: done today drops today (`reminder.ts:54`, `apps/mobile/test/reminder.test.ts:69-84`, T023 12-14 none through 19:05). Another install's day through the next sync is not wired (T030); through the silent push the handler passes in jest (`reminder.test.ts:142-146`), device pending-user T027 |
+| FR-007 | pass | `onReminderOpened` routes a reminder tap to today (`reminder.ts:73-80`, `App.tsx:98`, `reminder.test.ts:168-180`); Done if finished meanwhile through `pickDayScreen` (`App.tsx:81`, `:191`); body "session waiting / today's cards are due", no count or card (`reminder.test.ts:56`); T023 12-13 tap opened `card` |
+| FR-008 | pass | `ReminderRow` asks only on switch-on, denied state links to settings (`apps/mobile/test/profile.test.tsx:92-131`, T019); open never asks (`app.test.tsx:183`, T020); T024 on the AVD |
+| FR-009 | gap: T030 | Server half pass: `cancelOthers` (`api/push.go:115-215`), `TestPush` one cancel to A, none to B, none when A done, past 19:00 or off, one retry, obsolete, `DeviceNotRegistered` (`api/push_test.go:101-227`, T012). The "next sync cancels the reminder itself" fallback is T030; delivery to a real device is T027 |
+| FR-010 | pass | Done uptime line, tick once, restart and earn wording (`apps/mobile/test/done.test.tsx:57-84`, T018); Profile line and Monday-first week row (`profile.test.tsx:45-64`, T019); no streak under `Session` (T018 verify); T022 device |
+| FR-011 | pass | `readStreak` reads local rows only (`streak.ts:35`); T025 `verdict_ms` median 41.5 ms vs 36.0 ms baseline, last answer to Done 178 ms vs 178.0 ms |
+| FR-012 | pass | `TestInstallStreakPush` (`api/install_test.go:311-392`, T010); reminder stored and answered (`api/sync_test.go:479-510`, T011); push and reminder sent from the store (`packages/store/src/sync.ts:183-189`, `:267-294`, T006); migration `api/db/migrations/00006_streak_push.sql` (T007) |
+| FR-013 | pass | `planReminders` zone change and DST (`packages/app/test/reminder.test.ts:43-54`); `pendingPush` re-sends on a zone change (`packages/store/src/sync.ts:183-189`); T026 07:30 in Cairo, then Tokyo after a foreground |
+| FR-014 | pass | `TestDelete` "004 SC-007" (`api/delete_test.go:102-130`, T013); reminder columns live on `learner` (`00006_streak_push.sql:3-5`); `wipeLocal` clears `kv` but `install_id` (`packages/store/src/db.ts:505-510`) and `afterDelete` calls `cancelAllReminders` (`App.tsx:158-163`, `app.test.tsx:850`, T020) |
+| SC-001 | pass | 16 histories cover every named case; `pnpm --filter core test` and `TestStreakFixture` pass (T004, T009) |
+| SC-002 | pass | T025: `verdict_ms` median 41.5 ms (baseline 36.0), last answer to Done median 178 ms (006 T022 178.0); both within 50 ms |
+| SC-003 | gap: T029 | T023: one notification at +50 s, +87 s, +85 s (60 s held once in three); none after a done session through 19:05. Bound needs the owner's call |
+| SC-004 | pass | `TestSyncStreak`: installs A and B with different days, install-only record and a nothing-due day; both syncs and `PUT /v1/me` return 5d, 1 freeze, longest 5 (`api/sync_test.go:446-477`, T011); the device shows that value once live (`packages/app/test/streak.test.ts:25-47`). The union value is hand-computed in the test; the TS function is tied to it through the shared fixture, not run on that exact union |
+| SC-005 | pass | `TestPush` against the `httptest` provider (`api/push_test.go:101-154`, T012) |
+| SC-006 | pass | T024: row read "notifications are off in system settings" with `open settings`; `dumpsys alarm` 0 entries and `kv.reminder_for = none` in place of a `getAllScheduledNotificationsAsync` log line; streak moved to 3d |
+| SC-007 | pass | `api/delete_test.go:102-130`: `push_token`, `push_send`, `install_day_empty` gone for A and B, kept for another learner; the reminder goes with the `learner` row (T013) |
+| US1 AS1 | pass | `done.test.tsx:57-63` (T018); T022 12-08 `uptime 3d` → `4d` tick |
+| US1 AS2 | pass | `useStreak` ticks once per day through `kv.streak_ticked` (`streak.ts:62-65`); T022 reopen 12-08 showed `4d` at once |
+| US1 AS3 | pass | T022 with the API port black-holed; FR-011 row |
+| US1 AS4 | pass | Fixture "missed day without a freeze restarts"; `done.test.tsx:65-70` restart wording (T018) |
+| US2 AS1 | pass | Fixture "missed day covered by the starting freeze"; week-row freeze cell (`profile.test.tsx:45-58`); T022 12-09/12-10 `5d`, `maintenance windows: 0` |
+| US2 AS2 | pass | Fixture "two missed days with one freeze" (T004, T009) |
+| US2 AS3 | pass | Fixture "a freeze is earned on the 7th session"; `done.test.tsx:71-76` (T018) |
+| US2 AS4 | pass | Fixture "freezes cap at 2" (T004, T009) |
+| US3 AS1 | pass | T023: exactly one notification each on 12-11, 12-12, 12-13 with the session not done (timing bound is SC-003) |
+| US3 AS2 | pass | T023 12-14: done at 10:00, `dumpsys notification` count 0 through 19:05:03 |
+| US3 AS3 | pass | T023 12-13 tap opened `card` from Profile; FR-007 row |
+| US3 AS4 | pass | `profile.test.tsx:92-131` (undetermined asks from the row, denied links to settings); T024 |
+| US3 AS5 | pass | 14 days scheduled ahead (`reminder.test.ts:50-59`); T026 `dumpsys alarm` held instants for 12-28 … 12-30 set on 12-27 |
+| US4 AS1 | pass | SC-004 row |
+| US4 AS2 | gap: T030 | A's sync stores B's day in `kv.streak_server` but `assertReminder` never reads it (`reminder.ts:54`, `packages/store/src/sync.ts:175`) |
+| US4 AS3 (silent cancel) | pending-user: T027 (009 T003, T013) | Server sends it (`TestPush`, T012); jest handler (`reminder.test.ts:142-146`); a real device pair needs the EAS project id and push credentials |
+| US4 AS3 (sync fallback) | gap: T030 | Server obsoletes A's pending cancel on A's own sync (`api/push_test.go:198-206`); the device does not cancel |
+| US5 AS1 | pass | `profile.test.tsx:65-78` steps by 15 min, saves as pending and re-asserts (T019); `api/sync_test.go:479-495` stores it (T011) |
+| US5 AS2 | pass | T026 |
+| US5 AS3 | pass | Off schedules nothing (`reminder.test.ts:93-107`); server holds off and sends no cancel (`api/push_test.go:144-153`, `sync_test.go:479-495`) |
+| Edge: timezone change | pass | Fixture "a local date skipped by a zone change is a missed day", "a repeated local date counts once, done wins over empty"; T026 |
+| Edge: travel across midnight mid-session | pass | Only `done_at` counts (`dayRecords`, T005; 001 `done_at` rule); a day without it is missed in the fixture |
+| Edge: device clock skew | pass | Both sides count `local_day` values: `LearnerDayRecords` (`api/db/queries/streak.sql`, T008) and `dayRecords` (T005); no clock read in `computeStreak` beyond `today` |
+| Edge: missed day while offline | pass | T022 12-09 skipped offline, freeze applied on 12-10 |
+| Edge: missed day never observed | pass | Fixture "returning after 30 days away" |
+| Edge: notification permission denied | pass | T024; `app.test.tsx:183` opens on onboarding and never calls `requestReminderPermission` |
+| Edge: multiple installs per learner | gap: T030 | One streak per learner pass (SC-004); the cancel through a sync is T030, through a silent push T027 |
+| Edge: sign-in after unsigned days | pending-user: T022 sign-in half (003 T001) | Server counts install-only days (`TestSignInAfterUnsignedDays`, `TestSyncStreak` install record for 12-03) |
+| Edge: restore on a new phone | pass | `PUT /v1/me` summary carries streak and reminder (`api/sync_test.go:473-477`); `putMe` stores them (`packages/store/src/sync.ts:311-317`) |
+| Edge: account switch on one install | pass | `putMe` replaces `kv.streak_server` with the signed-in learner's (`sync.ts:316`); 003 link rules unchanged |
+| Edge: account deletion | pass | FR-014 row |
+| Edge: app killed or phone restarted | pass | `RECEIVE_BOOT_COMPLETED` in the merged debug manifest (`apps/mobile/android/app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml:37`); re-assert at every open (`App.tsx:71-78`). A reboot was not exercised on the AVD; iOS not checkable on this Mac |
+| Edge: reminder time in the past today | pass | `packages/app/test/reminder.test.ts:28-36` |
+| Edge: nothing due today | pass | `todayEmpty` leaves today out (`reminder.ts:55`, `reminder.test.ts:28-36`); fixture "empty days inside a run are skipped", "only empty days" |
+| Edge: freeze arithmetic across a restart | pass | Fixture "a restart, then an earn, then the earned freeze used" |
+
+56 rows: 47 pass, 3 pending-user, 6 gap (T029: SC-003; T030: FR-006, FR-009,
+US4 AS2, US4 AS3 fallback, multiple installs).
+
+T028 stays open until T029 (SC-003 wording) is decided and T030 (sync
+fallback) is built; T022's sign-in half and T027 are pending-user.
 
 ---
 
@@ -297,7 +405,7 @@ after C2. E after D and the T021 gate.
 - C2: T014 and T015 after T005; T016 after T015; T017 any time.
 - D: T018, T019 after T014, T016, T017; T020 after T016, T006.
 - T021 after D and B. E (T022–T026) after T021. T027 after 009 T003/T013.
-- T028 last.
+- T028 last; it closes after T029 (owner) and T030.
 
 ## Coverage
 
@@ -305,10 +413,11 @@ after C2. E after D and the T021 gate.
 | --- | --- |
 | FR-001, FR-003, FR-004 | T002–T004, T009, T022 |
 | FR-002 | T006, T011, T014, T022 |
-| FR-005, FR-006 | T015, T016, T020, T023 |
+| FR-005 | T015, T016, T020, T023 |
+| FR-006 | T015, T016, T020, T023, T030 |
 | FR-007 | T020 (today's session is the default view), T023 |
 | FR-008 | T016, T019, T024 |
-| FR-009 | T006 (sync fallback), T012, T027 |
+| FR-009 | T006, T012, T027, T030 (sync fallback) |
 | FR-010 | T014, T017, T018, T019, T022 |
 | FR-011 | T014, T025 |
 | FR-012 | T005, T006, T010, T011 |
@@ -316,7 +425,7 @@ after C2. E after D and the T021 gate.
 | FR-014 | T013, T020 |
 | SC-001 | T004, T009 |
 | SC-002 | T025 |
-| SC-003 | T023 |
+| SC-003 | T023, T029 |
 | SC-004 | T011 |
 | SC-005 | T012 |
 | SC-006 | T024 |
