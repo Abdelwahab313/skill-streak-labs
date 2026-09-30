@@ -362,13 +362,17 @@ implemented and unit-tested; the content loader; the boot sequence.
   **Verify**: `pnpm --filter app test -- copy` passes (identical key sets;
   no Plain value with `✔`, `exit`, `pts`, `uptime`, `queued`); `grep -c
   '^|' docs/design/states.md` grew by at least 2 × 8 + 1.
-- [ ] T019 [US1] Whole-lane check: `pnpm --filter web typecheck`, `lint`,
+- [x] T019 [US1] Whole-lane check: `pnpm --filter web typecheck`, `lint`,
   `test`; `pnpm --filter store test`; `pnpm --filter mobile test`;
   `pnpm --filter app test`. Prove the fence: a scratch
   `apps/web/src/screens/x.ts` with `import 'react-native-web'` and
   `import 'expo-sqlite'` makes `lint` exit non-zero naming both; deleted
   after. **Verify**: all exit 0; the fence exit codes recorded here with the
-  date (FR-001).
+  date (FR-001). Done 2026-09-30: web typecheck, lint 0; web 64, store 80,
+  app 144, mobile 191 tests pass (mobile run without lane 004's uncommitted
+  `test/reminder.test.ts`, which fails on its own `jest.mock` factory). Fence:
+  the scratch `src/screens/x.ts` makes `lint` exit 1 with two
+  `no-restricted-imports` errors, `'react-native-web'` and `'expo-sqlite'`.
 
 **Checkpoint**: the app boots to a guard or an empty screen with the store
 open, content cached and every port tested.
