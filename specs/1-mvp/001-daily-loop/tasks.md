@@ -124,6 +124,41 @@ app), `scripts/` (Python build and parity). See plan.md "Project Structure".
 - [x] T035 Measure SC-003: on the same release build, run one full session and collect the `verdict_ms` log lines with `adb logcat -s ReactNativeJS`. **Verify**: p95 under 100 ms, recorded in research.md. Done 2026-09-30 on the AVD release build: p95 35 ms, median 24 ms, n = 12 (research.md R7).
 - [ ] T036 SC-001, done by the user: 5 people other than the builder each complete one session on a device. **Verify**: the median elapsed time from their Done summaries is 5 minutes or less; record the 5 times in research.md.
 - [ ] T037 Final check: walk every FR-001…FR-014 and SC-001…SC-005 in spec.md against the build and the task verifications above, and confirm research.md has no UNVERIFIED lines left. **Verify**: every item traced to a passing task; any gap becomes a new task here before 001 is called done.
+- [ ] T038 SC-003 on a mid-range phone, done by the user (gap from the T037 walk): T035 measured `verdict_ms` on the AVD, and SC-003 names a mid-range phone. In the same device run as T034, answer one full session on the release build and collect the `verdict_ms` lines with `adb logcat -s ReactNativeJS`. **Verify**: p95 under 100 ms over at least 12 samples, recorded in research.md R7 next to the AVD numbers.
+
+### Final check (T037 walk, 2026-09-30)
+
+Walked at `ff9bd20`. Suites run in this walk: core 67/67, store 84/84, app 159/159, mobile 243/243 (`render-all` 4,417 cards); core and mobile `tsc --noEmit` exit 0; `scripts/fsrs_parity.py` 720 reviews of 160 cards over 60 days, 0 due and 0 memory-state mismatches. `apps/mobile/assets/content.json` counted in this walk: 4,417 cards, 4,417 unique ids, only the 8 launch formats. Test paths are under `packages/core/test/` unless named; `db.test.ts` is `packages/store/test/db.test.ts`.
+
+| Item | Result | Evidence |
+| --- | --- | --- |
+| FR-001 one session per local day; due first, most overdue first, at most 10 when 2+ new are eligible; new up to 12 | pass | T013, T024; `packages/core/src/session.ts:86-96`; `session.test.ts:159,224,229,234,239`; `day.test.ts:8,37`; `packages/app/test/appView.test.tsx:40` |
+| FR-002 new cards in lesson order from the goal's level, alternating tracks | pass | T013, T024; `session.test.ts:43,97,110,177` |
+| FR-003 8 formats rendered and graded; others only through their `### Launch` rendition, under their own id | pass | `scripts/bank_doc.py:28-29` (`LAUNCH_FORMATS`); `scripts/bank_bundle.py:36-46` (`bundle_view`); `bundle.test.ts:11`; bundle count above |
+| FR-004 key, exact sequence, whitespace-tolerant typed, self-graded reveal | pass | T010, T027, T029; `packages/core/src/grade.ts:12-21`; `grade.test.ts:12,19,26,33,41,54`; `packages/app/test/session.hook.test.tsx:79`; T029 `e676e96` |
+| FR-005 "I was right" once per typed fail, counts for scheduling and accuracy | pass | T028, T029; `db.test.ts:117,133,140`; `packages/app/test/session.test.ts:140,150`; `apps/mobile/test/session.test.tsx:127,143`; `packages/app/test/done.test.ts:14` |
+| FR-006 FSRS, fail = Again, pass = Good | pass | T009, T026; `packages/core/src/fsrs.ts:4-8`; `fsrs.test.ts:10,16`; SC-005 re-run |
+| FR-007 verdict, chosen/correct diff on a fail, Why, Why not, Handle, Deeper or Probe, inline | pass | T020; `apps/mobile/src/components/Reveal.tsx:39-55`; `apps/mobile/src/screens/Session.tsx:68-78` (Reveal inside the card's `ScrollView`, no sheet); `apps/mobile/test/inputs.test.tsx:154,167`; 011 final check FR-009 |
+| FR-008 persist each answer, resume at first unanswered | pass | T014, T030, T032; `packages/store/src/db.ts:248-298` (one transaction per answer); `db.test.ts:66,80`; `packages/app/test/session.test.ts:35`; `apps/mobile/test/session.test.tsx:111,171`; SC-004 run |
+| FR-009 done only if the last answer is before local midnight | pass | T014; `db.test.ts:87,102` |
+| FR-010 summary with elapsed time and accuracy; done for today | pass | T022, T023; `packages/app/test/done.test.ts:14`; `packages/app/test/screens.test.ts:8`; `apps/mobile/test/session.test.tsx:205`; T023 `4fb9a45` |
+| FR-011 offline loop; bundle as an app asset until 012; answers on device | pass | `apps/mobile/App.tsx:27` (`require` of `assets/content.json`); `apps/mobile/test/app.test.tsx:457` (answers while a sync never finishes); T023 `4fb9a45` |
+| FR-012 Learn L1, Refresh L2, Polish L3; skipped levels never introduced; BR after L4 | pass | T013; `session.test.ts:43,53,128` |
+| FR-013 `verified` only; `intent` includes the goal or is absent | pass | `scripts/bank_bundle.py:112-122` (`_shown`); `packages/core/src/session.ts:27-32`; `session.test.ts:75` |
+| FR-014 Terminal Prestige default; instant verdict; about 1.2 s payoff, skipped under reduced motion | pass | T004, T022; `packages/app/src/skin.ts:7-9` (default skin, 011 FR-013); `docs/design/tokens.json:50,53` (instant 0, payoff 1200); `apps/mobile/src/screens/Done.tsx:191,199` (static seal under reduced motion); `apps/mobile/test/session.test.tsx:23,205` (Done with reduced motion on shows the summary); T022 `7ad053c` |
+| FR-015 select, change, confirm with Check; nothing stored before Check; keys 1–4 and Enter | pass | 011 final check FR-007, FR-008, SC-004 (011 T010–T012, T025, T026, T032, T040); `packages/app/test/session.test.ts:50,56,169`; `apps/mobile/test/session.test.tsx:111,118` |
+| FR-016 hairline-ring buttons, mono label, accent primary, no fill | pass | 011 final check FR-010 (011 T024, T035, T036); `apps/mobile/src/components/Button.tsx:21-45` |
+| SC-001 median session ≤ 5 min over 5 outside people | pending-user: T036 | no run yet |
+| SC-002 every card renders; every auto-graded key grades pass | pass | T007, T010, T033; `apps/mobile/test/render-all.test.tsx:80,101` (4,417 cards); `grade.test.ts:60` (3,852 auto-graded); `bundle.test.ts:11` |
+| SC-003 verdict within 100 ms on a mid-range phone | pending-user: T038 | AVD release build p95 35 ms, median 24 ms, n = 12 (T035 `f2a97ac`, research.md R7); `verdict_ms` logged at `packages/app/src/flows/session.ts:247`; no phone run yet |
+| SC-004 no answer lost across 20 forced kills | pass | T032; 011 T039 `e15b996`, run `2026-09-30_061810`, 20/20 real process kills |
+| SC-005 py-fsrs parity after ts-fsrs rating spacing | pass | T026; re-run in this walk, numbers above (research.md R3) |
+| Cold start under the 2 s budget (research.md R7) | pending-user: T034 | AVD release build median 443 ms over 5 cold launches (`f2a97ac`); no phone run yet |
+| US1–US4 acceptance scenarios | pass | `apps/mobile/test/session.test.tsx:56,127,171`; `schedule.test.ts:44,53`; `session.test.ts:159,177,224`; `grade.test.ts:33,41`; `packages/app/test/appView.test.tsx:65`; `apps/mobile/test/app.test.tsx:197` |
+| Edge cases: nothing due, zone change, unrendered or unverified content, goal filter, double submit, long code | pass | `session.test.ts:146`; `apps/mobile/test/session.test.tsx:231`; `apps/mobile/test/app.test.tsx:241,371,381`; `day.test.ts:8`; `session.test.ts:75`; `db.test.ts:80`; `apps/mobile/test/session.test.tsx:118`; `apps/mobile/src/components/Blocks.tsx:34` (`ScrollView horizontal`) |
+| research.md UNVERIFIED lines | pass | none: the only match is the legend at `research.md:4`; R7's phone run is T034 |
+
+T037 stays open until T034, T036 and T038 are done; all three are user-owned device or people runs.
 
 ---
 
@@ -137,7 +172,7 @@ app), `scripts/` (Python build and parity). See plan.md "Project Structure".
 - **US2 (T024–T026)**: needs T013; independent of the US1 UI.
 - **US3 (T027–T029)**: T027 needs T010 only; T028–T029 need T014 and T020.
 - **US4 (T030–T032)**: needs T021 and T023.
-- **Polish (T033–T037)**: after the stories; T033 can start once T020 and T021 exist.
+- **Polish (T033–T038)**: after the stories; T033 can start once T020 and T021 exist; T038 runs in T034's device session.
 
 ### Story independence
 
@@ -164,41 +199,3 @@ T024–T026 (US2, core only)   T027 (US3 grade tests)
 3. US2: scheduling proven against `py-fsrs`.
 4. US3 and US4: fairness and kill-safety.
 5. Polish: SC measurements, then the final FR/SC walk (T037).
-
-## Final check (T037)
-
-Walked 2026-09-28 at `44a1af7`. Suites: core 42/42, mobile 71/71 (render-all 4,086 cards), both `tsc --noEmit` exit 0, `validate_content.py` 356/356, parity 720 reviews with 0 mismatches. Test evidence is the assertion in the file; on-device evidence is the task commit.
-
-| Item | Evidence | Status |
-| --- | --- | --- |
-| FR-001 one session per local day, due first, 10 + 2 new | `session.test.ts:159,224,229,234,239`; `day.test.ts:8,37` | pass |
-| FR-002 new cards in lesson order from the goal's level, alternating tracks | `session.test.ts:43,97,110,177` | pass |
-| FR-003 8 formats rendered, others excluded | `LAUNCH_FORMATS` `scripts/build_content.py:24,219`; `bundle.test.ts:11` (4,086); `render-all.test.tsx:64,87` | pass |
-| FR-004 grading by key, sequence, whitespace-tolerant typed, self-graded reveal | `grade.test.ts:12,19,26,33,41,54`; `db.test.ts:72`; T029 `e676e96` | pass |
-| FR-005 overrule once, counts as pass | `db.test.ts:123,139,146`; `session.test.tsx:91,107` | pass |
-| FR-006 FSRS, fail = Again, pass = Good | `packages/core/src/fsrs.ts:8`; `fsrs.test.ts:10,16`; parity (SC-005) | pass |
-| FR-007 verdict, diff on fail, sections in order | `inputs.test.tsx:135,149` | pass |
-| FR-008 persist per answer, resume at first unanswered | `db.test.ts:72,86`; `session.test.tsx:135,158`; 011 T039 `e15b996` (run 2026-09-30_061810, 20 real kills) | pass |
-| FR-009 done only if last answer before local midnight | `db.test.ts:93,108` | pass |
-| FR-010 summary and done-for-today | `session.test.tsx:169,195` | pass |
-| FR-011 offline, content bundled | no network call in `apps/mobile/src`; content `require()` of `assets/content.json`; on-device T023 `4fb9a45` | pass |
-| FR-012 goal start levels, skipped levels never introduced, BR after L4 | `session.test.ts:43,53,128` | pass |
-| FR-013 verified status and intent filter | `build_content.py:219`; `session.test.ts:75` | pass |
-| FR-014 Terminal Prestige, 1.2 s payoff skipped under reduced motion | `theme.ts:28` (`payoff: 1200`); `Done.tsx:124-129` | pass |
-| SC-001 median session ≤ 5 min, 5 outside people | T036 open | pending-user |
-| SC-002 every card renders and self-grades | `render-all.test.tsx:64,87`; `grade.test.ts:60` | pass |
-| SC-003 verdict < 100 ms p95 on a mid-range phone | `verdict_ms` log at `Session.tsx:63`; T035 open | pending |
-| SC-004 20 forced kills lose nothing | 011 T039 `e15b996`: run 2026-09-30_061810, 20/20 with `pressKey: Home` before `killApp` (Maestro `killApp` is `am kill`, which Android ignores for a foreground process; the T032 run `ca9382c` never killed the process) | pass |
-| SC-005 py-fsrs parity after ts-fsrs rating spacing | `scripts/fsrs_parity.py` run 2026-09-28, 0 mismatches (research.md R3) | pass |
-| US1 AS1–AS5 | `app.test.tsx:170`; `session.test.tsx:48,169`; `inputs.test.tsx:135`; T023 `4fb9a45` | pass |
-| US2 AS1–AS4 | `schedule.test.ts:44,53`; `session.test.ts:159,177,224` | pass |
-| US3 AS1–AS4 | `grade.test.ts:33,41,54`; `session.test.tsx:91`; `inputs.test.tsx:121` | pass |
-| US4 AS1–AS2 | `session.test.tsx:135`; `app.test.tsx:94`; `db.test.ts:108`; T030 `b666c77`, T031 `c3076c6` | pass |
-| Edge: nothing to show | `session.test.ts:146`; `session.test.tsx:195` | pass |
-| Edge: time zone change mid-day | `app.test.tsx:136`; `day.test.ts:8` | pass |
-| Edge: formats not rendered, retired or unverified content | `build_content.py:219`; `app.test.tsx:238,248` | pass |
-| Edge: goal filtering by intent | `session.test.ts:75` | pass |
-| Edge: double submit | `db.test.ts:86`; `inputs.test.tsx:68,109` | pass |
-| Edge: long code scrolls horizontally | `Blocks.tsx:31` (`ScrollView horizontal`) | pass |
-
-Result: 27 pass, 1 pending-user (SC-001, closed by T036), 1 pending (SC-003, closed by T035). research.md still has one UNVERIFIED line (R7 cold start, closed by T034). T037 stays open until T034–T036 are done; no new gaps found.
