@@ -117,7 +117,7 @@ additions, tested with no renderer.
   (research.md section 2). If 004 has by then landed a `daysBetween` in
   `core`, import and re-export it instead of writing one, and note it here.
   **Verify**: `pnpm --filter app test -- email` passes; `lint` exits 0.
-- [ ] T004 [US2] Add the list: `pnpm --filter app add
+- [x] T004 [US2] Add the list: `pnpm --filter app add
   free-email-domains@1.12.13` (exact), coordinated with whichever lane last
   touched `pnpm-lock.yaml` (re-run on a clean tree if second). Confirm the
   installed `node_modules/free-email-domains/domains.json` parses to an
@@ -128,7 +128,10 @@ additions, tested with no renderer.
   0; `git status --porcelain` shows `packages/app/package.json` and
   `pnpm-lock.yaml` only; plan.md Claims row "The list adds about 290 KB …"
   becomes Verified with the measured number (or a decision to trim, recorded
-  as a spec change first).
+  as a spec change first). Install half done 2026-09-30: lockfile diff is the
+  one package (+9 lines); `domains.json` parses to 14,324 strings (`node -e`);
+  raw file 267.8 KB on disk. **Open**: the bundle measurement half waits for
+  T017 (the mobile import); the plan.md row stays partly verified until then.
 - [ ] T005 [US1] Create `packages/app/test/doors.test.ts` before the code
   (node env), against contracts/flows.ts: (a) SC-001 loop: start with
   `daysDone = 0`, day `2027-01-01`; for 60 days increment `daysDone`, call

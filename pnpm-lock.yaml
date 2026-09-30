@@ -120,6 +120,9 @@ importers:
       core:
         specifier: workspace:*
         version: link:../core
+      free-email-domains:
+        specifier: 1.12.13
+        version: 1.12.13
     devDependencies:
       '@eslint/js':
         specifier: 10.0.1
@@ -3763,6 +3766,10 @@ packages:
   forwarded@0.2.0:
     resolution: {integrity: sha512-buRG0fpBtRHSTCOASe6hD258tEubFoRLb4ZNA6NxMVHNw2gOcwHo9wyablzMzOA5z9xA9L1KNjk/Nt6MT9aYow==}
     engines: {node: '>= 0.6'}
+
+  free-email-domains@1.12.13:
+    resolution: {integrity: sha512-sX1Pf+8GgppOxX+BAs63Q7FImWHAC4QmMp+tpT2RMCMcSEK2iOZUcWADaKl9ioYyvdqGApsscjPb4Cp64UirhQ==}
+    engines: {node: '>= 18'}
 
   fresh@0.5.2:
     resolution: {integrity: sha512-zJ2mQYM18rEFOudeV4GShTGIQ7RbzA7ozbU9I/XBpm7kqgMywgmylMwXHxZJmkVoYkna9d2pVXVXPdYTP9ej8Q==}
@@ -10747,6 +10754,8 @@ snapshots:
       mime-types: 2.1.35
 
   forwarded@0.2.0: {}
+
+  free-email-domains@1.12.13: {}
 
   fresh@0.5.2: {}
 
