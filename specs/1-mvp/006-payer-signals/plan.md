@@ -261,7 +261,7 @@ copy string that reverses without a migration.
 | --- | --- |
 | `free-email-domains@1.12.13`: `main` = `domains.js` → `require('./domains.json')`; JSON array of 14,324 strings; no dependencies; MIT | Verified: `npm view`, unpkg files parsed with `python3`, 2026-09-29 |
 | The list contains `gmail.com`, `googlemail.com`, `outlook.com`, `icloud.com`, `proton.me`, `protonmail.com` and not `acme.example` | Verified: same parse, 2026-09-29 |
-| The list adds about 290 KB to the bundle and Metro resolves it from the hoisted `node_modules` | Partly verified: `node_modules/free-email-domains/domains.json` is 267.8 KB raw and parses to 14,324 strings (`ls -la`, `node -e`, 2026-09-30); the bundle delta and the Metro resolution are measured in tasks.md T004 after T017 |
+| The list adds about 320 KB to the bundle and Metro resolves it from the hoisted `node_modules` | Verified: `expo export --platform android` Hermes bundle 12,494,614 bytes with the import, 12,174,898 with it stubbed out, delta 319,716 bytes (2.6%); Metro resolved it (the export and the AVD dev build run), 2026-09-30 (tasks.md T004). Not trimmed: the cost is small against the bundled content |
 | `Date.UTC` day arithmetic is exact for civil dates | Verified: Node `Date.UTC(2027,2,28)-Date.UTC(2027,2,21) === 604800000`, 2026-09-29 |
 | `db.ts` exports the three record functions and `localSummary().daysDone` counts distinct done days | Verified: `apps/mobile/src/db.ts:592-603`, `:606-609`, 2026-09-29 |
 | `wipeLocal` clears `payer_signal` and every `kv` key but `install_id`; sign-out touches neither | Verified: `apps/mobile/src/db.ts:500-505`; 003 FR-006; `Account.tsx` sign-out path per 005 plan Claims, 2026-09-29 |
