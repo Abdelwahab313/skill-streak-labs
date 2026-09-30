@@ -67,6 +67,7 @@ import {
   deleteData,
   getSyncStatus,
   noteTimeZone,
+  onSynced,
   putMe,
   restore,
   stopSync,
@@ -555,6 +556,92 @@ describe('install upload and events (005 FR-003, FR-017, FR-021)', () => {
     expect(analytics.captureDayDone).toHaveBeenCalledTimes(4);
     expect(urls()).toEqual(['/v1/install/sync', '/v1/sync']);
     expect(calls[1].body.sessions.map((s: { local_day: string }) => s.local_day)).toEqual(days);
+  });
+});
+
+describe('streak and reminder (004 FR-002, FR-012)', () => {
+  const STREAK = { days: 4, freezes: 1, longest: 9, last_done_day: DAY, extended_today: true };
+  const setKvRaw = (key: string, value: string) => raw.runSync('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', key, value);
+
+  it('sends the push token with platform and zone on the install route until the server confirms it', async () => {
+    (auth.accessToken as jest.Mock).mockResolvedValue(null);
+    setKvRaw('push_token', 'ExponentPushToken[abc]');
+    noteTimeZone(TZ, noon);
+    await syncNow();
+    expect(urls()).toEqual(['/v1/install/sync']);
+    expect(calls[0].body).toEqual({ install_id: getKv('install_id'), days: [], signals: [], push: { token: 'ExponentPushToken[abc]', platform: 'ios', time_zone: TZ } });
+    expect(getKv('push_token_sent')).toBe('ExponentPushToken[abc]');
+    expect(getKv('push_tz_sent')).toBe(TZ);
+
+    await syncNow();
+    expect(calls).toHaveLength(1);
+
+    noteTimeZone('America/New_York', new Date(noon.getTime() + 1000));
+    await syncNow();
+    expect(calls[1].body.push).toEqual({ token: 'ExponentPushToken[abc]', platform: 'ios', time_zone: 'America/New_York' });
+  });
+
+  it('keeps the token unconfirmed when the install route fails, and sends no push without a zone', async () => {
+    (auth.accessToken as jest.Mock).mockResolvedValue(null);
+    setKvRaw('push_token', 'ExponentPushToken[abc]');
+    await syncNow();
+    expect(calls).toHaveLength(0);
+    noteTimeZone(TZ, noon);
+    replies = [reply(400, { error: 'bad_request' })];
+    await syncNow();
+    expect(getKv('push_token_sent')).toBeNull();
+  });
+
+  it('sends a reminder change once, stores the server streak, and adopts the server setting when nothing is pending', async () => {
+    seed();
+    setKvRaw('reminder_on', '0');
+    setKvRaw('reminder_minute', '450');
+    setKvRaw('reminder_dirty', '1');
+    replies = [reply(200, { streak: STREAK, reminder: { on: false, minute: 450 } })];
+    await syncNow();
+    expect(calls[0].body.reminder).toEqual({ on: false, minute: 450 });
+    expect(getKv('reminder_dirty')).toBe('0');
+    expect(JSON.parse(getKv('streak_server')!)).toEqual(STREAK);
+
+    raw.runSync('UPDATE review SET synced = 0');
+    replies = [reply(200, { streak: { ...STREAK, days: 5 }, reminder: { on: true, minute: 1260 } })];
+    await syncNow();
+    expect(calls[1].body.reminder).toBeUndefined();
+    expect(getKv('reminder_on')).toBe('1');
+    expect(getKv('reminder_minute')).toBe('1260');
+    expect(JSON.parse(getKv('streak_server')!).days).toBe(5);
+  });
+
+  it('keeps a reminder change made while the upload was in flight', async () => {
+    seed();
+    setKvRaw('reminder_minute', '450');
+    setKvRaw('reminder_dirty', '1');
+    replies = [
+      () => {
+        setKvRaw('reminder_minute', '480');
+        return { status: 200, body: { streak: STREAK, reminder: { on: true, minute: 450 } } };
+      },
+    ];
+    await syncNow();
+    expect(getKv('reminder_minute')).toBe('480');
+    expect(getKv('reminder_dirty')).toBe('1');
+  });
+
+  it('putMe stores the server streak and the reminder setting', async () => {
+    replies = [reply(200, { learner_id: 'L1', summary: { days_done: 2, active_tracks: ['go'], streak: STREAK, reminder: { on: true, minute: 1200 } } })];
+    await putMe();
+    expect(JSON.parse(getKv('streak_server')!)).toEqual(STREAK);
+    expect(getKv('reminder_minute')).toBe('1200');
+  });
+
+  it('onSynced listeners run after every sync, and unsubscribe', async () => {
+    const listener = jest.fn();
+    const off = onSynced(listener);
+    await syncNow();
+    expect(listener).toHaveBeenCalledTimes(1);
+    off();
+    await syncNow();
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });
 

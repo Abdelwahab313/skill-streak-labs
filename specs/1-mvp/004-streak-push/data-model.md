@@ -53,7 +53,7 @@ counted once; `done` wins over `empty` for the same day across installs.
 | `reminder_on` | `'1'` or `'0'`; absent means on (default) | profile row |
 | `reminder_minute` | minute of day, default `1140` (19:00) | profile row |
 | `reminder_for` | the key of the scheduled set: first day, zone, minute: `2026-12-21@Europe/Berlin@1140` | `reminder.ts`; a different key means cancel all and re-schedule |
-| `reminder_sent` | `on@minute` the server last confirmed | `sync.ts` |
+| `reminder_dirty` | `'1'` while a local change of the setting is not yet confirmed by a sync 200; the server's setting is adopted only when not `'1'` | profile row sets it; `sync.ts` clears it |
 | `streak_ticked` | the local day the uptime tick last played | `useStreak` |
 | `day_done_remote` | a local day another install finished (silent push) | `reminder.ts` background task |
 | `push_tz_sent` | the zone last sent with the token | `sync.ts` |

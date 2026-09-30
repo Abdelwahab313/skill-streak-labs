@@ -95,12 +95,12 @@ after C2. E after D and the T021 gate.
   **Verify**: `pnpm --filter mobile test -- db` passes; `pnpm --filter app
   typecheck` and `pnpm --filter mobile exec tsc --noEmit` exit 0 (FR-003,
   FR-012).
-- [ ] T006 [US1] [US4] [US5] `sync.ts`: the install batch sends `empty_days`
+- [x] T006 [US1] [US4] [US5] `sync.ts`: the install batch sends `empty_days`
   and `push` (when `kv.push_token` differs from `kv.push_token_sent` or the
   zone changed; `push_token_sent`/`push_tz_sent` set on 200); the learner batch
-  sends `reminder` when it differs from `kv.reminder_sent`; a 200 stores
-  `streak` in `kv.streak_server` and `reminder` in `kv.reminder_on`/
-  `reminder_minute`/`reminder_sent`; `putMe` stores the same; `onSynced(listener)`
+  sends `reminder` while `kv.reminder_dirty` is `'1'`; a 200 stores
+  `streak` in `kv.streak_server` and, unless a local change is pending,
+  `reminder` in `kv.reminder_on`/`reminder_minute`; `putMe` stores the same; `onSynced(listener)`
   fires after every successful run. Tests in `sync.test.ts` first.
   **Verify**: `pnpm --filter mobile test -- sync` passes; tsc exits 0
   (FR-002, FR-009 fallback, FR-012, FR-013).

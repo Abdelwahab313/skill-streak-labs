@@ -120,8 +120,7 @@ else the device value. A difference is logged (`streak_diff`), never shown.
 - The install batch gains `empty_days` (session rows with `card_ids = '[]'`
   and `install_synced = 0`; `markInstallSynced` covers them) and `push` (when
   `kv.push_token` differs from `kv.push_token_sent`, or the zone changed).
-- The learner batch gains `reminder` when the setting differs from
-  `kv.reminder_sent`; the 200 response's `streak` and `reminder` are stored in
+- The learner batch gains `reminder` while `kv.reminder_dirty` is `'1'`; the 200 response's `streak` and `reminder` are stored in
   `kv` (FR-002). `putMe` stores the same from its response.
 - After every successful sync, `assertReminder` runs: the server's view may
   have cancelled today.

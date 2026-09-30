@@ -20,10 +20,29 @@ import {
 
 export type SyncStatus = 'ok' | 'retrying' | 'signin_again' | 'update_required';
 
+/** 004: the server's streak of record and the learner's reminder setting (004 contracts/api.md). */
+export interface WireStreak {
+  days: number;
+  freezes: number;
+  longest: number;
+  last_done_day: string | null;
+  extended_today: boolean;
+}
+
+export interface WireReminder {
+  on: boolean;
+  minute: number;
+}
+
 /** Response of `PUT /v1/me`. */
 export interface Me {
   learner_id: string;
-  summary: { days_done: number; active_tracks: string[] };
+  summary: { days_done: number; active_tracks: string[]; streak?: WireStreak; reminder?: WireReminder };
+}
+
+interface SyncResponse {
+  streak?: WireStreak;
+  reminder?: WireReminder;
 }
 
 const BATCH = 500;
@@ -43,6 +62,7 @@ let running: Promise<void> | null = null;
 let status: SyncStatus = 'ok';
 let failures = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
+const syncedListeners = new Set<() => void>();
 
 export function getSyncStatus(): SyncStatus {
   return status;
@@ -96,8 +116,38 @@ export function syncNow(): Promise<void> {
   if (running) return Promise.resolve();
   running = run().finally(() => {
     running = null;
+    syncedListeners.forEach((l) => l());
   });
   return running;
+}
+
+/** 004: runs after every sync attempt, so the reminder is re-asserted against the server's view. */
+export function onSynced(listener: () => void): () => void {
+  syncedListeners.add(listener);
+  return () => syncedListeners.delete(listener);
+}
+
+/** The learner's reminder setting as the device holds it (absent keys: on, 19:00). */
+export function localReminder(): WireReminder {
+  return { on: getKv('reminder_on') !== '0', minute: Number(getKv('reminder_minute') ?? 1140) };
+}
+
+/** 004 FR-002, FR-012: keeps the server's streak, and its reminder setting unless a local change is pending. */
+function adopt(res: SyncResponse | null | undefined): void {
+  if (res?.streak) setKv('streak_server', JSON.stringify(res.streak));
+  if (res?.reminder && getKv('reminder_dirty') !== '1') {
+    setKv('reminder_on', res.reminder.on ? '1' : '0');
+    setKv('reminder_minute', String(res.reminder.minute));
+  }
+}
+
+/** The push registration to send, while the token or the zone differs from what the server confirmed. */
+function pendingPush(): { token: string; platform: string; time_zone: string } | null {
+  const token = getKv('push_token');
+  const tz = getKv('tz');
+  if (!token || !tz || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return null;
+  if (token === getKv('push_token_sent') && tz === getKv('push_tz_sent')) return null;
+  return { token, platform: Platform.OS, time_zone: tz };
 }
 
 async function run(): Promise<void> {
@@ -117,15 +167,16 @@ async function run(): Promise<void> {
   // not, with the 003 handling of 413, 5xx and 426. A 400 leaves them for a later build and lets the
   // learner batch below still run.
   let ilimit = BATCH;
+  let push = pendingPush();
   for (;;) {
     const b = pendingInstallBatch(ilimit);
-    if (b.days.length === 0 && b.signals.length === 0 && b.empty_days.length === 0) break;
+    if (b.days.length === 0 && b.signals.length === 0 && b.empty_days.length === 0 && !push) break;
     const { empty_days, ...rest } = b;
     try {
       await request(
         'POST',
         '/v1/install/sync',
-        { install_id: getKv('install_id'), ...rest, ...(empty_days.length > 0 ? { empty_days } : {}) },
+        { install_id: getKv('install_id'), ...rest, ...(empty_days.length > 0 ? { empty_days } : {}), ...(push ? { push } : {}) },
         { auth: false },
       );
     } catch (e) {
@@ -143,6 +194,11 @@ async function run(): Promise<void> {
       break;
     }
     markInstallSynced(b);
+    if (push) {
+      setKv('push_token_sent', push.token);
+      setKv('push_tz_sent', push.time_zone);
+      push = null;
+    }
     const full = [b.days, b.signals, b.empty_days].some((rows) => rows.length === ilimit);
     if (!full) break;
   }
@@ -153,10 +209,13 @@ async function run(): Promise<void> {
     const batch = pendingBatch(limit);
     const tz = getKv('tz');
     const sendTz = tz !== null && tz !== getKv('tz_sent');
+    const reminder = getKv('reminder_dirty') === '1' ? localReminder() : null;
+    let res: SyncResponse | null;
     try {
-      await request('POST', '/v1/sync', {
+      res = await request<SyncResponse | null>('POST', '/v1/sync', {
         install_id: getKv('install_id'),
         ...(sendTz ? { time_zone: { zone: tz, since: Number(getKv('tz_since')) } } : {}),
+        ...(reminder ? { reminder } : {}),
         active_tracks: getActiveTracks(),
         ...batch,
       });
@@ -174,6 +233,11 @@ async function run(): Promise<void> {
     }
     markSynced(batch);
     if (sendTz) setKv('tz_sent', tz);
+    if (reminder) {
+      const now = localReminder();
+      if (now.on === reminder.on && now.minute === reminder.minute) setKv('reminder_dirty', '0');
+    }
+    adopt(res);
     failures = 0;
     status = 'ok';
     const full = [batch.reviews, batch.sessions, batch.track_events].some((rows) => rows.length === limit);
@@ -206,8 +270,10 @@ export function onReachable(listener: () => void): () => void {
 }
 
 /** Creates the learner if missing and links this install (FR-017). Call after every sign-in. */
-export function putMe(): Promise<Me> {
-  return request<Me>('PUT', '/v1/me', { install_id: getKv('install_id') });
+export async function putMe(): Promise<Me> {
+  const me = await request<Me>('PUT', '/v1/me', { install_id: getKv('install_id') });
+  adopt(me.summary);
+  return me;
 }
 
 /** Replaces the phone's data with the account's (US3, FR-012 "the account"). */
