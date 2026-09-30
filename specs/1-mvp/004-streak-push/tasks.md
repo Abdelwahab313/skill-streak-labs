@@ -211,7 +211,18 @@ after C2. E after D and the T021 gate.
   same day: no tick); Profile 3d; then network on, sign in, `psql` streak 3
   through `PUT /v1/me` and the screen still 3d. **Verify**: every step
   observed and recorded here (US1 AS1–AS4, US2 via a missed day with 1
-  freeze).
+  freeze). Offline half done 2026-09-30 on the AVD dev build (native modules
+  rebuilt), API port black-holed with `iptables`, fresh install go/refresh,
+  emulator days 2026-12-05 … 12-10: Done read `uptime 1d`, `2d`, `3d`, `4d`
+  on consecutive days; on 12-08 Maestro saw `uptime 3d` right after the seal,
+  then `uptime 4d` (the tick); reopening 12-08 showed `uptime 4d` at once and
+  never `3d`, `streak_ticked` = `2026-12-08`; Profile read `uptime 4d |
+  longest 4d | 0 restarts | maintenance windows: 1`. US2: 12-09 skipped,
+  12-10 done → `uptime 5d | longest 5d | maintenance windows: 0` (the one
+  freeze covered the missed day). The sign-in prompt comes before Done each
+  day while signed out; the tick is not consumed behind it (`streak_ticked`
+  stays on the previous day until Done mounts after `not now`). **Open**:
+  the sign-in half (`PUT /v1/me` streak in `psql`) needs 003 T001.
 - [ ] T023 [device] [US3] SC-003: reminder 2 minutes ahead, session not done
   → one notification within 60 s, tap opens today's session; next scripted
   day, done 1 minute before → none within 5 minutes. **Verify**: observed;
