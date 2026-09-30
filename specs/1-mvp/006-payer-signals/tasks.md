@@ -370,7 +370,7 @@ mobile suite is green.
 
 ## Phase 6: Device and measurements (owner: E; after Phase 5)
 
-- [ ] T020 [US1] Create `apps/mobile/e2e/fake-door.yaml` and run the spec
+- [x] T020 [US1] Create `apps/mobile/e2e/fake-door.yaml` and run the spec
   US1 independent test on the dev build with the API port black-holed:
   fresh install, onboarding, finish sessions on 3 scripted days (emulator
   clock, 005 pattern); assert no `door-*` on days 1–2; day 3: `door-pro`
@@ -381,7 +381,23 @@ mobile suite is green.
   and the device rows are `synced = 1`; clock to day 10: `door-team`; days
   11–16: none; day 17: `door-team` again. **Verify**: every step observed;
   record the dates and the `psql` counts here (US1 AS1–AS9, edge cases
-  "Offline tap", "Door retires").
+  "Offline tap", "Door retires"). Done 2026-09-30 on the AVD dev build (rebuilt with 004's
+  and 009's native modules), local API built from `HEAD` in a detached
+  worktree against a separate `lane_e` database in `ss-pg`, Metro with
+  `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080`, emulator clock set with
+  `adb shell date` (auto time off), one `fake-door.yaml` run per day
+  (`-e FRESH -e EXPECT -e INVITE`). Install `49e9c422`. Days 2026-10-01 and
+  10-02: no door (runs `2026-09-30_124832`, `_125233`). Day 10-03 with
+  `iptables -A OUTPUT -p tcp --dport 8080 -j DROP`: `door-pro` shown,
+  `door-more`, `a@acme.example`, `door-invite`, `door-sent` names the email
+  (run `_125629`); device DB: `fake_door_tap|pro||0`,
+  `fake_door_invite|pro|a@acme.example|0`. Black hole removed, app relaunched:
+  `psql` shows both rows for the install 10 s after launch (`fake_door_tap
+  pro`, `fake_door_invite pro a@acme.example`), device rows `synced = 1`.
+  Day 10-10: `door-team` (run `_130228`); days 10-11 to 10-16: no door (runs
+  `_130615`, `_130945`, `_131348`, `_131726`, `_132111`, `_132500`); day
+  10-17: `door-team` again (run `_132845`). Device `kv`: `door_pro_retired 1`,
+  `door_pro_shows 1`, `door_team_shows 2`. Every session done (11 days).
 - [ ] T021 [US2] Spec US2 independent test on the AVD with the local API
   and the Supabase dev project (003 T001; if it is still pending, use the
   003 `httptest`-style fake provider the mobile tests use and mark this

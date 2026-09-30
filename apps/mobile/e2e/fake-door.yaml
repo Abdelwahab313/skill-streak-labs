@@ -1,0 +1,103 @@
+# 006 T020 (specs/1-mvp/006-payer-signals, US1): one scripted local day. Finishes the day's
+# session, then checks the Done screen's fake-door slot. The emulator clock is moved between
+# runs from the shell (adb root; settings put global auto_time 0; date), so each run is a day.
+#
+#   FRESH=1         clear state and onboard go/refresh first (day 1 only)
+#   EXPECT=none     no door card on the Done screen
+#   EXPECT=pro|team that card is shown; with INVITE=<email> tap it and leave the email
+#
+# Pass all three every run (a flow-level env block would override -e):
+# Run: maestro test -e FRESH=1 -e EXPECT=none -e INVITE= apps/mobile/e2e/fake-door.yaml
+appId: com.skillstreak.mobile
+---
+- runFlow:
+    when:
+      true: ${FRESH == '1'}
+    commands:
+      - launchApp:
+          clearState: true
+      - extendedWaitUntil:
+          visible:
+            id: track-go
+          timeout: 20000
+      - tapOn:
+          id: track-go
+      - assertVisible:
+          id: track-go
+          checked: true
+      - tapOn:
+          id: continue
+      - tapOn:
+          id: goal-refresh
+      - tapOn:
+          id: confirm
+- runFlow:
+    when:
+      true: ${FRESH != '1'}
+    commands:
+      - launchApp
+- extendedWaitUntil:
+    visible:
+      id: "card|seal|nothing-due"
+    timeout: 15000
+- repeat:
+    while:
+      visible:
+        id: card
+    commands:
+      - retry:
+          maxRetries: 2
+          commands:
+            - runFlow: answer-card.yaml
+- runFlow:
+    when:
+      visible:
+        id: signin-not-now
+    commands:
+      - tapOn:
+          id: signin-not-now
+- assertVisible:
+    id: "seal|nothing-due"
+- runFlow:
+    when:
+      true: ${EXPECT == 'none'}
+    commands:
+      - scroll
+      - scroll
+      - assertNotVisible:
+          id: "door-pro|door-team"
+- runFlow:
+    when:
+      true: ${EXPECT != 'none'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: door-${EXPECT}
+      - scrollUntilVisible:
+          element:
+            id: door-more
+- runFlow:
+    when:
+      true: ${EXPECT != 'none' && INVITE != ''}
+    commands:
+      - tapOn:
+          id: door-more
+      - scrollUntilVisible:
+          element:
+            id: door-email
+      - tapOn:
+          id: door-email
+      - eraseText
+      - inputText: ${INVITE}
+      - hideKeyboard
+      - scrollUntilVisible:
+          element:
+            id: door-invite
+      - tapOn:
+          id: door-invite
+      - scrollUntilVisible:
+          element:
+            id: door-sent
+      - assertVisible:
+          id: door-sent
+          text: ".*${INVITE}.*"
