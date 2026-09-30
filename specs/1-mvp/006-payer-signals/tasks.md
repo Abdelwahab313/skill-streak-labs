@@ -245,7 +245,7 @@ additions, tested with no renderer.
 
 ## Phase 4: The report scenarios (owner: D; parallel with everything)
 
-- [ ] T013 [P] [US4] Add `TestPayerFiguresDoorScenarios` to
+- [x] T013 [P] [US4] Add `TestPayerFiguresDoorScenarios` to
   `api/metrics_test.go`, a literal `[]payerRow` with `msTime` stamps and
   the cohort set `{L1…L7}` (L8 outside), rows: L1 `fake_door_tap pro` ×3,
   `fake_door_invite pro a@acme.example` ×2, `fake_door_invite team
