@@ -428,7 +428,7 @@ mobile suite is green.
   (n = 20); 11.5 ms apart. One run (2026-10-25) ended with a Maestro race
   after Done had rendered (the `while card` check caught the last card
   mid-transition); its sample stands.
-- [ ] T023 [US1] [US2] Regression net and full suites: `maestro test
+- [x] T023 [US1] [US2] Regression net and full suites: `maestro test
   apps/mobile/e2e/onboarding.yaml` (unchanged file, SC-007 device half),
   `maestro test apps/mobile/e2e/kill-mid-session.yaml` (001 SC-004 regression
   with the `ScrollView` on Done), `pnpm -r test`, `pnpm --filter app lint`,
@@ -436,7 +436,13 @@ mobile suite is green.
   `pnpm --filter core exec tsc --noEmit`, `go -C api vet ./...`, `go -C api
   test ./...`. **Verify**: all exit 0; kill-mid-session 20 of 20; suite
   counts recorded here; plan.md Claims row "A `ScrollView` on Done keeps …"
-  becomes Verified.
+  becomes Verified. Done 2026-09-30 on the AVD dev build: `onboarding.yaml` passed
+  (run `2026-09-30_161553`); `kill-mid-session.yaml` 20 of 20 (run
+  `2026-09-30_161624`, 289 commands completed, 0 failed, 20 ActivityManager
+  `kill background` lines). `corepack pnpm -r test` exit 0: core 67, store 84,
+  app 159, web 183, mobile 216 tests (20 suites); `app lint`, `app
+  typecheck`, mobile and core `tsc --noEmit` exit 0; `go -C api vet ./...`
+  and `go -C api test -count=1 ./...` ok (4.9 s).
 
 ---
 
