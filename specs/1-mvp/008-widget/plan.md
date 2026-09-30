@@ -323,4 +323,4 @@ versioned, and a renderer swap is a new build with no data migration.
 | The streak value and its meaning | Assumed pending 004's approval |
 | 011 T037 after-value 35.5 ms is the SC-005 baseline | Verified: `specs/1-mvp/011-shared-layer/tasks.md` T037, 2026-09-30 |
 | Maestro can assert and tap text on the launcher after `pressKey: Home` (it drives any foreground app) | Verified by use: 011 T039–T041 press Home and relaunch through Maestro on the AVD (2026-09-30); asserting launcher text is Assumed until D's first flow |
-| The AVD's launcher supports widgets and placement survives a cold boot (`-no-snapshot-load` keeps userdata) | Assumed; D's first task places the widget by hand once through the emulator window and records the launcher used |
+| The AVD's launcher supports widgets and placement survives a cold boot (`-no-snapshot-load` keeps userdata) | Verified for widget support: Pixel launcher, placed by adb input without a window, 2026-09-30 (tasks.md T017); survival across a cold boot Assumed until the next cold boot |
