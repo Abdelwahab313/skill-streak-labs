@@ -51,6 +51,25 @@ describe('copy maps', () => {
     }
   });
 
+  it('hold the 004 streak and reminder keys: Plain free of shell words, neither map with "!" or a middle-dot chain (004 FR-010, FR-007)', () => {
+    const keys = Object.keys(COPY.terminal).filter((k) => k.startsWith('streak.') || k.startsWith('reminder.')) as (keyof typeof COPY.terminal)[];
+    expect(keys).toHaveLength(24);
+    for (const key of keys) {
+      expect(COPY.terminal[key], key).not.toBe('');
+      expect(COPY.plain[key], key).not.toBe('');
+      for (const word of ['uptime', 'maintenance', 'evicted', '✔', 'exit']) expect(COPY.plain[key], `${key} (plain)`).not.toContain(word);
+      for (const skin of ['terminal', 'plain'] as const) {
+        expect(COPY[skin][key], `${key} (${skin})`).not.toContain('!');
+        expect(COPY[skin][key].split(' · ').length, `${key} (${skin})`).toBeLessThan(3);
+      }
+    }
+    // FR-007: the notification carries no streak count, name or card.
+    for (const skin of ['terminal', 'plain'] as const) {
+      expect(COPY[skin]['reminder.title']).not.toMatch(/\{/);
+      expect(COPY[skin]['reminder.body']).not.toMatch(/\{/);
+    }
+  });
+
   it('recognises only the two skins', () => {
     expect(isSkin('terminal')).toBe(true);
     expect(isSkin('plain')).toBe(true);

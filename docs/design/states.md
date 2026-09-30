@@ -50,6 +50,17 @@ Check (error ring + `errorTint`), other rows after Check (`textMuted`).
 | done | seal, summary line, `done.today`, `done.next` with the local time | open profile | 001 FR-010 |
 | disabled | n/a — no actions but the avatar | — | — |
 
+Streak block (004), below the summary and above `done.next`; never on a card
+or the Session screen:
+
+| State | Shows | Can | Source |
+| --- | --- | --- | --- |
+| extended today | `streak.uptime` with the number ticking N−1 → N once (180 ms accent, 750 ms after the seal, no spring; reduced motion shows N), then dim pipes: `streak.longest`, `streak.freezes` | open profile | 004 FR-010 |
+| already ticked today | the same line at N, no tick | open profile | 004 US1 AS2 |
+| restarted | `streak.uptime` at 1 and `streak.restarted` | open profile | 004 US1 AS4 |
+| freeze earned | the line plus `streak.earned` | open profile | 004 FR-004, US2 AS3 |
+| offline | identical; computed from local days | open profile | 004 FR-011 |
+
 Door card (006), the last child of the Done screen, below the summary, 004's
 streak block and `done.next`; never on NothingDue or any other screen:
 
@@ -87,9 +98,31 @@ streak block and `done.next`; never on NothingDue or any other screen:
 | done | n/a | — | — |
 | disabled | n/a — every row is always tappable; the selected skin is marked selected, not disabled | — | 011 FR-013 |
 
-Rows: tracks, account (email or `profile.accountSub`), skin (two-way control,
-Terminal selected by default), privacy (opens the site), then 004's reminder
-row when it lands.
+Rows: the streak line (`streak.uptime` or `streak.none`, `streak.longest`,
+`streak.restarts`, `streak.freezes`, dim pipes) and the week row, then tracks,
+account (email or `profile.accountSub`), skin (two-way control, Terminal
+selected by default), the reminder row, privacy (opens the site).
+
+Week row (004): seven Monday-first cells, each a mark with its
+`streak.cell.*` label for screen readers:
+
+| State | Shows | Can | Source |
+| --- | --- | --- | --- |
+| done | accent mark | — | 004 FR-010 |
+| freeze | hairline accent ring, `streak.cell.freeze` | — | 004 FR-003 |
+| missed | error-coloured hairline, `streak.cell.missed` | — | 004 FR-003 |
+| empty | dim dash, `streak.cell.empty` | — | 004 Decision 2 |
+| today | amber ring until done (pending state) | — | 004 FR-010 |
+| future, none | faint mark | — | 004 FR-010 |
+
+Reminder row (004, `testID="reminder"`):
+
+| State | Shows | Can | Source |
+| --- | --- | --- | --- |
+| on | `reminder.label`, the time as `19:00` in mono, −15 / +15 steps, `reminder.on` | switch off, step the time | 004 FR-008 |
+| off | `reminder.label`, `reminder.off`; the time dim, steps hidden | switch on (asks the permission once if never asked) | 004 FR-008, US5 AS3 |
+| denied | `reminder.denied` and the `reminder.settings` link; no time | open system settings | 004 FR-008, SC-006 |
+| offline | identical; the change is sent at the next sync | everything | 004 FR-012 |
 
 Web (012): the account row reads signed out when the Supabase session failed
 to refresh (`signin_again`), exactly as on mobile.

@@ -167,7 +167,7 @@ after C2. E after D and the T021 gate.
   background task. `reminder.test.ts` first (module mocked). **Verify**:
   `pnpm --filter mobile test -- reminder` passes; tsc exits 0; the lockfile
   diff holds only the new packages (FR-005–FR-008).
-- [ ] T017 [P] [US1] [US3] Copy keys `streak.*`, `reminder.*` in both maps
+- [x] T017 [P] [US1] [US3] Copy keys `streak.*`, `reminder.*` in both maps
   (Terminal: uptime, maintenance window, restart; Plain: streak, freeze,
   missed day), a copy test case (Plain free of `uptime`, `✔`, `exit`; neither
   map has `!`), and the Done-uptime, week-row and reminder-row states in
