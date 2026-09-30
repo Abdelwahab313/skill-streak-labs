@@ -6,7 +6,7 @@ import { nextAfterSignIn, returnRoute } from '../app/signIn';
 
 /** 003 FR-012: the phone and the account both hold progress; the learner keeps one. Survives a reload (spec Decision 7). */
 export function KeepWhich() {
-  const { ports, view } = useApp();
+  const { ports, view, reloadContent } = useApp();
   const navigate = useNavigate();
   const { t } = useCopy();
   const me = useMemo(() => JSON.parse(ports.storage.getKv('keep_which_pending')!) as Me, [ports]);
@@ -21,9 +21,10 @@ export function KeepWhich() {
   const flow = useKeepWhich({
     me,
     ports,
-    onDone: (kept) => {
+    onDone: async (kept) => {
       ports.storage.setKv('keep_which_pending', '');
-      if (kept === 'account') view.reloadToday();
+      // The account's tracks may need bundles this browser has not fetched; App rebuilds today after.
+      if (kept === 'account') await reloadContent();
       navigate(nextAfterSignIn(ports.storage, returnRoute(ports.storage.getKv('oauth_return'))), { replace: true });
     },
   });

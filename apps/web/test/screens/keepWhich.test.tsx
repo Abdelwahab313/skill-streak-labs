@@ -14,6 +14,7 @@ function mount(path: string, setup: (p: FakePorts) => void = () => {}) {
   const ports = makePorts();
   setup(ports);
   const view = { pauseSync: vi.fn(), reloadToday: vi.fn(), clear: vi.fn() } as unknown as AppView;
+  const reloadContent = vi.fn(async () => {});
   const router = createMemoryRouter(
     [
       { path: '/sign-in/keep-which', element: <KeepWhich /> },
@@ -24,13 +25,13 @@ function mount(path: string, setup: (p: FakePorts) => void = () => {}) {
   );
   const r = render(
     <SkinContext.Provider value="terminal">
-      <AppContext.Provider value={{ ports, view, email: 'ada@example.com' } as unknown as AppCtx}>
+      <AppContext.Provider value={{ ports, view, reloadContent, email: 'ada@example.com' } as unknown as AppCtx}>
         <RouterProvider router={router} />
       </AppContext.Provider>
     </SkinContext.Provider>,
   );
   const where = () => router.state.location.pathname;
-  return { ports, view, where, r, user: userEvent.setup() };
+  return { ports, view, reloadContent, where, r, user: userEvent.setup() };
 }
 
 const pending = (p: FakePorts) => {
@@ -51,10 +52,11 @@ describe('KeepWhich (US3 AS4; Decision 7)', () => {
   });
 
   it('keeping the account restores, clears the key and opens the saved route', async () => {
-    const { user, ports, view, where } = mount('/sign-in/keep-which', pending);
+    const { user, ports, reloadContent, where } = mount('/sign-in/keep-which', pending);
     await user.click(screen.getByTestId('keep-account'));
+    await act(async () => {});
     expect(ports.network.calls).toContain('restore L9');
-    expect(view.reloadToday).toHaveBeenCalled();
+    expect(reloadContent).toHaveBeenCalled();
     expect(ports.storage.getKv('keep_which_pending')).toBe('');
     expect(where()).toBe('/profile');
   });

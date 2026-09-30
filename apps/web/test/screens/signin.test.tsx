@@ -15,6 +15,7 @@ const view = { reloadToday: vi.fn(), sync: vi.fn() } as unknown as AppView;
 
 function mount(path: string, setup: (p: FakePorts) => void = () => {}) {
   const ports = makePorts();
+  const reloadContent = vi.fn(async () => {});
   setup(ports);
   const router = createMemoryRouter(
     [
@@ -26,13 +27,13 @@ function mount(path: string, setup: (p: FakePorts) => void = () => {}) {
   );
   render(
     <SkinContext.Provider value="terminal">
-      <AppContext.Provider value={{ ports, view } as unknown as AppCtx}>
+      <AppContext.Provider value={{ ports, view, reloadContent } as unknown as AppCtx}>
         <RouterProvider router={router} />
       </AppContext.Provider>
     </SkinContext.Provider>,
   );
   const where = () => router.state.location.pathname + router.state.location.search;
-  return { ports, where, user: userEvent.setup() };
+  return { ports, where, reloadContent, user: userEvent.setup() };
 }
 
 describe('SignIn (US3 AS1–AS3; FR-015)', () => {
@@ -107,6 +108,19 @@ describe('/auth/callback (US3 AS1–AS3)', () => {
     });
     await act(async () => {});
     expect(where()).toBe('/work-email');
+  });
+
+  it('restore: pulls the account, reloads content before today is built, then opens the route', async () => {
+    const { where, ports, reloadContent } = mount('/auth/callback', (p) => {
+      p.auth.token = 'tok';
+      p.storage.setKv('work_email_asked', '1');
+      p.network.me = { learner_id: 'L7', summary: { days_done: 9, active_tracks: ['go'] } };
+    });
+    await act(async () => {});
+    expect(ports.network.calls).toContain('restore L7');
+    expect(reloadContent).toHaveBeenCalledTimes(1);
+    expect(view.reloadToday).not.toHaveBeenCalled();
+    expect(where()).toBe('/');
   });
 
   it('without a session shows signin.errSocial', async () => {

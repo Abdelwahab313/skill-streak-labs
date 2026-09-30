@@ -23,13 +23,18 @@ export function nextAfterSignIn(storage: Ports['storage'], to: string): string {
   return to;
 }
 
+// A restore brings tracks whose bundles this browser may not hold yet, so today is not rebuilt at once:
+// the content loader runs, and App rebuilds today when the new bundle arrives.
+const NOT_YET = () => {};
+
 export function useFinishSignIn(): (to: string) => Promise<void> {
-  const { ports, view } = useApp();
+  const { ports, view, reloadContent } = useApp();
   const navigate = useNavigate();
-  const after = useAfterSignIn({ ports, reloadToday: view.reloadToday, sync: view.sync });
+  const after = useAfterSignIn({ ports, reloadToday: NOT_YET, sync: view.sync });
   return useCallback(
     async (to: string) => {
       const { action, me } = await after.run();
+      if (action === 'restore') await reloadContent();
       if (action === 'keep_which') {
         ports.storage.setKv('keep_which_pending', JSON.stringify(me));
         ports.storage.setKv('oauth_return', to);
@@ -38,7 +43,7 @@ export function useFinishSignIn(): (to: string) => Promise<void> {
       }
       navigate(nextAfterSignIn(ports.storage, to), { replace: true });
     },
-    [after, ports, navigate],
+    [after, ports, navigate, reloadContent],
   );
 }
 
