@@ -39,6 +39,13 @@ const expoSqlite: Plugin = {
     // The package declares `sideEffects: false`; the worker module is all side effect (its message
     // handler), so a production build would otherwise tree-shake the worker to an empty file.
     if (id.split('?')[0] === resolve(expoSqliteWeb, 'worker.ts')) return { code, map: null, moduleSideEffects: true };
+    // expo-sqlite 57.0.3 writes a sync result's length with `Uint8Array.set(new Uint32Array([n]))`,
+    // which stores only n % 256, so any result over 255 bytes arrives truncated. Write all 4 bytes.
+    if (id.split('?')[0] === resolve(expoSqliteWeb, 'WorkerChannel.ts')) {
+      const buggy = 'resultArray.set(new Uint32Array([length]), 0);';
+      if (!code.includes(buggy)) throw new Error('expo-sqlite WorkerChannel.ts changed: re-check the sync length patch');
+      return { code: code.replace(buggy, 'new Uint32Array(resultBuffer, 0, 1)[0] = length;'), map: null };
+    }
     if (id.split('?')[0] === resolve(expoSqliteWeb, 'wa-sqlite/wa-sqlite.js')) {
       return { code: `const module = {}; const exports = {};\n${code}\nexport default Module;`, map: null };
     }

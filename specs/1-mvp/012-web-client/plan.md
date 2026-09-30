@@ -171,7 +171,12 @@ whose tail is `module.exports = Module` with no ESM export, an
 `export default Module` (matched on the id without its `?v=` query), and (d)
 marks `web/worker.ts` as having side effects (the package declares
 `sideEffects` for one file only, so a production build would tree-shake the
-worker to an empty file). The plugin is also the worker's plugin
+worker to an empty file), and (e) patches `web/WorkerChannel.ts`'s
+`sendWorkerResult`, which writes a sync result's byte length with
+`Uint8Array.set(new Uint32Array([length]))` and so stores only
+`length % 256`: every synchronous result over 255 bytes arrived truncated
+and failed `JSON.parse`; the patch writes the 4-byte length (and fails the
+build if the upstream line changes). The plugin is also the worker's plugin
 (`worker: { format: 'es', plugins: () => [expoSqlite] }`). `shims/SQLiteModule.ts` is the original module with
 `getWorker` = `new Worker(new URL('../sqlite.worker.ts', import.meta.url),
 { type: 'module' })`; `src/storage/sqlite.worker.ts` = `import
@@ -447,6 +452,7 @@ None. Checked against the ADR bar (hard to reverse, viable alternatives):
 | supabase-js browser defaults | Verified: auth-js 2.117.2 `DEFAULT_OPTIONS` are `autoRefreshToken: true`, `persistSession: true`, `detectSessionInUrl: true`, `flowType: 'implicit'` (`node_modules/@supabase/auth-js/dist/module/GoTrueClient.js:17-21`); supabase-js 2.117.2 passes `auth` options through unchanged (`grep flowType dist/*.mjs` empty). The default flow is implicit, not PKCE, so T012 pins `flowType: 'pkce'` explicitly; 2026-09-30 |
 | posthog-js option names and offline queue behaviour | Verified: ctx7 `/posthog/posthog-js` (`packages/types/src/posthog-config.ts`, `packages/browser/src/posthog-core.ts`, `request-queue.ts`), 2026-09-30. Names: `api_host`, `person_profiles: 'always'`, `autocapture: false`, `capture_pageview: false` (default `'history_change'`), `capture_pageleave: false`, `disable_session_recording: true`, `disable_surveys: true`, `advanced_disable_flags: true` (not `advanced_disable_feature_flags`; the deprecated alias is `advanced_disable_decide`), `bootstrap: { distinctID, isIdentifiedID }`, `request_batching`. Queue: the request queue and retry queue are in memory; on `pagehide` they drain through `sendBeacon` and a failed send is logged and lost; nothing persists an unsent event across a reload and no API drops the queue. Final: `request_batching: false` (an event is sent at capture or lost; the loss shows as a source disagreement, 005 US3) and `dropQueuedEvents` is a no-op that the test pins to that option. The names are also enforced at compile time against the installed 1.435.1: `POSTHOG_OPTIONS … satisfies Partial<PostHogConfig>` (an unknown key fails `tsc`, checked 2026-09-30) |
 | Gzip on track bodies: 3.40:1 (linux 935,287 B → 274,918 B, go 470,739 B → 138,442 B; Go `compress/gzip` default level); SC-006 budgets | Ratio measured 2026-09-30 at T023 (`curl` against `go run . serve` on `ss-pg`); budgets Assumed, T040 |
+| expo-sqlite 57.0.3's sync bridge carries results of any size up to its 1 MiB buffer | Verified 2026-09-30 after the patch above: without it the golden path (onboarding go + linux) failed at the first `getSession` with `Unterminated string in JSON at position 37`; with it the 12-card session renders and answers in Chromium. The 1 MiB result buffer is a hard cap per call (the largest call, `getCardStates` over three tracks, is about 1,100 rows × ~150 B, Assumed ~170 KB) |
 | The OPFS pool refuses a second tab cleanly | Verified 2026-09-30 (T010, Chromium 153): the second tab's open rejects with `NoModificationAllowedError: … Access Handles cannot be created if there is another open Access Handle …`, which `openSqlite` maps to `OtherTabError`; the first tab keeps working and reopens after the second closes |
 | `verdict_ms` median under 100 ms through the worker bridge | Assumed; T039 |
 | The 006 flows exist before lane C's T034 | Assumed; 006 T005–T010 unchecked on 2026-09-30 |
