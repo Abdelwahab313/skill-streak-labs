@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import { checkByKeys, onboard } from './helpers/app';
-import { API, putMe } from './helpers/api';
+import { API } from './helpers/api';
 import { token } from './helpers/auth';
 import { count } from './helpers/db';
 
@@ -13,7 +13,6 @@ test('SC-003, SC-006: two tracks fetched once, a full session offline, uploaded 
   test.setTimeout(180_000);
   const learner = randomUUID();
   const t = token(learner);
-  await putMe(t, randomUUID());
   const context = await browser.newContext();
   await context.addInitScript((v) => localStorage.setItem('e2e_token', v), t);
   const page = await context.newPage();
@@ -24,6 +23,9 @@ test('SC-003, SC-006: two tracks fetched once, a full session offline, uploaded 
     const bytes = Number((await r.request().sizes()).responseBodySize);
     content.push({ url: r.url().slice(API.length), status: r.status(), headers: r.headers(), bytes });
   });
+  // Sign in first, as a Google return does: the install is linked (kv.learner_id), then onboarding.
+  await page.goto('/auth/callback');
+  await expect(page.getByTestId('track-go')).toBeVisible();
   await onboard(page, { go: 'refresh', linux: 'learn' });
 
   const tracks = content.filter((c) => c.url.includes('/tracks/'));

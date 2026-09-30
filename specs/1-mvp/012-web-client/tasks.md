@@ -721,8 +721,8 @@ needs no browser passes under jsdom.
   Done 2026-09-30: passes; a signed-in learner comes from the e2e token
   (`helpers/jwks.mjs` stands in for Supabase's JWKS on :9999, the API runs
   with `SUPABASE_URL=http://localhost:9999`, VITE_E2E builds read
-  `localStorage.e2e_token`); the learner row is created with `PUT /v1/me`
-  first. Two track fetches (gzip, strong ETag, immutable), zero requests
+  `localStorage.e2e_token`); the learner signs in through `/auth/callback`,
+  which links the install (`kv.learner_id`) before onboarding. Two track fetches (gzip, strong ETag, immutable), zero requests
   while answering 12 cards offline, 12 reviews on the server 282 ms after
   going online. Sizes: see plan.md Claims. **SC-006's wasm budget is missed
   by 4,773 B** (304,773 B gzipped); the owner decides whether the budget
@@ -742,7 +742,7 @@ needs no browser passes under jsdom.
   the loader recovers at the new one with no notice. The 426 case answers
   the install upload with 426 in the browser; the server's own
   `MIN_WEB_VERSION` check is `api/auth_test.go` (T021).
-- [ ] T042 [US3] [US4] `e2e/restore-skin.spec.ts`: load the 003 30-day
+- [x] T042 [US3] [US4] `e2e/restore-skin.spec.ts`: load the 003 30-day
   fixture (`api/testdata/history-30d.json`) into the local Postgres for a
   test learner through the API's test helpers or `psql`; with a stubbed
   session (a `VITE_E2E` hook that lets the auth port accept a fixed token
@@ -751,7 +751,16 @@ needs no browser passes under jsdom.
   goals and done days equal the fixture (through `window.__ss_debug`).
   Then switch to Plain in Profile, reload, answer one card wrongly: the
   verdict reads `incorrect` and the label font is the sans family; back to
-  Terminal: `fail`. **Verify**: passes (SC-010, US4 AS3).
+  Terminal: `fail`. **Verify**: passes (SC-010, US4 AS3). Done
+  2026-09-30: passes. The fixture is uploaded with fresh row ids through
+  `POST /v1/sync` (the `api/sync_test.go` mapping, `helpers/api.ts
+  uploadHistory`); a fresh profile signs in at `/auth/callback`, restores,
+  skips the work-email step; 96 card states, 3 tracks with goals and 29 done
+  days equal `expected`. Found and fixed on the way: a restore now reloads
+  content before today is built (7d16e60); the sync engine sends no learner
+  batch before the install is linked (9fb76ac: a fresh browser's boot sync
+  was replacing the account's active tracks with `[]`); the mono UI type
+  roles follow the skin's label font (Plain: sans).
 - [ ] T043 [US4] [US6] `e2e/screenshots.spec.ts`: every route in both skins
   at 360×800 and 1280×800 to `/tmp/web-shots/`, asserting
   `scrollWidth <= innerWidth` and every `button`/`a` bounding box ≥ 44 px
