@@ -470,3 +470,28 @@ main {
     height: var(--space-11);
   }
 }
+
+/* ---------------------------------------------------------------- sign-in */
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.field-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field {
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-md);
+}
+
+.error {
+  color: var(--color-error);
+}

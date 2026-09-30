@@ -17,7 +17,7 @@ export function ContentLoading() {
   const { view } = useApp();
   return (
     <main data-testid="content-loading">
-      <h1 className="t-small muted" role="status">
+      <h1 className="t-small muted" aria-live="polite">
         {t('content.loading', { tracks: view.effectiveTracks().map((a) => a.track).join(', ') })}
       </h1>
     </main>

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Navigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import { pickDayScreen } from 'app';
 import { useApp } from '../app/context';
+import { promptSignIn } from '../app/signIn';
 import { Done, NothingDue } from './Done';
 import { ContentLoading } from './ContentNotice';
 import { Session } from './Session';
@@ -11,6 +12,7 @@ let firstCardLogged = false;
 /** `/`: the day screen the shared `pickDayScreen` names (FR-002); the client only renders it. */
 export function Today() {
   const { view, bundle, ports } = useApp();
+  const navigate = useNavigate();
   const session = view.today ? view.playable(view.today.session) : null;
   const day = pickDayScreen({ hasTracks: view.today !== null, session, doneDay: view.doneDay });
 
@@ -34,8 +36,11 @@ export function Today() {
       bundle={bundle}
       session={session!}
       onDone={() => {
-        view.markDone(session!.localDay);
+        const day = session!.localDay;
+        view.markDone(day);
         view.sync();
+        // Replaces the entry, so back does not re-enter a finished session.
+        void promptSignIn(ports, day).then((due) => due && navigate('/sign-in?from=/', { replace: true }));
       }}
     />
   );

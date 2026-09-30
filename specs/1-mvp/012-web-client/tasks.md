@@ -584,7 +584,7 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   Then `src/screens/{Profile,Tracks}.tsx`. **Verify**: tests pass (US4 AS2,
   AS3; FR-024). Done 2026-09-30: profile 4 cases, tracks 5 cases; adding
   a track re-runs the content loader (offline it stays `content.pending`).
-- [ ] T032 [US3] Write `test/screens/signin.test.tsx` and
+- [x] T032 [US3] Write `test/screens/signin.test.tsx` and
   `authCallback.test.tsx` first: methods in order Google, Apple, email;
   `not now` navigates to `?from`; email → code step; errors through `t(key)`;
   clicking Google calls `auth.signInWithGoogle` (which the fake resolves);
@@ -597,7 +597,13 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   `/` and `signInPromptDue` is true, `signin_prompt_day` is written and the
   router goes to `/sign-in?from=/` with `replace`. Then
   `src/screens/{SignIn,AuthCallback}.tsx` and the prompt wiring in
-  `src/app/App.tsx`. **Verify**: tests pass (US3 AS1–AS3; FR-015).
+  `src/screens/Today.tsx` (where `onDone` lives). **Verify**: tests pass
+  (US3 AS1–AS3; FR-015). Done 2026-09-30: 10 cases in `signin.test.tsx`
+  (screen, callback, prompt). `src/app/signIn.ts` holds the shared end of
+  every sign-in: `useFinishSignIn` (keep-which, the work-email step, or the
+  return route, clearing `kv.oauth_return` at the end) and `returnRoute`,
+  which reads `from` out of a saved `/sign-in` URL (the auth port saves the
+  page that started the redirect).
 - [ ] T033 [US3] Write `test/screens/keepWhich.test.tsx` and
   `account.test.tsx` first: KeepWhich mounts from `kv.keep_which_pending`,
   pauses sync (`pauseSync(true)` on mount, `false` on unmount), `choose`

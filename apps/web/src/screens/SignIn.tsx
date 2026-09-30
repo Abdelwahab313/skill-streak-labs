@@ -1,8 +1,91 @@
-/** Placeholder until its task lands (tasks.md Phase 3). */
+import { useNavigate, useSearchParams } from 'react-router';
+import { useCopy, useSignIn } from 'app';
+import { useApp } from '../app/context';
+import { useFinishSignIn } from '../app/signIn';
+import { Button } from '../components/Button';
+
+/** Account sign-in (003 FR-001), a renderer of `useSignIn`; Google and Apple leave the page and return to `/auth/callback`. */
 export function SignIn() {
+  const { ports } = useApp();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const from = params.get('from') ?? '/';
+  const finish = useFinishSignIn();
+  const flow = useSignIn({ ports, onSignedIn: () => finish(from) });
+  const { t } = useCopy();
+  const { state, methods } = flow;
   return (
-    <main data-testid="screen-signin">
-      <h1>SignIn</h1>
+    <main className="signin" data-testid="screen-signin">
+      <div className="intro">
+        <h1 className="t-display">{t('signin.title')}</h1>
+        <p className="t-meaning muted">{t('signin.sub')}</p>
+      </div>
+      {state.step === 'choose' ? (
+        <>
+          {methods.includes('google') && <Button testid="signin-google" label={t('signin.google')} block onClick={() => void flow.social('google')} />}
+          {methods.includes('apple') && <Button testid="signin-apple" label={t('signin.apple')} block onClick={() => void flow.social('apple')} />}
+          {methods.includes('email') && (
+            <form
+              className="field-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void flow.send();
+              }}
+            >
+              <label htmlFor="signin-email" className="t-small muted">
+                {t('signin.orEmail')}
+              </label>
+              <input
+                id="signin-email"
+                data-testid="signin-email"
+                className="field ring t-body"
+                type="email"
+                autoComplete="email"
+                spellCheck={false}
+                placeholder={t('field.emailPlaceholder')}
+                value={state.email}
+                onChange={(e) => flow.setEmail(e.target.value)}
+              />
+              <Button testid="signin-send" type="submit" label={t('action.sendCode')} primary block onClick={() => {}} />
+            </form>
+          )}
+        </>
+      ) : (
+        <form
+          className="field-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void flow.verify();
+          }}
+        >
+          <label htmlFor="signin-code" className="t-meaning muted">
+            {t('signin.codeSent', { email: state.email })}
+          </label>
+          <input
+            id="signin-code"
+            data-testid="signin-code"
+            className="field ring t-body"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            placeholder={t('signin.codePlaceholder')}
+            value={state.code}
+            onChange={(e) => flow.setCode(e.target.value)}
+          />
+          <Button testid="signin-verify" type="submit" label={t('action.signIn')} primary block onClick={() => {}} />
+          <button type="button" data-testid="signin-change-email" className="link t-meta muted" onClick={flow.otherEmail}>
+            {t('signin.otherEmail')}
+          </button>
+        </form>
+      )}
+      {state.error && (
+        <p data-testid="signin-error" role="alert" className="t-small error">
+          {t(state.error)}
+        </p>
+      )}
+      <button type="button" data-testid="signin-not-now" className="link t-meta muted" onClick={() => navigate(from)}>
+        {t('action.notNow')}
+      </button>
     </main>
   );
 }
