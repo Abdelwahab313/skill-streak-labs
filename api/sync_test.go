@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -412,6 +413,91 @@ func TestSync(t *testing.T) {
 		res := call(t, h, "POST", "/v1/sync", tok, big)
 		if res.status != http.StatusRequestEntityTooLarge || res.errorCode() != "too_large" {
 			t.Errorf("1 MiB body: got %d %s", res.status, res.raw)
+		}
+	})
+}
+
+// 004 SC-004, FR-002, FR-012: two installs of one learner get one streak of record, from
+// daily sessions, install-only records and nothing-due days together.
+func TestSyncStreak(t *testing.T) {
+	h, f, s := newTestAPIConfig(t, config{})
+	s.now = func() time.Time { return time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC) }
+	learner, a, b := newID(), newID(), newID()
+	tokA := signUp(t, h, f, learner, a)
+	tokB := signUp(t, h, f, learner, b)
+	base := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC).UnixMilli()
+	session := func(day string, offset int, done bool, cards []string) map[string]any {
+		at := base + int64(offset)*dayMs
+		var doneAt any
+		if done {
+			doneAt = at + 60_000
+		}
+		return map[string]any{"id": newID(), "local_day": day, "card_ids": cards, "created_at": at, "done_at": doneAt, "time_zone": "UTC"}
+	}
+	withSessions := func(install string, sessions ...map[string]any) map[string]any {
+		batch := emptyBatch(install)
+		list := []any{}
+		for _, x := range sessions {
+			list = append(list, x)
+		}
+		batch["sessions"] = list
+		return batch
+	}
+	want := map[string]any{"days": float64(5), "freezes": float64(1), "longest": float64(5), "last_done_day": "2026-12-06", "extended_today": true}
+
+	mustSync(t, h, tokA, withSessions(a, session("2026-12-01", 0, true, []string{"c1"}), session("2026-12-02", 1, true, []string{"c2"})))
+	if res := postInstall(t, h, map[string]any{
+		"install_id": b, "days": []any{dayRec("2026-12-03", base+2*dayMs, "UTC")}, "signals": []any{},
+	}); res.status != http.StatusOK {
+		t.Fatalf("install B: %d %s", res.status, res.raw)
+	}
+	mustSync(t, h, tokB, withSessions(b, session("2026-12-04", 3, true, []string{"c4"})))
+	if res := postInstall(t, h, map[string]any{"install_id": a, "days": []any{}, "signals": []any{}, "empty_days": []any{"2026-12-05"}}); res.status != http.StatusOK {
+		t.Fatalf("install A: %d %s", res.status, res.raw)
+	}
+
+	resB := call(t, h, "POST", "/v1/sync", tokB, withSessions(b, session("2026-12-06", 5, true, []string{"c6"})))
+	resA := call(t, h, "POST", "/v1/sync", tokA, withSessions(a, session("2026-12-06", 5, false, []string{"c7"})))
+	for name, res := range map[string]response{"B": resB, "A": resA} {
+		if res.status != http.StatusOK {
+			t.Fatalf("%s: %d %s", name, res.status, res.raw)
+		}
+		if got := res.body["streak"]; !reflect.DeepEqual(got, want) {
+			t.Errorf("%s streak = %v, want %v", name, got, want)
+		}
+		if got := res.body["reminder"]; !reflect.DeepEqual(got, map[string]any{"on": true, "minute": float64(1140)}) {
+			t.Errorf("%s reminder = %v", name, got)
+		}
+	}
+
+	me := call(t, h, "PUT", "/v1/me", tokA, map[string]string{"install_id": a})
+	summary, _ := me.body["summary"].(map[string]any)
+	if got := summary["streak"]; !reflect.DeepEqual(got, want) {
+		t.Errorf("PUT /v1/me streak = %v, want %v", got, want)
+	}
+
+	t.Run("a reminder change is stored and answered", func(t *testing.T) {
+		batch := emptyBatch(a)
+		batch["reminder"] = map[string]any{"on": false, "minute": 450}
+		res := call(t, h, "POST", "/v1/sync", tokA, batch)
+		if res.status != http.StatusOK {
+			t.Fatalf("%d %s", res.status, res.raw)
+		}
+		if got := res.body["reminder"]; !reflect.DeepEqual(got, map[string]any{"on": false, "minute": float64(450)}) {
+			t.Errorf("reminder = %v", got)
+		}
+		me := call(t, h, "PUT", "/v1/me", tokB, map[string]string{"install_id": b})
+		summary, _ := me.body["summary"].(map[string]any)
+		if got := summary["reminder"]; !reflect.DeepEqual(got, map[string]any{"on": false, "minute": float64(450)}) {
+			t.Errorf("PUT /v1/me reminder = %v", got)
+		}
+	})
+
+	t.Run("a minute outside 0..1439 is rejected", func(t *testing.T) {
+		batch := emptyBatch(a)
+		batch["reminder"] = map[string]any{"on": true, "minute": 1440}
+		if res := call(t, h, "POST", "/v1/sync", tokA, batch); res.status != http.StatusBadRequest {
+			t.Errorf("got %d", res.status)
 		}
 	})
 }

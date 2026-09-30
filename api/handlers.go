@@ -32,6 +32,7 @@ type server struct {
 	posthog       *posthogAPI // nil when POSTHOG_* is unset
 	siteURL       string      // 007: where the beta form is redirected back to
 	beta          *limiter    // 007: per-address limiter for the beta form
+	now           func() time.Time
 }
 
 func newServer(ctx context.Context, pool *pgxpool.Pool, cfg config) (*server, error) {
@@ -52,6 +53,7 @@ func newServer(ctx context.Context, pool *pgxpool.Pool, cfg config) (*server, er
 		posthog:       newPosthogAPI(cfg),
 		siteURL:       strings.TrimSuffix(cfg.SiteURL, "/"),
 		beta:          newLimiter(betaLimit, betaWindow),
+		now:           time.Now,
 	}, nil
 }
 
@@ -136,10 +138,55 @@ func (s *server) putMe(w http.ResponseWriter, r *http.Request, learner pgtype.UU
 	if tracks == nil {
 		tracks = []string{}
 	}
+	st, rem, err := s.streakOf(ctx, learner, install, "")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "server_error")
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"learner_id": uuid.UUID(learner.Bytes).String(),
-		"summary":    map[string]any{"days_done": days, "active_tracks": tracks},
+		"summary":    map[string]any{"days_done": days, "active_tracks": tracks, "streak": st, "reminder": rem},
 	})
+}
+
+// wireReminder is the learner's reminder setting (004 FR-012).
+type wireReminder struct {
+	On     bool `json:"on"`
+	Minute int  `json:"minute"`
+}
+
+// streakOf computes the learner's streak of record (004 FR-002). today is the syncing
+// install's local day when known, else now in the install's push zone or the learner's zone.
+func (s *server) streakOf(ctx context.Context, learner, install pgtype.UUID, today string) (streak, wireReminder, error) {
+	rem, err := s.q.GetReminder(ctx, learner)
+	if err != nil {
+		return streak{}, wireReminder{}, err
+	}
+	if today == "" {
+		zone := "UTC"
+		if z, err := s.q.InstallToken(ctx, install); err == nil {
+			zone = z
+		} else if rem.TimeZone.Valid {
+			zone = rem.TimeZone.String
+		}
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			loc = time.UTC
+		}
+		today = s.now().In(loc).Format(time.DateOnly)
+	}
+	rows, err := s.q.LearnerDayRecords(ctx, learner)
+	if err != nil {
+		return streak{}, wireReminder{}, err
+	}
+	records := make([]dayRecord, len(rows))
+	for i, r := range rows {
+		records[i] = dayRecord{Day: dayString(r.LocalDay), Status: "empty"}
+		if r.Done {
+			records[i].Status = "done"
+		}
+	}
+	return computeStreak(records, today), wireReminder{On: rem.ReminderOn, Minute: int(rem.ReminderMinute)}, nil
 }
 
 const (
@@ -196,6 +243,7 @@ type syncRequest struct {
 	Reviews      []wireReview      `json:"reviews"`
 	Sessions     []wireSession     `json:"sessions"`
 	TrackEvents  []wireEvent       `json:"track_events"`
+	Reminder     *wireReminder     `json:"reminder"` // 004
 }
 
 var (
@@ -251,6 +299,9 @@ func (req syncRequest) params(learner pgtype.UUID) (syncParams, bool) {
 		return p, false
 	}
 	if req.TimeZone != nil && (req.TimeZone.Zone == "" || req.TimeZone.Since <= 0) {
+		return p, false
+	}
+	if req.Reminder != nil && (req.Reminder.Minute < 0 || req.Reminder.Minute > 1439) {
 		return p, false
 	}
 	for _, r := range req.Reviews {
@@ -380,6 +431,13 @@ func (s *server) postSync(w http.ResponseWriter, r *http.Request, learner pgtype
 				return err
 			}
 		}
+		if req.Reminder != nil {
+			if err := q.SetReminder(ctx, sqlc.SetReminderParams{
+				ReminderOn: req.Reminder.On, ReminderMinute: int32(req.Reminder.Minute), ID: learner,
+			}); err != nil {
+				return err
+			}
+		}
 		return q.UpdateLearnerSync(ctx, sqlc.UpdateLearnerSyncParams{
 			AppVersion: pgtype.Text{String: appVersion, Valid: appVersion != ""}, Platform: platform, ID: learner,
 		})
@@ -389,7 +447,19 @@ func (s *server) postSync(w http.ResponseWriter, r *http.Request, learner pgtype
 		writeError(w, http.StatusInternalServerError, "server_error")
 		return
 	}
-	writeJSON(w, http.StatusOK, struct{}{})
+	today := ""
+	for _, x := range req.Sessions {
+		if x.LocalDay > today {
+			today = x.LocalDay
+		}
+	}
+	st, rem, err := s.streakOf(ctx, learner, p.install, today)
+	if err != nil {
+		log.Printf("sync streak %s: %v", uuid.UUID(learner.Bytes), err)
+		writeError(w, http.StatusInternalServerError, "server_error")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"streak": st, "reminder": rem})
 }
 
 func uuidString(u pgtype.UUID) string { return uuid.UUID(u.Bytes).String() }

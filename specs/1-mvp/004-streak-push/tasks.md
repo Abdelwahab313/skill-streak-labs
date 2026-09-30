@@ -124,7 +124,7 @@ after C2. E after D and the T021 gate.
   dates, no repeats) and `push` (token 1–512, platform, zone) per
   contracts/api.md; tests in `install_test.go` first. **Verify**: `go -C api
   test -run TestInstall ./...` passes (FR-012).
-- [ ] T011 [US1] [US4] [US5] `postSync` stores `reminder` and answers
+- [x] T011 [US1] [US4] [US5] `postSync` stores `reminder` and answers
   `streak` and `reminder`; `putMe` summary adds both; `sync_test.go`: two
   installs of one learner with different days, both sync responses and
   `PUT /v1/me` carry the same streak equal to `computeStreak` on the union.
