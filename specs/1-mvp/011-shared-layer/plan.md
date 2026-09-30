@@ -387,7 +387,7 @@ boundary; items 6 and 7 are reversible and recorded as assumed.
 | `verdict_ms` and `first_card_ms` logs exist | Verified: `Session.tsx:60-64`, `App.tsx:147-151`, 2026-09-29 |
 | The Maestro flows and their `testID`s | Verified: `apps/mobile/e2e/*.yaml`, 2026-09-29 |
 | `pnpm --filter app test` runs under 10 s | Verified: 14 files, 90 tests, 1.21 s wall (`vitest run` Duration line), dev Mac, 2026-09-29 (T021) |
-| `verdict_ms` median moves by at most 20 ms | Assumed; measured before and after in tasks.md |
+| `verdict_ms` median moves by at most 20 ms | Measured 2026-09-30 (T037): before 59.5 ms (005 T026, AVD dev build, n = 24, 2026-09-29, single-sourced from `005-instrumentation/tasks.md:177`); after 35.5 ms (n = 20; 34.0 ms over all 24). 24 ms faster: no regression, but outside the literal 20 ms window; owner decides whether SC-007 is a regression-only bound |
 | The 005 lane owns the three untracked e2e files today | Verified: `git status` 2026-09-29 (`?? apps/mobile/e2e/answer-*.yaml`) |
 
 ## Complexity Tracking
