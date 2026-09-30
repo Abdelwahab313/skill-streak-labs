@@ -486,6 +486,13 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   and `src/screens/Session.tsx` with the `window` `keydown` binding of
   FR-004 and the testids of plan.md. **Verify**: test passes (US1 AS3–AS6).
 - [ ] T029 [P] [US1] Write `test/screens/done.test.tsx` first: seal, summary
+  Done 2026-09-30: the five components, with `test/components/inputs.test.tsx`
+  (8 cases: radiogroup and the FR-011 `data-state`s, the placed `<ol>`, the
+  typed `<form>` submit and read-only state, reveal → pass/fail, the verdict
+  block with `<del>`/`<ins>` and one `h2` per section) passing under
+  `test/vitest.lane-c.config.ts`, lint and the literals test.
+  `src/screens/Session.tsx` and `test/screens/session.test.tsx` need
+  `@testing-library/user-event`: verify after the owner's `pnpm install` (T005).
   (`summary`/`formatElapsed` from `app`), `done.today`, `done.next` with the
   local time; under `matchMedia('(prefers-reduced-motion: reduce)')` the
   final state renders at once; otherwise the type-on advances with fake
@@ -501,7 +508,11 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   `completeOnboarding` then navigates to `/`; `onboarding.haveAccount` →
   `/sign-in?from=/`. Then `src/screens/Onboarding.tsx`,
   `src/components/GoalChoice.tsx`. **Verify**: test passes (US1 AS1, edge
-  "Onboarding back button").
+  "Onboarding back button"). Done 2026-09-30: `GoalChoice` (a labelled
+  `radiogroup` of `goal-<g>` radios) with `test/components/goalChoice.test.tsx`
+  (2 cases) under `test/vitest.lane-c.config.ts`. `Onboarding.tsx` and
+  `onboarding.test.tsx` need `react-router` (`?step`, `history.back()`):
+  verify after the owner's `pnpm install` (T005).
 - [ ] T031 [P] [US4] Write `test/screens/profile.test.tsx` and
   `tracks.test.tsx` first: Profile rows link to `/profile/tracks` and
   `/profile/account` (or `/sign-in?from=/profile` when signed out); the skin

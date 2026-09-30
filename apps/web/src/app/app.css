@@ -108,6 +108,143 @@
   border-color: var(--color-text);
 }
 
+/* ---------------------------------------------------------- session inputs */
+
+.options,
+.steps,
+.goals,
+.order,
+.reveal-input,
+.reveal,
+.reveal-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.option,
+.step,
+.goal {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  text-align: left;
+  color: var(--color-text);
+}
+
+.option .blocks,
+.step .blocks,
+.placed .blocks {
+  flex: 1;
+}
+
+.option[data-state='selected'],
+.option[data-state='correct'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-tint);
+}
+
+.option[data-state='wrong'] {
+  border-color: var(--color-error);
+  background: var(--color-error-tint);
+}
+
+.option[data-state='dimmed'] .letter {
+  color: var(--color-text-dim);
+}
+
+.letter,
+.rank {
+  color: var(--color-text-muted);
+  min-width: var(--space-6);
+}
+
+/* Keycaps show only where a keyboard is likely (plan.md: viewports ≥ 600 px). */
+.keycap {
+  display: none;
+  color: var(--color-text-dim);
+  min-width: var(--space-6);
+}
+
+@media (min-width: 600px) {
+  .keycap {
+    display: inline;
+  }
+}
+
+.placed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.placed li {
+  display: flex;
+  gap: var(--space-5);
+  padding: var(--space-2) var(--space-5);
+  border-left: var(--ring-width) solid var(--color-text);
+}
+
+.step[data-placed] {
+  border-color: var(--color-text);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.field {
+  display: block;
+  width: 100%;
+  background: var(--color-surface);
+  padding: var(--space-5);
+}
+
+.field::placeholder {
+  color: var(--color-text-muted);
+}
+
+.reveal {
+  gap: var(--space-7);
+}
+
+.verdict[data-verdict='pass'],
+.diff ins {
+  color: var(--color-accent);
+}
+
+.verdict[data-verdict='fail'],
+.diff del {
+  color: var(--color-error);
+}
+
+.diff ins,
+.diff del {
+  text-decoration: none;
+}
+
+.reveal-section h2 {
+  color: var(--color-text-muted);
+}
+
+.goal[aria-checked='true'] {
+  border-color: var(--color-accent);
+}
+
+.goal[aria-checked='true'] .goal-name {
+  color: var(--color-accent);
+}
+
+.goal-name {
+  min-width: var(--space-12);
+}
+
+.goal-meaning {
+  color: var(--color-text-muted);
+}
+
 /* ---------------------------------------------------------------- notice */
 
 .notice {
