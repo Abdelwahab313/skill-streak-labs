@@ -454,7 +454,7 @@ None. Checked against the ADR bar (hard to reverse, viable alternatives):
 | Gzip on track bodies: 3.40:1 (linux 935,287 B → 274,918 B, go 470,739 B → 138,442 B; Go `compress/gzip` default level); SC-006 budgets | Ratio measured 2026-09-30 at T023 (`curl` against `go run . serve` on `ss-pg`); budgets Assumed, T040 |
 | expo-sqlite 57.0.3's sync bridge carries results of any size up to its 1 MiB buffer | Verified 2026-09-30 after the patch above: without it the golden path (onboarding go + linux) failed at the first `getSession` with `Unterminated string in JSON at position 37`; with it the 12-card session renders and answers in Chromium. The 1 MiB result buffer is a hard cap per call (the largest call, `getCardStates` over three tracks, is about 1,100 rows × ~150 B, Assumed ~170 KB) |
 | The OPFS pool refuses a second tab cleanly | Verified 2026-09-30 (T010, Chromium 153): the second tab's open rejects with `NoModificationAllowedError: … Access Handles cannot be created if there is another open Access Handle …`, which `openSqlite` maps to `OtherTabError`; the first tab keeps working and reopens after the second closes |
-| `verdict_ms` median under 100 ms through the worker bridge | Assumed; T039 |
+| `verdict_ms` median under 100 ms through the worker bridge | Verified 2026-09-30 (T039, Chromium 153, `vite preview`, local API): 20 answers online median 6 ms (5–8), 20 offline with the API blocked median 7 ms (5–8) |
 | The 006 flows exist before lane C's T034 | Assumed; 006 T005–T010 unchecked on 2026-09-30 |
 | The dev Supabase project exists before T045 | Assumed; 003 T001 open on 2026-09-30 |
 

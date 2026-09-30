@@ -695,7 +695,7 @@ needs no browser passes under jsdom.
   outline in `--color-accent-ring`. From the last control Chromium moves
   focus to its own UI, and after a screen change it resumes from where the
   removed control was; the helper allows both.
-- [ ] T039 [US1] `e2e/kill-safety.spec.ts`: 20 iterations, each a
+- [x] T039 [US1] `e2e/kill-safety.spec.ts`: 20 iterations, each a
   `page.reload()` at a random point (between cards, after a select, after
   Check) with the seed logged; after each reload the first card without a
   review is on screen, nothing selected, dots unchanged. Then
@@ -703,6 +703,10 @@ needs no browser passes under jsdom.
   `context.setOffline(true)` and the API blocked; both recorded here and in
   plan.md Claims row "`verdict_ms` median…". **Verify**: 20 of 20 (SC-001);
   online median under 100 ms and the two medians within 50 ms (SC-002).
+  Done 2026-09-30: 20 of 20 on seeds 1–8, 8034 and 75027 (`KILL_SEED`
+  replays one; the seed is printed). A reload after Check shows the checked
+  card's stored verdict on its dot (the flow lights a dot on next) and opens
+  the next card. `verdict_ms` online median **6 ms**, offline **7 ms**.
 - [ ] T040 [US2] `e2e/offline-sync.spec.ts`: fresh context, onboarding
   `go`+`linux`; assert the request log holds the manifest and exactly two
   track fetches with `Content-Encoding: gzip`, `ETag` and the immutable

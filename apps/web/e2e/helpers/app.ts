@@ -16,3 +16,43 @@ export async function onboard(page: Page, picks: Record<string, 'learn' | 'refre
   await page.getByTestId('confirm').click();
   await expect(page.getByTestId('card')).toBeVisible({ timeout: 30_000 });
 }
+
+/** Answers the card on screen by keys and checks it (no next). Returns false on a reveal card's grade path. */
+export async function checkByKeys(page: Page): Promise<void> {
+  if (await page.getByRole('radiogroup').count()) {
+    await page.keyboard.press('1');
+    await page.keyboard.press('Enter');
+  } else if (await page.getByTestId('placed').count()) {
+    const steps = await page.locator('[data-testid^="step-"]').count();
+    for (let n = 1; n <= steps; n++) await page.keyboard.press(String(n));
+    await page.keyboard.press('Enter');
+  } else if (await page.getByTestId('typed').count()) {
+    await page.getByTestId('typed').focus();
+    await page.keyboard.type('x');
+    await page.keyboard.press('Enter');
+  } else {
+    await page.keyboard.press('Enter');
+    await page.getByTestId('pass').focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByTestId('verdict')).toBeVisible();
+}
+
+/** Selects without checking: an option or one placed step or typed text; a reveal card is revealed. */
+export async function selectByKeys(page: Page): Promise<void> {
+  if (await page.getByRole('radiogroup').count()) await page.keyboard.press('2');
+  else if (await page.getByTestId('placed').count()) await page.keyboard.press('1');
+  else if (await page.getByTestId('typed').count()) {
+    await page.getByTestId('typed').focus();
+    await page.keyboard.type('half');
+  } else await page.keyboard.press('Enter');
+}
+
+export async function dots(page: Page): Promise<(string | null)[]> {
+  return page.getByTestId('verdict-dots').locator('li').evaluateAll((lis) => lis.map((li) => li.getAttribute('data-state')));
+}
+
+export const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length % 2 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
+};
