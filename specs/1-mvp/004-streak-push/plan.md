@@ -226,3 +226,4 @@ once). Written to `api/testdata/streak.json`.
 | Direct FCM from Go API shape | Verified: research.md 3; the iOS-through-FCM APNs requirement is Assumed |
 | The uptime tick timing (750 ms after the seal, 180 ms flash) | Verified: design memory `project_design_direction.md` motion pass 2026-09-25 |
 | No native time picker dependency is needed for a −15/+15 minute stepper | Verified by design choice; no library involved |
+| SC-002: streak computation and reminder scheduling leave the answer path within 50 ms | Verified: AVD dev build 2026-09-30, reminder on and granted: `verdict_ms` median 41.5 ms over 20 answers vs the 36.0 ms lane baseline (011 T037); last-answer-to-Done median 178 ms (n = 5) vs 178.0 ms in 006 T022 (tasks.md T025) |

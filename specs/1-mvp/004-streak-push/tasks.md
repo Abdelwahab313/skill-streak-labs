@@ -253,9 +253,17 @@ after C2. E after D and the T021 gate.
   `getAllScheduledNotificationsAsync` log line, which the app does not
   print); on 2026-12-16 a session done with the permission denied moved Done
   to `uptime 3d`.
-- [ ] T025 [device] [US1] SC-002: 20 answers with streak and reminder on,
+- [x] T025 [device] [US1] SC-002: 20 answers with streak and reminder on,
   `verdict_ms` median and last-answer-to-Done against the 011 T037 baseline.
-  **Verify**: within 50 ms; numbers recorded here and in plan.md Claims.
+  **Verify**: within 50 ms; numbers recorded here and in plan.md Claims. Done 2026-09-30 on the AVD dev build,
+  reminder on with the permission granted, sync on, 5 scripted days
+  (2026-12-22 … 12-26, `answer-session-continue.yaml`) with
+  `signin_prompt_day` seeded so the sign-in prompt does not sit between the
+  last answer and Done: `verdict_ms` first 20 median 41.5 ms (all 60: 48.5)
+  against the 36.0 ms guard baseline; last-answer-to-Done (temporary
+  `done_ms`, removed) 329, 178, 174, 178, 203 ms, median 178 ms, equal to 006
+  T022's 178.0 ms. A first run without the seed measured about 9.6 s: that is
+  the prompt waiting for Maestro's `not now`, not the streak.
 - [ ] T026 [device] [US5] Zone change: set 07:30, change the emulator zone,
   foreground → the scheduled instants are 07:30 in the new zone (log line).
   **Verify**: observed and recorded (US5 AS2, FR-013).
