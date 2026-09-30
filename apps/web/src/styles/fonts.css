@@ -1,0 +1,5 @@
+/* Inter and JetBrains Mono, weights 400 and 600, served from the app's origin (spec FR-005). */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/600.css';

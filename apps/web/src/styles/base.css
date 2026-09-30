@@ -1,0 +1,124 @@
+/* Reset, canvas, type roles, ring and focus (spec FR-003, FR-005, FR-006). Every value is a
+   custom property from tokens.css; motion only in `.fade` (motion.md rule 2, never on the
+   answer path). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font: var(--type-body-weight) var(--type-body-size) / var(--type-body-line) var(--type-body-font);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  font: inherit;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+}
+
+pre {
+  overflow-x: auto;
+}
+
+input {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+button {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+button[disabled],
+button[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* Tap targets under 600 px (FR-003). */
+@media (max-width: 600px) {
+  button,
+  input {
+    min-height: 44px;
+  }
+}
+
+/* Type roles: one class per tokens.json role. */
+.t-display { font: var(--type-display-weight) var(--type-display-size) / var(--type-display-line) var(--type-display-font); }
+.t-title { font: var(--type-title-weight) var(--type-title-size) / var(--type-title-line) var(--type-title-font); }
+.t-body { font: var(--type-body-weight) var(--type-body-size) / var(--type-body-line) var(--type-body-font); }
+.t-summary { font: var(--type-summary-weight) var(--type-summary-size) / var(--type-summary-line) var(--type-summary-font); }
+.t-verdict { font: var(--type-verdict-weight) var(--type-verdict-size) / var(--type-verdict-line) var(--type-verdict-font); }
+.t-row { font: var(--type-row-weight) var(--type-row-size) / var(--type-row-line) var(--type-row-font); }
+.t-button { font: var(--type-button-weight) var(--type-button-size) / var(--type-button-line) var(--font-label); }
+.t-action { font: var(--type-action-weight) var(--type-action-size) / var(--type-action-line) var(--type-action-font); }
+.t-meta { font: var(--type-meta-weight) var(--type-meta-size) / var(--type-meta-line) var(--type-meta-font); }
+.t-meaning { font: var(--type-meaning-weight) var(--type-meaning-size) / var(--type-meaning-line) var(--type-meaning-font); }
+.t-small { font: var(--type-small-weight) var(--type-small-size) / var(--type-small-line) var(--type-small-font); }
+.t-label { font: var(--type-label-weight) var(--type-label-size) / var(--type-label-line) var(--type-label-font); }
+.t-code { font: var(--type-code-weight) var(--type-code-size) / var(--type-code-line) var(--type-code-font); }
+.t-inline-code { font: var(--type-inline-code-weight) var(--type-inline-code-size) / var(--type-inline-code-line) var(--type-inline-code-font); }
+.t-caption { font: var(--type-caption-weight) var(--type-caption-size) / var(--type-caption-line) var(--type-caption-font); }
+.t-section { font: var(--type-section-weight) var(--type-section-size) / var(--type-section-line) var(--font-label); }
+.t-seal { font: var(--type-seal-weight) var(--type-seal-size) / var(--type-seal-line) var(--type-seal-font); }
+.t-glyph { font: var(--type-glyph-weight) var(--type-glyph-size) / var(--type-glyph-line) var(--type-glyph-font); }
+.t-code-entry {
+  font: var(--type-code-entry-weight) var(--type-code-entry-size) / var(--type-code-entry-line) var(--type-code-entry-font);
+  letter-spacing: var(--type-code-entry-tracking);
+}
+
+/* The hairline ring every button and card wears (001 FR-016: no filled button). */
+.ring {
+  border: var(--ring-width) solid var(--color-hairline);
+  border-radius: var(--radius-md);
+}
+
+:focus-visible {
+  outline: var(--ring-width) solid var(--color-accent-ring);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The one transition: a notice appearing (motion.md `transition`; 0 ms under reduced motion). */
+.fade {
+  transition: opacity var(--motion-transition);
+}
