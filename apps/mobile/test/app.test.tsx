@@ -105,7 +105,7 @@ jest.mock('react-native-reanimated', () => ({
 
 import { buildSession, localDay } from 'core';
 import { captureInstallLinked } from '../src/analytics';
-import { completeOnboarding, getSession, hasLocalData, saveSession, setGoal } from '../src/db';
+import { completeOnboarding, getSession, hasLocalData, recordWorkDomain, saveSession, setGoal, setKv } from '../src/db';
 import { accessToken, currentEmail, signOut } from '../src/auth';
 import { getSyncStatus, putMe, restore, syncNow } from '../src/sync';
 import App from '../App';
@@ -438,6 +438,8 @@ describe('sign-in prompt and sync (FR-002, FR-003, FR-013, FR-014)', () => {
     expect(putMe).toHaveBeenCalled();
     expect(mockKv.get('learner_id')).toBe('learner-1');
     expect(syncNow).toHaveBeenCalled();
+    // 006 FR-009: the first sign-in on the install ends on the work-email step.
+    await fireEvent.press(screen.getByTestId('work-skip'));
     expect(screen.getByTestId('seal')).toBeTruthy();
   });
 
@@ -567,6 +569,8 @@ describe('restore from onboarding (US3 AS1)', () => {
     await fireEvent.press(screen.getByTestId('signin-google'));
     expect(restore).toHaveBeenCalledWith('learner-3');
     expect(screen.queryByTestId('track-go')).toBeNull();
+    // 006 edge "Restore on a fresh install": the work-email step comes first.
+    await fireEvent.press(screen.getByTestId('work-skip'));
     expect(screen.getByTestId('card')).toBeTruthy();
   });
 
@@ -604,7 +608,124 @@ describe('KeepWhich after sign-in (FR-012)', () => {
 
     await fireEvent.press(screen.getByTestId('keep-account'));
     expect(restore).toHaveBeenCalledWith('learner-4');
+    // 006 edge "Keep-which after sign-in": the work-email step waits for the choice.
+    await fireEvent.press(screen.getByTestId('work-skip'));
     expect(screen.getByTestId('profile-tracks')).toBeTruthy();
+  });
+});
+
+describe('work email after sign-in (006 FR-009–FR-011, SC-007)', () => {
+  const review = (cardId: string) => ({ cardId, verdict: 'pass', overruled: false, answeredAt: 2_000, msTaken: 1_000 });
+  const answeredDay = (day: string, ids: string[]) => {
+    mockStore.set(day, { localDay: day, cardIds: ids, createdAt: 1, doneAt: null });
+    mockReviews.set(day, ids.map(review));
+  };
+  const CONSOLE = ['log', 'info', 'warn', 'error', 'debug'] as const;
+
+  beforeEach(() => {
+    today = DAY1;
+    zone = ZONE1;
+    (accessToken as jest.Mock).mockResolvedValue(null);
+    (putMe as jest.Mock).mockResolvedValue({ learner_id: 'learner-1', summary: { days_done: 0, active_tracks: [] } });
+    (recordWorkDomain as jest.Mock).mockClear();
+    (setKv as jest.Mock).mockClear();
+    for (const m of CONSOLE) if (!jest.isMockFunction(console[m])) jest.spyOn(console, m).mockImplementation(() => {});
+  });
+
+  it('shows the screen once after the first sign-in; skip marks the install asked and returns to Done (AS1, AS6)', async () => {
+    answeredDay(DAY1, DAY1_IDS);
+    await render(<App />);
+    await screen.findByTestId('signin-google');
+    (accessToken as jest.Mock).mockResolvedValue('token');
+    await fireEvent.press(screen.getByTestId('signin-google'));
+    expect(screen.getByTestId('work-email')).toBeTruthy();
+    expect(screen.queryByTestId('seal')).toBeNull();
+    await fireEvent.press(screen.getByTestId('work-skip'));
+    expect(mockKv.get('work_email_asked')).toBe('1');
+    expect(recordWorkDomain).not.toHaveBeenCalled();
+    expect(screen.getByTestId('seal')).toBeTruthy();
+  });
+
+  it('prefills the account email, saves the domain only, and leaks no email into kv or the console (AS2, AS4, FR-011)', async () => {
+    (currentEmail as jest.Mock).mockResolvedValue('me@acme.example');
+    answeredDay(DAY1, DAY1_IDS);
+    await render(<App />);
+    await screen.findByTestId('signin-google');
+    await fireEvent.press(screen.getByTestId('signin-google'));
+    const field = await screen.findByTestId('work-email');
+    await act(async () => {});
+    expect(field.props.value).toBe('me@acme.example');
+    await fireEvent.press(screen.getByTestId('work-save'));
+    expect(recordWorkDomain).toHaveBeenCalledTimes(1);
+    expect(recordWorkDomain).toHaveBeenCalledWith('acme.example');
+    expect(mockKv.get('work_domain')).toBe('acme.example');
+    expect(mockKv.get('work_email_asked')).toBe('1');
+    const seen = [...(setKv as jest.Mock).mock.calls.flat(), ...CONSOLE.flatMap((m) => (console[m] as jest.Mock).mock.calls.flat())];
+    expect(seen.filter((v) => typeof v === 'string' && v.includes('@'))).toEqual([]);
+    expect(screen.getByTestId('seal')).toBeTruthy();
+  });
+
+  it('refuses a free-mail address and records nothing (AS5)', async () => {
+    answeredDay(DAY1, DAY1_IDS);
+    await render(<App />);
+    await screen.findByTestId('signin-google');
+    await fireEvent.press(screen.getByTestId('signin-google'));
+    await fireEvent.changeText(screen.getByTestId('work-email'), 'me@gmail.com');
+    await fireEvent.press(screen.getByTestId('work-save'));
+    expect(screen.getByTestId('work-error')).toHaveTextContent(/personal address/);
+    expect(recordWorkDomain).not.toHaveBeenCalled();
+    expect(screen.getByTestId('work-email')).toBeTruthy();
+  });
+
+  it('a second sign-in shows nothing (AS7)', async () => {
+    mockKv.set('work_email_asked', '1');
+    answeredDay(DAY1, DAY1_IDS);
+    await render(<App />);
+    await screen.findByTestId('signin-google');
+    await fireEvent.press(screen.getByTestId('signin-google'));
+    expect(screen.queryByTestId('work-email')).toBeNull();
+    expect(screen.getByTestId('seal')).toBeTruthy();
+  });
+
+  it('never mounts without a sign-in: onboarding, three done days and a remount (SC-007, AS9)', async () => {
+    mockTracks = [];
+    mockStore.clear();
+    const first = await render(<App />);
+    expect(screen.queryByTestId('work-email')).toBeNull();
+    await fireEvent.press(screen.getByTestId('track-kubernetes'));
+    await fireEvent.press(screen.getByTestId('continue'));
+    await fireEvent.press(screen.getByTestId('goal-learn'));
+    await fireEvent.press(screen.getByTestId('confirm'));
+    expect(screen.getByTestId('card')).toBeTruthy();
+    expect(screen.queryByTestId('work-email')).toBeNull();
+    await first.unmount();
+
+    for (const [day, ids] of [[DAY1, DAY1_IDS], [DAY2, DAY2_IDS], ['2026-09-29', DAY1_IDS]] as const) {
+      today = day;
+      answeredDay(day, [...ids]);
+      const view = await render(<App />);
+      await fireEvent.press(await screen.findByTestId('signin-not-now'));
+      expect(screen.getByTestId('seal')).toBeTruthy();
+      expect(screen.queryByTestId('work-email')).toBeNull();
+      await view.unmount();
+    }
+    await render(<App />);
+    await act(async () => {});
+    expect(screen.queryByTestId('work-email')).toBeNull();
+    expect(mockKv.get('work_email_asked')).toBeUndefined();
+  });
+
+  it('a sign-in from onboarding with an empty account returns to onboarding without the screen (FR-009)', async () => {
+    mockTracks = [];
+    mockStore.clear();
+    (hasLocalData as jest.Mock).mockReturnValue(false);
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('onboarding-signin'));
+    await fireEvent.press(screen.getByTestId('signin-google'));
+    expect(screen.queryByTestId('work-email')).toBeNull();
+    expect(screen.getByTestId('track-go')).toBeTruthy();
+    expect(mockKv.get('work_email_asked')).toBeUndefined();
+    (hasLocalData as jest.Mock).mockReturnValue(true);
   });
 });
 

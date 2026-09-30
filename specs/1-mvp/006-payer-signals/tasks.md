@@ -308,7 +308,7 @@ additions, tested with no renderer.
   gained `getKv`, `setKv`, `localSummary` and an auth mock because its Done
   render now reads the schedule (one done day, so no card there). The avatar
   is rendered after the `ScrollView` so it stays on top and tappable.
-- [ ] T016 [US2] Add to `apps/mobile/test/app.test.tsx` and create
+- [x] T016 [US2] Add to `apps/mobile/test/app.test.tsx` and create
   `apps/mobile/test/workemail.test.tsx` before the code: after the first
   sign-in (mocked `putMe`, `upload` path) the `work-email` screen shows,
   `work-skip` returns to `signinFrom` and sets `work_email_asked`; the
