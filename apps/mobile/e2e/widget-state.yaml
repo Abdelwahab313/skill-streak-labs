@@ -37,6 +37,9 @@ appId: com.skillstreak.mobile
     visible:
       text: "12 due"
     timeout: 2000
+# 008 US4 AS2: no done day yet, so no streak line.
+- assertNotVisible:
+    text: "uptime .*"
 - launchApp
 - extendedWaitUntil:
     visible:
@@ -84,6 +87,8 @@ appId: com.skillstreak.mobile
     visible:
       text: "✔ exit 0"
     timeout: 2000
+- assertVisible:
+    text: "uptime 1d"
 - launchApp
 - extendedWaitUntil:
     visible:
@@ -103,3 +108,5 @@ appId: com.skillstreak.mobile
     visible:
       text: "Done for today"
     timeout: 2000
+- assertVisible:
+    text: "1-day streak"
