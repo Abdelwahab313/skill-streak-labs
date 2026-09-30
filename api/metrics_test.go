@@ -18,6 +18,7 @@ type cohortFixture struct {
 		ID        string  `json:"id"`
 		LearnerID *string `json:"learner_id"`
 		ErasedAt  *int64  `json:"erased_at"`
+		Platform  *string `json:"platform"`
 	} `json:"installs"`
 	InstallDayDone []struct {
 		InstallID  string  `json:"install_id"`
@@ -84,6 +85,8 @@ type cohortFixture struct {
 			ClockSkew       []string `json:"clock_skew"`
 			InconsistentDay []string `json:"inconsistent_day"`
 			PossiblyPending []string `json:"possibly_pending"`
+			WebAnonymous    []string `json:"web_anonymous"`
+			WebLinked       int      `json:"web_linked"`
 		} `json:"flags"`
 		Payer struct {
 			ProTaps  int `json:"pro_taps"`
@@ -270,8 +273,8 @@ func checkSource(t *testing.T, name string, got sourceResult, f cohortFixture) {
 
 func TestMeasureCohort60(t *testing.T) {
 	f := loadCohort(t, "cohort-60.json")
-	if len(f.Expected.Learners) != 60 {
-		t.Fatalf("fixture has %d learners, want 60", len(f.Expected.Learners))
+	if len(f.Expected.Learners) != 62 { // 60 from cohort.ts plus the two web learners of 012 T024
+		t.Fatalf("fixture has %d learners, want 62", len(f.Expected.Learners))
 	}
 	server, posthog := f.measureBoth(t, f.AsOf)
 	checkSource(t, "server", server, f)

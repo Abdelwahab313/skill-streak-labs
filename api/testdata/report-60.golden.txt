@@ -4,10 +4,10 @@ beta launch         2027-02-20
 checkpoint          2027-04-17 (launch + 56 days)
 
 sources                              server        PostHog
-candidates                               56             56
-beta cohort                              53             53
-D30 active                       26 (49.1%)     26 (49.1%)
-week-1 completion                36 (67.9%)     36 (67.9%)
+candidates                               58             58
+beta cohort                              55             55
+D30 active                       26 (47.3%)     26 (47.3%)
+week-1 completion                36 (65.5%)     36 (65.5%)
 later candidates                          3              3
 
 agreement           sources agree
@@ -23,11 +23,13 @@ flags (change no number)
   clock skew (done_at > received_at + 5 min): 1: 9752680f-79ec-4e2f-b04a-db26ed844bdf
   inconsistent day (local_day differs from done_at in its zone): 1: 1cbcb700-639e-4e22-b7b1-c3b065c36adb
   possibly pending (nothing received after the end of day 30): 1: 93986e9f-377f-4811-8658-a1ad04bcc982
+  web-anonymous learners in the beta cohort: 2: 0a0000e0-0000-4000-8000-000000000001, 0a0000e0-0000-4000-8000-000000000002
+  web installs linked to an account: 1
 
 pending PostHog deletions: 0
 
 payer signals over the server beta cohort (single-sourced, reported not gated)
-  Pro fake-door tap rate    1 / 53 (1.9%)
-  team fake-door tap rate   2 / 53 (3.8%)
+  Pro fake-door tap rate    1 / 55 (1.8%)
+  team fake-door tap rate   2 / 55 (3.6%)
   invite emails             Pro 2, team 1
   work domains shared by 2+ learners  1

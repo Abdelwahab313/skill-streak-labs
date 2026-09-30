@@ -403,11 +403,12 @@ open, content cached and every port tested.
   Claims row "Gzip about 4:1…" with the ratio. Measured 2026-09-30 against
   `go run . serve` on `ss-pg` at `draft-1790711171`: linux 274,918 B gzipped
   in 0.011 s (935,287 B identity, 3.40:1); go 138,442 B (470,739 B, 3.40:1).
-- [ ] T024 [US5] Extend `api/testdata/cohort-60.json` with `w1`, `w2`
+- [x] T024 [US5] Extend `api/testdata/cohort-60.json` with `w1`, `w2`
   (unlinked `web` installs, one done day each on launch + 2, in both the
   server and PostHog rows) and `w3` (`web`, linked to an existing cohort
   learner, no rows); write the `TestReportCohort60` expectation first (two
-  new lines; cohort 62 on both sources; every other metric line unchanged
+  new lines; cohort 55 on both sources, 53 + w1 + w2 (the fixture's 60
+  learners become 62; the cohort is the subset); every other metric line unchanged
   in absolute counts) and regenerate `report-60.golden.txt` once, reviewing
   the diff by eye (only the cohort and percentage lines and the two new
   lines change). Then `report.go`/`metrics.go`: `flags` gains `WebAnonymous

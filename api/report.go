@@ -104,6 +104,8 @@ func runReport(ctx context.Context, pool *pgxpool.Pool, ph *posthogAPI, launch, 
 	}
 	erased := map[string]bool{}
 	keyOf := map[string]string{}
+	webAnonymous := map[string]bool{} // unlinked web installs, by key (012 FR-020)
+	webLinked := 0
 	for _, l := range links {
 		id := uuidString(l.ID)
 		keyOf[id] = id
@@ -112,6 +114,13 @@ func runReport(ctx context.Context, pool *pgxpool.Pool, ph *posthogAPI, launch, 
 		}
 		if l.ErasedAt.Valid {
 			erased[id] = true
+		}
+		if l.Platform.String == "web" {
+			if l.LearnerID.Valid {
+				webLinked++
+			} else {
+				webAnonymous[id] = true
+			}
 		}
 	}
 
@@ -165,6 +174,12 @@ func runReport(ctx context.Context, pool *pgxpool.Pool, ph *posthogAPI, launch, 
 	r.Checkpoint = r.Server.Checkpoint
 	r.Differences = reconcile(r.Server, r.PostHog)
 	r.Flags = flagRows(server, r.Server.Cohort)
+	for _, l := range r.Server.Cohort {
+		if webAnonymous[l.Key] {
+			r.Flags.WebAnonymous = append(r.Flags.WebAnonymous, l.Key)
+		}
+	}
+	r.Flags.WebLinked = webLinked
 
 	signals, err := q.PayerSignalRows(ctx)
 	if err != nil {
@@ -299,6 +314,8 @@ func render(r reportResult) string {
 	p("  clock skew (done_at > received_at + 5 min): %s", listOrNone(r.Flags.ClockSkew))
 	p("  inconsistent day (local_day differs from done_at in its zone): %s", listOrNone(r.Flags.InconsistentDay))
 	p("  possibly pending (nothing received after the end of day 30): %s", listOrNone(r.Flags.PossiblyPending))
+	p("  web-anonymous learners in the beta cohort: %s", listOrNone(r.Flags.WebAnonymous))
+	p("  web installs linked to an account: %d", r.Flags.WebLinked)
 	p("")
 	if r.PendingError != "" {
 		p("pending PostHog deletions: %d (retry failed: %s)", r.Pending, r.PendingError)

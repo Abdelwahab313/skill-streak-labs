@@ -308,6 +308,24 @@
    "id": "c17acfc7-7bef-49f3-b430-b82d21f76b05",
    "learner_id": "d3373278-5500-4068-9687-d983fdf116d5",
    "erased_at": null
+  },
+  {
+   "id": "0a0000e0-0000-4000-8000-000000000001",
+   "learner_id": null,
+   "erased_at": null,
+   "platform": "web"
+  },
+  {
+   "id": "0a0000e0-0000-4000-8000-000000000002",
+   "learner_id": null,
+   "erased_at": null,
+   "platform": "web"
+  },
+  {
+   "id": "0a0000e0-0000-4000-8000-000000000003",
+   "learner_id": "96c52c8e-2f8e-45b1-8981-84c77dbea60c",
+   "erased_at": null,
+   "platform": "web"
   }
  ],
  "install_day_done": [
@@ -3523,6 +3541,20 @@
    "done_at": 1807514104749,
    "time_zone": "Europe/Berlin",
    "received_at": 1807514164749
+  },
+  {
+   "install_id": "0a0000e0-0000-4000-8000-000000000001",
+   "local_day": "2027-02-22",
+   "done_at": 1803290400000,
+   "time_zone": "Europe/Berlin",
+   "received_at": 1806400800000
+  },
+  {
+   "install_id": "0a0000e0-0000-4000-8000-000000000002",
+   "local_day": "2027-02-22",
+   "done_at": 1803290400000,
+   "time_zone": "Europe/Berlin",
+   "received_at": 1806400800000
   }
  ],
  "daily_session": [
@@ -8353,11 +8385,29 @@
    "time_zone": "Europe/Berlin",
    "learner_id": null,
    "timestamp": 1808206843051
+  },
+  {
+   "distinct_id": "0a0000e0-0000-4000-8000-000000000001",
+   "event": "daily_session_done",
+   "local_day": "2027-02-22",
+   "done_at": 1803290400000,
+   "time_zone": "Europe/Berlin",
+   "learner_id": null,
+   "timestamp": 1803290460000
+  },
+  {
+   "distinct_id": "0a0000e0-0000-4000-8000-000000000002",
+   "event": "daily_session_done",
+   "local_day": "2027-02-22",
+   "done_at": 1803290400000,
+   "time_zone": "Europe/Berlin",
+   "learner_id": null,
+   "timestamp": 1803290460000
   }
  ],
  "expected": {
-  "candidates": 56,
-  "cohort": 53,
+  "candidates": 58,
+  "cohort": 55,
   "later": 3,
   "d30_active": 26,
   "week1": 36,
@@ -9546,6 +9596,32 @@
      "2027-04-11",
      "2027-04-12"
     ]
+   },
+   {
+    "label": "web_anonymous_1",
+    "key": "0a0000e0-0000-4000-8000-000000000001",
+    "candidate": true,
+    "day0": "2027-02-22",
+    "cohort": true,
+    "later": false,
+    "d30": false,
+    "w1": false,
+    "done_days": [
+     "2027-02-22"
+    ]
+   },
+   {
+    "label": "web_anonymous_2",
+    "key": "0a0000e0-0000-4000-8000-000000000002",
+    "candidate": true,
+    "day0": "2027-02-22",
+    "cohort": true,
+    "later": false,
+    "d30": false,
+    "w1": false,
+    "done_days": [
+     "2027-02-22"
+    ]
    }
   ],
   "flags": {
@@ -9557,7 +9633,12 @@
    ],
    "possibly_pending": [
     "93986e9f-377f-4811-8658-a1ad04bcc982"
-   ]
+   ],
+   "web_anonymous": [
+    "0a0000e0-0000-4000-8000-000000000001",
+    "0a0000e0-0000-4000-8000-000000000002"
+   ],
+   "web_linked": 1
   },
   "payer": {
    "pro_taps": 1,

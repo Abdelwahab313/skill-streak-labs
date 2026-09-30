@@ -39,7 +39,7 @@ func loadCohortDB(t *testing.T, pool *pgxpool.Pool, f cohortFixture) {
 			at := msTime(*i.ErasedAt)
 			erased = &at
 		}
-		exec("INSERT INTO install (id, learner_id, linked_at, erased_at) VALUES ($1, $2, CASE WHEN $2::uuid IS NULL THEN NULL ELSE now() END, $3)", i.ID, i.LearnerID, erased)
+		exec("INSERT INTO install (id, learner_id, linked_at, erased_at, platform) VALUES ($1, $2, CASE WHEN $2::uuid IS NULL THEN NULL ELSE now() END, $3, $4)", i.ID, i.LearnerID, erased, i.Platform)
 	}
 	for _, d := range f.InstallDayDone {
 		exec("INSERT INTO install_day_done (install_id, local_day, done_at, time_zone, received_at) VALUES ($1, $2, $3, $4, $5)",
@@ -125,7 +125,8 @@ func TestReportCohort60(t *testing.T) {
 		t.Errorf("differences: %v", r.Differences)
 	}
 	exp := f.Expected
-	if !reflect.DeepEqual(r.Flags, flags{ClockSkew: exp.Flags.ClockSkew, InconsistentDay: exp.Flags.InconsistentDay, PossiblyPending: exp.Flags.PossiblyPending}) {
+	if !reflect.DeepEqual(r.Flags, flags{ClockSkew: exp.Flags.ClockSkew, InconsistentDay: exp.Flags.InconsistentDay, PossiblyPending: exp.Flags.PossiblyPending,
+		WebAnonymous: exp.Flags.WebAnonymous, WebLinked: exp.Flags.WebLinked}) {
 		t.Errorf("flags %+v", r.Flags)
 	}
 	if r.Pending != 0 {
@@ -149,7 +150,12 @@ func TestReportCohort60(t *testing.T) {
 		}
 	}
 	text := render(r)
-	for _, want := range []string{"sources agree", "passed", "single-sourced", f.Checkpoint} {
+	// 012 FR-020: the two web lines under the flags.
+	webLines := []string{
+		"web-anonymous learners in the beta cohort: 2: " + strings.Join(exp.Flags.WebAnonymous, ", "),
+		"web installs linked to an account: 1",
+	}
+	for _, want := range append([]string{"sources agree", "passed", "single-sourced", f.Checkpoint}, webLines...) {
 		if !strings.Contains(text, want) {
 			t.Errorf("rendered report lacks %q", want)
 		}

@@ -56,6 +56,8 @@ type flags struct {
 	ClockSkew       []string
 	InconsistentDay []string
 	PossiblyPending []string
+	WebAnonymous    []string // 012: cohort keys that are unlinked installs with platform web
+	WebLinked       int      // 012: installs with platform web and a learner_id, cohort or not
 }
 
 type difference struct {
