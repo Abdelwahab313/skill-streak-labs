@@ -449,7 +449,7 @@ mobile suite is green.
 
 ## Phase 7: Final check
 
-- [ ] T024 Final check: walk every FR-001…FR-016, SC-001…SC-010, each user
+- [x] T024 Final check: walk every FR-001…FR-016, SC-001…SC-010, each user
   story's acceptance scenarios and each edge case in spec.md against the
   build and the task verifications above, using the coverage table below;
   write a "Final check" table in this file with one row per item (pass,
@@ -564,3 +564,67 @@ Final: T024
 | Edge: a door retires before it was tapped | T005 (cap of 3), T020 |
 | Edge: learner outside the beta cohort | T013 (L8) |
 | Edge: web client | none in 006 (flows exported by T010; 012 renders) |
+
+## Final check
+
+Walked 2026-09-30 against the build and the task verifications above.
+Numbers: SC-008 last-answer-to-Done 166.5 ms with a door vs 178.0 ms hidden
+(n = 20 each, T022); T004 bundle delta 319,716 bytes; T010 wall time
+`real 1.56` s; T023 kill-mid-session run `2026-09-30_161624`, 20 of 20.
+plan.md Claims: the bundle size, `ScrollView` and SC-008 rows are Verified;
+the remaining Assumed row is the 3 / 7 / 3 schedule constants, a spec
+assumption no task was meant to close. No gap needs a new task.
+
+| Item | Status |
+| --- | --- |
+| FR-001 | pass: T014, T015, T020 |
+| FR-002 | pass: T005, T006, T020 |
+| FR-003 | pass: T005, T006, T007, T020 |
+| FR-004 | pass: T011, T014, T015 |
+| FR-005 | pass: T007, T014, T020 |
+| FR-006 | pass: T002, T003, T007, T014, T015, T020 |
+| FR-007 | pass: T007, T014, T015, T020 |
+| FR-008 | pass: T005, T007, T014, T015 |
+| FR-009 | pass for the automated half (T008, T009, T016, T017); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| FR-010 | pass for the automated half (T004, T008, T009, T016, T017); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| FR-011 | pass for the automated half (T008, T009, T016, T017); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| FR-012 | pass for the automated half (T009, T018); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| FR-013 | pass: T001, T010, T013, T019 |
+| FR-014 | pass: T001, T006, T009, T010, T011 |
+| FR-015 | pass for the automated half (T019); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| FR-016 | pass: T010, T011, T015, T017 |
+| SC-001 | pass: T005, T006 |
+| SC-002 | pass: T007, T014 |
+| SC-003 | pass: T010 (source rule; the 005 PostHog mock rule runs in every mobile suite, T023) |
+| SC-004 | pass: T008, T009 |
+| SC-005 | pass: T013 |
+| SC-006 | pass: T019 |
+| SC-007 | pass: T016, T017, T023 |
+| SC-008 | pass: T022 |
+| SC-009 | pass: T019 |
+| SC-010 | pass: T010, T011 |
+| US1 AS1–AS9 | pass: T007, T014, T015, T020 |
+| US2 AS1–AS9 | pass for the automated half (T008, T009, T016, T017, T018); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| US3 AS1–AS3 | pass: T010, T011, T014 |
+| US4 AS1–AS3 | pass: T013, T019, T023 |
+| Edge: offline tap | pass: T020 |
+| Edge: tap before sign-in, then sign-in | pending-user: T021, blocked by 003 T001 |
+| Edge: same email twice through one door | pass: T007 (door retires), T013 (distinct count) |
+| Edge: same email through both doors | pass: T013 |
+| Edge: free-mail domain | pass for the automated half (T008, T009, T016); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| Edge: account deletion | pass: T019 (`wipeLocal`); server half is 005 SC-006 |
+| Edge: sign-out | pass for the automated half (T019); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| Edge: skin switch mid-card | pass: T007, T014 |
+| Edge: app killed with the invite panel open | pass: T007 (remount keeps `invite`; after `sent` no card) |
+| Edge: two installs, one account | pass for the automated half (T013); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| Edge: day change while Done is open | pass: T007 (`day` prop change) |
+| Edge: sign-in prompt and door on the same day | pass: T016 (`app.test.tsx` order of views), T020 |
+| Edge: keep-which after sign-in | pass for the automated half (T016, T017); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| Edge: restore on a fresh install | pass: T016 (`restore` path then WorkEmail) |
+| Edge: invite email differs from the account email | pass: T007 (`setEmail` after prefill) |
+| Edge: very long or malformed email | pass: T002, T003, T019 |
+| Edge: update required | pass: nothing to build (005 sync behaviour; noted in T019's `pendingInstallBatch` case |
+| Edge: reduced motion | pass: T015 (no animation; `Seal`/`StaticSeal` untouched), T023 |
+| Edge: a door retires before it was tapped | pass: T005 (cap of 3), T020 |
+| Edge: learner outside the beta cohort | pass: T013 (L8) |
+| Edge: web client | pass: nothing in 006 (flows exported by T010; 012 renders) |

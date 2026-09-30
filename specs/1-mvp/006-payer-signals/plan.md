@@ -272,7 +272,7 @@ copy string that reverses without a migration.
 | The PostHog mock throws on any event outside 005's two | Verified: `apps/mobile/__mocks__/posthog-react-native.ts:41-43`, 2026-09-29 |
 | `db.test.ts` already exercises `recordFakeDoorTap` and `recordInvite`; `account`/`app` tests mock all three | Verified: `apps/mobile/test/db.test.ts:57-58`, `account.test.tsx:12-14`, `app.test.tsx:45-47`, 2026-09-29 |
 | After-sign-in path ends with `setView(signinFrom)` in two places; 011 moves it to `useAfterSignIn.run()` returning `'done' \| 'keep_which'` and keeps the view machine in `App.tsx` | Verified: `apps/mobile/App.tsx:156-191`; 011 contracts/flows.ts:187-189; 011 FR-018, 2026-09-29 |
-| 011 provides `useCopy().t`, `labelFont`, `SkinContext`, `Button`, `test/fakes.ts`, `boundary.test.ts`, `copy.test.ts` | Verified: 011 plan.md "Package layout", "Skin and copy", "Mobile migration", 2026-09-29; their existence at 006 build time is Assumed (011 builds first) |
+| 011 provides `useCopy().t`, `labelFont`, `SkinContext`, `Button`, `test/fakes.ts`, `boundary.test.ts`, `copy.test.ts` | Verified: 011 plan.md "Package layout", "Skin and copy", "Mobile migration", 2026-09-29; present at build time (011 T043 ticked; 006 T010–T019 import them) |
 | Done screen structure and centred layout | Verified: `apps/mobile/src/screens/Done.tsx:123-139`, `:156`, 2026-09-29 |
 | 004 (draft) shows the streak on Done and Profile, never on a card | Verified: `specs/1-mvp/004-streak-push/spec.md:88-91`, FR-010, 2026-09-29 |
 | 007 FR-006 privacy policy covers 006's invite emails and work domains; 007 FR-010 reports `source = team` next to the payer figures | Verified: `specs/1-mvp/007-static-site/spec.md:280-287`, `:351-353`, 2026-09-29 |
