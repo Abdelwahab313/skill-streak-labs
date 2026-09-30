@@ -57,6 +57,12 @@ appId: com.skillstreak.mobile
                       commands:
                         - tapOn:
                             id: option-A
+                        # 011 FR-015: a tap selects; Check grades.
+                        - scrollUntilVisible:
+                            element:
+                              id: check
+                        - tapOn:
+                            id: check
                   - runFlow:
                       when:
                         visible:
@@ -97,9 +103,9 @@ appId: com.skillstreak.mobile
                                   id: step-F
                         - scrollUntilVisible:
                             element:
-                              id: submit
+                              id: check
                         - tapOn:
-                            id: submit
+                            id: check
                   - runFlow:
                       when:
                         visible:
