@@ -1,0 +1,56 @@
+# 011 SC-004 / US1 AS5 (specs/1-mvp/011-shared-layer): a selection is memory only. Select an
+# option, kill the app, relaunch: the same card shows with nothing selected, no verdict, and the
+# current dot unchanged (nothing was graded or stored before Check, 001 FR-015).
+#
+# Run: maestro test apps/mobile/e2e/select-then-kill.yaml
+#
+# The first card of a fresh go/refresh session is an options card (quickstart scenario 1); the
+# flow asserts that rather than assuming it. "Selected" is accessibilityState.selected on the
+# controlled option row (OptionsInput.tsx).
+#
+# killApp is `am kill`, which Android honours only for a background process: press Home first
+# (Maestro killApp docs), or the process survives and the selection with it.
+appId: com.skillstreak.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: track-go
+- tapOn:
+    id: continue
+- tapOn:
+    id: goal-refresh
+- tapOn:
+    id: confirm
+- assertVisible:
+    id: card
+- scrollUntilVisible:
+    element:
+      id: option-A
+- tapOn:
+    id: option-A
+- assertVisible:
+    id: option-A
+    selected: true
+- assertNotVisible:
+    id: verdict
+- pressKey: Home
+- killApp
+- launchApp:
+    stopApp: false
+- assertVisible:
+    id: card
+- assertVisible:
+    id: dot-0
+    selected: true
+- scrollUntilVisible:
+    element:
+      id: option-A
+- assertVisible:
+    id: option-A
+    selected: false
+- assertNotVisible:
+    id: verdict
+- assertVisible:
+    id: check
+    enabled: false
