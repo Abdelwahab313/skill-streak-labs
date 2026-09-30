@@ -145,7 +145,7 @@ chooses). `today` then shows whatever `pickDayScreen` returns (spec FR-004).
 modules/skillstreak-widget/
 ├── expo-module.config.json     platforms ["android"]; android.modules [com.skillstreak.widget.SkillstreakWidgetModule]
 ├── index.ts                    export { setWidgetState, clearWidgetState } from './src/SkillstreakWidgetModule'
-├── src/SkillstreakWidgetModule.ts   requireOptionalNativeModule<{ setWidgetState(json: string): Promise<void>; clearWidgetState(): Promise<void> }>('SkillstreakWidget'); null (iOS) → both functions resolve as no-ops
+├── src/SkillstreakWidgetModule.ts   requireOptionalNativeModule (from 'expo')<{ setWidgetState(json: string): Promise<void>; clearWidgetState(): Promise<void> }>('SkillstreakWidget'); null (iOS) → both functions resolve as no-ops
 ├── android/build.gradle        expo-module-gradle-plugin; buildscript classpath + apply 'org.jetbrains.kotlin.plugin.compose' (expo-modules-core:14-27 pattern); buildFeatures.compose; deps glance-appwidget:1.2.0, glance:1.2.0
 ├── android/src/main/AndroidManifest.xml     <receiver android:name=".SkillstreakWidgetReceiver" android:exported="false"> APPWIDGET_UPDATE + meta-data @xml/skillstreak_widget_info
 ├── android/src/main/java/com/skillstreak/widget/
