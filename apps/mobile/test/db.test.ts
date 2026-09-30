@@ -532,4 +532,44 @@ describe('wipeLocal (FR-006)', () => {
     expect(raw.getAllSync<{ key: string }>('SELECT key FROM kv')).toEqual([{ key: 'install_id' }]);
     expect(getKv('install_id')).toBe(installId);
   });
+
+  // 006 SC-009, FR-015: every 006 kv key (data-model.md) goes with the rest; sign-out never calls this.
+  const KEYS_006 = [
+    'door_day', 'door_current', 'door_tapped', 'door_pro_shows', 'door_team_shows', 'door_pro_retired', 'door_team_retired',
+    'doors_hidden', 'work_email_asked', 'work_domain',
+  ];
+
+  it('clears every 006 kv key and the payer_signal rows (006 SC-009)', () => {
+    for (const key of KEYS_006) setKv(key, '1');
+    recordFakeDoorTap('pro');
+    recordInvite('pro', 'a@b.example');
+    recordWorkDomain('acme.example');
+    expect(raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM payer_signal')!.n).toBe(3);
+    wipeLocal();
+    expect(KEYS_006.filter((key) => getKv(key) !== null)).toEqual([]);
+    expect(raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM payer_signal')!.n).toBe(0);
+  });
+});
+
+describe('006 records through pendingInstallBatch (SC-006, FR-013)', () => {
+  it('reads back one signal per function with exactly the keys the contract allows', () => {
+    recordFakeDoorTap('team');
+    recordInvite('pro', 'a@b.example');
+    recordWorkDomain('acme.example');
+    const signals = pendingInstallBatch(10).signals;
+    expect(signals.map((s) => Object.keys(s).sort())).toEqual([
+      ['at', 'door', 'id', 'kind'],
+      ['at', 'door', 'email', 'id', 'kind'],
+      ['at', 'domain', 'id', 'kind'],
+    ]);
+    const [tap, invite, domain] = signals;
+    expect(tap).toMatchObject({ kind: 'fake_door_tap', door: expect.stringMatching(/^(pro|team)$/) });
+    expect(invite).toMatchObject({ kind: 'fake_door_invite', door: expect.stringMatching(/^(pro|team)$/) });
+    expect(invite.email!.length).toBeGreaterThanOrEqual(3);
+    expect(invite.email!.length).toBeLessThanOrEqual(254);
+    expect(invite.email!.split('@')).toHaveLength(2);
+    expect(domain).toMatchObject({ kind: 'work_domain', domain: 'acme.example' });
+    expect(domain.domain).not.toContain('@');
+    for (const s of signals) expect(s.id).toMatch(UUID_V4);
+  });
 });

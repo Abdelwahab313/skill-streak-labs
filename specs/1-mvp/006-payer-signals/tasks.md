@@ -346,7 +346,7 @@ additions, tested with no renderer.
   → `onWorkEmail` called; and in `app.test.tsx`: a second save from Account
   calls `recordWorkDomain` again. **Verify**: `pnpm --filter mobile test --
   account app` passes (FR-012, US2 AS8).
-- [ ] T019 [US4] Extend `apps/mobile/test/db.test.ts` (005's): add a
+- [x] T019 [US4] Extend `apps/mobile/test/db.test.ts` (005's): add a
   `recordWorkDomain` case if absent; SC-006: after one call of each of the
   three functions, `pendingInstallBatch(10).signals` holds three objects
   whose keys are exactly `{id, kind, door, at}`, `{id, kind, door, email,
@@ -357,7 +357,11 @@ additions, tested with no renderer.
   `signOut` mocked) leaves every key and row in place. **Verify**: `pnpm
   --filter mobile test -- db account` passes; `go -C api test -run
   TestInstall ./...` still passes (each shape accepted with 200, 005
-  T-series) (FR-013, FR-015, SC-006, SC-009).
+  T-series) (FR-013, FR-015, SC-006, SC-009). Done 2026-09-30: db 34 +
+  account 8 tests; `ok skillstreak/api 2.261s`. The `recordWorkDomain` case
+  already existed (005); SC-006 got an exact-keys case, SC-009 a
+  ten-key wipe case and a `setKv` never-called assertion on the Account
+  sign-out path (that assertion landed in the T018 commit).
 
 **Checkpoint**: the card and the screen render on the migrated app; every
 mobile suite is green.
