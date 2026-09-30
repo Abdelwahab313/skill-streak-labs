@@ -439,7 +439,7 @@ None. Checked against the ADR bar (hard to reverse, viable alternatives):
 | Supabase web OAuth calls and the redirect allow list | Verified: ctx7 `/supabase/supabase`, 2026-09-30 |
 | The site's `_headers` and Pages direct upload | Verified: `apps/site/public/_headers`, `apps/site/package.json:11`, 2026-09-30 |
 | Per-track sizes and the 6.39 MB asset without `bank_version` | Verified: Python over `apps/mobile/assets/content.json`, 2026-09-30 |
-| Metro resolves a new `packages/*` package through the workspace link with no config | Verified by use for `core` and `app` (011 T023 on the AVD); Assumed to hold for `store`, checked at T008's AVD run |
+| Metro resolves a new `packages/*` package through the workspace link with no config | Verified by use for `core` and `app` (011 T023 on the AVD); for `store` verified 2026-09-30 by `expo export --platform android` (bundle contains the store); the AVD run is T008's pending-device step |
 | Vite bundles expo-sqlite's web module with the shims and worker/wasm handling | Verified 2026-09-30 (T010), Path 1, in `vite dev` and in a `vite build` + `vite preview` run in headless Chromium 153: open 16–77 ms, a row survives two reloads, 50 `getFirstSync` round trips median 0.25–0.44 ms (p90 ≤ 0.62 ms); built worker 95,207 B, wasm 621,492 B (304,273 B `gzip -c`) |
 | `require-corp` works with every cross-origin request | Same-origin part verified 2026-09-30 (T010: `crossOriginIsolated` true, worker and wasm load under `require-corp` in dev and preview); API and Supabase requests Assumed until T037/T040; fallback `credentialless` |
 | Supported browsers: Chromium ≥ 108, Firefox ≥ 111, Safari ≥ 17 | Assumed; T046 (user-owned manual runs) |

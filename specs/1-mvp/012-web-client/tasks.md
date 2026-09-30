@@ -207,7 +207,11 @@ implemented and unit-tested; the content loader; the boot sequence.
   session app` passes unchanged; `pnpm --filter mobile exec tsc --noEmit`
   exits 0; on the AVD dev build the app opens and answers one card (Metro
   resolves `store`; update plan.md Claims row "Metro resolves a new
-  `packages/*` package…" to Verified with the date).
+  `packages/*` package…" to Verified with the date). Done 2026-09-30 except the AVD
+  run: store 44 tests (`db`, `migrations` on `openNodeDb()`), mobile 222
+  tests, mobile `tsc --noEmit` 0; `expo export --platform android` bundles
+  `store` through the workspace link (the bundle holds "store not bound").
+  **Pending device (lane E)**: open the AVD dev build, answer one card.
 - [ ] T009 [US2] Move the sync engine. `packages/store/src/sync.ts` =
   `createSync(deps)` from `apps/mobile/src/sync.ts:21-220` with the eight
   platform reads replaced by `SyncDeps` (data-model.md "sync engine");
