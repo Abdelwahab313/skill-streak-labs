@@ -50,6 +50,19 @@ Check (error ring + `errorTint`), other rows after Check (`textMuted`).
 | done | seal, summary line, `done.today`, `done.next` with the local time | open profile | 001 FR-010 |
 | disabled | n/a — no actions but the avatar | — | — |
 
+Door card (006), the last child of the Done screen, below the summary, 004's
+streak block and `done.next`; never on NothingDue or any other screen:
+
+| State | Shows | Can | Source |
+| --- | --- | --- | --- |
+| none | no card: fewer than 3 done days, hidden, within 7 days of the last show, or both doors retired or at 3 shows | — | 006 FR-001, FR-002 |
+| offer | `door.<door>.title`, `door.<door>.body`, one ring button `door.more`, the `door.hide` link in `textMuted`; no price, number, badge or icon | tap the button, hide | 006 FR-004, FR-005 |
+| invite, empty | `door.soon`, an empty field with `field.emailPlaceholder`, one ring button `door.invite`, `door.hide` | type, send, hide, or leave it | 006 FR-006 |
+| invite, prefilled | the same with the account email in the field, editable | edit, send, hide | 006 FR-006 |
+| invite, error | `field.errEmail` under the field; nothing recorded | fix the address, hide | 006 FR-006 |
+| sent | `door.sent` with the email; no button; no card on a later open that day | leave the screen | 006 FR-007 |
+| hidden | no card, today or ever again on this install | — | 006 FR-008 |
+
 ## NothingDue
 
 | State | Shows | Can | Source |
@@ -125,6 +138,26 @@ row when it lands.
 | busy | one call in flight | wait | — |
 | done | signed out → Profile; deleted → onboarding | — | 003 FR-006 |
 | disabled | n/a | — | — |
+
+Rows: signed in as, the `account.work` row (`work_domain` or `account.workNone`,
+opens WorkEmail), sign out, delete account (006 FR-012).
+
+## WorkEmail
+
+Shown once per install after the first successful sign-in, when the
+after-sign-in steps have finished, and again from the Account row.
+
+| State | Shows | Can | Source |
+| --- | --- | --- | --- |
+| loading | n/a — two `kv` reads and `currentEmail` (one frame) | — | 006 FR-010 |
+| empty | `work.title`, `work.reason` in `textMuted`, a field with `work.placeholder`, one ring button `work.save`, `work.skip` (`action.back` when opened from Account) | type, save, skip | 006 FR-009, FR-012 |
+| prefilled | the account email in the field when its domain is not on the free-mail list | edit, save, skip | 006 FR-010 |
+| error (malformed) | `field.errEmail` under the field; nothing recorded | fix it, skip | 006 FR-010 |
+| error (free-mail) | `work.errFree` under the field; nothing recorded | use a work address, skip | 006 FR-010 |
+| offline | identical — nothing touches the network; the record waits in the 005 outbox | everything | 006 edge "Offline tap", 005 FR-003 |
+| busy | n/a — the record and the `kv` writes are synchronous local inserts | — | 006 FR-011 |
+| done | closes to the caller: the screen the sign-in came from, or Account | — | 006 FR-009, FR-012 |
+| disabled | n/a — save with an empty field shows `field.errEmail`; skip always works | — | 006 FR-009 |
 
 ## Update-required notice (every day screen)
 

@@ -229,7 +229,7 @@ additions, tested with no renderer.
   before T006 because `CopyKey` must hold `field.errEmail` for `doors.ts` to
   typecheck; 113 keys in both files, same order (2026-09-30). The SC-010 case
   is re-run under T010.
-- [ ] T012 [P] [US1] [US2] Add to `docs/design/states.md` the Done "door"
+- [x] T012 [P] [US1] [US2] Add to `docs/design/states.md` the Done "door"
   block (none, offer, invite empty / prefilled / error, sent, hidden) and
   the WorkEmail screen table (loading n/a, empty, prefilled, error ×2, busy
   n/a, offline identical, done, disabled n/a) per data-model.md "Design
@@ -237,7 +237,9 @@ additions, tested with no renderer.
   source FR; list WorkEmail in `docs/design/README.md`. **Verify**: a scan
   for `| |` in `states.md` returns nothing; the new rows name every state in
   data-model.md; note here that 011's SC-009 count (63) is superseded by
-  the file.
+  the file. Done 2026-09-30: `grep -c '| |'` is 0; 7 door rows and 9
+  WorkEmail rows added, plus the Account rows line; 011's SC-009 count of
+  63 cells is superseded by the file (10 screens and the door block).
 
 ---
 
