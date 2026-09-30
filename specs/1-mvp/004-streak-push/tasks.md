@@ -182,7 +182,7 @@ after C2. E after D and the T021 gate.
   `useStreak().tick`; restart wording when the run restarted. `done.test.tsx`
   first. **Verify**: `pnpm --filter mobile test -- done session render-all`
   passes; no streak text under `Session` (FR-010, US1 AS1–AS4, US2 AS1).
-- [ ] T019 [US2] [US3] [US5] `Profile.tsx`: the uptime line, the week row
+- [x] T019 [US2] [US3] [US5] `Profile.tsx`: the uptime line, the week row
   (seven cells), `ReminderRow` (`testID="reminder"`, on/off, `19:00` with
   −15/+15 steps, denied state with `Linking.openSettings()`); the permission is
   asked from the row only. `profile.test.tsx` first. **Verify**: `pnpm

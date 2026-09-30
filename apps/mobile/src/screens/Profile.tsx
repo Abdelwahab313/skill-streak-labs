@@ -1,6 +1,11 @@
+import { useMemo } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SKINS, useCopy, type Skin } from 'app';
+import { SKINS, readStreak, useCopy, type Skin } from 'app';
+import { localDay, type WeekCell } from 'core';
+import { clock } from '../clock';
 import { SITE_URL } from '../config';
+import * as db from '../db';
+import { ReminderRow } from '../components/ReminderRow';
 import { colors, radius, ring, space, typeStyle } from '../theme';
 
 export interface ProfileProps {
@@ -15,7 +20,44 @@ export interface ProfileProps {
   onBack: () => void;
 }
 
-/** The profile menu (002 FR-012): tracks, account, skin, privacy. 004 adds its reminder row here. */
+const CELL_STYLE: Record<WeekCell, object> = {
+  done: { backgroundColor: colors.accent },
+  freeze: { borderWidth: 1, borderColor: colors.accent },
+  missed: { borderWidth: 1, borderColor: colors.error },
+  empty: { height: 2, backgroundColor: colors.textMuted },
+  today: { borderWidth: 1, borderColor: colors.amber },
+  future: { borderWidth: 1, borderColor: colors.hairline },
+  none: { borderWidth: 1, borderColor: colors.hairline },
+};
+
+/** 004 FR-010: the streak line and this week's row; the same numbers as Done, no tick. */
+function StreakBlock() {
+  const { t, labelFont } = useCopy();
+  const s = useMemo(() => readStreak(db, localDay(clock.now(), clock.timeZone())), []);
+  const parts = [
+    s.days > 0 ? t('streak.uptime', { days: s.days }) : t('streak.none'),
+    t('streak.longest', { days: s.longest }),
+    t('streak.restarts', { n: s.restarts }),
+    t('streak.freezes', { n: s.freezes }),
+  ];
+  return (
+    <View style={styles.streak}>
+      <Text testID="profile-uptime" style={[typeStyle('meta', labelFont), styles.sub]}>
+        <Text style={styles.label}>{parts[0]}</Text>
+        {parts.slice(1).map((p) => ` | ${p}`).join('')}
+      </Text>
+      <View testID="week-row" accessibilityLabel={t('streak.week')} style={styles.week}>
+        {s.week.map((cell, i) => (
+          <View key={i} testID={`week-${i}`} accessibilityLabel={t(`streak.cell.${cell}`)} style={styles.cellBox}>
+            <View style={[styles.cell, CELL_STYLE[cell]]} />
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** The profile menu (002 FR-012): the streak, then tracks, account, skin, the reminder, privacy. */
 export function Profile({ onTracks, onAccount, email, skin, onSkin, onBack }: ProfileProps) {
   const { t, labelFont } = useCopy();
   const label = [typeStyle('row', labelFont), styles.label];
@@ -27,6 +69,7 @@ export function Profile({ onTracks, onAccount, email, skin, onSkin, onBack }: Pr
         </Pressable>
         <Text style={styles.heading}>{t('profile.title')}</Text>
       </View>
+      <StreakBlock />
       <View style={styles.card}>
         <Pressable testID="profile-tracks" accessibilityRole="button" onPress={onTracks} style={styles.row}>
           <View>
@@ -67,6 +110,8 @@ export function Profile({ onTracks, onAccount, email, skin, onSkin, onBack }: Pr
           </View>
         </View>
         <View style={styles.divider} />
+        <ReminderRow />
+        <View style={styles.divider} />
         {/* 007 T018 / 011 FR-020: the privacy policy is on the site. */}
         <Pressable testID="profile-privacy" accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/privacy`)} style={styles.row}>
           <Text style={label}>{t('profile.privacy')}</Text>
@@ -93,4 +138,8 @@ const styles = StyleSheet.create({
   segment: { flexDirection: 'row', ...ring, borderRadius: radius.md, overflow: 'hidden' },
   segmentOption: { paddingVertical: space[2], paddingHorizontal: space[5] },
   segmentOn: { backgroundColor: colors.accentTint },
+  streak: { marginHorizontal: space[8], marginBottom: space[6], gap: space[4] },
+  week: { flexDirection: 'row', gap: space[3] },
+  cellBox: { width: 18, height: 18, alignItems: 'center', justifyContent: 'center' },
+  cell: { width: 14, height: 14, borderRadius: radius.sm },
 });
