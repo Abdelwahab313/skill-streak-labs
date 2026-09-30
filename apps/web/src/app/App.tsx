@@ -1,6 +1,6 @@
 // The web client (ADR-0012): the app package owns what happens inside a screen and which day screen
 // is due; this file owns content, the account email, the skin and the router.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RouterProvider, createBrowserRouter } from 'react-router';
 import { SkinContext, useAppView, useSkin, type Ports } from 'app';
 import type { Bundle } from 'core';
@@ -60,6 +60,27 @@ function Ready({ ports, bundle, content, skin, setSkin, reloadContent }: ReadyPr
     read();
     return ports.auth.onAuthChange(read);
   }, [ports]);
+
+  // Today's session is built from the bundle, so a new bundle (after onboarding or a track added)
+  // rebuilds it; an existing day's session is only reloaded (useAppView.loadDay keeps stored rows).
+  const { reloadToday } = view;
+  const firstBundle = useRef(bundle);
+  useEffect(() => {
+    if (bundle !== firstBundle.current) reloadToday();
+  }, [bundle, reloadToday]);
+
+  // A track whose bundle could not be fetched is retried at the next foreground or `online` event.
+  const pending = content.pending.length > 0;
+  useEffect(() => {
+    if (!pending) return;
+    const retry = () => void reloadContent();
+    const offForeground = ports.lifecycle.onForeground(retry);
+    const offOnline = ports.network.onReachable(retry);
+    return () => {
+      offForeground();
+      offOnline();
+    };
+  }, [pending, ports, reloadContent]);
 
   setGuards({
     storage: ports.storage,

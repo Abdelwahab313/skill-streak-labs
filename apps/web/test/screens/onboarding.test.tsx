@@ -1,0 +1,97 @@
+import { act, cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RouterProvider, createMemoryRouter } from 'react-router';
+import { SkinContext } from 'app';
+import { makePorts } from '../../../../packages/app/test/fakes';
+import { AppContext, type AppCtx } from '../../src/app/context';
+import { Onboarding } from '../../src/screens/Onboarding';
+
+afterEach(cleanup);
+
+function mount(initial = '/onboarding') {
+  const ports = makePorts();
+  const reloadContent = vi.fn(async () => {});
+  const ctx = { ports, bundle: { version: 'v', tracks: ['go', 'linux', 'rust', 'sql'], cards: [] }, reloadContent } as unknown as AppCtx;
+  const router = createMemoryRouter(
+    [
+      { path: '/onboarding', element: <Onboarding /> },
+      { path: '/', element: <p data-testid="home" /> },
+      { path: '/sign-in', element: <p data-testid="signin" /> },
+    ],
+    { initialEntries: [initial] },
+  );
+  render(
+    <SkinContext.Provider value="terminal">
+      <AppContext.Provider value={ctx}>
+        <RouterProvider router={router} />
+      </AppContext.Provider>
+    </SkinContext.Provider>,
+  );
+  const where = () => router.state.location.pathname + router.state.location.search;
+  return { ports, router, where, reloadContent, user: userEvent.setup() };
+}
+
+describe('Onboarding (US1 AS1, 002 FR-001–FR-004)', () => {
+  it('tracks are checkbox buttons; a fourth pick is refused with the cap line', async () => {
+    const { user } = mount();
+    for (const t of ['go', 'linux', 'rust']) await user.click(screen.getByTestId(`track-${t}`));
+    expect(screen.getByTestId('track-go').getAttribute('role')).toBe('checkbox');
+    expect(screen.getByTestId('track-go').getAttribute('aria-checked')).toBe('true');
+    await user.click(screen.getByTestId('track-sql'));
+    expect(screen.getByTestId('track-sql').getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByTestId('cap').textContent).toBe('max 3 tracks');
+    expect(screen.getByTestId('pick-count').textContent).toBe('3 / 3');
+  });
+
+  it('continue sets ?step=goals; browser back returns to the picks, kept', async () => {
+    const { user, where, router } = mount();
+    expect((screen.getByTestId('continue') as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByTestId('track-linux'));
+    await user.click(screen.getByTestId('continue'));
+    expect(where()).toBe('/onboarding?step=goals');
+    expect(within(screen.getByTestId('goals-linux')).getByRole('radiogroup')).toBeTruthy();
+    await act(async () => router.navigate(-1));
+    expect(where()).toBe('/onboarding');
+    expect(screen.getByTestId('track-linux').getAttribute('aria-checked')).toBe('true');
+    await act(async () => router.navigate(1));
+    expect(screen.getByTestId('goals-linux')).toBeTruthy();
+  });
+
+  it('a goals URL without picks returns to the tracks step', async () => {
+    const { where } = mount('/onboarding?step=goals');
+    await act(async () => {});
+    expect(where()).toBe('/onboarding');
+  });
+
+  it('confirm stores the picks with their goals, reloads content, then opens /', async () => {
+    const { user, ports, where, reloadContent } = mount();
+    await user.click(screen.getByTestId('track-go'));
+    await user.click(screen.getByTestId('track-rust'));
+    await user.click(screen.getByTestId('continue'));
+    expect((screen.getByTestId('confirm') as HTMLButtonElement).disabled).toBe(true);
+    await user.click(within(screen.getByTestId('goals-go')).getByTestId('goal-learn'));
+    await user.click(within(screen.getByTestId('goals-rust')).getByTestId('goal-polish'));
+    expect(within(screen.getByTestId('goals-rust')).getByTestId('goal-polish').getAttribute('aria-checked')).toBe('true');
+    await user.click(screen.getByTestId('confirm'));
+    await act(async () => {});
+    expect(ports.storage.events).toContain('completeOnboarding go:learn,rust:polish');
+    expect(reloadContent).toHaveBeenCalledTimes(1);
+    expect(where()).toBe('/');
+  });
+
+  it('have an account? opens /sign-in?from=/', async () => {
+    const { user, where } = mount();
+    await user.click(screen.getByTestId('onboarding-signin'));
+    expect(where()).toBe('/sign-in?from=/');
+  });
+
+  it('one main, one h1 on each step', async () => {
+    const { user } = mount();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    await user.click(screen.getByTestId('track-go'));
+    await user.click(screen.getByTestId('continue'));
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+});

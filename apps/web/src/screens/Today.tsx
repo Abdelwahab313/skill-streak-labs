@@ -3,6 +3,7 @@ import { Navigate } from 'react-router';
 import { pickDayScreen } from 'app';
 import { useApp } from '../app/context';
 import { Done, NothingDue } from './Done';
+import { ContentLoading } from './ContentNotice';
 import { Session } from './Session';
 
 let firstCardLogged = false;
@@ -20,7 +21,11 @@ export function Today() {
     ports.log?.('first_card_ms', Math.round(performance.now()));
   }, [day, ports]);
 
-  if (day === 'onboarding') return <Navigate to="/onboarding" replace />;
+  if (day === 'onboarding') {
+    // Tracks chosen but today not built yet: their bundles are still on the way.
+    if (view.effectiveTracks().length > 0) return <ContentLoading />;
+    return <Navigate to="/onboarding" replace />;
+  }
   if (day === 'nothing_due') return <NothingDue timeZone={view.today!.timeZone} />;
   if (day === 'done') return <Done localDay={session!.localDay} timeZone={view.today!.timeZone} />;
   return (

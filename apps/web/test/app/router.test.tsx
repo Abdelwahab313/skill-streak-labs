@@ -48,7 +48,6 @@ describe('router (FR-002)', () => {
   it.each([
     ['/', 'nothing-due', { tracks: ['go'] }],
     ['/onboarding', 'screen-onboarding', {}],
-    ['/onboarding?step=goals', 'screen-onboarding', {}],
     ['/profile', 'screen-profile', {}],
     ['/profile/tracks', 'screen-tracks', { tracks: ['go'] }],
     ['/profile/account', 'screen-account', { signedIn: true }],
@@ -76,6 +75,10 @@ describe('router (FR-002)', () => {
     cleanup();
     // a retired track (not in the manifest) does not count
     expect(path(await at('/', { tracks: ['cobol'] }))).toBe('/onboarding');
+  });
+
+  it('the goals step without picks returns to /onboarding', async () => {
+    expect(path(await at('/onboarding?step=goals'))).toBe('/onboarding');
   });
 
   it('onboarding with tracks redirects to /', async () => {

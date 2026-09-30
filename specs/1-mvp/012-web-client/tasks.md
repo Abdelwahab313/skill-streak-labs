@@ -557,7 +557,7 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   passes (FR-006, US1 AS7). Done 2026-09-30: 3 cases (reduced motion final at once
   with one `main` and one `h1`; the type-on with fake animation frames
   along `payoffTimeline`; NothingDue). The seal is the screen's `h1`.
-- [ ] T030 [P] [US1] Write `test/screens/onboarding.test.tsx` first: tracks
+- [x] T030 [P] [US1] Write `test/screens/onboarding.test.tsx` first: tracks
   as `checkbox` buttons `track-<slug>`; a 4th pick refused with
   `onboarding.cap`; `continue` sets `?step=goals`; `GoalChoice` radiogroups
   `goal-<g>`; browser back (`history.back()` in the router memory) returns
@@ -565,11 +565,14 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   `completeOnboarding` then navigates to `/`; `onboarding.haveAccount` →
   `/sign-in?from=/`. Then `src/screens/Onboarding.tsx`,
   `src/components/GoalChoice.tsx`. **Verify**: test passes (US1 AS1, edge
-  "Onboarding back button"). Done 2026-09-30: `GoalChoice` (a labelled
-  `radiogroup` of `goal-<g>` radios) with `test/components/goalChoice.test.tsx`
-  (2 cases) under `test/vitest.lane-c.config.ts`. `Onboarding.tsx` and
-  `onboarding.test.tsx` need `react-router` (`?step`, `history.back()`):
-  verify after the owner's `pnpm install` (T005).
+  "Onboarding back button"). Done 2026-09-30: `onboarding.test.tsx` 6 cases
+  plus `goalChoice.test.tsx` 2. The URL owns the step and the flow follows
+  it once per history entry; a goals URL without picks returns to
+  `/onboarding`. Confirm stores the picks, re-runs the content loader, then
+  replaces the entry with `/`; App rebuilds today when the bundle changes and
+  `/` shows `content.loading` until it is built. In Chromium against the
+  local API: go + linux → a 12-card session, answered by keyboard, no
+  console error.
 - [ ] T031 [P] [US4] Write `test/screens/profile.test.tsx` and
   `tracks.test.tsx` first: Profile rows link to `/profile/tracks` and
   `/profile/account` (or `/sign-in?from=/profile` when signed out); the skin

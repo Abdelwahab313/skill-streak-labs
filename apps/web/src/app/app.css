@@ -363,3 +363,46 @@ main {
 .muted {
   color: var(--color-text-muted);
 }
+
+/* ------------------------------------------------------------ onboarding */
+
+.heading-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.track-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.track {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-6) var(--space-7);
+  color: var(--color-text-muted);
+}
+
+.track[aria-checked='true'] {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+
+.goal-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.link {
+  align-self: center;
+  padding: var(--space-4);
+  text-decoration: underline;
+}
+
+.amber {
+  color: var(--color-amber);
+}
