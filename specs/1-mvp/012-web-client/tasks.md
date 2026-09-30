@@ -888,7 +888,7 @@ the no-AI-look table is under T043.
 | SC-011 | Pending-user: T045 (003 T001, 012 T002) |
 | US1, US2, US4, US5, US6, US7 acceptance scenarios | Pass through the tasks in the coverage table |
 | US3 AS1 to AS6 | Pass with the e2e token; live providers pending-user: T045 |
-| Edge cases (all 22 rows) | Pass through the tasks in the coverage table |
+| Every edge case in spec.md | Pass through the edge rows of the coverage table |
 | Supported browsers other than Chromium | Pending-user: T046 |
 | plan.md Claims | No Assumed row that a task was meant to close is left open: `require-corp` for the API and the 006 flows are now Verified; Supabase requests, Pages headers and other browsers stay Assumed until T045, T044 and T046 |
 
