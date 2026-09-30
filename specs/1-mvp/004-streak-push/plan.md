@@ -110,8 +110,10 @@ The decision is shared and pure (011 handoff); the calls are the mobile port's.
 
 `readStreak(storage, today)`: the device value from `storage.dayRecords()`
 (a `StoragePort` method, so 012 gets it with the store); the server value from
-`kv.streak_server` when its `last_done_day` is not older than the device's,
-else the device value. A difference is logged (`streak_diff`), never shown.
+`kv.streak_server` while its `last_done_day` is today or yesterday (nothing can
+have been missed since it was computed) and not older than the device's, else
+the device value. The week row, the tick and the restart count are always the
+device's. A difference goes to `ports.log('streak_diff', …)`, never to the screen.
 `useStreak` adds `tick`: true once per local day, when the device value has
 `extendedToday`, recorded in `kv.streak_ticked`.
 

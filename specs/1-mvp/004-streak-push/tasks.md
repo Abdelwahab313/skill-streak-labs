@@ -145,10 +145,10 @@ after C2. E after D and the T021 gate.
 
 ## Phase 5: Shared flows, reminder module, copy (owner: C2)
 
-- [ ] T014 [US1] [US2] `packages/app/src/flows/streak.ts`: `readStreak(storage,
-  today)` (device value from `dayRecords()`, the server value from
-  `kv.streak_server` when its `last_done_day` is not older than the device's;
-  a difference is logged with `console.log('streak_diff', …)`), `useStreak`
+- [x] T014 [US1] [US2] `packages/app/src/flows/streak.ts`: `readStreak(storage,
+  today, log)` (device value from `dayRecords()`; the server value from
+  `kv.streak_server` while its `last_done_day` is today or yesterday and not
+  older than the device's; a difference goes to `ports.log('streak_diff', …)`), `useStreak`
   (tick once per day through `kv.streak_ticked`). Tests first in
   `packages/app/test/streak.test.ts`. **Verify**: `pnpm --filter app test`,
   `lint`, `typecheck` pass (FR-002, FR-010 tick-once, FR-011).

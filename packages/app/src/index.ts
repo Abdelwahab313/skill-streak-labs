@@ -28,6 +28,8 @@ export { useTracks } from './flows/tracks';
 export type { TracksFlow } from './flows/tracks';
 export { formatElapsed, nextSessionAt, payoffTimeline, summary } from './flows/done';
 export type { Summary } from './flows/done';
+export { readStreak, useStreak } from './flows/streak';
+export type { ShownStreak, StreakFlow } from './flows/streak';
 export { useAppView } from './flows/appView';
 export type { AppView, Today } from './flows/appView';
 export { useAfterSignIn, useSignIn } from './flows/signin';
