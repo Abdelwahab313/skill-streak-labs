@@ -144,7 +144,7 @@ or a crash.
 
 ## Phase 6: Final check
 
-- [ ] T025 Final check: walk every FR-001…FR-014, SC-001…SC-009, each user story's acceptance scenarios and each edge case in spec.md against the build and the task verifications above, using the coverage table below; write a "Final check" table in this file with one row per item (pass with the evidence, pending-004 for US4/FR-011, or gap); include the T018/T019/T021 run ids, the T020 minute, the T021 medians and the T026 observation. Confirm plan.md Claims has no Assumed row a task was meant to close (prebuild, Gradle compile, launcher, `Linking`). The "Post-launch: iOS widget" items are out of this check. **Verify**: every item traced to a passing task or marked pending with its blocking task; any gap becomes a new task here before 008 is called done. 008 counts as **built** for the stage when everything except pending-004 rows passes.
+- [x] T025 Final check: walk every FR-001…FR-014, SC-001…SC-009, each user story's acceptance scenarios and each edge case in spec.md against the build and the task verifications above, using the coverage table below; write a "Final check" table in this file with one row per item (pass with the evidence, pending-004 for US4/FR-011, or gap); include the T018/T019/T021 run ids, the T020 minute, the T021 medians and the T026 observation. Confirm plan.md Claims has no Assumed row a task was meant to close (prebuild, Gradle compile, launcher, `Linking`). The "Post-launch: iOS widget" items are out of this check. **Verify**: every item traced to a passing task or marked pending with its blocking task; any gap becomes a new task here before 008 is called done. 008 counts as **built** for the stage when everything except pending-004 rows passes.
 
 ---
 
@@ -243,3 +243,66 @@ the App Group entitlement and the plugin entry (plan.md). T009 extends to
 - [ ] T015 **User-owned / pending-device** (cloud). The next EAS iOS `production` build after T013 and T014 (009 T027 at the earliest) compiles the extension. **Blocks**: T016. **Verify**: `eas build:list --platform ios --profile production` shows the build finished; its id and date recorded here and in plan.md Claims (row "The generated target compiles in EAS…" → Verified); if it fails on the widget, the log lines are pasted here and T013 is reopened.
 - [ ] T016 **User-owned / pending-device** (T002's device, a T015 build). On the iPhone: add the SkillStreak widget (small); before opening the app it reads the Terminal placeholder; open the app and finish onboarding → the due line with the count; answer 5 cards, go Home → the count minus 5; finish → `✔ exit 0` in accent; Profile → Plain, Home → `Done for today`; leave the phone past local midnight without opening the app → `Today's session is ready` (or the Terminal line) at midnight; tap the widget from a cold start and from Profile → today's screen. **Blocks**: nothing in the build; the spec's iOS rows of SC-003, SC-004, SC-008. **Verify**: each observation recorded here with the date and iOS version; failures become new tasks.
 - [ ] T002 **User-owned.** Name the iOS device path for the pending-device checks: the owner's iPhone on the TestFlight internal group `dry-run` (009 T004, T020) or another device the owner can install a 009 `production` build on. **Blocks**: T016, T024 (iOS half). **Verify**: the device and the 009 task it depends on are written into T016.
+
+## Final check
+
+Walked 2026-09-30 against the build and the task verifications above. Run
+ids: T018/T024 `2026-09-30_200924` (first pass `2026-09-30_170048`), T019
+`2026-09-30_170550`, T021 `2026-09-30_175100`, `_175444`, `_180639`; T020
+minute 26; T021 medians 49.0 ms (widget hook, sync on) vs 35.5 ms / lane
+baseline 36.0 ms; T026 iOS prebuild with no widget target. plan.md Claims:
+prebuild, Gradle compile, `Coroutine`, and the launcher rows are Verified; the
+`Linking` and launcher-text rows are Verified too; the remaining Assumed rows
+are system fonts and 30-minute staleness (spec assumptions) and placement
+surviving a cold boot. The iOS widget (T002, T013–T016) is post-launch and out
+of this check. Findings recorded as spec edge cases: `am force-stop` and
+"clear data" leave the widget stale until the next render; a placed widget
+keeps the process alive against Maestro's `killApp`. 008 is **built** for the
+stage: no pending-004 row remains.
+
+| Item | Status |
+| --- | --- |
+| FR-001 | pass: T003, T004, T011, T018 |
+| FR-002 | pass: T004 (day guard), T006, T010, T021 |
+| FR-003 | pass: T005, T010 |
+| FR-004 | pass: T006, T007, T012, T019 |
+| FR-005 | pass: T004 (`next_day_at`), T012, T020 |
+| FR-006 | pass: T003, T004, T006 (skin write), T011, T018 |
+| FR-007 | pass: T009, T011 |
+| FR-008 | pass: T011 (no animation by construction); T025 walk |
+| FR-009 | pass: T009, T012, T018 (placeholder) |
+| FR-010 | pass: T009, T022 |
+| FR-011 | pass: T004 (field reserved), T023, T024 |
+| FR-012 | pass: T006 (`onProgress` off the verdict path), T021 |
+| FR-013 | pass: T005, T006 (no-op case), T010–T012, T026 |
+| FR-014 | pass: T007, T026 |
+| SC-001 | pass: app `widget.test.ts` passes (T004) |
+| SC-002 | pass: `widget-state.yaml` run `2026-09-30_200924` (T018, T024) |
+| SC-003 | pass: `session ready` at minute 26 after midnight; new day line within 2 s, run `2026-09-30_174241` (T020) |
+| SC-004 | pass: `widget-tap.yaml` run `2026-09-30_170550`; cold taps 478–931 ms on the release build (T019, T012) |
+| SC-005 | pass: `verdict_ms` median 49.0 ms (n = 20, within 20 ms of 35.5); kill-mid-session 20/20 run `2026-09-30_180639` (T021) |
+| SC-006 | pass: `widget-native.test.ts` 16 passed, mutation fails it (T009) |
+| SC-007 | pass: network/permission scan empty, `git grep` for analytics empty (T009, T022) |
+| SC-008 | pass: no-op module test; iOS prebuild has no widget target (T006, T026) |
+| SC-009 | pass: `widget.test.tsx` write counts (T006) |
+| US1 AS1–AS6 | pass: T004 (AS1–AS5 as fixture rows), T012 (AS1 placeholder), T018 (AS1–AS4, AS6) |
+| US2 AS1–AS3 | pass: T004 (`next_day_at`), T012, T020 (AS1, AS2), T006 day-change case (AS3) |
+| US3 AS1–AS3 | pass: T006 (URL effect), T012, T019 |
+| US4 AS1–AS3 | pass: T023, T024 (pending 004) |
+| Edge: fresh install, widget placed first | pass: T012, T018 first step |
+| Edge: app never opened after install day | pass: T020 |
+| Edge: account deletion | pass: T006 (`clear` → `none` write) |
+| Edge: skin switch | pass: T006, T018 last step |
+| Edge: zone change or repeated local day | pass: T004 (`next_day_at` per zone), T006 (day-mismatch skip) |
+| Edge: midnight while the app is in the foreground | pass: T006 day-change case (existing foreground effect) |
+| Edge: twelve writes per session | pass: T006 (one call per answer), T021 |
+| Edge: Android staleness after midnight | pass: T020 |
+| Edge: widget removed and re-added; several instances | pass: T017 (re-add), T011 (`updateAll`) |
+| Edge: write fails | pass: T006 (rejected promise case) |
+| Edge: accessibility text sizes | pass: T011 (`maxLines`) |
+| Edge: reduced motion; light mode | pass: T025 walk (nothing to build) |
+| Edge: session ids missing, retired tracks | pass: T006 (uses `view.playable`, `effectiveTracks`) |
+| Edge: app killed mid-session | pass: T021 (`kill-mid-session` 20/20) |
+| Edge: launcher without widgets | pass: T017 note |
+| Edge: iOS beta build | pass: T006 (no-op case), T026 |
+| Conflicts: no App Intent; `app.json` shared with 009 T010; `App.tsx` after 011 T043; states.md table | pass: T007, T006, T008 |

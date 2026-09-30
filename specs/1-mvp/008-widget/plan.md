@@ -318,9 +318,9 @@ versioned, and a renderer swap is a new build with no data migration.
 | `requireOptionalNativeModule` exists in the installed `expo-modules-core` (57.0.19) and returns null when the module is absent | Verified: `node_modules/expo-modules-core/src/requireNativeModule.ts:32`, 2026-09-30 |
 | The module's `build.gradle` compiles Glance with the Compose plugin inside Expo SDK 57 | Verified: AVD debug dev build, 2026-09-30 (tasks.md T010) |
 | `AsyncFunction("…") Coroutine { }` is available in SDK 57's Kotlin module API for the suspending `updateAll` | Verified: `node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/functions/AsyncFunctionBuilder.kt:260-262`, compiled in T010, 2026-09-30 |
-| React Native's `Linking` receives the scheme on Android without `expo-linking` | Assumed; SC-004 on the AVD verifies it |
+| React Native's `Linking` receives the scheme on Android without `expo-linking` | Verified: AVD, cold and warm widget taps land on today (tasks.md T012, T019), 2026-09-30 |
 | System fonts; 30-minute Android staleness | Assumed (spec Assumptions) |
 | The streak value and its meaning | Verified: 004 approved 2026-09-30; the widget passes `readStreak(db, day).days` from `App.tsx` (tasks.md T023) |
 | 011 T037 after-value 35.5 ms is the SC-005 baseline | Verified: `specs/1-mvp/011-shared-layer/tasks.md` T037, 2026-09-30 |
-| Maestro can assert and tap text on the launcher after `pressKey: Home` (it drives any foreground app) | Verified by use: 011 T039–T041 press Home and relaunch through Maestro on the AVD (2026-09-30); asserting launcher text is Assumed until D's first flow |
+| Maestro can assert and tap text on the launcher after `pressKey: Home` (it drives any foreground app) | Verified: `widget-state.yaml` and `widget-tap.yaml` assert and tap the widget's text on the launcher, 2026-09-30 (tasks.md T018, T019) |
 | The AVD's launcher supports widgets and placement survives a cold boot (`-no-snapshot-load` keeps userdata) | Verified for widget support: Pixel launcher, placed by adb input without a window, 2026-09-30 (tasks.md T017); survival across a cold boot Assumed until the next cold boot |
