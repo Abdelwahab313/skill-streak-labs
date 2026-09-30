@@ -20,9 +20,9 @@ const CONSOLE = ['log', 'info', 'warn', 'error', 'debug'] as const;
 async function setup(email: string | null = null, fromAccount = false) {
   (currentEmail as jest.Mock).mockResolvedValue(email);
   const onDone = jest.fn();
-  await render(<WorkEmail fromAccount={fromAccount} onDone={onDone} />);
+  const view = await render(<WorkEmail fromAccount={fromAccount} onDone={onDone} />);
   await act(async () => {});
-  return onDone;
+  return { onDone, view };
 }
 
 /** FR-011: every setKv value and console argument seen so far that holds an `@`. */
@@ -31,19 +31,21 @@ const leaks = () =>
     (v) => typeof v === 'string' && v.includes('@'),
   );
 
+let spies: jest.SpyInstance[] = [];
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockKv.clear();
-  for (const m of CONSOLE) jest.spyOn(console, m).mockImplementation(() => {});
+  spies = CONSOLE.map((m) => jest.spyOn(console, m).mockImplementation(() => {}));
 });
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => spies.forEach((s) => s.mockRestore()));
 
 describe('WorkEmail (006 US2)', () => {
   it('prefills a work address from the account and leaves a free-mail one empty (FR-010)', async () => {
-    await setup('me@acme.example');
+    const { view } = await setup('me@acme.example');
     expect(screen.getByTestId('work-email').props.value).toBe('me@acme.example');
-    screen.unmount();
+    await view.unmount();
     await setup('me@gmail.com');
     expect(screen.getByTestId('work-email').props.value).toBe('');
     expect(screen.getByTestId('work-email').props.placeholder).toBe('you@company.com');
@@ -52,7 +54,7 @@ describe('WorkEmail (006 US2)', () => {
   });
 
   it('save records the domain only, stores it, marks asked, closes, and leaks no email (FR-011)', async () => {
-    const onDone = await setup();
+    const { onDone } = await setup();
     await fireEvent.changeText(screen.getByTestId('work-email'), 'Me@Acme.Example ');
     await fireEvent.press(screen.getByTestId('work-save'));
     expect(recordWorkDomain).toHaveBeenCalledTimes(1);
@@ -66,7 +68,7 @@ describe('WorkEmail (006 US2)', () => {
   });
 
   it('refuses a free-mail address with one sentence, records nothing, and skip still works (FR-010)', async () => {
-    const onDone = await setup();
+    const { onDone } = await setup();
     await fireEvent.changeText(screen.getByTestId('work-email'), 'me@gmail.com');
     await fireEvent.press(screen.getByTestId('work-save'));
     expect(screen.getByTestId('work-error')).toHaveTextContent('that looks like a personal address — a work one, if you have it');
@@ -83,7 +85,7 @@ describe('WorkEmail (006 US2)', () => {
   });
 
   it('skip marks the install asked, records nothing and closes (FR-009)', async () => {
-    const onDone = await setup();
+    const { onDone } = await setup();
     expect(screen.getByTestId('work-skip')).toHaveTextContent('skip');
     await fireEvent.press(screen.getByTestId('work-skip'));
     expect(mockKv.get('work_email_asked')).toBe('1');
@@ -93,7 +95,7 @@ describe('WorkEmail (006 US2)', () => {
 
   it('opened from Account, the second button reads back and closes (FR-012)', async () => {
     mockKv.set('work_domain', 'acme.example');
-    const onDone = await setup('me@acme.example', true);
+    const { onDone } = await setup('me@acme.example', true);
     expect(screen.getByTestId('work-skip')).toHaveTextContent('back');
     await fireEvent.press(screen.getByTestId('work-skip'));
     expect(onDone).toHaveBeenCalledTimes(1);

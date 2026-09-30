@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { SkinContext, pickDayScreen, signInPromptDue, useAfterSignIn, useAppView, useCopy, useSkin, type Me } from 'app';
+import { SkinContext, pickDayScreen, signInPromptDue, useAfterSignIn, useAppView, useCopy, useSkin, workEmailDue, type Me } from 'app';
 import type { Bundle } from 'core';
 import { accessToken, currentEmail, onAuthChange } from './src/auth';
 import { AccountEmail } from './src/components/Avatar';
@@ -18,6 +18,7 @@ import { Profile } from './src/screens/Profile';
 import { Session } from './src/screens/Session';
 import { SignIn } from './src/screens/SignIn';
 import { Tracks } from './src/screens/Tracks';
+import { WorkEmail } from './src/screens/WorkEmail';
 
 const bundle = require('./assets/content.json') as Bundle;
 
@@ -27,7 +28,7 @@ let firstCardLogged = false;
 
 db.openDb();
 
-type View_ = 'today' | 'profile' | 'tracks' | 'signin' | 'keepwhich' | 'account';
+type View_ = 'today' | 'profile' | 'tracks' | 'signin' | 'keepwhich' | 'account' | 'workemail';
 
 // The mobile client (ADR-0012): the app package owns what happens inside a screen and which day
 // screen is due; this file owns navigation (the view-state machine below) and rendering.
@@ -49,6 +50,8 @@ export default function App() {
   const [signinFrom, setSigninFrom] = useState<'today' | 'profile'>('today');
   // 003 FR-012: while the learner chooses, nothing is uploaded to the account.
   const [keepFor, setKeepFor] = useState<Me | null>(null);
+  // 006 FR-009, FR-012: the work-email step opens once after the first sign-in, or from Account.
+  const [workFrom, setWorkFrom] = useState<'signin' | 'account'>('signin');
   const [email, setEmail] = useState<string | null>(null);
 
   useEffect(() => {
@@ -69,6 +72,15 @@ export default function App() {
 
   if (!fontsLoaded) return null;
 
+  // Where the after-sign-in path ends: the work-email step if this install was never asked and
+  // is past onboarding (006 FR-009), else where the sign-in came from.
+  const finishSignIn = () => {
+    if (workEmailDue(db) && db.hasLocalData()) {
+      setWorkFrom('signin');
+      setScreen('workemail');
+    } else setScreen(signinFrom);
+  };
+
   const afterSignIn = async () => {
     const { action, me } = await after.run();
     if (action === 'keep_which') {
@@ -77,14 +89,14 @@ export default function App() {
       setScreen('keepwhich');
       return;
     }
-    setScreen(signinFrom);
+    finishSignIn();
   };
 
   const afterKeep = (kept: Kept) => {
     view.pauseSync(false);
     setKeepFor(null);
     if (kept === 'account') view.reloadToday();
-    setScreen(signinFrom);
+    finishSignIn();
   };
 
   // 003 FR-002: after a daily session is done, a signed-out learner is asked once per local day.
@@ -113,6 +125,8 @@ export default function App() {
   let body;
   if (screen === 'signin') body = <SignIn onSignedIn={afterSignIn} onDismiss={() => setScreen(signinFrom)} />;
   else if (screen === 'keepwhich' && keepFor) body = <KeepWhich me={keepFor} onDone={afterKeep} />;
+  else if (screen === 'workemail')
+    body = <WorkEmail fromAccount={workFrom === 'account'} onDone={() => setScreen(workFrom === 'account' ? 'account' : signinFrom)} />;
   else if (dayScreen === 'onboarding') body = <Onboarding tracks={bundle.tracks} onConfirmed={view.reloadToday} onSignIn={() => openSignIn('today')} />;
   else if (screen === 'profile')
     body = <Profile onTracks={() => setScreen('tracks')} onAccount={openAccount} email={email} skin={skin} onSkin={setSkin} onBack={() => setScreen('today')} />;

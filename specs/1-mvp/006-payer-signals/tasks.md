@@ -322,7 +322,7 @@ additions, tested with no renderer.
   from Account the second button reads `action.back` and returns to
   Account. **Verify**: `pnpm --filter mobile test -- app workemail` runs and
   fails only on the missing screen and wiring.
-- [ ] T017 [US2] Create `apps/mobile/src/screens/WorkEmail.tsx` on
+- [x] T017 [US2] Create `apps/mobile/src/screens/WorkEmail.tsx` on
   `useWorkEmail` per plan.md (header, `work.title`, `work.reason`,
   `TextInput` `testID="work-email"`, `Button` primary `work.save`
   `testID="work-save"`, secondary `work.skip` or `action.back`
@@ -332,7 +332,12 @@ additions, tested with no renderer.
   setView('workemail') : setView(signinFrom)`; `WorkEmail.onDone` →
   `workFrom === 'account' ? 'account' : signinFrom`. **Verify**: `pnpm
   --filter mobile test -- app workemail` passes; `pnpm --filter mobile exec
-  tsc --noEmit` exits 0 (FR-009–FR-011, SC-007 automated half).
+  tsc --noEmit` exits 0 (FR-009–FR-011, SC-007 automated half). Done
+  2026-09-30: app 42 + workemail 5 tests, tsc 0. The decision is
+  `workEmailDue(db) && db.hasLocalData()`: the second half keeps the step out
+  of onboarding when a sign-in from there lands on an empty account (FR-009
+  "never in onboarding"); covered by an app.test case. Three existing
+  app.test cases gained a `work-skip` press where the first sign-in now ends.
 - [ ] T018 [US2] Add the `work email` row to
   `apps/mobile/src/screens/Account.tsx` (`testID="account-work"`, value
   `getKv('work_domain') ?? t('account.workNone')`, `onWorkEmail` prop →
