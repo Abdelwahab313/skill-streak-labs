@@ -91,6 +91,9 @@ Rows: tracks, account (email or `profile.accountSub`), skin (two-way control,
 Terminal selected by default), privacy (opens the site), then 004's reminder
 row when it lands.
 
+Web (012): the account row reads signed out when the Supabase session failed
+to refresh (`signin_again`), exactly as on mobile.
+
 ## Tracks
 
 | State | Shows | Can | Source |
@@ -102,6 +105,10 @@ row when it lands.
 | busy | n/a | — | — |
 | done | n/a — `tracks.note` says changes apply tomorrow | — | 002 FR-006 |
 | disabled | `remove` when one track is active; the add list is replaced by `tracks.cap` at 3 | change goals | 002 US3 AS2, AS4 |
+
+Web (012): a track whose bundle is not cached yet (added while offline) shows
+`content.pending` under its name until the next foreground or `online` event
+fetches it; sessions meanwhile use the other active tracks' cards.
 
 ## SignIn
 
@@ -164,3 +171,32 @@ after-sign-in steps have finished, and again from the Account row.
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
 | shown | `notice.update` in amber at the bottom; the loop keeps working | everything | 003 edge "API version too old" |
+| shown (web) | `notice.reload` in amber at the bottom with `action.reload`; a reload fetches the current deploy | reload, everything | 012 FR-017 |
+
+## Content (web, 012; the loader behind every route)
+
+| State | Shows | Can | Source |
+| --- | --- | --- | --- |
+| loading | `content.loading` with the track names under the header, in `textMuted`; onboarding can be confirmed, the first card waits for the bundles | continue onboarding, wait | 012 FR-011, US1 AS2 |
+| empty | n/a — the manifest never lists zero tracks; an empty table answers `503`, treated as "API down" | — | 012 contracts/content-api.md |
+| error | `content.err` with `action.retry` when nothing is cached; silent when a cached version exists | retry | 012 edge "The API is down at first visit" |
+| offline | first visit: `content.offlineFirst` with `action.retry` and nothing else on screen; later: silent, the loop runs from the cache | retry | 012 US2 AS2, AS5 |
+| busy | n/a — fetching is background; the day screen renders as soon as the cached bundles are parsed | — | 012 FR-011 |
+| done | n/a — the loader has no screen of its own; a fetched bundle applies at the next load | — | 012 US2 AS3 |
+| disabled | n/a | — | — |
+
+## Browser guard (web, 012; before the store opens)
+
+One sentence in `textMuted` on the canvas, no other element (states.md rule:
+no white screen, no retry loop).
+
+| State | Shows | Can | Source |
+| --- | --- | --- | --- |
+| loading | n/a — the three checks are synchronous | — | 012 FR-012 |
+| empty | n/a | — | — |
+| error (headers missing) | `guard.headers`; the client stops | — | 012 edge "Headers missing" |
+| error (unsupported browser) | `guard.browser`; the client stops | — | 012 edge "Browser without OPFS or SharedArrayBuffer" |
+| offline | identical — the guard needs no network | — | — |
+| busy | n/a | — | — |
+| done | n/a — the store opens and the guard shows nothing | — | 012 FR-012 |
+| disabled (second tab) | `guard.otherTab` with `action.retry`; nothing is corrupted | retry | 012 edge "Two tabs at once" |

@@ -111,5 +111,16 @@
   "work.skip": "Skip",
   "work.errFree": "That looks like a personal address — a work one, if you have it",
   "account.work": "Work email",
-  "account.workNone": "None"
+  "account.workNone": "None",
+  "content.loading": "Loading {tracks}",
+  "content.offlineFirst": "The first visit needs a connection",
+  "content.err": "Could not load the content",
+  "content.pending": "Content pending",
+  "action.retry": "Retry",
+  "action.reload": "Reload",
+  "notice.reload": "Reload to keep your progress backed up",
+  "guard.headers": "This page was served without the headers it needs, so progress cannot be stored",
+  "guard.browser": "This browser cannot store your progress. Use a current Chrome, Edge, Firefox or Safari",
+  "guard.otherTab": "SkillStreak is open in another tab",
+  "signin.callback": "Signing in"
 }

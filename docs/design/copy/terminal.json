@@ -111,5 +111,16 @@
   "work.skip": "skip",
   "work.errFree": "that looks like a personal address — a work one, if you have it",
   "account.work": "work email",
-  "account.workNone": "none"
+  "account.workNone": "none",
+  "content.loading": "fetching {tracks}",
+  "content.offlineFirst": "first run needs a connection",
+  "content.err": "could not reach the content server",
+  "content.pending": "content pending",
+  "action.retry": "retry",
+  "action.reload": "reload",
+  "notice.reload": "reload to keep your progress backed up",
+  "guard.headers": "served without cross-origin isolation headers; storage cannot start",
+  "guard.browser": "this browser cannot store your progress; use a current chrome, edge, firefox or safari",
+  "guard.otherTab": "already open in another tab",
+  "signin.callback": "signing in"
 }

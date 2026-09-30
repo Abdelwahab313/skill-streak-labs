@@ -283,8 +283,11 @@ implemented and unit-tested; the content loader; the boot sequence.
   and the test asserts that option). Then `apps/web/src/ports/analytics.ts`.
   **Verify**: test passes; `grep -rln "posthog-js" apps/web/src` is only
   `src/ports/analytics.ts`.
-- [ ] T016 [US2] Write `apps/web/test/content/load.test.ts` first (mocked
-  `fetch`, an in-memory `Cache` fake, `openNodeDb()` for `kv`): fresh
+- [x] T016 [US2] Write `apps/web/test/content/load.test.ts` first (mocked
+  `fetch`, an in-memory `Cache` fake, the `FakeStorage` of
+  `packages/app/test/fakes.ts` for the active tracks and `kv`; the loader
+  takes `fetch`, `apiUrl`, `version`, `cache` and `storage` as
+  `ContentDeps`, so it needs no store to run): fresh
   profile online → manifest then the active tracks' bundles, cache put,
   `kv.content_bank_version` and `content_tracks` written, `bundle.tracks`
   = manifest slugs, `bundle.cards` = concat in slug order; offline first
@@ -305,7 +308,7 @@ implemented and unit-tested; the content loader; the boot sequence.
   `pnpm --filter web dev` serves a page whose console shows no error and
   whose response carries the two isolation headers (`curl -sI
   http://localhost:5173/ | grep -i cross-origin` prints both).
-- [ ] T018 [P] [US4] Add to `docs/design/states.md` the "Content" and
+- [x] T018 [P] [US4] Add to `docs/design/states.md` the "Content" and
   "Browser guard" tables (data-model.md "Design data 012 adds") and the
   Tracks-row note, and add the 11 web copy keys with the Terminal and Plain
   values of data-model.md to `docs/design/copy/terminal.json` and
