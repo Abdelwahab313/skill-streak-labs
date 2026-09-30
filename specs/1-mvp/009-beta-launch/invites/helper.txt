@@ -1,0 +1,23 @@
+# signed off:
+Subject: SkillStreak beta: your test build
+
+Hi,
+
+Thank you for helping. SkillStreak is a daily quiz that keeps the tech skills you pick sharp: a few cards a day, scheduled by spaced repetition.
+
+One request before anything else: please sign in with <email> before your first session so we can leave you out of the numbers.
+
+Install it here, on iPhone or Android: https://skillstreak.invalid/beta/install?src=SRC
+
+A daily session takes about 3 minutes. The ask: do your session most days for 30 days; that is the whole test.
+
+Analytics is on by default. The app sends two events, daily_session_done and install_linked, keyed by an anonymous install id; they carry no personal data. Details: https://skillstreak.invalid/privacy
+
+Stay signed in if you reinstall or change phone, so both installs count as you.
+
+Questions or trouble installing: support@skillstreak.invalid
+
+To leave, uninstall the app. To delete what the server holds, use Profile > Account > Delete account in the app, or follow https://skillstreak.invalid/delete-account
+
+Thanks,
+SkillStreak

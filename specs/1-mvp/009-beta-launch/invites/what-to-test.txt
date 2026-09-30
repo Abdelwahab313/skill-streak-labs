@@ -1,0 +1,5 @@
+# signed off:
+Finish onboarding and one daily session (about 3 minutes), then check that the Profile screen shows the app version.
+Do a session most days for 30 days; that is the whole test.
+Sign-in is optional; sign in if you reinstall or change phone.
+A wrong or unclear question: send its id to support@skillstreak.invalid
