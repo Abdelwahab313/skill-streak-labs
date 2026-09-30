@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { answer, bind, completeOnboarding, getKv, openDb, saveSession } from 'store';
+import { answer, bind, completeOnboarding, getKv, openDb, saveSession, setKv } from 'store';
 import { openNodeDb } from '../nodeSqlite';
 import { createNetwork } from '../../src/ports/network';
 
@@ -16,6 +16,7 @@ const auth = { accessToken: vi.fn(async (): Promise<string | null> => 'tok'), re
 beforeEach(() => {
   bind(openNodeDb());
   openDb();
+  setKv('learner_id', 'L1');
   calls = [];
 });
 afterEach(() => vi.useRealTimers());

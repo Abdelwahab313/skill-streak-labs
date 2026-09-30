@@ -228,7 +228,11 @@ export function createSync(deps: SyncDeps) {
       if (!full) break;
     }
 
-    // 003 learner batch, unchanged: `request` throws `signed_out` without a token, and run() returns.
+    // 003 learner batch: `request` throws `signed_out` without a token, and run() returns. Nothing goes
+    // to an account before this install is linked to it (003 plan.md "After sign-in" sets
+    // `kv.learner_id`): a fresh device that already holds a session, such as a browser landing on the
+    // OAuth callback, would otherwise replace the account's active tracks with its empty list.
+    if (getKv('learner_id') === null) return;
     let limit = BATCH;
     for (;;) {
       const batch = pendingBatch(limit);

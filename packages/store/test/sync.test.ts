@@ -116,6 +116,8 @@ beforeAll(() => {
 beforeEach(() => {
   ['review', 'session', 'card_state', 'active_track', 'track_event', 'payer_signal'].forEach((t) => raw.runSync(`DELETE FROM ${t}`));
   raw.runSync(`DELETE FROM kv WHERE key <> 'install_id'`);
+  // A signed-in install is linked (003 "After sign-in"); the unlinked case has its own test.
+  raw.runSync(`INSERT INTO kv (key, value) VALUES ('learner_id', 'L1')`);
   calls = [];
   replies = [reply(200)];
   vi.clearAllMocks();
@@ -321,6 +323,17 @@ describe('syncNow', () => {
     await syncNow();
     expect(calls[2].body.time_zone).toEqual({ zone: 'America/New_York', since: later.getTime() });
     expect(getKv('tz_sent')).toBe('Europe/Berlin');
+  });
+});
+
+describe('linking (003 plan.md "After sign-in")', () => {
+  it('a device with a session but no linked learner sends no learner batch, only the install records', async () => {
+    raw.runSync(`DELETE FROM kv WHERE key = 'learner_id'`);
+    seedDone();
+    await syncNow();
+    expect(urls()).toEqual(['/v1/install/sync']);
+    expect(unsynced().review).toBe(2);
+    expect(getSyncStatus()).toBe('ok');
   });
 });
 

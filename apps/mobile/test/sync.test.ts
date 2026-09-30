@@ -151,6 +151,7 @@ afterAll(() => {
 beforeEach(() => {
   ['review', 'session', 'card_state', 'active_track', 'track_event', 'payer_signal'].forEach((t) => raw.runSync(`DELETE FROM ${t}`));
   raw.runSync(`DELETE FROM kv WHERE key <> 'install_id'`);
+  raw.runSync(`INSERT INTO kv (key, value) VALUES ('learner_id', 'L1')`);
   calls = [];
   replies = [reply(200)];
   jest.clearAllMocks();
