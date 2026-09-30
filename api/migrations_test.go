@@ -27,7 +27,7 @@ func TestContentSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer rows.Close()
-	want := map[string]bool{"track": true, "lesson": true, "question": true, "cross_listing": true, "change_set": true}
+	want := map[string]bool{"track": true, "lesson": true, "question": true, "cross_listing": true, "change_set": true, "bundle": true}
 	seen := 0
 	for rows.Next() {
 		var name string
@@ -59,5 +59,16 @@ func TestContentSchema(t *testing.T) {
 	}
 	if !writerReads {
 		t.Error("content_writer is not a member of content_reader")
+	}
+
+	// 012: the bundle rewrite (delete then insert) runs as content_writer; nothing else is deletable.
+	for table, want := range map[string]bool{"content.bundle": true, "content.question": false} {
+		var can bool
+		if err := pool.QueryRow(ctx, `SELECT has_table_privilege('content_writer', $1, 'DELETE')`, table).Scan(&can); err != nil {
+			t.Fatal(err)
+		}
+		if can != want {
+			t.Errorf("content_writer DELETE on %s = %v, want %v", table, can, want)
+		}
 	}
 }

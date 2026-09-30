@@ -123,37 +123,46 @@ func (q *Queries) LearnerExists(ctx context.Context, id pgtype.UUID) (bool, erro
 }
 
 const linkInstall = `-- name: LinkInstall :exec
-INSERT INTO install (id, learner_id, linked_at) VALUES ($1, $2, now())
+INSERT INTO install (id, learner_id, linked_at, platform) VALUES ($1, $2, now(), $3)
 ON CONFLICT (id) DO UPDATE
-SET learner_id = excluded.learner_id, linked_at = now()
+SET learner_id = excluded.learner_id,
+    linked_at = CASE WHEN install.learner_id IS DISTINCT FROM excluded.learner_id THEN now() ELSE install.linked_at END,
+    platform = COALESCE(install.platform, excluded.platform)
 WHERE install.learner_id IS DISTINCT FROM excluded.learner_id
+   OR (install.platform IS NULL AND excluded.platform IS NOT NULL)
 `
 
 type LinkInstallParams struct {
 	InstallID pgtype.UUID
 	LearnerID pgtype.UUID
+	Platform  pgtype.Text
 }
 
-// The link always moves to the learner who signed in last on this install.
+// The link always moves to the learner who signed in last on this install; the platform is
+// set at first sight only (012 data-model.md "platform columns").
 func (q *Queries) LinkInstall(ctx context.Context, arg LinkInstallParams) error {
-	_, err := q.db.Exec(ctx, linkInstall, arg.InstallID, arg.LearnerID)
+	_, err := q.db.Exec(ctx, linkInstall, arg.InstallID, arg.LearnerID, arg.Platform)
 	return err
 }
 
 const linkInstallIfUnlinked = `-- name: LinkInstallIfUnlinked :exec
-INSERT INTO install (id, learner_id, linked_at) VALUES ($1, $2, now())
+INSERT INTO install (id, learner_id, linked_at, platform) VALUES ($1, $2, now(), $3)
 ON CONFLICT (id) DO UPDATE
-SET learner_id = excluded.learner_id, linked_at = now()
+SET learner_id = COALESCE(install.learner_id, excluded.learner_id),
+    linked_at = CASE WHEN install.learner_id IS NULL THEN now() ELSE install.linked_at END,
+    platform = COALESCE(install.platform, excluded.platform)
 WHERE install.learner_id IS NULL
+   OR (install.platform IS NULL AND excluded.platform IS NOT NULL)
 `
 
 type LinkInstallIfUnlinkedParams struct {
 	InstallID pgtype.UUID
 	LearnerID pgtype.UUID
+	Platform  pgtype.Text
 }
 
 func (q *Queries) LinkInstallIfUnlinked(ctx context.Context, arg LinkInstallIfUnlinkedParams) error {
-	_, err := q.db.Exec(ctx, linkInstallIfUnlinked, arg.InstallID, arg.LearnerID)
+	_, err := q.db.Exec(ctx, linkInstallIfUnlinked, arg.InstallID, arg.LearnerID, arg.Platform)
 	return err
 }
 

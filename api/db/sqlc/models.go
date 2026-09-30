@@ -29,6 +29,16 @@ type CohortExclusion struct {
 	Note    pgtype.Text
 }
 
+type ContentBundle struct {
+	Track       string
+	BankVersion string
+	Body        string
+	Sha256      string
+	Bytes       int32
+	CardCount   int32
+	BuiltAt     pgtype.Timestamptz
+}
+
 type ContentChangeSet struct {
 	ID          string
 	Seq         pgtype.Int4
@@ -111,6 +121,7 @@ type Install struct {
 	LinkedAt         pgtype.Timestamptz
 	ErasedAt         pgtype.Timestamptz
 	PosthogDeletedAt pgtype.Timestamptz
+	Platform         pgtype.Text
 }
 
 type InstallDayDone struct {

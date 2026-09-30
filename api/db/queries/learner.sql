@@ -6,17 +6,24 @@ ON CONFLICT (id) DO NOTHING;
 SELECT EXISTS (SELECT 1 FROM learner WHERE id = $1);
 
 -- name: LinkInstall :exec
--- The link always moves to the learner who signed in last on this install.
-INSERT INTO install (id, learner_id, linked_at) VALUES (@install_id, @learner_id, now())
+-- The link always moves to the learner who signed in last on this install; the platform is
+-- set at first sight only (012 data-model.md "platform columns").
+INSERT INTO install (id, learner_id, linked_at, platform) VALUES (@install_id, @learner_id, now(), @platform)
 ON CONFLICT (id) DO UPDATE
-SET learner_id = excluded.learner_id, linked_at = now()
-WHERE install.learner_id IS DISTINCT FROM excluded.learner_id;
+SET learner_id = excluded.learner_id,
+    linked_at = CASE WHEN install.learner_id IS DISTINCT FROM excluded.learner_id THEN now() ELSE install.linked_at END,
+    platform = COALESCE(install.platform, excluded.platform)
+WHERE install.learner_id IS DISTINCT FROM excluded.learner_id
+   OR (install.platform IS NULL AND excluded.platform IS NOT NULL);
 
 -- name: LinkInstallIfUnlinked :exec
-INSERT INTO install (id, learner_id, linked_at) VALUES (@install_id, @learner_id, now())
+INSERT INTO install (id, learner_id, linked_at, platform) VALUES (@install_id, @learner_id, now(), @platform)
 ON CONFLICT (id) DO UPDATE
-SET learner_id = excluded.learner_id, linked_at = now()
-WHERE install.learner_id IS NULL;
+SET learner_id = COALESCE(install.learner_id, excluded.learner_id),
+    linked_at = CASE WHEN install.learner_id IS NULL THEN now() ELSE install.linked_at END,
+    platform = COALESCE(install.platform, excluded.platform)
+WHERE install.learner_id IS NULL
+   OR (install.platform IS NULL AND excluded.platform IS NOT NULL);
 
 -- name: DaysDone :one
 SELECT count(DISTINCT local_day)::int FROM daily_session

@@ -11,7 +11,7 @@ WHERE s.done_at IS NOT NULL
 ORDER BY 3, 1;
 
 -- name: InstallLinks :many
-SELECT id, learner_id, erased_at FROM install ORDER BY id;
+SELECT id, learner_id, erased_at, platform FROM install ORDER BY id;
 
 -- name: PayerSignalRows :many
 SELECT p.id, COALESCE(i.learner_id, i.id) AS key, p.kind, p.door, p.email, p.domain, p.at

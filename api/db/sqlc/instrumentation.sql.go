@@ -30,13 +30,20 @@ func (q *Queries) DeletePayerSignals(ctx context.Context, ids []pgtype.UUID) err
 }
 
 const ensureInstall = `-- name: EnsureInstall :exec
-INSERT INTO install (id) VALUES ($1)
-ON CONFLICT (id) DO NOTHING
+INSERT INTO install (id, platform) VALUES ($1, $2)
+ON CONFLICT (id) DO UPDATE SET platform = excluded.platform
+WHERE install.platform IS NULL AND excluded.platform IS NOT NULL
 `
 
+type EnsureInstallParams struct {
+	ID       pgtype.UUID
+	Platform pgtype.Text
+}
+
 // Never changes a link; the FK for install-only records must hold for an unseen install.
-func (q *Queries) EnsureInstall(ctx context.Context, id pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, ensureInstall, id)
+// The platform is set at first sight only.
+func (q *Queries) EnsureInstall(ctx context.Context, arg EnsureInstallParams) error {
+	_, err := q.db.Exec(ctx, ensureInstall, arg.ID, arg.Platform)
 	return err
 }
 

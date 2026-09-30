@@ -332,7 +332,7 @@ open, content cached and every port tested.
 **Purpose**: bundle rows at publish, the content routes, CORS and the
 `web` platform, the report flags.
 
-- [ ] T020 [US2] [US5] Migration `api/db/migrations/00005_web_client.sql`
+- [x] T020 [US2] [US5] Migration `api/db/migrations/00005_web_client.sql`
   (data-model.md "Server"): `content.bundle`; `GRANT DELETE ON
   content.bundle TO content_writer`; `ALTER TABLE install ADD COLUMN
   platform text CHECK (platform IN ('ios','android','web'))`; drop and

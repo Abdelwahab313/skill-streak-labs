@@ -123,8 +123,8 @@ func TestMigrations(t *testing.T) {
 		t.Errorf("found %d of %d tables", seen, len(want))
 	}
 
-	// 005 extends install with the erasure and PostHog deletion state.
-	for _, col := range []string{"erased_at", "posthog_deleted_at"} {
+	// 005 extends install with the erasure and PostHog deletion state; 012 adds the platform.
+	for _, col := range []string{"erased_at", "posthog_deleted_at", "platform"} {
 		var n int
 		err := pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.columns
 			WHERE table_schema = 'public' AND table_name = 'install' AND column_name = $1`, col).Scan(&n)
@@ -153,5 +153,15 @@ func TestMigrations(t *testing.T) {
 	}
 	if want := []string{"email", "source", "created_at"}; !slices.Equal(got, want) {
 		t.Errorf("beta_signup columns %v, want %v", got, want)
+	}
+
+	// 012: both platform checks accept web and nothing else new.
+	for _, tb := range []string{"learner", "install"} {
+		if _, err := pool.Exec(ctx, fmt.Sprintf("INSERT INTO %s (id, platform) VALUES (gen_random_uuid(), 'web')", tb)); err != nil {
+			t.Errorf("%s.platform refuses web: %v", tb, err)
+		}
+		if _, err := pool.Exec(ctx, fmt.Sprintf("INSERT INTO %s (id, platform) VALUES (gen_random_uuid(), 'tv')", tb)); err == nil {
+			t.Errorf("%s.platform accepts tv", tb)
+		}
 	}
 }

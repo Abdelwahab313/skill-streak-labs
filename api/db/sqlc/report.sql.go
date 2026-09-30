@@ -28,13 +28,14 @@ func (q *Queries) AddExclusion(ctx context.Context, arg AddExclusionParams) erro
 }
 
 const installLinks = `-- name: InstallLinks :many
-SELECT id, learner_id, erased_at FROM install ORDER BY id
+SELECT id, learner_id, erased_at, platform FROM install ORDER BY id
 `
 
 type InstallLinksRow struct {
 	ID        pgtype.UUID
 	LearnerID pgtype.UUID
 	ErasedAt  pgtype.Timestamptz
+	Platform  pgtype.Text
 }
 
 func (q *Queries) InstallLinks(ctx context.Context) ([]InstallLinksRow, error) {
@@ -46,7 +47,12 @@ func (q *Queries) InstallLinks(ctx context.Context) ([]InstallLinksRow, error) {
 	var items []InstallLinksRow
 	for rows.Next() {
 		var i InstallLinksRow
-		if err := rows.Scan(&i.ID, &i.LearnerID, &i.ErasedAt); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.LearnerID,
+			&i.ErasedAt,
+			&i.Platform,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -1,7 +1,9 @@
 -- name: EnsureInstall :exec
 -- Never changes a link; the FK for install-only records must hold for an unseen install.
-INSERT INTO install (id) VALUES ($1)
-ON CONFLICT (id) DO NOTHING;
+-- The platform is set at first sight only.
+INSERT INTO install (id, platform) VALUES (@id, @platform)
+ON CONFLICT (id) DO UPDATE SET platform = excluded.platform
+WHERE install.platform IS NULL AND excluded.platform IS NOT NULL;
 
 -- name: InsertInstallDay :batchexec
 -- The first write wins; a re-send, changed or not, is a no-op (FR-001).
