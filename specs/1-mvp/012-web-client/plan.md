@@ -1,0 +1,441 @@
+# Implementation Plan: Web Client
+
+**Branch**: `main` (no feature branches) | **Date**: 2026-09-30 | **Spec**: [spec.md](./spec.md)
+
+**Status**: Approved 2026-09-30 (pre-approved chain of 2026-09-29)
+
+**Input**: Feature specification from `specs/1-mvp/012-web-client/spec.md`;
+findings in [research.md](./research.md); tables, cache, store handle,
+router state and design data in [data-model.md](./data-model.md); the API
+addition in [contracts/content-api.md](./contracts/content-api.md); the
+bundle shapes in
+[001 contracts/content-bundle.md](../001-daily-loop/contracts/content-bundle.md).
+
+## Summary
+
+A new workspace package `apps/web` renders the flows of `packages/app` with
+DOM elements behind React Router 7, styled by CSS custom properties
+generated from `docs/design/tokens.json`, and implements the six ports with
+browser APIs: SQLite in OPFS through expo-sqlite's synchronous web bridge,
+supabase-js with the OAuth redirect flows, `fetch` with the shared sync
+engine, `visibilitychange`, `Intl`, and posthog-js. The learner record
+(`db.ts`) and the sync engine leave `apps/mobile/src` for a new
+`packages/store`, bound by each client to its database handle and platform
+facts; mobile's two files become adapters with unchanged exports. The Go API
+gains three things: per-track content routes that serve rows `bank.py
+publish` now writes into `content.bundle`, CORS for the web origin with a
+`web` platform value and its own minimum version, and two report lines that
+flag web installs. The client caches track bundles by version in the Cache
+API and runs the loop from them. Deploy is a second Cloudflare Pages project
+with the isolation headers. No new ADR is needed (below).
+
+## Technical Context
+
+**Web** (`apps/web`, name `web`): Vite 8.3.1, `@vitejs/plugin-react` 6.1.1,
+React and `react-dom` 19.2.3 (workspace pin), `react-router` 7.18.4,
+TypeScript ~6.0.3 strict, `@supabase/supabase-js` 2.117.2, `posthog-js`
+1.435.1, `expo-sqlite` 57.0.3 (already hoisted), `@fontsource/inter` and
+`@fontsource/jetbrains-mono` 5.3.0. Dev: `vitest` 5.0.2, `jsdom` 30.1.1,
+`@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2,
+`@testing-library/user-event` 14.6.7, `@playwright/test` 1.63.0, `eslint`
+10.11.0, `@eslint/js` 10.0.1, `typescript-eslint` 8.71.0, `wrangler`
+4.143.1. Every version checked with `npm view` on 2026-09-30 (research.md
+section 1). Node 22.22.3, pnpm 10.23.0.
+
+**Store** (`packages/store`, name `store`): TypeScript, `core` and
+`expo-sqlite` types; tests with Vitest under node using `node:sqlite`.
+
+**API**: as 003–007 (Go 1.27, `net/http`, `pgx` v5, `sqlc`, goose,
+testcontainers). One migration, one query file, one handler file, one
+middleware, report edits.
+
+**Bank tooling**: `scripts/bank.py`, `bank_db.py`, `bank_bundle.py` (Python
+3.13, as 010), stdlib `unittest`.
+
+**Testing**: Vitest + RTL (screens, ports), Vitest on node (store), Go tests
+(API), Python unittest (bank), Playwright in Chromium against `vite preview`
+(e2e), `bank.py check` plus `curl` (parity), `wrangler` + `curl` (live).
+
+**Scale/Scope**: 1 new app (about 10 routes, 12 screens and components,
+6 port modules, 1 content loader, 1 boot guard, 3 shims, 1 generated
+stylesheet, about 20 test files, 7 e2e specs); 1 new package (2 moved
+modules, 1 handle type, tests moved); 1 migration, 3 query changes, 1 handler
+file, 1 middleware, 4 report edits, 1 fixture and golden change; 3 `bank.py`
+changes; 2 design tables and 11 copy keys; 2 mobile files reduced to
+adapters.
+
+## Constitution Check
+
+| Principle | Status |
+| --- | --- |
+| I. FSRS only in TS core | Pass. The web calls `core` through `packages/app` and the store exactly as mobile does; nothing schedules elsewhere. |
+| II. Thin Go API | Pass. The content routes read rows and set headers; the bundle is built by the existing Python producer at publish. CORS is one middleware. The report change is two counts. |
+| III. Content is versioned data | Pass. Bundles are rows keyed by `bank_version`, produced by publish; the client caches by version. Nothing edits content. |
+| IV. Minimal diffs | Pass with notes. `packages/store` is a move of two existing modules behind an injected handle, not a new abstraction; the alternative was a second copy of 900 lines. No state library, no CSS framework, no component kit (ADR-0012 forbids one), no service worker (spec Decision 4). Twelve runtime dependencies, each named to a port or the renderer. |
+| V. Verified or assumed | Pass. Claims table below; research.md tags every finding. |
+
+## Design
+
+### `apps/web` layout
+
+```text
+apps/web/
+├── package.json            name "web", version 1.0.0; scripts dev, build, preview, typecheck, lint, test, e2e, tokens, deploy
+├── index.html              <html lang="en" data-skin="terminal">, <title>, favicon, <div id="root">, one module script
+├── vite.config.ts          react plugin; resolve.extensions ['.web.ts','.web.js', …]; aliases expo, react-native → src/storage/shims; worker + wasm handling (T010); server.headers and preview.headers = COOP/COEP; base '/'
+├── tsconfig.json           strict, lib ["ES2022","DOM","DOM.Iterable","WebWorker"], jsx react-jsx, paths none
+├── eslint.config.js        no-restricted-imports: react-native, react-native-web, @react-native*, expo; expo-sqlite allowed only under src/storage/** (overrides block)
+├── vitest.config.ts        environment jsdom; setupFiles test/setup.ts (posthog-js mock that throws on unknown events, matchMedia stub)
+├── playwright.config.ts    (D) chromium; webServer `vite preview --port 4173`; baseURL; headers come from preview.headers
+├── .env.example            VITE_API_URL, VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_POSTHOG_KEY, VITE_SITE_URL
+├── public/
+│   ├── favicon.svg         the site's mark (apps/site/public/favicon.svg, copied)
+│   ├── _headers            (D) COOP, COEP, CSP, nosniff, referrer, permissions (spec FR-023)
+│   └── _redirects          (D) /* /index.html 200
+├── src/
+│   ├── main.tsx            boot(): guard → store → content → ports; then createRoot(<App boot={…} />)
+│   ├── boot/               (B)
+│   │   ├── guard.ts        crossOriginIsolated, SharedArrayBuffer, OPFS checks → GuardResult
+│   │   ├── boot.ts         the sequence above; returns BootResult { ports, bundle, content, version }
+│   │   └── types.ts        BootResult, ContentState (the C ↔ B contract)
+│   ├── storage/            (B) db.ts (bind + openDb), sqlite.ts (the spike's handle), shims/{expo,react-native}.ts, worker entry
+│   ├── content/            (B) manifest.ts (fetch + ETag), cache.ts (Cache API), load.ts (data-model "Boot algorithm"), merge.ts
+│   ├── ports/              (B) auth.ts (supabase-js), network.ts (createSync + online), lifecycle.ts, clock.ts, analytics.ts (posthog-js), index.ts (Ports)
+│   ├── styles/             (B) tokens.css (generated), fonts.css (fontsource imports), base.css (reset, focus ring, type roles as classes, canvas)
+│   ├── app/                (C) router.tsx (FR-002 routes, guards, redirects), App.tsx (SkinContext, notices), Layout.tsx (header: dots + avatar)
+│   ├── components/         (C) Blocks, Button, OptionsInput, OrderInput, TypedInput, RevealInput, Reveal, VerdictDots, Avatar, GoalChoice, Notice, DoorCard (006)
+│   └── screens/            (C) Session, Done, NothingDue, Onboarding, Profile, Tracks, SignIn, AuthCallback, KeepWhich, Account, WorkEmail (006), Guard, ContentNotice
+├── test/                   (B: ports/**, content/**, storage/**; C: screens/**, components/**) + setup.ts, nodeSqlite.ts (re-export from store's test helper)
+└── e2e/                    (D) onboarding-session.spec.ts, kill-safety.spec.ts, offline-sync.spec.ts, content-version.spec.ts, keyboard-urls.spec.ts, restore-skin.spec.ts, screenshots.spec.ts, helpers/{api,clock,db}.ts
+```
+
+### `packages/store` layout
+
+```text
+packages/store/
+├── package.json            name "store", main src/index.ts; deps core workspace:*; peer expo-sqlite (types only); dev vitest, typescript, @types/node
+├── tsconfig.json           strict, lib ES2022 (no DOM)
+├── src/
+│   ├── sqlite.ts           SqlDb, SqlParam, bind(db)
+│   ├── db.ts               apps/mobile/src/db.ts as of 2026-09-30 with line 103 replaced by the bound handle
+│   ├── sync.ts             createSync(deps), ApiError, SyncDeps, SyncStatus, Me (from apps/mobile/src/sync.ts:21-220)
+│   └── index.ts            export * from db, sync, sqlite
+└── test/
+    ├── nodeSqlite.ts       the five-method fake over node:sqlite (from apps/mobile/test/db.test.ts:6-31), exported as openNodeDb()
+    ├── db.test.ts          apps/mobile/test/db.test.ts and migrations.test.ts cases, on the fake, no jest.mock
+    └── sync.test.ts        apps/mobile/test/sync.test.ts engine cases with a fetch mock injected through deps
+```
+
+Mobile after the move: `apps/mobile/src/db.ts` = `import { openDatabaseSync }
+from 'expo-sqlite'; import { bind } from 'store'; bind(openDatabaseSync('skillstreak.db'));
+export * from 'store';` (the `export *` re-exports `createSync` too, harmless).
+`apps/mobile/src/sync.ts` = the `createSync({ fetch, apiUrl:
+process.env.EXPO_PUBLIC_API_URL ?? '', auth, version: app.expo.version,
+platform: Platform.OS, isForeground: () => AppState.currentState ===
+'active', captureDayDone, warn: console.warn })` call, `onReachable`
+(unchanged, expo-network), and `export const { syncNow, getSyncStatus,
+stopSync, noteTimeZone, putMe, restore, deleteData, deleteAccount } = engine;
+export { ApiError, type Me, type SyncStatus } from 'store'`. Mobile tests:
+`db.test.ts` and `migrations.test.ts` keep running against the shim (their
+`jest.mock('expo-sqlite')` still intercepts the shim's import); their cases
+are also copied into `packages/store/test/` so the store is tested where it
+lives; `sync.test.ts` keeps its adapter cases and the engine cases move.
+One condition: the move lands in one commit when `git status` shows no
+uncommitted change under `apps/mobile/src/` (the 006 lane edits `Done.tsx`,
+`Account.tsx`, `App.tsx`, not `db.ts` or `sync.ts`; 006 data-model.md: "no
+device migration").
+
+Metro resolves `packages/store/src` through the workspace link exactly as
+`core` and `app` (verified by use, 011 plan.md Claims); `store` needs no
+Metro config.
+
+### Storage on the web (spec FR-012; research.md section 2)
+
+`src/storage/sqlite.ts` exports `openSqlite(name): SqlDb`, the one place the
+engine choice lives. Path 1 (default): expo-sqlite's `openDatabaseSync(name)`
+through the Vite setup: `resolve.extensions` with `.web.js`/`.web.ts` first
+so `./ExpoSQLite` resolves to `ExpoSQLite.web.js`; aliases `react-native` →
+`src/storage/shims/react-native.ts` (`export const Platform = { OS: 'web' }`)
+and `expo` → `src/storage/shims/expo.ts` (`registerWebModule = (m) => m`,
+`class NativeModule {}`, `requireNativeModule = () => { throw }`); an alias
+`expo-sqlite/web/SQLiteModule` → `src/storage/shims/SQLiteModule.ts`, a copy
+of the original (30 lines differ) whose `getWorker` is `new
+Worker(new URL('./sqlite.worker.ts', import.meta.url), { type: 'module' })`;
+`src/storage/sqlite.worker.ts` = `import 'expo-sqlite/web/worker'` with a
+Vite plugin that resolves `./wa-sqlite/wa-sqlite.wasm` to `?url`. Path 2
+(fallback, same `SqlDb`): `wa-sqlite@1.0.0` in a worker with our bridge
+(about 200 lines modelled on `WorkerChannel.ts`). T010 decides within one day
+and records the path in Claims. Whichever lands, the guard runs first:
+
+```ts
+// src/boot/guard.ts
+if (!crossOriginIsolated) return 'headers';
+if (typeof SharedArrayBuffer === 'undefined') return 'browser';
+if (!navigator.storage?.getDirectory) return 'browser';
+// second tab: openSqlite throws on the access-handle pool → 'otherTab'
+```
+
+Then `bind(openSqlite('skillstreak.db')); openDb();` and
+`navigator.storage.persist?.()` (result ignored). The web storage port is
+`export * from 'store'` plus `satisfies StoragePort`.
+
+### Content loader (spec FR-011; data-model.md "Boot algorithm")
+
+`src/content/load.ts` returns `{ state, bundle }` where `state` is
+`'ready' | 'loading' | 'offline_first_visit' | 'error'` and `pending:
+string[]` (tracks without a cached bundle). It runs once at boot and again
+on `onForeground`/`online` when `pending` is non-empty or the manifest
+`ETag` changed; a changed version is applied at the next boot only (spec
+US2 AS3), so `bundle` is stable for the life of the page. `merge.ts` builds
+the `Bundle` (`tracks` = manifest slugs, `cards` = concat). Requests carry
+`X-App-Version`/`X-Platform` for the version check and no token.
+
+### Ports (spec FR-014 to FR-019)
+
+| Port | Web module | Implementation |
+| --- | --- | --- |
+| `StoragePort` | `src/storage/db.ts` | the store, bound to `openSqlite` |
+| `AuthPort` | `src/ports/auth.ts` | `createClient(VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } })`; `methods = ['google','apple','email']`; `signInWithGoogle/Apple` = `setKv('oauth_return', route); signInWithOAuth({ provider, options: { redirectTo: origin + '/auth/callback' } })` and returns a never-resolving promise (the page navigates away); `sendEmailCode`, `verifyEmailCode`, `signOut`, `accessToken`, `refresh`, `currentEmail`, `onAuthChange` as mobile |
+| `NetworkPort` | `src/ports/network.ts` | `createSync({ fetch: window.fetch.bind(window), apiUrl: VITE_API_URL, auth, version: APP_VERSION, platform: 'web', isForeground: () => document.visibilityState === 'visible', captureDayDone, warn: console.warn })` + `onReachable = (l) => { addEventListener('online', l); return () => removeEventListener('online', l) }` |
+| `LifecyclePort` | `src/ports/lifecycle.ts` | `visibilitychange` (to visible) and `focus`, debounced 500 ms |
+| `ClockPort` | `src/ports/clock.ts` | as `apps/mobile/src/clock.ts` |
+| `AnalyticsPort` | `src/ports/analytics.ts` | posthog-js with the research.md section 6 options; `captureDayDone`, `captureInstallLinked`, `flushAnalytics`, `dropQueuedEvents`; disabled when `VITE_POSTHOG_KEY` is unset |
+| `log` | `src/ports/index.ts` | `(name, value) => { console.log(name, value); performance.mark(name) }` |
+
+### Router and screens (spec FR-002, FR-003; data-model.md "Router state")
+
+`src/app/router.tsx`: `createBrowserRouter` with the FR-002 routes, a root
+`Layout` (header with `VerdictDots` on `/` during a session and `Avatar`
+everywhere) and route guards as `loader`s that `redirect()` when the
+precondition fails (`redirect` needs the store and content, which the
+router gets from `BootResult` through a module-level setter set once in
+`App`). `useNavigate` replaces the mobile `setScreen`; `from` is a search
+param. `/auth/callback` is a route component that awaits the session,
+calls `useAfterSignIn().run()`, then `workEmailDue(storage)`, then navigates
+to `kv.oauth_return ?? '/'` (`replace: true`).
+
+| Mobile screen / component | Web element | Notes |
+| --- | --- | --- |
+| `Session` | `<main>` with `<h1 class="visually-hidden">` (the card title when present), `<article data-testid="card">`, the input, one `<button>` primary (`check`/`submit`/`next`), `<section aria-live="polite" tabIndex={-1}>` for `Reveal` | `window` `keydown` → `flow.onKey(e.key)` unless the target is a text field and the key is not `Enter`; focus moves to the verdict section on Check |
+| `OptionsInput` | `<div role="radiogroup">` of `<button role="radio" aria-checked data-testid="option-A">` with the FR-011 states as `data-state="idle\|selected\|correct\|wrong\|dimmed"` | keycap `1`–`4` rendered as a `<kbd>` on viewports ≥ 600 px |
+| `OrderInput` | `<ol data-testid="placed">` of placed steps with rank numbers; `<div role="group">` of step `<button data-testid="step-A">`; `<button data-testid="undo">` | `Backspace` outside a field = undo |
+| `TypedInput` | `<form onSubmit={check}>` with `<input data-testid="typed">` | `Enter` in the field submits the form; `autocomplete="off" spellcheck="false" autocapitalize="off"` |
+| `RevealInput` | `<button data-testid="reveal">`, then `pass`/`fail` buttons | |
+| `Reveal` | `<section>` with `<h2>` per section (`section.why`, …), diff lines as `<pre>` with `<ins>`/`<del>`, `overrule` button | |
+| `Blocks` | `<p>`, `<code>` spans, `<pre><code>` for fenced blocks with horizontal overflow, `<ul>` | |
+| `Button` | `<button class="ring" data-primary data-disabled>` | ring, accent when primary, `--font-label` |
+| `VerdictDots` | `<ol aria-label="progress">` of `<li data-testid="dot-0" data-state>` | |
+| `Avatar` | `<button data-testid="avatar">` linking to `/profile` | |
+| `Done`, `NothingDue` | `<main>` with the seal (`<p aria-live="off">` typed on by `payoffTimeline`; instant under reduced motion), summary, `done.today`, `done.next`, then `DoorCard` (006) | the payoff uses `requestAnimationFrame` and `tokens.motion` numbers only |
+| `Onboarding` | two steps by `?step`; tracks as `<button role="checkbox" data-testid="track-<slug>">`; `GoalChoice` as radiogroups; `continue`/`confirm` buttons; `onboarding.haveAccount` link → `/sign-in?from=/` | back button = `back` event |
+| `Profile` | rows as `<a>`/`<button>` (`profile-tracks`, `profile-account`), skin `radiogroup` (`skin-terminal`, `skin-plain`), privacy `<a target="_blank" rel="noopener">` | `data-skin` on `<html>` follows `useSkin` |
+| `Tracks` | list with goal radiogroups, remove, add | `content.pending` under a track without a cached bundle |
+| `SignIn`, `AuthCallback` | method buttons, email form, code form; callback shows `signin.callback` | |
+| `KeepWhich`, `Account`, `WorkEmail` (006) | as mobile, with `account-work` row | |
+| `Guard`, `ContentNotice` | one `<p>` sentence, optional retry button | |
+| `UpdateNotice` | `<p role="status">` in amber at the bottom with `action.reload` | |
+
+Testids equal the mobile `testID`s so the Playwright specs read like the
+Maestro flows.
+
+### CSS (spec FR-005, FR-006)
+
+`scripts/design-tokens-to-css.mjs` (node, no dependencies) reads
+`docs/design/tokens.json`, validates it structurally, and writes
+`apps/web/src/styles/tokens.css` per data-model.md "tokens.css mapping".
+`pnpm --filter web tokens` runs it; `test/styles/tokens.test.ts` regenerates
+into memory and asserts equality with the committed file, and
+`test/styles/literals.test.ts` walks `apps/web/src/**/*.{ts,tsx,css}` except
+`tokens.css` for `#[0-9a-fA-F]{3,8}\b`, `rgba?\(`, `font-size:\s*\d` and
+`fontSize`. `base.css` defines the type roles as classes (`.t-body`,
+`.t-verdict`, …) from the variables, the ring (`border: var(--ring-width)
+solid var(--color-hairline)`), `:focus-visible { outline: var(--ring-width)
+solid var(--color-accent-ring); outline-offset: 2px }`, `button { all:
+unset; … }` base, and `transition` only where motion.md rule 2 allows (none
+on the answer path). Fonts: `fonts.css` imports
+`@fontsource/inter/{400,600}.css` and `@fontsource/jetbrains-mono/{400,600}.css`.
+
+### API (spec FR-009, FR-010, FR-017, FR-020; contracts/content-api.md)
+
+```text
+api/
+├── db/migrations/00005_web_client.sql   content.bundle; install.platform; learner.platform check; DELETE grant
+├── db/queries/content.sql               BundleManifest :many (track, bank_version, sha256, bytes, card_count); TrackBundle :one; BundleVersions :many
+├── db/queries/{instrumentation,learner,report}.sql   platform params; InstallLinks + platform
+├── content.go                           getManifest, getTrackBundle, gzip writer, ETag/304, 410/404/503
+├── cors.go                              withCORS(next, origin) middleware; OPTIONS preflight
+├── auth.go                              versionOK per platform (MIN_WEB_VERSION)
+├── handlers.go                          routes(): content routes, CORS wrap; platform passed to Link/Ensure
+├── install.go                           platform to EnsureInstall
+├── report.go, metrics.go                web flags
+├── main.go                              WebOrigin, MinWebVersion config
+└── *_test.go                            content_test.go, cors_test.go; report/metrics/install/sync tests extended
+```
+
+Routes are registered outside `authed` and outside `versionOK` (content is
+public and version-free); the CORS middleware wraps the whole mux for
+`/v1/` paths when `WEB_ORIGIN` is set.
+
+### Bank tooling (spec FR-010)
+
+`scripts/bank_bundle.py`: `track_bodies(bundle) -> list[(slug, body_text,
+sha256, bytes, card_count)]` splitting `bundle["cards"]` by `track`.
+`scripts/bank_db.py`: `write_bundles(conn, rows, bank_version)` (DELETE all,
+INSERT rows) and `read_bundles(conn)`. `scripts/bank.py`: `publish` calls
+`write_bundles` inside its transaction after `build_bundle`; new `bundle
+--draft`; `check` gains the three assertions. Tests in
+`scripts/tests/test_bundle.py` (bodies split and concat equals `cards`) and
+`test_publish.py` (rows written in the publish transaction, rolled back on
+failure).
+
+### Deploy (spec FR-023; research.md section 5)
+
+Cloudflare Pages project `skillstreak-web`, direct upload:
+`pnpm --filter web build` with the production `VITE_*` values in the shell,
+then `pnpm --filter web deploy` (`wrangler pages deploy dist --project-name
+skillstreak-web`). `public/_headers` and `public/_redirects` ship in `dist/`.
+Custom domain `app.<domain>` attached in the dashboard (owner). Until then
+the `*.pages.dev` URL serves the same files over HTTPS, and `WEB_ORIGIN` on
+the API may point at it for the first live check.
+
+### Local development
+
+```sh
+# API (003 quickstart) with the 012 variables
+export WEB_ORIGIN=http://localhost:5173 MIN_WEB_VERSION=1.0.0
+go -C api run . migrate && go -C api run . serve
+# bank rows on the draft (010 setup; ss-pg holds the imported bank)
+.venv/bin/python scripts/bank.py bundle --draft
+# web
+cp apps/web/.env.example apps/web/.env.local   # VITE_API_URL=http://localhost:8080 …
+pnpm --filter web dev                            # http://localhost:5173 with COOP/COEP from vite.config.ts
+pnpm --filter web build && pnpm --filter web preview   # http://localhost:4173 for e2e
+```
+
+The Supabase dev project (003 T001) is needed only for sign-in; every other
+flow runs with `VITE_SUPABASE_*` pointing at a placeholder (`auth.ts` reports
+signed out when unconfigured, as mobile's `configured()` does).
+
+## Verification
+
+| Area | How | Covers |
+| --- | --- | --- |
+| Import fence | `pnpm --filter web lint`: a scratch `import 'react-native-web'` in `src/screens/` fails; `import 'expo-sqlite'` fails outside `src/storage/`; both removed | FR-001 |
+| Tokens | `test/styles/tokens.test.ts` (regeneration equality), `test/styles/literals.test.ts` (no literals) | FR-005, SC-007 |
+| Store | `packages/store/test/db.test.ts`, `sync.test.ts` on node; `pnpm --filter mobile test -- db migrations sync` unchanged in outcome | FR-012, FR-016 |
+| Storage engine | T010 spike: open, migrate, `answer`, reload, read back in Chromium; second tab; recorded in Claims | FR-012, edge cases |
+| Ports | `apps/web/test/ports/*.test.ts`: auth (supabase mock: methods, redirectTo, `oauth_return`), network (`createSync` deps and `online`), lifecycle (visibility + focus debounce), analytics (two events only; unknown event throws), content loader (manifest/410/offline/pending with mocked `fetch` and a Cache fake) | FR-011, FR-014–FR-019 |
+| Screens | `apps/web/test/screens/*.test.tsx` with `makePorts` fakes: every acceptance scenario that needs no browser; keyboard cases with `user-event`; semantics test (one `main`, one `h1`, every action a button or link, radiogroup roles) per screen | FR-002–FR-004, FR-021, US1, US3, US4, US6 |
+| Report | `api/report_test.go` on the extended fixture; golden diff is the two lines | FR-020, SC-009 |
+| API | `api/content_test.go` (manifest, ETag/304, track 200 gzip, 404, 410, 503), `cors_test.go` (preflight, exact origin, no header for others), `install_test.go`/`sync_test.go` (platform stored, `web` accepted, `MIN_WEB_VERSION` 426) | FR-009, FR-013, FR-017, FR-020 |
+| Bank | `scripts/tests/test_bundle.py`, `test_publish.py`; `bank.py bundle --draft` then `bank.py check` on `ss-pg` | FR-010, SC-004 |
+| Parity | `curl` every track from the local API, concatenate, compare with `content.json` `cards` (Python one-liner), 4,417 | SC-004, US2 AS6 |
+| e2e | Playwright specs (layout above): keyboard-only + URLs + back (SC-005), 20 reloads (SC-001), `verdict_ms` medians online/offline (SC-002), offline loop + sync ≤ 60 s + request log + sizes (SC-003, SC-006), version change + 410 + 426 (US2 AS3, AS4; FR-017), restore of the 003 fixture + skin (SC-010, US4 AS3), screenshots 360/1280 both skins + no-AI-look walk + no horizontal scroll (SC-008, US4 AS6), door timing (SC-012) | as listed |
+| Live | `curl -sI https://app.<domain>/` shows the six headers; `/profile` deep link answers 200 (SPA fallback); one real session on the deployed app | FR-023, deploy |
+| Sign-in live | email code, Google, Apple on the dev project | SC-011 (pending-user) |
+
+## Ownership (sketch for tasks.md)
+
+| Set | Files | Depends on |
+| --- | --- | --- |
+| **A. API and bank** | `api/**`, `scripts/bank*.py`, `scripts/tests/**`, `specs/1-mvp/003-api-sync/{contracts/api.md,data-model.md}` (amendment lines) | none |
+| **B. Web infrastructure** | `apps/web/**` except `src/app/**`, `src/screens/**`, `src/components/**`, `test/screens/**`, `test/components/**`, `e2e/**`, `playwright.config.ts`, `public/_headers`, `public/_redirects`; `packages/store/**`; `apps/mobile/src/{db,sync}.ts`; `apps/mobile/test/{db,migrations,sync}.test.ts`; `scripts/design-tokens-to-css.mjs`; `docs/design/states.md` (two tables), `docs/design/copy/*.json` (web keys); `pnpm-lock.yaml`; root `package.json` (nothing expected) | none; the store move waits for a clean `apps/mobile/src` |
+| **C. Screens** | `apps/web/src/app/**`, `src/screens/**`, `src/components/**`, `test/screens/**`, `test/components/**` | B's scaffold, `boot/types.ts`, `styles/`; 006 T010 for the 006 screens |
+| **D. e2e and deploy** | `apps/web/e2e/**`, `apps/web/playwright.config.ts`, `apps/web/public/{_headers,_redirects}`, measurement rows in tasks.md, Claims rows here | B and C; A for the content and platform routes |
+
+B writes `package.json` scripts and dev dependencies once (T004), including
+Playwright's, so D never edits it.
+
+## Project Structure
+
+```text
+specs/1-mvp/012-web-client/
+├── spec.md
+├── research.md
+├── data-model.md
+├── plan.md
+├── contracts/content-api.md
+└── tasks.md                       # next
+
+apps/web/**                        # new (layout above)
+packages/store/**                  # new: db.ts and sync.ts moved from apps/mobile/src
+apps/mobile/src/{db,sync}.ts       # adapters, exports unchanged
+apps/mobile/test/{db,migrations,sync}.test.ts   # cases shared with packages/store/test
+scripts/design-tokens-to-css.mjs   # new
+scripts/{bank,bank_db,bank_bundle}.py, scripts/tests/{test_bundle,test_publish}.py   # bundle rows
+api/db/migrations/00005_web_client.sql, api/db/queries/content.sql, api/{content,cors}.go, api/*_test.go, api/testdata/{cohort-60.json,report-60.golden.txt}
+docs/design/states.md, docs/design/copy/{terminal,plain}.json   # two tables, 11 keys
+specs/1-mvp/001-daily-loop/contracts/content-bundle.md          # done (commit 34ff397)
+specs/1-mvp/003-api-sync/contracts/api.md, data-model.md        # `web` platform, content routes (A)
+```
+
+## Conflicts found
+
+Beyond spec.md "Conflicts with earlier docs and code":
+
+1. **`packages/app/src/ports.ts:51` comment** says the web storage is
+   "browser storage". Final: OPFS SQLite is browser storage; no edit.
+2. **`expo-sqlite`'s `peerDependencies`** name `expo` and `react-native`;
+   `apps/web` installs neither. pnpm prints a peer warning for `web`; the
+   hoisted install already has both at the root. Accepted; recorded here.
+3. **`apps/mobile/test/db.test.ts` mocks `expo-sqlite` by module name.** The
+   shim keeps importing it, so the mock still applies; the same cases run in
+   `packages/store/test` without a mock. Two runs of one suite is the price
+   of not changing the mobile test.
+4. **005 contracts "no 401" section** says the 426 check is one wrapper for
+   both route groups. Final: the wrapper reads the platform to choose the
+   variable; the section is amended by the API task.
+5. **006's `useDoors` takes `Pick<Ports,'auth'>` for the prefill**; the web
+   auth port's `currentEmail` resolves from supabase-js's session, so the
+   prefill works after the redirect return. No conflict, noted for lane C.
+6. **The 007 site and the web client share a favicon file** by copy, not by
+   import (two packages, two `public/`). Accepted.
+
+## Decisions needing an ADR
+
+None. Checked against the ADR bar (hard to reverse, viable alternatives):
+
+- Storage engine on the web: reversible before any web install exists (the
+  schema is the store's, the engine is one file); the owner decided it.
+- Bundle rows written at publish: reversible (drop the table, port the
+  builder); ADR-0013 already fixed "one publish".
+- Hosting on a subdomain: reversible; user-owned.
+- Session in origin storage: the only option for a static app without a
+  server; recorded as a conflict.
+- Sync engine in `packages/store`: reversible by copying back; 011 left it
+  to 012 explicitly.
+
+## Claims
+
+| Claim | Status |
+| --- | --- |
+| Pinned versions in Technical Context | Verified: `npm view <pkg> version` / `peerDependencies` / `engines`, 2026-09-30 (research.md section 1) |
+| React Router 8.4.0 needs `react >=19.2.7`; 7.18.4 needs `>=18` | Verified: `npm view react-router@8.4.0 peerDependencies`, `npm view react-router@7 peerDependencies`, 2026-09-30 |
+| expo-sqlite 57.0.3's web module: sync bridge on `SharedArrayBuffer`, worker from a page-relative URL, wasm as a Metro asset, imports from `expo` and `react-native` | Verified: file lines in spec.md Claims, 2026-09-30 |
+| Expo docs: web alpha, COOP/COEP, Metro wasm asset, `openDatabaseAsync` recommended, sync API supported on web | Verified: ctx7 `/websites/expo_dev`, `/expo/expo`, 2026-09-30 |
+| `db.ts` uses five database methods and opens at module load; `sync.ts`'s platform reads are the eight named in research.md section 8 | Verified: `apps/mobile/src/db.ts:103,106-111`; `sync.ts:2-4,31,57-63,90`, 2026-09-30 |
+| The mobile `db.test.ts` fake implements exactly those five methods over `node:sqlite` | Verified: `apps/mobile/test/db.test.ts:6-31`, 2026-09-30 |
+| `bank.py publish` builds the bundle inside the transaction (step 8) and `check` compares with `content.json` | Verified: `scripts/bank.py:546,608-622`, 2026-09-30 |
+| `content.change_set` has `seq` and `id`; the schema's default privileges give `content_reader` SELECT on new tables | Verified: `api/db/migrations/00002_content.sql:7-15,97-99`, 2026-09-30 |
+| The API stores `platform` only for `ios`/`android` and `learner.platform` has that check; `install` has no platform | Verified: `api/handlers.go:333-334`; `00001_init.sql:7,11-16`, 2026-09-30 |
+| The API has no CORS code | Verified: `grep -F Access-Control api/*.go` empty, 2026-09-30 |
+| `report.go` flags block and `InstallLinks` shape | Verified: `api/report.go:101-116,298-301`; `api/db/queries/report.sql:13-14`, 2026-09-30 |
+| Supabase web OAuth calls and the redirect allow list | Verified: ctx7 `/supabase/supabase`, 2026-09-30 |
+| The site's `_headers` and Pages direct upload | Verified: `apps/site/public/_headers`, `apps/site/package.json:11`, 2026-09-30 |
+| Per-track sizes and the 6.39 MB asset without `bank_version` | Verified: Python over `apps/mobile/assets/content.json`, 2026-09-30 |
+| Metro resolves a new `packages/*` package through the workspace link with no config | Verified by use for `core` and `app` (011 T023 on the AVD); Assumed to hold for `store`, checked at T008's AVD run |
+| Vite bundles expo-sqlite's web module with the shims and worker/wasm handling | Assumed; T010 (one-day box; fallback `wa-sqlite` + bridge) |
+| `require-corp` works with every cross-origin request | Assumed; T010/T037; fallback `credentialless` |
+| Supported browsers: Chromium ≥ 108, Firefox ≥ 111, Safari ≥ 17 | Assumed; T046 (user-owned manual runs) |
+| Cloudflare Pages applies `_headers` and `_redirects` to a direct-upload project | Assumed; T044 |
+| supabase-js browser defaults (PKCE, `detectSessionInUrl`) | Assumed; T012 pins them explicitly |
+| posthog-js option names and offline queue behaviour | Assumed; T015 checks against the SDK reference |
+| Gzip about 4:1 on track bodies; SC-006 budgets | Assumed; T040 |
+| The OPFS pool refuses a second tab cleanly | Assumed; T010 |
+| `verdict_ms` median under 100 ms through the worker bridge | Assumed; T039 |
+| The 006 flows exist before lane C's T034 | Assumed; 006 T005–T010 unchecked on 2026-09-30 |
+| The dev Supabase project exists before T045 | Assumed; 003 T001 open on 2026-09-30 |
+
+## Complexity Tracking
+
+No constitution violations.
