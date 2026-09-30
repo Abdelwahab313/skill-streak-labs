@@ -574,7 +574,7 @@ test, on the web).
   `withTransactionSync`) that each client binds (`bind(db)`); the web binds
   the expo-sqlite web database, mobile binds `openDatabaseSync('skillstreak.db')`;
   the web module `satisfies StoragePort` by type. The store is opened only
-  when `crossOriginIsolated` is true; otherwise the guard of FR-008 shows.
+  when `crossOriginIsolated` is true; otherwise the browser guard of FR-007 shows.
   What differs from mobile is exactly: the database handle, the file
   location (OPFS instead of the app sandbox), and the guard.
 - **FR-013**: `kv.install_id` is created by migration 3 as on mobile and
