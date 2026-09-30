@@ -1,0 +1,129 @@
+import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SkinContext, shuffledOrder } from 'app';
+import type { Bundle, Card } from 'core';
+import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
+import { AppContext, type AppCtx, type Dots } from '../../src/app/context';
+import { Session } from '../../src/screens/Session';
+
+afterEach(cleanup);
+
+const p = (t: string) => [{ p: [{ t }] }];
+const base = { track: 'go', level: 'L2', lesson: 1, q: 1, stem: p('stem'), why: p('because') } satisfies Partial<Card>;
+const options: Card = { ...base, id: 'go-q01', format: 'mcq', input: 'options', options: [p('a'), p('b'), p('c'), p('d')], answer: { key: 'C' } };
+const order: Card = { ...base, id: 'go-q02', format: 'order-steps', input: 'order', steps: [p('s0'), p('s1'), p('s2'), p('s3')], answer: { key: 'ABCD' } };
+const typed: Card = { ...base, id: 'go-q03', format: 'fill-blank', input: 'typed', answer: { accepted: ['type'] } };
+const reveal: Card = { ...base, id: 'go-q04', format: 'command-recall', input: 'reveal', answer: { reveal: p('go test') } };
+const bundle: Bundle = { version: 't.1', tracks: ['go'], cards: [options, order, typed, reveal] };
+const DAY = '2026-09-27';
+
+function mount(cardIds: string[], onDone = vi.fn()) {
+  const ports = makePorts();
+  let dots: Dots | null = null;
+  const ctx = { ports, setDots: (d: Dots | null) => (dots = d) } as unknown as AppCtx;
+  const view = render(
+    <SkinContext.Provider value="terminal">
+      <AppContext.Provider value={ctx}>
+        <Session bundle={bundle} session={{ localDay: DAY, cardIds }} onDone={onDone} />
+      </AppContext.Provider>
+    </SkinContext.Provider>,
+  );
+  return { ports, view, onDone, dots: () => dots, user: userEvent.setup() };
+}
+
+const answers = (ports: FakePorts) => ports.storage.reviews.length;
+
+describe('Session (FR-003, FR-004; 011 FR-011)', () => {
+  it('options are radios in a radiogroup; the last click is the one checked', async () => {
+    const { user } = mount([options.id]);
+    expect(screen.getByRole('radiogroup')).toBeTruthy();
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    await user.click(screen.getByTestId('option-B'));
+    await user.click(screen.getByTestId('option-C'));
+    expect(screen.getByTestId('option-C').getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByTestId('option-B').getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('check is disabled until a choice; Check stores one review and moves focus to the verdict', async () => {
+    const { user, ports, dots } = mount([options.id]);
+    expect((screen.getByTestId('check') as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByTestId('option-A'));
+    await user.click(screen.getByTestId('check'));
+    expect(answers(ports)).toBe(1);
+    const live = screen.getByTestId('verdict-region');
+    expect(live.getAttribute('aria-live')).toBe('polite');
+    expect(document.activeElement).toBe(live);
+    expect(screen.getByTestId('option-A').getAttribute('data-state')).toBe('wrong');
+    expect(screen.getByTestId('option-C').getAttribute('data-state')).toBe('correct');
+    expect(dots()).toEqual({ verdicts: ['fail'], current: 0 });
+    await user.click(screen.getByTestId('next'));
+    expect(answers(ports)).toBe(1);
+  });
+
+  it('2 then Enter selects B and checks; Enter again moves on', async () => {
+    const { user, ports, onDone } = mount([options.id, typed.id]);
+    await user.keyboard('2{Enter}');
+    expect(answers(ports)).toBe(1);
+    expect(ports.storage.reviews[0]).toMatchObject({ cardId: options.id, verdict: 'fail' });
+    await user.keyboard('{Enter}');
+    expect(screen.getByTestId('typed')).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it('order: 3 1 Backspace 1 2 4 places those positions and enables check at four', async () => {
+    const { user } = mount([order.id]);
+    const shown = shuffledOrder(order.id, 4);
+    await user.keyboard('31{Backspace}12');
+    expect((screen.getByTestId('check') as HTMLButtonElement).disabled).toBe(true);
+    await user.keyboard('4');
+    const placed = screen.getByTestId('placed').querySelectorAll('li');
+    expect([...placed].map((li) => li.getAttribute('data-testid'))).toEqual([2, 0, 1, 3].map((pos) => `placed-${String.fromCharCode(65 + shown[pos]!)}`));
+    expect((screen.getByTestId('check') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('digits typed in the field do not select; Enter in the field checks once', async () => {
+    const { user, ports } = mount([typed.id]);
+    await user.click(screen.getByTestId('typed'));
+    await user.keyboard('1type{Enter}');
+    expect(answers(ports)).toBe(1);
+    expect(ports.storage.reviews[0]).toMatchObject({ verdict: 'fail' });
+    expect((screen.getByTestId('typed') as HTMLInputElement).value).toBe('1type');
+  });
+
+  it('a typed fail can be overruled', async () => {
+    const { user, ports } = mount([typed.id]);
+    await user.click(screen.getByTestId('typed'));
+    await user.keyboard('typo{Enter}');
+    await user.click(screen.getByTestId('overrule'));
+    expect(ports.storage.reviews[0]!.overruled).toBe(true);
+    expect(screen.getByTestId('verdict').textContent).toBe('pass');
+  });
+
+  it('reveal, then the self-grade is the Check', async () => {
+    const { user, ports } = mount([reveal.id]);
+    await user.click(screen.getByTestId('reveal'));
+    await user.click(screen.getByTestId('pass'));
+    expect(ports.storage.reviews[0]).toMatchObject({ verdict: 'pass', selfGraded: true });
+  });
+
+  it('onDone fires after the last next', async () => {
+    const { user, onDone } = mount([options.id]);
+    await user.keyboard('3{Enter}{Enter}');
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('select then unmount stores nothing (011 SC-004)', async () => {
+    const { user, ports, view } = mount([options.id]);
+    await user.keyboard('1');
+    view.unmount();
+    expect(answers(ports)).toBe(0);
+  });
+
+  it('logs verdict_ms through ports.log', async () => {
+    const { user, ports } = mount([options.id]);
+    await user.keyboard('3{Enter}');
+    await act(async () => {});
+    expect(ports.logged.map(([n]) => n)).toEqual(['verdict_ms']);
+  });
+});

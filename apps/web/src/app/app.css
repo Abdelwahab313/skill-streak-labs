@@ -309,3 +309,25 @@ main {
     height: var(--space-11);
   }
 }
+
+/* --------------------------------------------------------------- session */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.card-title {
+  color: var(--color-text-muted);
+}
+
+.verdict-region {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-9);
+}
+
+.verdict-region:focus {
+  outline: none;
+}

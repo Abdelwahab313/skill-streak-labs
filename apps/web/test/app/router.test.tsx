@@ -8,7 +8,9 @@ import { routes, setGuards } from '../../src/app/router';
 
 afterEach(cleanup);
 
-const view = { updateRequired: false } as AppView;
+// A day with nothing due, so `/` renders NothingDue without a session.
+const today = { session: { localDay: '2026-09-30', cardIds: [], createdAt: 1, doneAt: null }, timeZone: 'UTC' };
+const view = { updateRequired: false, today, doneDay: null, playable: (s: unknown) => s } as unknown as AppView;
 
 function ctx(ports: FakePorts, email: string | null = null): AppCtx {
   return {
@@ -44,7 +46,7 @@ const path = (r: Awaited<ReturnType<typeof at>>) => r.state.location.pathname + 
 
 describe('router (FR-002)', () => {
   it.each([
-    ['/', 'screen-today', { tracks: ['go'] }],
+    ['/', 'nothing-due', { tracks: ['go'] }],
     ['/onboarding', 'screen-onboarding', {}],
     ['/onboarding?step=goals', 'screen-onboarding', {}],
     ['/profile', 'screen-profile', {}],

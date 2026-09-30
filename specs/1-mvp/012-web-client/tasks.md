@@ -525,7 +525,7 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   the loader. `router.test.tsx` 17 cases (11 routes, `/nope`, the four
   guards, avatar → `/profile`) plus the 8 component cases. In Chromium the
   dev page redirects `/` to `/onboarding` under the header with the avatar.
-- [ ] T028 [US1] Write `apps/web/test/screens/session.test.tsx` first (fake
+- [x] T028 [US1] Write `apps/web/test/screens/session.test.tsx` first (fake
   ports, a 3-card bundle slice as `packages/app/test/session.hook.test.tsx`
   builds it): option rows are `radio` buttons in a `radiogroup`; clicking B
   then C leaves C `aria-checked`; `check` disabled until a choice; `check`
@@ -540,13 +540,13 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   `src/components/{OptionsInput,OrderInput,TypedInput,RevealInput,Reveal}.tsx`
   and `src/screens/Session.tsx` with the `window` `keydown` binding of
   FR-004 and the testids of plan.md. **Verify**: test passes (US1 AS3–AS6).
-  Done 2026-09-30: the five components, with `test/components/inputs.test.tsx`
-  (8 cases: radiogroup and the FR-011 `data-state`s, the placed `<ol>`, the
-  typed `<form>` submit and read-only state, reveal → pass/fail, the verdict
-  block with `<del>`/`<ins>` and one `h2` per section) passing under
-  `test/vitest.lane-c.config.ts`, lint and the literals test.
-  `src/screens/Session.tsx` and `test/screens/session.test.tsx` need
-  `@testing-library/user-event`: verify after the owner's `pnpm install` (T005).
+  Done 2026-09-30: the five components (`inputs.test.tsx`, 8 cases) and
+  `Session.tsx` with `session.test.tsx` (10 cases, US1 AS3–AS6). The window
+  binding skips text fields (the form submit is Check, so Enter in the field
+  answers once) and leaves Enter/Space on a focused button to its click;
+  the verdict region takes focus on Check; the flow's progress goes to the
+  header through `setDots`. `Today.tsx` renders the `pickDayScreen` result
+  and logs `first_card_ms` once per page load.
 - [ ] T029 [P] [US1] Write `test/screens/done.test.tsx` first: seal, summary
   (`summary`/`formatElapsed` from `app`), `done.today`, `done.next` with the
   local time; under `matchMedia('(prefers-reduced-motion: reduce)')` the
