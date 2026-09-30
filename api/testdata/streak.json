@@ -1,0 +1,669 @@
+[
+  {
+    "name": "empty history",
+    "today": "2026-12-10",
+    "records": [],
+    "expected": {
+      "days": 0,
+      "freezes": 1,
+      "longest": 0,
+      "last_done_day": null,
+      "extended_today": false,
+      "week": [
+        "none",
+        "none",
+        "none",
+        "today",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "plain run ending today",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-12-08",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 3,
+      "freezes": 1,
+      "longest": 3,
+      "last_done_day": "2026-12-10",
+      "extended_today": true,
+      "week": [
+        "none",
+        "done",
+        "done",
+        "done",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "plain run ending yesterday, today not yet done",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-12-07",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-08",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 3,
+      "freezes": 1,
+      "longest": 3,
+      "last_done_day": "2026-12-09",
+      "extended_today": false,
+      "week": [
+        "done",
+        "done",
+        "done",
+        "today",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "missed day covered by the starting freeze",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-12-06",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-07",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 4,
+      "freezes": 0,
+      "longest": 4,
+      "last_done_day": "2026-12-10",
+      "extended_today": true,
+      "week": [
+        "done",
+        "freeze",
+        "done",
+        "done",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "missed day without a freeze restarts",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-12-04",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-06",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-08",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 3,
+      "freezes": 0,
+      "longest": 3,
+      "last_done_day": "2026-12-10",
+      "extended_today": true,
+      "week": [
+        "missed",
+        "done",
+        "done",
+        "done",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "two missed days with one freeze",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-12-05",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-06",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 1,
+      "freezes": 0,
+      "longest": 2,
+      "last_done_day": "2026-12-09",
+      "extended_today": false,
+      "week": [
+        "freeze",
+        "missed",
+        "done",
+        "today",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "empty days inside a run are skipped",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-12-07",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-08",
+        "status": "empty"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "empty"
+      }
+    ],
+    "expected": {
+      "days": 2,
+      "freezes": 1,
+      "longest": 2,
+      "last_done_day": "2026-12-09",
+      "extended_today": false,
+      "week": [
+        "done",
+        "empty",
+        "done",
+        "empty",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "a freeze is earned on the 7th session",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-12-04",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-05",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-06",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-07",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-08",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 7,
+      "freezes": 2,
+      "longest": 7,
+      "last_done_day": "2026-12-10",
+      "extended_today": true,
+      "week": [
+        "done",
+        "done",
+        "done",
+        "done",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "freezes cap at 2",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-11-25",
+        "status": "done"
+      },
+      {
+        "day": "2026-11-26",
+        "status": "done"
+      },
+      {
+        "day": "2026-11-27",
+        "status": "done"
+      },
+      {
+        "day": "2026-11-28",
+        "status": "done"
+      },
+      {
+        "day": "2026-11-29",
+        "status": "done"
+      },
+      {
+        "day": "2026-11-30",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-01",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-02",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-03",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-04",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-05",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-06",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-07",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-08",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 16,
+      "freezes": 2,
+      "longest": 16,
+      "last_done_day": "2026-12-10",
+      "extended_today": true,
+      "week": [
+        "done",
+        "done",
+        "done",
+        "done",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "a restart, then an earn, then the earned freeze used",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-11-28",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-01",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-02",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-03",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-04",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-05",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-06",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-07",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-08",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 8,
+      "freezes": 0,
+      "longest": 8,
+      "last_done_day": "2026-12-08",
+      "extended_today": false,
+      "week": [
+        "done",
+        "done",
+        "freeze",
+        "today",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "a local date skipped by a zone change is a missed day",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-12-07",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 3,
+      "freezes": 0,
+      "longest": 3,
+      "last_done_day": "2026-12-10",
+      "extended_today": true,
+      "week": [
+        "done",
+        "freeze",
+        "done",
+        "done",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "a repeated local date counts once, done wins over empty",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "empty"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 2,
+      "freezes": 1,
+      "longest": 2,
+      "last_done_day": "2026-12-10",
+      "extended_today": true,
+      "week": [
+        "none",
+        "none",
+        "done",
+        "done",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "days before the first record are not missed",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 2,
+      "freezes": 1,
+      "longest": 2,
+      "last_done_day": "2026-12-10",
+      "extended_today": true,
+      "week": [
+        "none",
+        "none",
+        "done",
+        "done",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "longest outlives a restart",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-11-30",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-01",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-02",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-03",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-04",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-07",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-08",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 4,
+      "freezes": 0,
+      "longest": 5,
+      "last_done_day": "2026-12-10",
+      "extended_today": true,
+      "week": [
+        "done",
+        "done",
+        "done",
+        "done",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "only empty days",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-12-08",
+        "status": "empty"
+      },
+      {
+        "day": "2026-12-09",
+        "status": "empty"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "empty"
+      }
+    ],
+    "expected": {
+      "days": 0,
+      "freezes": 1,
+      "longest": 0,
+      "last_done_day": null,
+      "extended_today": false,
+      "week": [
+        "none",
+        "empty",
+        "empty",
+        "empty",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  },
+  {
+    "name": "returning after 30 days away",
+    "today": "2026-12-10",
+    "records": [
+      {
+        "day": "2026-11-05",
+        "status": "done"
+      },
+      {
+        "day": "2026-11-06",
+        "status": "done"
+      },
+      {
+        "day": "2026-11-07",
+        "status": "done"
+      },
+      {
+        "day": "2026-12-10",
+        "status": "done"
+      }
+    ],
+    "expected": {
+      "days": 1,
+      "freezes": 0,
+      "longest": 3,
+      "last_done_day": "2026-12-10",
+      "extended_today": true,
+      "week": [
+        "missed",
+        "missed",
+        "missed",
+        "done",
+        "future",
+        "future",
+        "future"
+      ]
+    }
+  }
+]

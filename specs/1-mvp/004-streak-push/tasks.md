@@ -66,7 +66,7 @@ after C2. E after D and the T021 gate.
 
 ## Phase 2: Core streak (owner: A)
 
-- [ ] T002 [US1] [US2] Create `packages/core/scripts/streak.ts` writing
+- [x] T002 [US1] [US2] Create `packages/core/scripts/streak.ts` writing
   `api/testdata/streak.json`: a list of `{ name, today, records, expected:
   { days, freezes, longest, last_done_day, extended_today, week } }` with the
   expectations written by hand for every SC-001 history (plain run; missed
