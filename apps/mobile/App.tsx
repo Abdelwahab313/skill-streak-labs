@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { SkinContext, pickDayScreen, signInPromptDue, useAfterSignIn, useAppView, useCopy, useSkin, workEmailDue, type Me } from 'app';
@@ -13,6 +13,7 @@ import { ports } from './src/ports';
 import { assertReminder, cancelAllReminders, registerPush } from './src/reminder';
 import { onSynced } from './src/sync';
 import { colors, fonts, radius, space, typeStyle } from './src/theme';
+import { useWidgetSync } from './src/widget';
 import { Account } from './src/screens/Account';
 import { Done, NothingDue } from './src/screens/Done';
 import { KeepWhich, type Kept } from './src/screens/KeepWhich';
@@ -56,6 +57,8 @@ export default function App() {
   // 006 FR-009, FR-012: the work-email step opens once after the first sign-in, or from Account.
   const [workFrom, setWorkFrom] = useState<'signin' | 'account'>('signin');
   const [email, setEmail] = useState<string | null>(null);
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
 
   useEffect(() => {
     const read = () => currentEmail().then(setEmail, () => setEmail(null));
@@ -76,6 +79,21 @@ export default function App() {
 
   const session = view.today ? view.playable(view.today.session) : null;
   const dayScreen = pickDayScreen({ hasTracks: view.today !== null, session, doneDay: view.doneDay });
+
+  // 008 FR-002: cards left today, reported by Session; reset when the day changes.
+  const [progress, setProgress] = useState<{ day: string; remaining: number } | null>(null);
+  const remaining = progress && session && progress.day === session.localDay ? progress.remaining : null;
+  useWidgetSync({ view, session, remaining, skin });
+
+  // 008 FR-004: the widget's tap opens skillstreak://today; keep-which is never interrupted.
+  useEffect(() => {
+    const open = (url: string | null) => {
+      if (url?.startsWith('skillstreak://today') && screenRef.current !== 'keepwhich') setScreen('today');
+    };
+    Linking.getInitialURL().then(open, () => {});
+    const sub = Linking.addEventListener('url', (e) => open(e.url));
+    return () => sub.remove();
+  }, []);
 
   const cardOnScreen = fontsLoaded && screen === 'today' && dayScreen === 'session';
   useEffect(() => {
@@ -178,6 +196,7 @@ export default function App() {
           promptSignIn(session!.localDay);
         }}
         onProfile={openProfile}
+        onProgress={(left) => setProgress({ day: session!.localDay, remaining: left })}
       />
     );
   }

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useCopy, useSessionFlow } from 'app';
 import type { Bundle } from 'core';
@@ -23,15 +23,21 @@ export interface SessionProps {
   onDone: () => void;
   /** Opens the profile menu (002 FR-012). */
   onProfile?: () => void;
+  /** 008 FR-002: cards left, reported after each answer is stored, off the verdict path. */
+  onProgress?: (remaining: number) => void;
 }
 
 // The screen is a renderer of `useSessionFlow` (011 FR-018): the flow owns selection, Check,
 // the verdict, resume and overrule; this file owns layout, the inputs and the one primary button.
-export function Session({ bundle, session, onDone, onProfile }: SessionProps) {
+export function Session({ bundle, session, onDone, onProfile, onProgress }: SessionProps) {
   // 001 SC-003: `verdict_ms` is read from `adb logcat`.
   const ports = useMemo(() => ({ storage: db, clock, log: (name: string, value: number) => console.log(name, value) }), []);
   const flow = useSessionFlow({ bundle, session, ports, onDone });
   const { t } = useCopy();
+  const left = flow ? flow.state.verdicts.filter((v) => v === null).length : null;
+  useEffect(() => {
+    if (left !== null) onProgress?.(left);
+  }, [left]);
   if (!flow) return null;
 
   const { state, card } = flow;

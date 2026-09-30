@@ -326,6 +326,23 @@ describe('App profile menu (FR-012)', () => {
     mockUpdateId = null;
   });
 
+  // 008 FR-004: the widget's tap opens skillstreak://today.
+  it('opens the day screen from skillstreak://today, cold and from Profile (008 US3)', async () => {
+    let onUrl: ((e: { url: string }) => void) | null = null;
+    jest.mocked(Linking.getInitialURL).mockResolvedValueOnce('skillstreak://today');
+    jest.mocked(Linking.addEventListener).mockImplementationOnce(((_: string, h: (e: { url: string }) => void) => {
+      onUrl = h;
+      return { remove: () => {} };
+    }) as never);
+    await render(<App />);
+    expect(screen.getByTestId('card')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('avatar'));
+    expect(screen.getByTestId('profile-tracks')).toBeTruthy();
+    await act(async () => onUrl!({ url: 'skillstreak://today' }));
+    expect(screen.getByTestId('card')).toBeTruthy();
+    expect(screen.queryByTestId('profile-tracks')).toBeNull();
+  });
+
   it('leaves today’s built session unchanged after a goal change (FR-006)', async () => {
     await render(<App />);
     await fireEvent.press(screen.getByTestId('avatar'));
@@ -647,6 +664,23 @@ describe('KeepWhich after sign-in (FR-012)', () => {
     (syncNow as jest.Mock).mockClear();
     (restore as jest.Mock).mockReset();
     (restore as jest.Mock).mockResolvedValue(undefined);
+  });
+
+  it('a skillstreak://today link does not interrupt the choice (008 FR-004)', async () => {
+    let onUrl: ((e: { url: string }) => void) | null = null;
+    jest.mocked(Linking.addEventListener).mockImplementationOnce(((_: string, h: (e: { url: string }) => void) => {
+      onUrl = h;
+      return { remove: () => {} };
+    }) as never);
+    mockKv.set('learner_id', 'someone-else');
+    (putMe as jest.Mock).mockResolvedValue({ learner_id: 'learner-4', summary: { days_done: 9, active_tracks: ['go'] } });
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('avatar'));
+    await fireEvent.press(screen.getByTestId('profile-account'));
+    await fireEvent.press(screen.getByTestId('signin-google'));
+    expect(screen.getByTestId('keep-phone')).toBeTruthy();
+    await act(async () => onUrl!({ url: 'skillstreak://today' }));
+    expect(screen.getByTestId('keep-phone')).toBeTruthy();
   });
 
   it('asks when both sides have data and uploads nothing until the learner picks', async () => {

@@ -109,23 +109,22 @@ export function useWidgetSync(args: {
 }): void
 ```
 
-On every change of its inputs it builds `WidgetInput` (`hasTracks:
-view.today !== null && view.effectiveTracks().length > 0`, `answeredIds` from
-`getReviews(session.localDay)` when `remaining` is null, `now`/`timeZone`
-from `clock`), skips when `session.localDay !== localDay(now, zone)`, calls
-`widgetRecord` with `copyFor(skin)` and `tokens.skins[skin].labelFont`,
-compares `JSON.stringify(record)` (minus `written_at`) with a ref of the last
-write, and calls `setWidgetState(json)` when different, catching and
-`console.warn`-ing a rejection. `clear()` paths write a `none` record rather
-than calling `clearWidgetState` (the widget must not fall back to a stale
-placeholder that says "not started" with a wrong font); `clearWidgetState`
-exists for tests and `wipeLocal` symmetry only.
+The effect keys on `view.today !== null` (hasTracks, as `pickDayScreen`
+reads it), the session's day, ids and `doneAt`, `remaining`, `view.doneDay`,
+the skin and the streak. It skips when `session.localDay !== localDay(now,
+zone)`, reads the day's reviews from `db.getReviews` for `answeredIds`
+(`remaining` is only the trigger), calls `widgetRecord` with
+`copyFor(skin)` and `labelFontFor(skin)`, compares `JSON.stringify(record)`
+minus `written_at` with a ref of the last write, and calls
+`setWidgetState(json)` when different, catching and `console.warn`-ing a
+rejection. `clear()` leaves `view.today` null, so the next write is a `none`
+record; `clearWidgetState` exists for tests and symmetry only.
 
 `App.tsx`: mount the hook once beside `useAppView`; hold `remaining` in state
 set by `Session`'s new `onProgress` prop (called from a `useEffect` on the
-flow's answered count in `Session.tsx`, after `checked`, so it is off the
-verdict path); reset `remaining` to null on day change (key by
-`session.localDay`). URL handling:
+count of cards without a verdict in `Session.tsx`, so it runs after the
+answer is stored and rendered, off the verdict path); `remaining` is null
+when the stored progress belongs to another day. URL handling:
 
 ```ts
 useEffect(() => {
