@@ -412,6 +412,48 @@ func TestPayerFigures(t *testing.T) {
 	}
 }
 
+// 006 SC-005: hand-written rows for 8 learners, L8 outside the cohort; three taps by one learner,
+// the same email twice through one door and through both doors, a mixed-case invite, a domain
+// changed later, and a domain shared only with the excluded learner.
+func TestPayerFiguresDoorScenarios(t *testing.T) {
+	row := func(key, kind, door, email, domain string, at int64) payerRow {
+		return payerRow{Key: key, Kind: kind, Door: door, Email: email, Domain: domain, At: msTime(at)}
+	}
+	rows := []payerRow{
+		row("L1", "fake_door_tap", "pro", "", "", 1),
+		row("L1", "fake_door_tap", "pro", "", "", 2),
+		row("L1", "fake_door_tap", "pro", "", "", 3),
+		row("L1", "fake_door_invite", "pro", "a@acme.example", "", 4),
+		row("L1", "fake_door_invite", "pro", "a@acme.example", "", 5),
+		row("L1", "fake_door_invite", "team", "a@acme.example", "", 6),
+		row("L1", "work_domain", "", "", "acme.example", 7),
+		row("L1", "work_domain", "", "", "newco.example", 8),
+		row("L2", "work_domain", "", "", "newco.example", 9),
+		row("L3", "fake_door_tap", "team", "", "", 10),
+		row("L3", "fake_door_invite", "team", "B@Beta.Example", "", 11),
+		row("L3", "work_domain", "", "", "acme.example", 12),
+		row("L4", "fake_door_tap", "pro", "", "", 13),
+		row("L4", "fake_door_invite", "pro", "c@c.example", "", 14),
+		row("L5", "fake_door_tap", "pro", "", "", 15),
+		row("L5", "fake_door_invite", "pro", "A@ACME.EXAMPLE", "", 16),
+		row("L7", "work_domain", "", "", "solo.example", 17),
+		row("L8", "fake_door_tap", "pro", "", "", 18),
+		row("L8", "fake_door_tap", "team", "", "", 19),
+		row("L8", "fake_door_invite", "team", "z@z.example", "", 20),
+		row("L8", "work_domain", "", "", "solo.example", 21),
+	}
+	cohort := map[string]bool{}
+	for _, k := range []string{"L1", "L2", "L3", "L4", "L5", "L6", "L7"} {
+		cohort[k] = true
+	}
+	// ProTaps L1, L4, L5; TeamTaps L3; InvitesPro a@acme.example, c@c.example; InvitesTeam
+	// a@acme.example, b@beta.example; SharedDomains newco.example (L1's latest and L2).
+	want := payerResult{ProTaps: 3, TeamTaps: 1, InvitesPro: 2, InvitesTeam: 2, SharedDomains: 1}
+	if got := payerFigures(rows, cohort); got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
 func TestVerdictOnlyAfterCheckpoint(t *testing.T) {
 	f := loadCohort(t, "cohort-60.json")
 	on, _ := f.measureBoth(t, f.Checkpoint)

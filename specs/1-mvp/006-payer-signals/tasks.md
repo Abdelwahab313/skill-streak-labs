@@ -263,7 +263,11 @@ additions, tested with no renderer.
   L2; `acme.example` is held by L3 alone once L1 moved; `solo.example` is
   L7 plus the excluded L8). **Verify**: `go -C api test -run
   'TestPayerFigures' ./...` passes both the new test and 005's unchanged
-  `TestPayerFigures` (SC-005, US4 AS2).
+  `TestPayerFigures` (SC-005, US4 AS2). Done 2026-09-30: both pass
+  (`ok skillstreak/api 2.340s`). Environment note: the package's `TestMain`
+  hung on this Mac while testcontainers fetched its Ryuk reaper image; one
+  `docker pull testcontainers/ryuk:0.14.0` fixed it, and the command above
+  passes unchanged since. Nothing in the test depends on the container.
 
 ---
 
