@@ -314,7 +314,7 @@ versioned, and a renderer swap is a new build with no data migration.
 | `MainActivity` is `android:launchMode="singleTask"` and exported, so a `VIEW` intent from the widget reaches the running instance as a `url` event rather than a second activity | Verified: `apps/mobile/android/app/src/main/AndroidManifest.xml:19` (generated 2026-09-28), 2026-09-30 |
 | `expo-widgets` is iOS-only and runs a JavaScript bundle in the extension | Verified: research.md 5, 2026-09-30 |
 | `swiftc -typecheck` against the macOS SDK type-checks the WidgetKit/SwiftUI API this plan uses | Verified: research.md 6, 2026-09-30 |
-| `expo prebuild --platform ios --no-install` completes on this Mac without Xcode or CocoaPods | Assumed; the SC-008 task records the result |
+| `expo prebuild --platform ios --no-install` completes on this Mac without Xcode or CocoaPods | Verified: 2026-09-30, no widget target in the output (tasks.md T026) |
 | `requireOptionalNativeModule` exists in the installed `expo-modules-core` (57.0.19) and returns null when the module is absent | Verified: `node_modules/expo-modules-core/src/requireNativeModule.ts:32`, 2026-09-30 |
 | The module's `build.gradle` compiles Glance with the Compose plugin inside Expo SDK 57 | Verified: AVD debug dev build, 2026-09-30 (tasks.md T010) |
 | `AsyncFunction("…") Coroutine { }` is available in SDK 57's Kotlin module API for the suspending `updateAll` | Verified: `node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/functions/AsyncFunctionBuilder.kt:260-262`, compiled in T010, 2026-09-30 |
