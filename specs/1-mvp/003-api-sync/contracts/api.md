@@ -10,7 +10,7 @@ JSON over HTTPS. Implemented in `api/`, called only from
 | --- | --- |
 | `Authorization` | `Bearer <Supabase access token>` |
 | `X-App-Version` | app version, e.g. `1.0.0` |
-| `X-Platform` | `ios` or `android` |
+| `X-Platform` | `ios`, `android` or `web` |
 
 **Token check (FR-005, SC-005).** The API parses the JWT with
 `golang-jwt/jwt/v5` and a `MicahParks/keyfunc/v3` key function over
@@ -20,9 +20,11 @@ JSON over HTTPS. Implemented in `api/`, called only from
 is `sub`. No network call per request; keyfunc refreshes the key set in the
 background.
 
-**Version check.** If `X-App-Version` is below `MIN_APP_VERSION`, the API
-answers `426` with `{"error":"app_too_old"}` before doing anything else. The
-app stops syncing and shows the "update the app" notice (spec edge case).
+**Version check.** If `X-App-Version` is below `MIN_APP_VERSION` (or, for
+`X-Platform: web`, below `MIN_WEB_VERSION`; an unset variable means no check
+for that group), the API answers `426` with `{"error":"app_too_old"}` before
+doing anything else. The app stops syncing and shows the "update the app"
+notice (spec edge case).
 
 **Errors** are `{"error": "<code>"}`:
 
@@ -138,3 +140,9 @@ retries the whole call, which is idempotent. Response 204.
 ## `GET /healthz`
 
 No auth. 200 when the pool can `SELECT 1`.
+
+## `GET /v1/content/manifest`, `GET /v1/content/{bank_version}/tracks/{slug}`, `OPTIONS /v1/*`
+
+No auth, no version check: the web client's content routes and the CORS
+preflight (`WEB_ORIGIN`), specified in
+[012 contracts/content-api.md](../../012-web-client/contracts/content-api.md).

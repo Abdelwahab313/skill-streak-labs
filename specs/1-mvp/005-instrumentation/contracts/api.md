@@ -68,7 +68,9 @@ Responses:
 | 5xx | `{"error":"server_error"}` | back-off retry (as 003) |
 
 No 401: the route has no token check. The 426 check moves out of `authed`
-(`api/auth.go:19-22`) into a small `versionOK` wrapper that both use.
+(`api/auth.go:19-22`) into a small `versionOK` wrapper that both use;
+`versionOK` picks the variable by platform, `MIN_WEB_VERSION` for
+`X-Platform: web` and `MIN_APP_VERSION` for everything else (012).
 
 ## `DELETE /v1/me` (changed)
 

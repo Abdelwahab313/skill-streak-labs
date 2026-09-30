@@ -118,7 +118,7 @@ which bypasses RLS: assumed, checked once in quickstart).
 | `created_at` | timestamptz | default `now()` |
 | `time_zone` | text NULL | current IANA zone (FR-013) |
 | `app_version` | text NULL | last sync (FR-015) |
-| `platform` | text NULL | `ios` / `android`, last sync (FR-015) |
+| `platform` | text NULL | `ios` / `android` / `web`, last sync (FR-015; `web` since 012) |
 | `last_sync_at` | timestamptz NULL | FR-015 |
 
 Every other learner-owned table references `learner(id) ON DELETE CASCADE`, so

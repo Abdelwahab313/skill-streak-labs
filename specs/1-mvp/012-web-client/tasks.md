@@ -432,7 +432,7 @@ open, content cached and every port tested.
   `tracks` equal (content.json is at the draft's state, no fresh build
   needed); `bank.py check --draft` 0 problems (`check` without `--draft`
   reads `BANK_READ_URL`, not set on this machine).
-- [ ] T026 [P] Amend in place (final values only):
+- [x] T026 [P] Amend in place (final values only):
   `specs/1-mvp/003-api-sync/contracts/api.md` (`X-Platform` `ios`, `android`
   or `web`; the two content routes and the CORS preflight listed as "no
   auth"; the version-check paragraph naming `MIN_WEB_VERSION`),
