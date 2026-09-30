@@ -631,14 +631,16 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   **Verify**: tests pass (US6 AS1–AS3; FR-021). Done 2026-09-30 (006 T010 ticked): door 6 cases,
   work email 4 cases. The email forms are `noValidate` so the flow's own
   copy (`field.errEmail`, `work.errFree`) shows instead of the browser's.
-- [ ] T035 [P] [US2] Write `test/screens/notices.test.tsx` first: `Guard`
+- [x] T035 [P] [US2] Write `test/screens/notices.test.tsx` first: `Guard`
   renders one sentence per `GuardResult` (`guard.headers`, `guard.browser`,
   `guard.otherTab` with `action.retry`); `ContentNotice` renders
   `content.offlineFirst` + retry, `content.err` + retry, and the loading
   line `content.loading` with the track names; `UpdateNotice` renders
   `notice.reload` with `action.reload` calling `location.reload`. Then
   `src/screens/{Guard,ContentNotice}.tsx`, the notice in `App.tsx`.
-  **Verify**: tests pass (US2 AS5; FR-008, FR-017).
+  **Verify**: tests pass (US2 AS5; FR-008, FR-017). Done 2026-09-30: 7 cases. The
+  `otherTab` retry reloads the page (a page whose open failed cannot reopen
+  the OPFS pool in place: `Invalid VFS state`, T017).
 - [ ] T036 [US4] Write `test/screens/semantics.test.tsx`: render every
   screen with fakes and assert one `main`, one `h1`, every clickable is a
   `button` or `a`, option rows have `role="radio"` inside a `radiogroup`,

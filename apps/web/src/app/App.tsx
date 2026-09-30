@@ -35,7 +35,7 @@ function BootedApp({ boot }: { boot: Booted }) {
       {content.bundle ? (
         <Ready ports={ports} bundle={content.bundle} content={content.content} skin={skin} setSkin={setSkin} reloadContent={reloadContent} />
       ) : (
-        <ContentNotice content={content.content} onRetry={reloadContent} />
+        <ContentNotice content={content.content} tracks={ports.storage.getActiveTracks().map((a) => a.track)} onRetry={reloadContent} />
       )}
     </SkinContext.Provider>
   );

@@ -511,3 +511,18 @@ main {
   padding: var(--space-7);
   border-radius: var(--radius-lg);
 }
+
+.notice-screen {
+  padding-top: var(--space-12);
+}
+
+/* The update notice sits at the bottom, over the screen (states.md, as mobile). */
+[data-testid='update-required'] {
+  position: fixed;
+  left: var(--space-8);
+  right: var(--space-8);
+  bottom: var(--space-9);
+  max-width: calc(var(--space-12) * 10);
+  margin: 0 auto;
+  background: var(--color-canvas);
+}
