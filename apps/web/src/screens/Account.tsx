@@ -32,6 +32,10 @@ export function Account() {
           {email}
         </span>
       </div>
+      <button type="button" data-testid="account-work" className="row ring" onClick={() => navigate('/profile/account/work-email')}>
+        <span className="t-meaning muted">{t('account.work')}</span>
+        <span className="t-row">{ports.storage.getKv('work_domain') ?? t('account.workNone')}</span>
+      </button>
       {unsynced === null ? (
         <Button testid="sign-out" label={t('action.signOut')} block disabled={flow.busy} onClick={() => void flow.signOut()} />
       ) : (

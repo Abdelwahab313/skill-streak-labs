@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { formatElapsed, nextSessionAt, payoffTimeline, summary, useCopy } from 'app';
+import { formatElapsed, nextSessionAt, payoffTimeline, summary, useCopy, useDoors } from 'app';
 import type { Verdict } from 'core';
 import { useApp } from '../app/context';
+import { DoorCard } from '../components/DoorCard';
 
 function nextSessionLabel(timeZone: string): string {
   const at = nextSessionAt(new Date(), timeZone);
@@ -52,6 +53,7 @@ export function Done({ localDay, timeZone }: { localDay: string; timeZone: strin
   const { ports } = useApp();
   const { t } = useCopy();
   const s = useMemo(() => summary(ports.storage.getReviews(localDay)), [ports, localDay]);
+  const doors = useDoors({ ports, day: localDay });
   return (
     <main className="done" data-testid="done">
       <Seal verdicts={s.verdicts} text={t('done.seal')} />
@@ -62,6 +64,7 @@ export function Done({ localDay, timeZone }: { localDay: string; timeZone: strin
       <p data-testid="next-session" className="t-meta muted">
         {t('done.next', { time: nextSessionLabel(timeZone) })}
       </p>
+      {doors.door && <DoorCard flow={doors} />}
     </main>
   );
 }

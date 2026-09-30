@@ -615,7 +615,7 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   AS5). Done 2026-09-30: 5 cases in `keepWhich.test.tsx` (KeepWhich 3,
   Account 2). After a choice KeepWhich goes on through the same
   `nextAfterSignIn` as a sign-in (the work-email step, else the saved route).
-- [ ] T034 [US6] **After 006 T010 is ticked** (`useDoors`, `useWorkEmail`,
+- [x] T034 [US6] **After 006 T010 is ticked** (`useDoors`, `useWorkEmail`,
   `workEmailDue` exported from `app`). Write `test/screens/door.test.tsx`
   and `workEmail.test.tsx` first (the 006 plan.md `done.test.tsx` and
   `workemail.test.tsx` cases translated to the DOM: no card under 2 done
@@ -628,7 +628,9 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   `src/screens/WorkEmail.tsx`, the `/work-email` and
   `/profile/account/work-email` routes, the Account row, and the
   `workEmailDue` step in `AuthCallback` and the in-app sign-in path.
-  **Verify**: tests pass (US6 AS1–AS3; FR-021).
+  **Verify**: tests pass (US6 AS1–AS3; FR-021). Done 2026-09-30 (006 T010 ticked): door 6 cases,
+  work email 4 cases. The email forms are `noValidate` so the flow's own
+  copy (`field.errEmail`, `work.errFree`) shows instead of the browser's.
 - [ ] T035 [P] [US2] Write `test/screens/notices.test.tsx` first: `Guard`
   renders one sentence per `GuardResult` (`guard.headers`, `guard.browser`,
   `guard.otherTab` with `action.retry`); `ContentNotice` renders

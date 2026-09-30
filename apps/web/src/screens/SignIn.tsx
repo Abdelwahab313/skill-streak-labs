@@ -27,6 +27,7 @@ export function SignIn() {
           {methods.includes('email') && (
             <form
               className="field-form"
+        noValidate
               onSubmit={(e) => {
                 e.preventDefault();
                 void flow.send();
@@ -53,6 +54,7 @@ export function SignIn() {
       ) : (
         <form
           className="field-form"
+        noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void flow.verify();
