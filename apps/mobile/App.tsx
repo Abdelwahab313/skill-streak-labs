@@ -6,9 +6,12 @@ import { SkinContext, pickDayScreen, signInPromptDue, useAfterSignIn, useAppView
 import type { Bundle } from 'core';
 import { accessToken, currentEmail, onAuthChange } from './src/auth';
 import { AccountEmail } from './src/components/Avatar';
+import { clock } from './src/clock';
 import { getKv, setKv } from './src/db';
 import * as db from './src/db';
 import { ports } from './src/ports';
+import { assertReminder, cancelAllReminders, registerPush } from './src/reminder';
+import { onSynced } from './src/sync';
 import { colors, fonts, radius, space, typeStyle } from './src/theme';
 import { Account } from './src/screens/Account';
 import { Done, NothingDue } from './src/screens/Done';
@@ -58,6 +61,17 @@ export default function App() {
     const read = () => currentEmail().then(setEmail, () => setEmail(null));
     read();
     return onAuthChange(read);
+  }, []);
+
+  // 004 FR-005, FR-006, FR-013: the reminder set follows every sync, and the app syncs on open
+  // and on every foreground (003 FR-014); `onSynced` fires even when offline. No-op when unchanged.
+  useEffect(() => {
+    const assert = () => {
+      assertReminder(clock.now(), clock.timeZone());
+      registerPush();
+    };
+    assert();
+    return onSynced(assert);
   }, []);
 
   const session = view.today ? view.playable(view.today.session) : null;
@@ -117,6 +131,7 @@ export default function App() {
 
   // 003 FR-006: after deletion the phone is a fresh install, so onboarding opens.
   const afterDelete = () => {
+    cancelAllReminders();
     setEmail(null);
     view.clear();
     setScreen('today');
@@ -158,6 +173,7 @@ export default function App() {
         session={session!}
         onDone={() => {
           view.markDone(session!.localDay);
+          assertReminder(clock.now(), clock.timeZone());
           view.sync();
           promptSignIn(session!.localDay);
         }}

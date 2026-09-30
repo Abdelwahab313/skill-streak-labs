@@ -91,9 +91,9 @@ The decision is shared and pure (011 handoff); the calls are the mobile port's.
   the permission and today's session, calls `planReminders`, and when the key
   differs from `kv.reminder_for` cancels every scheduled reminder and
   schedules the set as DATE triggers (`kv.reminder_for` updated). A DAILY
-  trigger is not used: it cannot skip a day already done. Called on every
-  foreground, after a session is done, after the setting changes and after
-  every sync.
+  trigger is not used: it cannot skip a day already done. Called at open,
+  after a session is done, after the setting changes and after every sync
+  (the app syncs on every foreground, so every foreground reaches it).
 - `requestReminderPermission()`: the system prompt, from the profile row only
   (FR-008). Creates the Android channel `reminder` first.
 - `registerPush()`: after permission, `getExpoPushTokenAsync({ projectId })`

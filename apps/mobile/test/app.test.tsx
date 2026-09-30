@@ -85,6 +85,14 @@ jest.mock('../src/sync', () => ({
   }),
 }));
 
+jest.mock('../src/reminder', () => ({
+  assertReminder: jest.fn(async () => {}),
+  cancelAllReminders: jest.fn(async () => {}),
+  registerPush: jest.fn(async () => {}),
+  reminderPermission: jest.fn(async () => 'undetermined'),
+  requestReminderPermission: jest.fn(async () => 'granted'),
+}));
+
 let mockReachable: ((e: { isInternetReachable?: boolean }) => void) | null = null;
 jest.mock('expo-network', () => ({
   addNetworkStateListener: jest.fn((listener: (e: { isInternetReachable?: boolean }) => void) => {
@@ -114,6 +122,7 @@ import { buildSession, localDay } from 'core';
 import { captureInstallLinked } from '../src/analytics';
 import { completeOnboarding, getSession, hasLocalData, recordWorkDomain, saveSession, setGoal, setKv } from '../src/db';
 import { accessToken, currentEmail, signOut } from '../src/auth';
+import { assertReminder, cancelAllReminders, registerPush, requestReminderPermission } from '../src/reminder';
 import { getSyncStatus, putMe, restore, syncNow } from '../src/sync';
 import App from '../App';
 
@@ -160,6 +169,20 @@ beforeEach(() => {
   (saveSession as jest.Mock).mockClear();
   (buildSession as jest.Mock).mockClear();
   (localDay as jest.Mock).mockClear();
+});
+
+describe('App reminder wiring (004 FR-005, FR-008)', () => {
+  it('asserts the reminder and registers push at open, after a session is done, and never asks the permission', async () => {
+    (assertReminder as jest.Mock).mockClear();
+    (registerPush as jest.Mock).mockClear();
+    (requestReminderPermission as jest.Mock).mockClear();
+    mockTracks = [];
+    await render(<App />);
+    expect(assertReminder).toHaveBeenCalledTimes(1);
+    expect(registerPush).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('track-go')).toBeTruthy(); // onboarding
+    expect(requestReminderPermission).not.toHaveBeenCalled();
+  });
 });
 
 describe('App day rollover (US4 AS2)', () => {
@@ -402,6 +425,15 @@ describe('sign-in prompt and sync (FR-002, FR-003, FR-013, FR-014)', () => {
     await fireEvent.press(screen.getByTestId('option-A'));
     await fireEvent.press(screen.getByTestId('check'));
     expect(screen.getByTestId('verdict')).toBeTruthy();
+  });
+
+  it('re-asserts the reminder when the day is done, as at open (004 FR-005)', async () => {
+    answeredDay(DAY1, DAY1_IDS);
+    (assertReminder as jest.Mock).mockClear();
+    await render(<App />);
+    await screen.findByTestId('signin-not-now');
+    expect(assertReminder).toHaveBeenCalledTimes(2);
+    expect(requestReminderPermission).not.toHaveBeenCalled();
   });
 
   it('syncs at open, on foreground, when the internet comes back, and on done (FR-014)', async () => {
@@ -762,6 +794,7 @@ describe('Account from the profile (US4)', () => {
     await fireEvent.press(screen.getByTestId('delete-account'));
     await fireEvent.press(screen.getByTestId('delete-account-confirm'));
     expect(screen.getByTestId('track-go')).toBeTruthy();
+    expect(cancelAllReminders).toHaveBeenCalledTimes(1); // 004 FR-014
   });
 
   it('the work-email row opens the step with back, and a second save writes another record and returns to Account (006 FR-012, AS8)', async () => {

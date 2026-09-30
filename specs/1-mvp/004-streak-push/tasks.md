@@ -188,8 +188,9 @@ after C2. E after D and the T021 gate.
   asked from the row only. `profile.test.tsx` first. **Verify**: `pnpm
   --filter mobile test -- profile` passes (FR-008, FR-010, US3 AS4, US5
   AS1, AS3).
-- [ ] T020 [US3] [US4] `App.tsx`: `assertReminder` on every foreground, after
-  a session is done, after the setting changes and on `onSynced`;
+- [x] T020 [US3] [US4] `App.tsx`: `assertReminder` at open, after a session is
+  done and on `onSynced` (the app syncs on open and every foreground, and
+  `onSynced` fires even offline); the setting change asserts from `ReminderRow`;
   `registerPush` once the permission is granted; `wipeLocal` paths call
   `cancelAllReminders`. `app.test.tsx` cases first; onboarding never asks the
   permission. **Verify**: `pnpm --filter mobile test -- app` passes (FR-005,
