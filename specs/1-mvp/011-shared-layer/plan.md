@@ -379,7 +379,7 @@ boundary; items 6 and 7 are reversible and recorded as assumed.
 | No ESLint is installed in the workspace today | Verified: `ls node_modules/.bin` has no `eslint`, 2026-09-29 |
 | React is pinned to 19.2.3 by the mobile app; one hoisted copy | Verified: `apps/mobile/package.json:18`, `.npmrc` `node-linker=hoisted`, 2026-09-29 |
 | `core` is resolved by Metro from `packages/core/src/index.ts` | Verified: `packages/core/package.json:6`; the app runs on the AVD (memory 2026-09-28) |
-| Metro will resolve `docs/design/*.json` from `packages/app` | Assumed (same root as `packages/core`); checked at the first on-device run; fallback copy step in tasks.md |
+| Metro will resolve `docs/design/*.json` from `packages/app` | Verified: the dev build served by Metro renders `tokens.json` values on the AVD (screenshot pixels `#040506` canvas, `#3DD68C` accent, `#FF6363` error; `theme.ts` holds no hex literal), 2026-09-30 (T023); no copy step |
 | Contrast ratios in research.md section 5 | Verified: Node WCAG computation, 2026-09-29; `textDim` matches 007's independent ~3.2:1 |
 | Type scale, spacing and radii inventory | Verified: `StyleSheet` blocks cited in research.md section 6, 2026-09-29 |
 | Copy inventory is complete | Verified: every `<Text>` literal and placeholder in `apps/mobile/src/**` read on 2026-09-29; Plain wordings Assumed (owner may re-word) |
