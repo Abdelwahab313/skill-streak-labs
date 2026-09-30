@@ -143,7 +143,7 @@ implemented and unit-tested; the content loader; the boot sequence.
   on any event other than `daily_session_done` and `install_linked`, 005
   SC-005; a `matchMedia` stub). Do not run `pnpm install`. **Verify**: files
   exist; `git status --porcelain` shows only `apps/web/**`.
-- [ ] T005 Create `packages/store/{package.json,tsconfig.json}` (name
+- [x] T005 Create `packages/store/{package.json,tsconfig.json}` (name
   `store`, `main src/index.ts`, deps `core: workspace:*`, peer
   `expo-sqlite: *` for the types, dev `vitest@5.0.2`, `typescript@~6.0.3`,
   `@types/node@~26.6.3`; `lib ["ES2022"]`, `types ["node"]` for tests only
@@ -156,7 +156,14 @@ implemented and unit-tested; the content loader; the boot sequence.
   blocks` passes; `git status --porcelain` shows `pnpm-lock.yaml`,
   `apps/web/**` and `packages/store/**` only; the pnpm peer warning for
   `expo-sqlite` (`expo`, `react-native`) is the only warning (plan.md
-  Conflicts 2).
+  Conflicts 2). Done 2026-09-30: every pinned version exists on npm (`npm view`); the
+  earlier "install pending" was the asdf shim, not the registry (run pnpm
+  from the Node 22.22.3 bin). `pnpm install` added 275 lockfile lines;
+  Chromium is Chrome for Testing 153.0.8010.12 (playwright v1243). Peer
+  warnings: `react-native`'s `@react-native/metro-config@0.86.3` (found
+  0.87.1) under mobile, web and store, the chain `expo-sqlite` pulls in, and
+  mobile's existing `react-reconciler` wanting react ^19.3.0. `vitest.config.ts`
+  merges the callback form of `vite.config.ts` (`viteConfig(env)`).
 - [x] T006 [P] [US4] Write `scripts/design-tokens-to-css.mjs` (node, no
   dependencies): reads `docs/design/tokens.json`, runs the 30-line
   structural check copied from `packages/app/test/tokens.test.ts`, and

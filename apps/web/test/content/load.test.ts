@@ -60,7 +60,7 @@ const deps = (fetchFn: typeof fetch): ContentDeps => ({ fetch: fetchFn, apiUrl: 
 beforeEach(() => {
   storage = new FakeStorage();
   cache = new FakeCache();
-  storage.completeOnboarding([{ track: 'linux', goal: 'refresh' }, { track: 'go', goal: 'learn' }], new Date(), 'UTC');
+  storage.completeOnboarding([{ track: 'linux', goal: 'refresh' }, { track: 'go', goal: 'learn' }]);
 });
 
 describe('loadContent (FR-011)', () => {
@@ -118,7 +118,7 @@ describe('loadContent (FR-011)', () => {
   it('a track added while offline is pending; the others build the bundle', async () => {
     const online = server({ version: 'v1', tracks: { go: 2, linux: 1, rust: 1 } });
     await loadContent(deps(online.fetchFn));
-    storage.addTrack('rust', 'polish', new Date(), 'UTC');
+    storage.addTrack('rust', 'polish');
     const off = server({ version: 'v1', tracks: { go: 2, linux: 1, rust: 1 }, offline: true });
     const r = await loadContent(deps(off.fetchFn));
     expect(r.state).toEqual({ state: 'ready', pending: ['rust'] });
