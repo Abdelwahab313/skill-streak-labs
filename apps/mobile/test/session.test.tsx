@@ -3,6 +3,7 @@ import type { Bundle } from 'core';
 import type { Review } from '../src/db';
 
 jest.mock('../src/db', () => ({
+  dayRecords: jest.fn(() => []),
   answer: jest.fn(() => ({ reviewId: 1, done: false })),
   overrule: jest.fn(() => true),
   getReviews: jest.fn((): Review[] => []),

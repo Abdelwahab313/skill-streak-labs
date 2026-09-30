@@ -47,14 +47,21 @@ export interface StreakFlow {
   tick: boolean;
   /** Today's session started a new run after one ended. */
   restarted: boolean;
+  /** Today's session earned a freeze (004 FR-004, US2 AS3). */
+  earned: boolean;
 }
 
 export function useStreak({ ports, today }: { ports: Pick<Ports, 'storage' | 'log'>; today: string }): StreakFlow {
   const { storage, log } = ports;
   const streak = useMemo(() => readStreak(storage, today, log), [storage, today, log]);
+  const earned = useMemo(() => {
+    if (!streak.extendedToday) return false;
+    const before = computeStreak(storage.dayRecords().filter((r) => r.day !== today), today);
+    return computeStreak(storage.dayRecords(), today).freezes > before.freezes;
+  }, [storage, today, streak]);
   const [tick] = useState(() => streak.extendedToday && storage.getKv('streak_ticked') !== today);
   useEffect(() => {
     if (tick) storage.setKv('streak_ticked', today);
   }, [storage, today, tick]);
-  return { streak, tick, restarted: streak.extendedToday && streak.days === 1 && streak.restarts > 0 };
+  return { streak, tick, restarted: streak.extendedToday && streak.days === 1 && streak.restarts > 0, earned };
 }

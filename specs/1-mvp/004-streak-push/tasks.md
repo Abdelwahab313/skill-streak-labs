@@ -176,7 +176,7 @@ after C2. E after D and the T021 gate.
 
 ## Phase 6: Screens (owner: D)
 
-- [ ] T018 [US1] [US2] `Done.tsx`: the uptime line under the summary, the
+- [x] T018 [US1] [US2] `Done.tsx`: the uptime line under the summary, the
   freeze count and longest; the tick (N−1 → N, 180 ms accent, starts 750 ms
   after the seal, no spring, skipped under reduced motion) only when
   `useStreak().tick`; restart wording when the run restarted. `done.test.tsx`

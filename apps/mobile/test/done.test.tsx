@@ -5,7 +5,9 @@ import { SkinContext, readSkin, type Skin } from 'app';
 
 const mockKv = new Map<string, string>();
 let mockDaysDone = 3;
+let mockRecords: { day: string; status: 'done' | 'empty' }[] = [];
 jest.mock('../src/db', () => ({
+  dayRecords: jest.fn(() => mockRecords),
   getReviews: jest.fn(() => []),
   getKv: jest.fn((key: string) => mockKv.get(key) ?? null),
   setKv: jest.fn((key: string, value: string) => void mockKv.set(key, value)),
@@ -46,6 +48,39 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockKv.clear();
   mockDaysDone = 3;
+  mockRecords = [];
+});
+
+const days = (...list: string[]) => list.map((day) => ({ day, status: 'done' as const }));
+
+describe('Done uptime line (004 FR-010, US1, US2)', () => {
+  it('shows the streak, longest and freezes with dim pipes, and records the tick once', async () => {
+    mockRecords = days('2027-01-01', '2027-01-02', '2027-01-03');
+    await render(done());
+    expect(screen.getByTestId('uptime-days')).toHaveTextContent('uptime 3d');
+    expect(screen.getByTestId('uptime')).toHaveTextContent('uptime 3d | longest 3d | maintenance windows: 1');
+    expect(mockKv.get('streak_ticked')).toBe(DAY);
+  });
+
+  it('says restarted when today starts a new run', async () => {
+    mockRecords = days('2026-12-20', '2026-12-21', '2027-01-03');
+    await render(done());
+    expect(screen.getByTestId('uptime')).toHaveTextContent('uptime 1d | restarted | maintenance windows: 0');
+  });
+
+  it('says a maintenance window was earned on the 7th session', async () => {
+    mockRecords = days('2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03');
+    await render(done());
+    expect(screen.getByTestId('uptime')).toHaveTextContent('uptime 7d | longest 7d | maintenance windows: 2 | maintenance window earned');
+  });
+
+  it('uses the server streak when it is live and uses the Plain words', async () => {
+    mockRecords = days('2027-01-03');
+    mockKv.set('streak_server', JSON.stringify({ days: 12, freezes: 0, longest: 30, last_done_day: DAY, extended_today: true }));
+    await render(done('plain'));
+    expect(screen.getByTestId('uptime')).toHaveTextContent('12-day streak | Best 30 days | Freezes: 0');
+    expect(screen.getByTestId('uptime')).not.toHaveTextContent(/uptime|maintenance/);
+  });
 });
 
 describe('Done door card (006)', () => {

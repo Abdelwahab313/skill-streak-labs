@@ -12,7 +12,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { formatElapsed, nextSessionAt, payoffTimeline, summary, useCopy, useDoors, type DoorsFlow } from 'app';
+import { formatElapsed, nextSessionAt, payoffTimeline, summary, tokens, useCopy, useDoors, useStreak, type DoorsFlow, type StreakFlow } from 'app';
 import type { Verdict } from 'core';
 import * as auth from '../auth';
 import { Avatar } from '../components/Avatar';
@@ -103,6 +103,43 @@ function Frame({ children, onProfile }: { children: ReactNode; onProfile?: () =>
   );
 }
 
+// The uptime tick (design motion pass 2026-09-25): 750 ms after the seal, a 180 ms accent flash, no spring.
+const TICK_DELAY_MS = 750;
+const TICK_FLASH_MS = tokens.motion.transitionRange[1];
+const log = (name: string, value: number) => console.log(name, value);
+
+/** 004 FR-010: the streak under the summary; the number ticks once, only on the day it grew. */
+function Uptime({ flow, reduceMotion }: { flow: StreakFlow; reduceMotion: boolean }) {
+  const { t, labelFont } = useCopy();
+  const { streak, tick, restarted, earned } = flow;
+  const animate = tick && !reduceMotion;
+  const [shown, setShown] = useState(animate ? streak.days - 1 : streak.days);
+  const [flash, setFlash] = useState(false);
+  useEffect(() => {
+    if (!animate) return;
+    const at = payoffTimeline.durationMs + TICK_DELAY_MS;
+    const up = setTimeout(() => {
+      setShown(streak.days);
+      setFlash(true);
+    }, at);
+    const down = setTimeout(() => setFlash(false), at + TICK_FLASH_MS);
+    return () => {
+      clearTimeout(up);
+      clearTimeout(down);
+    };
+  }, [animate, streak.days]);
+  const rest = [restarted ? t('streak.restarted') : t('streak.longest', { days: streak.longest }), t('streak.freezes', { n: streak.freezes })];
+  if (earned) rest.push(t('streak.earned'));
+  return (
+    <Text testID="uptime" style={[typeStyle('meta', labelFont), styles.muted]}>
+      <Text testID="uptime-days" style={{ color: flash ? colors.accent : colors.text }}>
+        {t('streak.uptime', { days: shown })}
+      </Text>
+      {rest.map((part) => ` | ${part}`).join('')}
+    </Text>
+  );
+}
+
 /** 006: one fake door, last on the screen; words, one ring button, a hide link (FR-004–FR-008). */
 function DoorCard({ flow }: { flow: DoorsFlow }) {
   const { t, labelFont } = useCopy();
@@ -155,6 +192,7 @@ export function Done({ localDay, timeZone, onProfile }: DoneProps) {
   const { t, labelFont } = useCopy();
   const s = useMemo(() => summary(db.getReviews(localDay)), [localDay]);
   const doors = useDoors({ ports: { storage: db, auth }, day: localDay });
+  const streak = useStreak({ ports: { storage: db, log }, today: localDay });
   const seal = t('done.seal');
   return (
     <Frame onProfile={onProfile}>
@@ -162,6 +200,7 @@ export function Done({ localDay, timeZone, onProfile }: DoneProps) {
       <Text testID="summary" style={[typeStyle('summary', labelFont), styles.summary]}>
         {t('done.summary', { time: formatElapsed(s.elapsedSeconds), accuracy: s.accuracyPct })}
       </Text>
+      <Uptime flow={streak} reduceMotion={reduceMotion} />
       <Text style={[typeStyle('meta', labelFont), styles.muted]}>{t('done.today')}</Text>
       <Text testID="next-session" style={[typeStyle('meta', labelFont), styles.muted]}>
         {t('done.next', { time: nextSessionLabel(timeZone) })}

@@ -10,6 +10,7 @@ const mockKv = new Map<string, string>();
 const mockReviews = new Map<string, object[]>();
 
 jest.mock('../src/db', () => ({
+  dayRecords: jest.fn(() => []),
   openDb: jest.fn(),
   getActiveTracks: jest.fn(() => mockTracks),
   completeOnboarding: jest.fn((picks: { track: string; goal: string }[]) => {

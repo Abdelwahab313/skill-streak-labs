@@ -30,6 +30,12 @@ describe('useStreak (004 FR-010, US1 AS1–AS4)', () => {
     expect(mount(withDays(['2026-12-09'], ['2026-12-10']), '2026-12-10').result.current.tick).toBe(false);
   });
 
+  it('says a freeze was earned on the 7th session only', () => {
+    const seven = ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'];
+    expect(mount(withDays(seven), '2026-12-10').result.current.earned).toBe(true);
+    expect(mount(withDays(seven.slice(1)), '2026-12-10').result.current.earned).toBe(false);
+  });
+
   it('says restarted when today starts a new run after one ended', () => {
     const s = withDays(['2026-12-01', '2026-12-02', '2026-12-10']);
     const r = mount(s, '2026-12-10').result.current;
