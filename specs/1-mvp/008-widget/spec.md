@@ -458,6 +458,9 @@ shows; with `streak` absent from the record, the widget shows two lines.
   reserves the field only.
 - **Plain wordings** in FR-001 are the author's. Assumed; re-wordable without
   code change.
+- **T001 defaults applied 2026-09-30** (no owner answer within the day): the
+  eight `widget.*` wordings of data-model.md "Copy keys" as written, and system
+  monospaced / default fonts in the widget.
 
 ## Post-launch: iOS widget
 

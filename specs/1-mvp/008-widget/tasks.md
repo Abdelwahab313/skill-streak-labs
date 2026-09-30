@@ -80,7 +80,7 @@ files.
 
 ## Phase 0: User-owned inputs (start now; defaults apply)
 
-- [ ] T001 **User-owned decision** (defaults apply if unanswered within the day). Confirm or re-word: (a) the Plain wordings and the Terminal `uptime` word of the eight `widget.*` keys (data-model.md "Copy keys"); (b) system monospaced / default fonts in the widget instead of JetBrains Mono / Inter (spec FR-007). Record the answer as one line under spec.md Assumptions. **Blocks**: T003 wording only; nothing else. **Verify**: the line exists; `docs/design/copy/*.json` match it after T003.
+- [x] T001 **User-owned decision** (defaults apply if unanswered within the day). Confirm or re-word: (a) the Plain wordings and the Terminal `uptime` word of the eight `widget.*` keys (data-model.md "Copy keys"); (b) system monospaced / default fonts in the widget instead of JetBrains Mono / Inter (spec FR-007). Record the answer as one line under spec.md Assumptions. **Blocks**: T003 wording only; nothing else. **Verify**: the line exists; `docs/design/copy/*.json` match it after T003.
 
 ---
 
