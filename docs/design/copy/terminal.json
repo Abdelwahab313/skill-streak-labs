@@ -152,5 +152,13 @@
   "reminder.denied": "notifications are off in system settings",
   "reminder.settings": "open settings",
   "reminder.title": "session waiting",
-  "reminder.body": "today's cards are due"
+  "reminder.body": "today's cards are due",
+  "widget.title": "skillstreak",
+  "widget.due": "{n} due",
+  "widget.dueOne": "1 due",
+  "widget.done": "✔ exit 0",
+  "widget.nothing": "nothing due",
+  "widget.pending": "session ready",
+  "widget.none": "not started",
+  "widget.streak": "uptime {n}d"
 }

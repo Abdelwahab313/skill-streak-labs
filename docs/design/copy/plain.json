@@ -152,5 +152,13 @@
   "reminder.denied": "Notifications are off in system settings",
   "reminder.settings": "Open settings",
   "reminder.title": "Time for today's review",
-  "reminder.body": "Your cards for today are ready"
+  "reminder.body": "Your cards for today are ready",
+  "widget.title": "SkillStreak",
+  "widget.due": "{n} cards due",
+  "widget.dueOne": "1 card due",
+  "widget.done": "Done for today",
+  "widget.nothing": "Nothing due today",
+  "widget.pending": "Today's session is ready",
+  "widget.none": "Open to start",
+  "widget.streak": "{n}-day streak"
 }
