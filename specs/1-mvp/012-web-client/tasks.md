@@ -307,7 +307,7 @@ implemented and unit-tested; the content loader; the boot sequence.
   `visible` and on `focus`, once for both within 500 ms, not on `hidden`;
   `timeZone()` re-reads `Intl` (mock `resolvedOptions`). Then
   `apps/web/src/ports/{lifecycle,clock}.ts`. **Verify**: tests pass.
-- [ ] T015 [P] [US2] Confirm the posthog-js option names against the SDK
+- [x] T015 [P] [US2] Confirm the posthog-js option names against the SDK
   reference (`npx ctx7@latest docs /posthog/posthog-js "init options
   bootstrap distinctID person_profiles autocapture capture_pageview
   disable_session_recording request_batching offline queue"`; record the
@@ -319,7 +319,9 @@ implemented and unit-tested; the content loader; the boot sequence.
   when the SDK cannot, the module was built with `request_batching: false`
   and the test asserts that option). Then `apps/web/src/ports/analytics.ts`.
   **Verify**: test passes; `grep -rln "posthog-js" apps/web/src` is only
-  `src/ports/analytics.ts`.
+  `src/ports/analytics.ts`. Done 2026-09-30: ctx7 re-read; `POSTHOG_OPTIONS` now
+  `satisfies Partial<PostHogConfig>`, so a misspelt option fails typecheck;
+  `analytics.test.ts` passes after the install.
 - [x] T016 [US2] Write `apps/web/test/content/load.test.ts` first (mocked
   `fetch`, an in-memory `Cache` fake, the `FakeStorage` of
   `packages/app/test/fakes.ts` for the active tracks and `kv`; the loader

@@ -2,7 +2,7 @@
 // `posthog-js` import under apps/web/src. Two events, no identify, alias or group, and nothing
 // exported here ever throws (005 FR-019). The browser SDK keeps unsent events in memory only
 // (plan.md Claims), so batching is off: an event is sent at capture or lost, never queued.
-import posthog from 'posthog-js';
+import posthog, { type PostHogConfig } from 'posthog-js';
 import type { AnalyticsPort, StoragePort } from 'app';
 
 /** One done day, as the install-only record (005 contracts/api.md). */
@@ -22,7 +22,7 @@ export const POSTHOG_OPTIONS = {
   disable_surveys: true,
   advanced_disable_flags: true,
   request_batching: false,
-} as const;
+} as const satisfies Partial<PostHogConfig>;
 
 export type WebAnalytics = AnalyticsPort & { captureDayDone(day: WireInstallDay): void };
 
