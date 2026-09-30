@@ -217,8 +217,10 @@ implemented and unit-tested; the content loader; the boot sequence.
   `apps/web/src/storage/shims/{react-native,expo,SQLiteModule}.ts`, the
   worker entry `src/storage/sqlite.worker.ts`, the wasm-URL plugin and the
   aliases in `vite.config.ts` (plan.md "Storage on the web"), and
-  `src/storage/sqlite.ts` exporting `openSqlite(name): SqlDb` over
-  expo-sqlite's `openDatabaseSync`. Prove it in Chromium (a throwaway page
+  `src/storage/sqlite.ts` exporting `openSqlite(name): Promise<SqlDb>` over
+  expo-sqlite's `openDatabaseAsync` (awaited once so the worker and wasm are
+  up before the first synchronous call; the handle's methods stay
+  synchronous). Prove it in Chromium (a throwaway page
   under `src/storage/spike.html`, deleted after): open, `PRAGMA
   user_version`, create a table, insert, reload the page, read the row back;
   open the same page in a second tab and record what happens; measure 50
@@ -368,9 +370,10 @@ open, content cached and every port tested.
   `bytes` describe the exact text, concat equals `cards`) and
   `test_publish.py` cases (publish writes one `content.bundle` row per
   non-held track with the change set id; a rule failure leaves the table as
-  before; `bundle --draft` writes rows with `draft-<epoch>` and `check`
-  passes against a `content.json` built from the same rows; `check` fails
-  when a row's cards differ). Then `bank_bundle.track_bodies`,
+  before; `bundle --draft` writes rows with `draft-<epoch>` and `check
+  --draft` passes against a fresh build from the same rows (the draft has no
+  publish, so no `content.json` to compare with); `check` fails when a row's
+  cards differ). Then `bank_bundle.track_bodies`,
   `bank_db.write_bundles`/`read_bundles`, the `publish` step, the `bundle
   --draft` subcommand and the `check` assertions (contracts/content-api.md
   "`bank.py`"). Run `bank.py bundle --draft` on `ss-pg`. **Verify**:
@@ -378,7 +381,11 @@ open, content cached and every port tested.
   `TEST_DATABASE_URL` set; `psql "$DRAFT_READ_URL" -c "SELECT track,
   bank_version, card_count, bytes FROM content.bundle ORDER BY track"`
   lists 12 rows whose `card_count` sums to 4,417 and whose `bytes` equal
-  research.md section 11 within the `version`/`tracks` envelope.
+  research.md section 11 plus the `version`/`tracks` envelope plus the UTF-8
+  surplus of non-ASCII characters (section 11 counted characters).
+  Measured 2026-09-30 on `ss-pg` at `draft-1790711171` (= max
+  `updated_at` 2026-09-29T19:46:11Z): 12 rows, 4,417 cards, 6,392,373 bytes;
+  go 470,739 = 468,943 + 426 envelope + 1,370 UTF-8 surplus.
 - [ ] T023 [US2] Write `api/content_test.go` first (rows inserted by the
   test): manifest 200 with sorted tracks, `ETag` = `"<bank_version>"`,
   `Cache-Control: no-cache`, 304 on `If-None-Match`; track 200 with the

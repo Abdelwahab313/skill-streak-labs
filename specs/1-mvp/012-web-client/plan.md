@@ -151,18 +151,29 @@ Metro config.
 
 ### Storage on the web (spec FR-012; research.md section 2)
 
-`src/storage/sqlite.ts` exports `openSqlite(name): SqlDb`, the one place the
-engine choice lives. Path 1 (default): expo-sqlite's `openDatabaseSync(name)`
-through the Vite setup: `resolve.extensions` with `.web.js`/`.web.ts` first
-so `./ExpoSQLite` resolves to `ExpoSQLite.web.js`; aliases `react-native` →
-`src/storage/shims/react-native.ts` (`export const Platform = { OS: 'web' }`)
-and `expo` → `src/storage/shims/expo.ts` (`registerWebModule = (m) => m`,
-`class NativeModule {}`, `requireNativeModule = () => { throw }`); an alias
-`expo-sqlite/web/SQLiteModule` → `src/storage/shims/SQLiteModule.ts`, a copy
-of the original (30 lines differ) whose `getWorker` is `new
-Worker(new URL('./sqlite.worker.ts', import.meta.url), { type: 'module' })`;
-`src/storage/sqlite.worker.ts` = `import 'expo-sqlite/web/worker'` with a
-Vite plugin that resolves `./wa-sqlite/wa-sqlite.wasm` to `?url`. Path 2
+`src/storage/sqlite.ts` exports `openSqlite(name): Promise<SqlDb>`, the one
+place the engine choice lives. Path 1 (default): expo-sqlite's
+`openDatabaseAsync(name)` (the open is awaited so the worker and the wasm are
+ready before the first synchronous call, which would otherwise spin on the
+bridge until its timeout; every call after the open is the synchronous
+five-method handle) through the Vite setup in `vite.config.ts`:
+`resolve.extensions` with `.web.js`/`.web.ts` first; aliases `react-native` →
+`src/storage/shims/react-native.ts` (`Platform = { OS: 'web' }`), `expo`
+(exact) → `shims/expo.ts` (`NativeModule` with a small emitter,
+`registerWebModule` instantiates, `requireNativeModule` throws), `expo-asset`
+→ `shims/expo-asset.ts` (hooks.js imports it), `expo-sqlite-web` → the
+package's `web/` directory (its `exports` map exposes no `./web/*`); and a
+plugin `expo-sqlite-web` that (a) resolves the worker's `.wasm` import to
+`?url`, (b) replaces `./ExpoSQLite` (a `require()`-based picker) and
+`./SQLiteDevToolsClient` (`require('expo/devtools')`) imported from
+`expo-sqlite/build/` with shims, and (c) gives `web/wa-sqlite/wa-sqlite.js`,
+whose tail is `module.exports = Module` with no ESM export, an
+`export default Module`. `shims/SQLiteModule.ts` is the original module with
+`getWorker` = `new Worker(new URL('../sqlite.worker.ts', import.meta.url),
+{ type: 'module' })`; `src/storage/sqlite.worker.ts` = `import
+'expo-sqlite-web/worker'`. `define: { __DEV__: 'false' }` for
+`WorkerChannel.ts`; `optimizeDeps.exclude: ['expo-sqlite']` so the plugin
+sees the files in dev. Path 2
 (fallback, same `SqlDb`): `wa-sqlite@1.0.0` in a worker with our bridge
 (about 200 lines modelled on `WorkerChannel.ts`). T010 decides within one day
 and records the path in Claims. Whichever lands, the guard runs first:
@@ -429,7 +440,7 @@ None. Checked against the ADR bar (hard to reverse, viable alternatives):
 | Supported browsers: Chromium ≥ 108, Firefox ≥ 111, Safari ≥ 17 | Assumed; T046 (user-owned manual runs) |
 | Cloudflare Pages applies `_headers` and `_redirects` to a direct-upload project | Assumed; T044 |
 | supabase-js browser defaults | Verified: auth-js 2.117.2 `DEFAULT_OPTIONS` are `autoRefreshToken: true`, `persistSession: true`, `detectSessionInUrl: true`, `flowType: 'implicit'` (`node_modules/@supabase/auth-js/dist/module/GoTrueClient.js:17-21`); supabase-js 2.117.2 passes `auth` options through unchanged (`grep flowType dist/*.mjs` empty). The default flow is implicit, not PKCE, so T012 pins `flowType: 'pkce'` explicitly; 2026-09-30 |
-| posthog-js option names and offline queue behaviour | Assumed; T015 checks against the SDK reference |
+| posthog-js option names and offline queue behaviour | Verified: ctx7 `/posthog/posthog-js` (`packages/types/src/posthog-config.ts`, `packages/browser/src/posthog-core.ts`, `request-queue.ts`), 2026-09-30. Names: `api_host`, `person_profiles: 'always'`, `autocapture: false`, `capture_pageview: false` (default `'history_change'`), `capture_pageleave: false`, `disable_session_recording: true`, `disable_surveys: true`, `advanced_disable_flags: true` (not `advanced_disable_feature_flags`; the deprecated alias is `advanced_disable_decide`), `bootstrap: { distinctID, isIdentifiedID }`, `request_batching`. Queue: the request queue and retry queue are in memory; on `pagehide` they drain through `sendBeacon` and a failed send is logged and lost; nothing persists an unsent event across a reload and no API drops the queue. Final: `request_batching: false` (an event is sent at capture or lost; the loss shows as a source disagreement, 005 US3) and `dropQueuedEvents` is a no-op that the test pins to that option |
 | Gzip about 4:1 on track bodies; SC-006 budgets | Assumed; T040 |
 | The OPFS pool refuses a second tab cleanly | Assumed; T010 |
 | `verdict_ms` median under 100 ms through the worker bridge | Assumed; T039 |

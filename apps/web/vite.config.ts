@@ -1,5 +1,7 @@
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 
 // expo-sqlite's web bridge needs `SharedArrayBuffer`, which exists only under cross-origin
 // isolation (spec FR-012). In production `public/_headers` sets the same two headers.
@@ -11,6 +13,36 @@ const isolation = {
 // FR-022: the build fails when these are unset; the other two are optional.
 const REQUIRED = ['VITE_API_URL', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY'];
 
+const here = import.meta.dirname;
+const shims = resolve(here, 'src/storage/shims');
+const expoSqliteWeb = resolve(dirname(createRequire(import.meta.url).resolve('expo-sqlite/package.json')), 'web');
+
+// Storage on the web (plan.md "Storage on the web", Path 1): expo-sqlite's web module is written for
+// Metro. Three rewrites make it bundle: the wasm import becomes an asset URL, the two build files
+// that `require()` at run time are replaced by shims, and the wa-sqlite glue (a CommonJS-tailed
+// script) gets an ESM default export.
+const expoSqlite: Plugin = {
+  name: 'expo-sqlite-web',
+  enforce: 'pre',
+  async resolveId(source, importer) {
+    if (!importer) return null;
+    if (source.endsWith('.wasm') && importer.startsWith(expoSqliteWeb)) {
+      return this.resolve(`${source}?url`, importer, { skipSelf: true });
+    }
+    if (importer.includes('/expo-sqlite/build/')) {
+      if (source === './ExpoSQLite') return resolve(shims, 'ExpoSQLite.ts');
+      if (source === './SQLiteDevToolsClient') return resolve(shims, 'SQLiteDevToolsClient.ts');
+    }
+    return null;
+  },
+  transform(code, id) {
+    if (id === resolve(expoSqliteWeb, 'wa-sqlite/wa-sqlite.js')) {
+      return { code: `const module = {}; const exports = {};\n${code}\nexport default Module;`, map: null };
+    }
+    return null;
+  },
+};
+
 export default defineConfig(({ command, mode }) => {
   if (command === 'build') {
     const env = loadEnv(mode, process.cwd(), 'VITE_');
@@ -18,8 +50,18 @@ export default defineConfig(({ command, mode }) => {
     if (missing.length) throw new Error(`build needs ${missing.join(', ')} (see .env.example)`);
   }
   return {
-    plugins: [react()],
-    resolve: { extensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.js', '.json'] },
+    plugins: [react(), expoSqlite],
+    define: { __DEV__: 'false' },
+    resolve: {
+      extensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.js', '.json'],
+      alias: [
+        { find: 'react-native', replacement: resolve(shims, 'react-native.ts') },
+        { find: 'expo-asset', replacement: resolve(shims, 'expo-asset.ts') },
+        { find: 'expo-sqlite-web', replacement: expoSqliteWeb },
+        { find: /^expo$/, replacement: resolve(shims, 'expo.ts') },
+      ],
+    },
+    optimizeDeps: { exclude: ['expo-sqlite'] },
     server: { headers: isolation },
     preview: { headers: isolation },
   };

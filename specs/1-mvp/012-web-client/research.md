@@ -201,9 +201,11 @@ host, no autocapture, no page views, no replay, disabled when keyless
 are Assumed by name (`bootstrap: { distinctID, isIdentifiedID: false }`,
 `person_profiles: 'always'`, `autocapture: false`, `capture_pageview: false`,
 `capture_pageleave: false`, `disable_session_recording: true`,
-`disable_surveys: true`, `advanced_disable_feature_flags: true`,
-`api_host: 'https://eu.i.posthog.com'`); the analytics task confirms each
-against the SDK's config reference through ctx7 before writing the module.
+`disable_surveys: true`, `advanced_disable_flags: true`,
+`api_host: 'https://eu.i.posthog.com'`); confirmed against the SDK's config
+reference through ctx7 on 2026-09-30 (plan.md Claims: the flags option is
+`advanced_disable_flags`; `request_batching: false` because the browser queue
+is memory-only).
 
 Two behaviours the mobile SDK has and the browser SDK may not: a persisted
 offline queue and a way to drop it (005 FR-019, FR-028). If the browser SDK
