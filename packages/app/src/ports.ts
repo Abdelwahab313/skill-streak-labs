@@ -46,6 +46,8 @@ export interface AnswerResult {
   done: boolean;
 }
 
+export type Door = 'pro' | 'team';
+
 /** The learner database. Mobile: expo-sqlite (`db.ts`). Web (012): browser storage. */
 export interface StoragePort {
   getActiveTracks(): ActiveTrack[];
@@ -67,6 +69,10 @@ export interface StoragePort {
   wipeLocal(): void;
   /** Rows not yet uploaded; shown before sign-out (003 US4 AS1). */
   unsyncedCount(): number;
+  // 006 payer signals (005 FR-022 functions; the only writes 006 makes)
+  recordFakeDoorTap(door: Door): void;
+  recordInvite(door: Door, email: string): void;
+  recordWorkDomain(domain: string): void;
 }
 
 // ------------------------------------------------------------------- auth

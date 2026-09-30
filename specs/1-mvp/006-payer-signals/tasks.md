@@ -94,7 +94,7 @@ green on `main` before the first 006 commit.
 **Purpose**: the schedule, the two reducers, the two hooks, the port
 additions, tested with no renderer.
 
-- [ ] T001 [US1] [US2] Add the three methods of contracts/flows.ts
+- [x] T001 [US1] [US2] Add the three methods of contracts/flows.ts
   `StoragePort006` to `packages/app/src/ports.ts` `StoragePort` (with the
   comment "006 payer signals (005 FR-022 functions; the only writes 006
   makes)"), and to `packages/app/test/fakes.ts`'s in-memory storage as

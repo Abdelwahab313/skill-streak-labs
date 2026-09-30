@@ -3,7 +3,7 @@
 // typed fail not yet overruled, completeOnboarding() replaces the active rows.
 import { schedule, type ActiveTrack, type Goal, type Input, type Verdict } from 'core';
 import type {
-  AnalyticsPort, AnswerArgs, AnswerResult, AuthPort, CardState, ClockPort, LifecyclePort, Me, NetworkPort, Ports,
+  AnalyticsPort, AnswerArgs, AnswerResult, AuthPort, CardState, ClockPort, Door, LifecyclePort, Me, NetworkPort, Ports,
   Review, Session, SignInMethod, StoragePort, SyncStatus,
 } from '../src/ports';
 
@@ -15,6 +15,12 @@ export class FakeStorage implements StoragePort {
   kv = new Map<string, string>();
   events: string[] = [];
   unsynced = 0;
+  /** 006 payer-signal writes, recorded and never read back (spec FR-013). */
+  calls: { recordFakeDoorTap: Door[]; recordInvite: [Door, string][]; recordWorkDomain: string[] } = {
+    recordFakeDoorTap: [],
+    recordInvite: [],
+    recordWorkDomain: [],
+  };
   private nextId = 1;
   /** Card id -> input, so `overrule` can apply the typed-only rule like db.ts's caller does. */
   inputs = new Map<string, Input>();
@@ -108,6 +114,15 @@ export class FakeStorage implements StoragePort {
   }
   unsyncedCount() {
     return this.unsynced;
+  }
+  recordFakeDoorTap(door: Door) {
+    this.calls.recordFakeDoorTap.push(door);
+  }
+  recordInvite(door: Door, email: string) {
+    this.calls.recordInvite.push([door, email]);
+  }
+  recordWorkDomain(domain: string) {
+    this.calls.recordWorkDomain.push(domain);
   }
 }
 
