@@ -144,7 +144,8 @@ the same sign-in method creates a new, empty account.
 2. **Given** a learner signed out, **When** they sign in again to the same
    account, **Then** they continue on the same local record and any records
    still unsynced are uploaded; signing in to a different account that has data
-   follows FR-012.
+   follows FR-012, and no learner batch reaches that account until it is linked
+   and the learner's FR-012 choice is recorded.
 3. **Given** a signed-in learner, **When** they confirm account deletion,
    **Then** the server immediately and permanently deletes their account and
    every row attributed to them, and the app returns to the fresh-install

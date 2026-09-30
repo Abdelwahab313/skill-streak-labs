@@ -83,6 +83,19 @@ export function noteTimeZone(zone: string, now: Date): void {
   setKv('tz_since', String(now.getTime()));
 }
 
+/** The auth subject of a JWT access token, read without verification (the API verifies); null if not a JWT. */
+function subjectOf(token: string | null): string | null {
+  try {
+    const part = token?.split('.')[1];
+    if (!part) return null;
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '='));
+    const sub = JSON.parse(json).sub;
+    return typeof sub === 'string' ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createSync(deps: SyncDeps) {
   // Called unbound: a browser's `fetch` throws "Illegal invocation" when called as a method of `deps`.
   const doFetch = deps.fetch;
@@ -232,7 +245,20 @@ export function createSync(deps: SyncDeps) {
     // to an account before this install is linked to it (003 plan.md "After sign-in" sets
     // `kv.learner_id`): a fresh device that already holds a session, such as a browser landing on the
     // OAuth callback, would otherwise replace the account's active tracks with its empty list.
-    if (getKv('learner_id') === null) return;
+    // The same holds after signing in to a different account: until putMe links this install under the
+    // new token's subject, and until the learner's keep-which choice records that learner in
+    // `kv.learner_id`, a batch would replace the new account's tracks with this device's.
+    const learnerId = getKv('learner_id');
+    if (learnerId === null) return;
+    const sub = subjectOf(await auth.accessToken());
+    if (getKv('link_sub') === null && sub !== null) {
+      // A link recorded before `link_sub` existed: adopt the current session as its owner, once.
+      setKv('link_sub', sub);
+      setKv('link_learner', learnerId);
+    }
+    if (sub !== null && sub !== getKv('link_sub')) return;
+    const linkLearner = getKv('link_learner');
+    if (linkLearner !== null && linkLearner !== learnerId) return;
     let limit = BATCH;
     for (;;) {
       const batch = pendingBatch(limit);
@@ -283,7 +309,10 @@ export function createSync(deps: SyncDeps) {
 
   /** Creates the learner if missing and links this install (FR-017). Call after every sign-in. */
   async function putMe(): Promise<Me> {
+    const sub = subjectOf(await auth.accessToken());
     const me = await request<Me>('PUT', '/v1/me', { install_id: getKv('install_id') });
+    if (sub !== null) setKv('link_sub', sub);
+    setKv('link_learner', me.learner_id);
     adopt(me.summary);
     return me;
   }

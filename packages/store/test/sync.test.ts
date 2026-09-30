@@ -335,6 +335,51 @@ describe('linking (003 plan.md "After sign-in")', () => {
     expect(unsynced().review).toBe(2);
     expect(getSyncStatus()).toBe('ok');
   });
+
+  const jwt = (sub: string) => `h.${Buffer.from(JSON.stringify({ sub })).toString('base64url')}.s`;
+  const me = (learner: string) => reply(200, { learner_id: learner, summary: { days_done: 3, active_tracks: ['k8s'] } });
+
+  it('after sign-out and sign-in to another account, nothing reaches that account before putMe links it', async () => {
+    (auth.accessToken as Mock).mockResolvedValue(jwt('sub-a'));
+    replies = [me('L1')];
+    await putMe();
+    seedDone();
+    (auth.accessToken as Mock).mockResolvedValue(jwt('sub-b'));
+    calls = [];
+    replies = [reply(200)];
+    await syncNow();
+    expect(urls()).toEqual(['/v1/install/sync']);
+    expect(unsynced().review).toBe(2);
+  });
+
+  it('while the learner chooses which data to keep, the new account receives no batch; after the choice it does', async () => {
+    seedDone();
+    (auth.accessToken as Mock).mockResolvedValue(jwt('sub-b'));
+    replies = [me('L2')];
+    await putMe();
+    calls = [];
+    replies = [reply(200)];
+    await syncNow();
+    expect(urls()).toEqual(['/v1/install/sync']);
+    expect(unsynced().review).toBe(2);
+
+    raw.runSync(`UPDATE kv SET value = 'L2' WHERE key = 'learner_id'`);
+    calls = [];
+    await syncNow();
+    expect(urls()).toContain('/v1/sync');
+    expect(unsynced().review).toBe(0);
+  });
+
+  it('signing in again to the same account keeps syncing', async () => {
+    (auth.accessToken as Mock).mockResolvedValue(jwt('sub-a'));
+    replies = [me('L1')];
+    await putMe();
+    seedDone();
+    calls = [];
+    replies = [reply(200)];
+    await syncNow();
+    expect(urls()).toEqual(['/v1/install/sync', '/v1/sync']);
+  });
 });
 
 describe('install upload and events (005 FR-003, FR-017, FR-021)', () => {

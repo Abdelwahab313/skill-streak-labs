@@ -209,8 +209,12 @@ review) and `before` for `review.card_before`.
 
 - **KeepWhich** (`src/screens/KeepWhich.tsx`) shows both summaries.
   "This phone" → `DELETE /v1/me/data`, set every row `synced = 0`, sync.
-  "The account" → restore. Nothing changes until the learner picks one, and
-  sync is paused while the screen is open so no row reaches the account first.
+  "The account" → restore. Nothing changes until the learner picks one. The
+  sync engine sends no learner batch while `kv.learner_id` differs from the
+  learner the last `PUT /v1/me` returned (`kv.link_learner`), or while the
+  session's JWT subject differs from the one that made that call
+  (`kv.link_sub`), so no row reaches the account first, including between a
+  sign-in to another account and its `PUT /v1/me`.
 - **Onboarding** step 1 gets a `have an account? sign in` link (US3 AS1). A
   restore fills `active_track`, so the gate in `App.tsx` passes.
 - **Profile** gets an `account` row: signed out → SignIn; signed in → the
