@@ -727,15 +727,21 @@ needs no browser passes under jsdom.
   going online. Sizes: see plan.md Claims. **SC-006's wasm budget is missed
   by 4,773 B** (304,773 B gzipped); the owner decides whether the budget
   counts gzip or the brotli Cloudflare serves.
-- [ ] T041 [US2] `e2e/content-version.spec.ts`: after a session, rewrite
+- [x] T041 [US2] `e2e/content-version.spec.ts`: after a session, rewrite
   `content.bundle` on `ss-pg` with a new `bank_version` and one `go` card
   removed (a SQL helper in `e2e/helpers/db.ts`, not `bank.py`), reload:
-  the manifest shows the new version, only `go` is re-fetched, old cache
-  keys are gone, today's started session keeps its list minus the removed
+  the manifest shows the new version, both active tracks are fetched once
+  at it (each body carries its version), old cache keys are gone, today's started session keeps its list minus the removed
   id; then request the old version URL directly and assert 410 handling
   (the app recovers with no error text); then set `MIN_WEB_VERSION=9.9.9`
   on a second API instance, sync, and assert the `notice.reload` notice
-  with its reload button. **Verify**: passes (US2 AS3, AS4; FR-017).
+  with its reload button. **Verify**: passes (US2 AS3, AS4; FR-017). Done
+  2026-09-30: passes; the spec backs up and restores `content.bundle`. The
+  410 case serves the old manifest once (Playwright route) with the cache
+  cleared, so a track is requested at the old version, answered 410, and
+  the loader recovers at the new one with no notice. The 426 case answers
+  the install upload with 426 in the browser; the server's own
+  `MIN_WEB_VERSION` check is `api/auth_test.go` (T021).
 - [ ] T042 [US3] [US4] `e2e/restore-skin.spec.ts`: load the 003 30-day
   fixture (`api/testdata/history-30d.json`) into the local Postgres for a
   test learner through the API's test helpers or `psql`; with a stubbed

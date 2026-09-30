@@ -199,8 +199,9 @@ before compression. Set the browser offline, answer five cards, set it
 online: the five reviews reach the local API within 60 s (003 SC-004). Then
 publish a change set that retires one `go` question into the draft, re-run
 `bank.py bundle --draft`, reload the app: the manifest shows the new
-`bank_version`, only `go` is re-fetched, and the retired card is gone from
-the next session.
+`bank_version`, `go` and `linux` are fetched once each at the new version
+(every track body carries its `version`, so a new version is a new URL for
+every track), and the retired card is gone from the next session.
 
 **Acceptance Scenarios**:
 
