@@ -41,6 +41,17 @@ func countInstallRows(t *testing.T, table, install string) int {
 	return n
 }
 
+func ptr(s string) *string { return &s }
+
+func installPlatform(t *testing.T, install string) *string {
+	t.Helper()
+	var p *string
+	if err := testPool.QueryRow(context.Background(), "SELECT platform FROM install WHERE id = $1", install).Scan(&p); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
 func TestInstall(t *testing.T) {
 	h, _ := newTestAPI(t, "")
 	ctx := context.Background()
@@ -200,6 +211,21 @@ func TestInstall(t *testing.T) {
 		testPool.QueryRow(ctx, "SELECT learner_id::text FROM install WHERE id = $1", linked).Scan(&owner)
 		if owner == nil || *owner != learner {
 			t.Errorf("link changed to %v", owner)
+		}
+	})
+
+	// 012 FR-020: install.platform is set at first sight and never moves.
+	t.Run("platform stored at first sight", func(t *testing.T) {
+		web, ios, odd := newID(), newID(), newID()
+		for _, c := range []struct{ install, platform string }{{web, "web"}, {ios, "ios"}, {ios, "web"}, {odd, "tv"}} {
+			if res := postInstall(t, h, installBody(c.install, threeDays[:1], nil), withPlatform(c.platform)); res.status != http.StatusOK {
+				t.Fatalf("%s as %s: %d %s", c.install, c.platform, res.status, res.raw)
+			}
+		}
+		for install, want := range map[string]*string{web: ptr("web"), ios: ptr("ios"), odd: nil} {
+			if got := installPlatform(t, install); (got == nil) != (want == nil) || (got != nil && *got != *want) {
+				t.Errorf("%s: platform %v, want %v", install, deref(got), deref(want))
+			}
 		}
 	})
 

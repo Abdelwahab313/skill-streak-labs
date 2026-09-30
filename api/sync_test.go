@@ -325,6 +325,33 @@ func TestSync(t *testing.T) {
 		}
 	})
 
+	// 012 FR-020: web is a platform on the learner (every sync) and the install (first sight).
+	t.Run("web platform on learner and install", func(t *testing.T) {
+		learner, install, other := newID(), newID(), newID()
+		tok := f.token(t, learner, nil)
+		if res := call(t, h, "PUT", "/v1/me", tok, map[string]string{"install_id": install}, withPlatform("web")); res.status != http.StatusOK {
+			t.Fatalf("PUT /v1/me: %d %s", res.status, res.raw)
+		}
+		if res := call(t, h, "POST", "/v1/sync", tok, emptyBatch(other), withPlatform("web")); res.status != http.StatusOK {
+			t.Fatalf("sync: %d %s", res.status, res.raw)
+		}
+		var platform *string
+		testPool.QueryRow(ctx, "SELECT platform FROM learner WHERE id = $1", learner).Scan(&platform)
+		if platform == nil || *platform != "web" {
+			t.Errorf("learner.platform %v, want web", deref(platform))
+		}
+		for _, id := range []string{install, other} {
+			if got := installPlatform(t, id); got == nil || *got != "web" {
+				t.Errorf("install %s platform %v, want web", id, deref(got))
+			}
+		}
+		// A later sign-in from a phone on the same install keeps the first platform.
+		call(t, h, "PUT", "/v1/me", tok, map[string]string{"install_id": install}, withPlatform("ios"))
+		if got := installPlatform(t, install); got == nil || *got != "web" {
+			t.Errorf("install platform moved to %v", deref(got))
+		}
+	})
+
 	t.Run("an invalid item rejects the whole batch", func(t *testing.T) {
 		learner := newID()
 		tok := signUp(t, h, f, learner, newID())

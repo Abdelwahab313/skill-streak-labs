@@ -157,7 +157,7 @@ implemented and unit-tested; the content loader; the boot sequence.
   `apps/web/**` and `packages/store/**` only; the pnpm peer warning for
   `expo-sqlite` (`expo`, `react-native`) is the only warning (plan.md
   Conflicts 2).
-- [ ] T006 [P] [US4] Write `scripts/design-tokens-to-css.mjs` (node, no
+- [x] T006 [P] [US4] Write `scripts/design-tokens-to-css.mjs` (node, no
   dependencies): reads `docs/design/tokens.json`, runs the 30-line
   structural check copied from `packages/app/test/tokens.test.ts`, and
   writes `apps/web/src/styles/tokens.css` per data-model.md "tokens.css
@@ -345,7 +345,7 @@ open, content cached and every port tested.
   then no pending). **Verify**: `go -C api test ./... -run
   'Migrations|ContentSchema'` passes; `go -C api run . migrate` on `ss-pg`
   applies 00005 and a second run has nothing pending.
-- [ ] T021 [US5] [US3] Write tests first in `api/cors_test.go` (preflight
+- [x] T021 [US5] [US3] Write tests first in `api/cors_test.go` (preflight
   from `WEB_ORIGIN` → 204 with the five headers and `Vary: Origin`; a GET
   with that `Origin` → `Access-Control-Allow-Origin` exact; another origin →
   no CORS headers; `WEB_ORIGIN` unset → none), in `api/auth_test.go`

@@ -81,6 +81,33 @@ func TestAuth(t *testing.T) {
 		}
 	})
 
+	// 012: X-Platform: web is checked against MIN_WEB_VERSION; everything else keeps MIN_APP_VERSION.
+	t.Run("web version check", func(t *testing.T) {
+		h, _, _ := newTestAPIConfig(t, config{MinAppVersion: "1.0.0", MinWebVersion: "2.0.0"})
+		for _, route := range [][2]string{{"GET", "/v1/me/export"}, {"POST", "/v1/install/sync"}} {
+			res := call(t, h, route[0], route[1], "", nil, withPlatform("web"), withVersion("1.5.0"))
+			if res.status != http.StatusUpgradeRequired || res.errorCode() != "app_too_old" {
+				t.Errorf("web 1.5.0 %s: got %d %s, want 426 app_too_old", route[1], res.status, res.raw)
+			}
+		}
+		if res := call(t, h, "GET", "/v1/me/export", "", nil, withPlatform("web"), withVersion("2.0.0")); res.status == http.StatusUpgradeRequired {
+			t.Errorf("web 2.0.0: got 426")
+		}
+		if res := call(t, h, "GET", "/v1/me/export", "", nil, withPlatform("ios"), withVersion("1.5.0")); res.status == http.StatusUpgradeRequired {
+			t.Errorf("ios 1.5.0 under MIN_APP_VERSION 1.0.0: got 426")
+		}
+	})
+
+	t.Run("web is unchecked while MIN_WEB_VERSION is unset", func(t *testing.T) {
+		h, _, _ := newTestAPIConfig(t, config{MinAppVersion: "1.0.0"})
+		if res := call(t, h, "GET", "/v1/me/export", "", nil, withPlatform("web"), withVersion("0.0.1")); res.status != http.StatusUnauthorized {
+			t.Errorf("web 0.0.1: got %d %s, want to pass the version check", res.status, res.raw)
+		}
+		if res := call(t, h, "GET", "/v1/me/export", "", nil, withPlatform("android"), withVersion("0.0.1")); res.status != http.StatusUpgradeRequired {
+			t.Errorf("android 0.0.1: got %d, want 426", res.status)
+		}
+	})
+
 	t.Run("healthz needs no token", func(t *testing.T) {
 		res := call(t, h, "GET", "/healthz", "", nil, withVersion(""))
 		if res.status != http.StatusOK {

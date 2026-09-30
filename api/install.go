@@ -133,7 +133,7 @@ func (s *server) postInstallSync(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		if err := q.EnsureInstall(ctx, sqlc.EnsureInstallParams{ID: p.install}); err != nil {
+		if err := q.EnsureInstall(ctx, sqlc.EnsureInstallParams{ID: p.install, Platform: platformOf(r)}); err != nil {
 			return err
 		}
 		if err := batchErr(q.InsertInstallDay(ctx, p.days).Exec); err != nil {

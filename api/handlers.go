@@ -26,6 +26,8 @@ type server struct {
 	keyfunc       jwt.Keyfunc
 	issuer        string
 	minAppVersion string
+	minWebVersion string // 012: for X-Platform: web
+	webOrigin     string // 012: CORS origin; empty means no CORS
 	supabase      *supabaseAdmin
 	posthog       *posthogAPI // nil when POSTHOG_* is unset
 	siteURL       string      // 007: where the beta form is redirected back to
@@ -44,6 +46,8 @@ func newServer(ctx context.Context, pool *pgxpool.Pool, cfg config) (*server, er
 		keyfunc:       k.Keyfunc,
 		issuer:        base + "/auth/v1",
 		minAppVersion: cfg.MinAppVersion,
+		minWebVersion: cfg.MinWebVersion,
+		webOrigin:     strings.TrimSuffix(cfg.WebOrigin, "/"),
 		supabase:      &supabaseAdmin{baseURL: base, secretKey: cfg.SupabaseSecretKey, client: &http.Client{Timeout: 10 * time.Second}},
 		posthog:       newPosthogAPI(cfg),
 		siteURL:       strings.TrimSuffix(cfg.SiteURL, "/"),
@@ -61,7 +65,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("DELETE /v1/me", s.authed(true, s.deleteMe))
 	mux.HandleFunc("POST /v1/install/sync", s.postInstallSync) // no sign-in (005 FR-001)
 	mux.HandleFunc("POST /v1/beta/signup", s.postBetaSignup)   // browser form: no sign-in, no version check (007)
-	return mux
+	return withCORS(mux, s.webOrigin)
 }
 
 func writeError(w http.ResponseWriter, status int, code string) {
@@ -111,7 +115,7 @@ func (s *server) putMe(w http.ResponseWriter, r *http.Request, learner pgtype.UU
 		if err := q.CreateLearner(ctx, learner); err != nil {
 			return err
 		}
-		return q.LinkInstall(ctx, sqlc.LinkInstallParams{InstallID: install, LearnerID: learner})
+		return q.LinkInstall(ctx, sqlc.LinkInstallParams{InstallID: install, LearnerID: learner, Platform: platformOf(r)})
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "server_error")
@@ -330,8 +334,7 @@ func (s *server) postSync(w http.ResponseWriter, r *http.Request, learner pgtype
 		return
 	}
 
-	platform := r.Header.Get("X-Platform")
-	platformText := pgtype.Text{String: platform, Valid: platform == "ios" || platform == "android"}
+	platform := platformOf(r)
 	appVersion := r.Header.Get("X-App-Version")
 
 	ctx := r.Context()
@@ -340,7 +343,7 @@ func (s *server) postSync(w http.ResponseWriter, r *http.Request, learner pgtype
 		if err := q.LockLearner(ctx, uuid.UUID(learner.Bytes).String()); err != nil {
 			return err
 		}
-		if err := q.LinkInstallIfUnlinked(ctx, sqlc.LinkInstallIfUnlinkedParams{InstallID: p.install, LearnerID: learner}); err != nil {
+		if err := q.LinkInstallIfUnlinked(ctx, sqlc.LinkInstallIfUnlinkedParams{InstallID: p.install, LearnerID: learner, Platform: platform}); err != nil {
 			return err
 		}
 		if err := batchErr(q.UpsertReview(ctx, p.reviews).Exec); err != nil {
@@ -376,7 +379,7 @@ func (s *server) postSync(w http.ResponseWriter, r *http.Request, learner pgtype
 			}
 		}
 		return q.UpdateLearnerSync(ctx, sqlc.UpdateLearnerSyncParams{
-			AppVersion: pgtype.Text{String: appVersion, Valid: appVersion != ""}, Platform: platformText, ID: learner,
+			AppVersion: pgtype.Text{String: appVersion, Valid: appVersion != ""}, Platform: platform, ID: learner,
 		})
 	})
 	if err != nil {

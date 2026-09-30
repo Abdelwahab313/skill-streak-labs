@@ -102,19 +102,22 @@ func newTestAPI(t *testing.T, minAppVersion string) (http.Handler, *fakeSupabase
 // newTestAPIWith also wires a fake PostHog when ph is not nil, with a short client timeout.
 func newTestAPIWith(t *testing.T, minAppVersion string, ph *fakePostHog) (http.Handler, *fakeSupabase, *server) {
 	t.Helper()
-	f := newFakeSupabase(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-	cfg := config{
-		SupabaseURL:       f.URL,
-		SupabaseSecretKey: testSecretKey,
-		MinAppVersion:     minAppVersion,
-		SiteURL:           testSiteURL,
-	}
+	cfg := config{MinAppVersion: minAppVersion}
 	if ph != nil {
 		cfg.PostHogHost, cfg.PostHogProjectID, cfg.PostHogKey = ph.URL, testPostHogProject, testPostHogKey
 		cfg.PostHogTimeout = 200 * time.Millisecond
 	}
+	return newTestAPIConfig(t, cfg)
+}
+
+// newTestAPIConfig wires cfg (the Supabase and site values are filled in) to the shared
+// test database and a fake Supabase.
+func newTestAPIConfig(t *testing.T, cfg config) (http.Handler, *fakeSupabase, *server) {
+	t.Helper()
+	f := newFakeSupabase(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	cfg.SupabaseURL, cfg.SupabaseSecretKey, cfg.SiteURL = f.URL, testSecretKey, testSiteURL
 	s, err := newServer(ctx, testPool, cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -124,6 +127,7 @@ func newTestAPIWith(t *testing.T, minAppVersion string, ph *fakePostHog) (http.H
 
 type response struct {
 	status int
+	header http.Header
 	body   map[string]any
 	raw    []byte
 }
@@ -136,6 +140,10 @@ func (r response) errorCode() string {
 type reqOpt func(*http.Request)
 
 func withVersion(v string) reqOpt { return func(r *http.Request) { r.Header.Set("X-App-Version", v) } }
+
+func withPlatform(p string) reqOpt { return func(r *http.Request) { r.Header.Set("X-Platform", p) } }
+
+func withHeader(k, v string) reqOpt { return func(r *http.Request) { r.Header.Set(k, v) } }
 
 func call(t *testing.T, h http.Handler, method, path, token string, body any, opts ...reqOpt) response {
 	t.Helper()
@@ -162,7 +170,7 @@ func call(t *testing.T, h http.Handler, method, path, token string, body any, op
 	}
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
-	res := response{status: rec.Code, raw: rec.Body.Bytes()}
+	res := response{status: rec.Code, header: rec.Header(), raw: rec.Body.Bytes()}
 	if len(res.raw) > 0 {
 		json.Unmarshal(res.raw, &res.body)
 	}

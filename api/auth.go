@@ -39,14 +39,27 @@ func (s *server) authed(allowNewLearner bool, h authedHandler) http.Handler {
 	})
 }
 
-// versionOK answers 426 and returns false when the app is older than MIN_APP_VERSION.
-// It runs before any token check, on authed routes and on the account-free install route.
+// versionOK answers 426 and returns false when the client is older than its minimum:
+// MIN_WEB_VERSION for X-Platform: web, MIN_APP_VERSION for everything else (012). It runs
+// before any token check, on authed routes and on the account-free install route.
 func (s *server) versionOK(w http.ResponseWriter, r *http.Request) bool {
-	if s.minAppVersion != "" && versionLess(r.Header.Get("X-App-Version"), s.minAppVersion) {
+	min := s.minAppVersion
+	if r.Header.Get("X-Platform") == "web" {
+		min = s.minWebVersion
+	}
+	if min != "" && versionLess(r.Header.Get("X-App-Version"), min) {
 		writeError(w, http.StatusUpgradeRequired, "app_too_old")
 		return false
 	}
 	return true
+}
+
+var platforms = map[string]bool{"ios": true, "android": true, "web": true}
+
+// platformOf is the request's X-Platform when it is one the schema accepts, else NULL.
+func platformOf(r *http.Request) pgtype.Text {
+	p := r.Header.Get("X-Platform")
+	return pgtype.Text{String: p, Valid: platforms[p]}
 }
 
 func (s *server) verifyToken(r *http.Request) (pgtype.UUID, bool) {

@@ -36,6 +36,10 @@ type config struct {
 	PostHogTimeout   time.Duration // zero means 5 s
 	// The static site's origin, no trailing slash (007 contracts/api.md "Config").
 	SiteURL string
+	// The web client's origin for CORS and its minimum version (012 contracts/content-api.md
+	// "Config"); both optional.
+	WebOrigin     string
+	MinWebVersion string
 }
 
 func loadConfig() config {
@@ -50,6 +54,8 @@ func loadConfig() config {
 		PostHogProjectID:   os.Getenv("POSTHOG_PROJECT_ID"),
 		PostHogKey:         os.Getenv("POSTHOG_PERSONAL_API_KEY"),
 		SiteURL:            strings.TrimSuffix(os.Getenv("SITE_URL"), "/"),
+		WebOrigin:          strings.TrimSuffix(os.Getenv("WEB_ORIGIN"), "/"),
+		MinWebVersion:      os.Getenv("MIN_WEB_VERSION"),
 	}
 	if c.MigrateDatabaseURL == "" {
 		c.MigrateDatabaseURL = c.DatabaseURL
