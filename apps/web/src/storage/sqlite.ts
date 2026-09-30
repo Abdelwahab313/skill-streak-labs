@@ -4,16 +4,7 @@
 // synchronous call, which would otherwise spin on the bridge until its timeout; every call after
 // that is the five-method handle the store binds.
 import { openDatabaseAsync } from 'expo-sqlite';
-
-// Until T008 lands `packages/store/src/sqlite.ts`, the handle is declared here with the same shape.
-export type SqlParam = string | number | null;
-export interface SqlDb {
-  execSync(sql: string): void;
-  runSync(sql: string, ...params: SqlParam[]): { lastInsertRowId: number; changes: number };
-  getFirstSync<T>(sql: string, ...params: SqlParam[]): T | null;
-  getAllSync<T>(sql: string, ...params: SqlParam[]): T[];
-  withTransactionSync(task: () => void): void;
-}
+import type { SqlDb } from 'store';
 
 /** Thrown when another tab holds the OPFS access-handle pool (spec edge case "Two tabs at once"). */
 export class OtherTabError extends Error {}

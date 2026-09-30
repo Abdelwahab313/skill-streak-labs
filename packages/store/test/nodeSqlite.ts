@@ -1,10 +1,12 @@
 // The five-method handle over Node's built-in node:sqlite, so the store's SQL and transactions run
 // for real in tests. `raw` is the underlying database, for assertions on the schema.
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 import type { SqlDb, SqlParam } from '../src/sqlite';
 
 export function openNodeDb(): SqlDb & { raw: DatabaseSync } {
-  const sqlite = new DatabaseSync(':memory:');
+  // Loaded at run time: a static import breaks under jsdom test environments, which bundle for the browser.
+  const { DatabaseSync: Database } = process.getBuiltinModule('node:sqlite');
+  const sqlite = new Database(':memory:');
   return {
     raw: sqlite,
     execSync: (sql) => sqlite.exec(sql),

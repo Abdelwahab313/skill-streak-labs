@@ -265,7 +265,7 @@ implemented and unit-tested; the content loader; the boot sequence.
   `expo-sqlite-web`, the glue transform matches the id without `?v=`, the
   worker module keeps its side effects. The wasm is 304,273 B gzipped,
   4,273 B over SC-006's 300 KB wasm budget (T040 measures the final value).
-- [ ] T011 [US1] Write `apps/web/src/storage/db.ts`: `openStore()` runs the
+- [x] T011 [US1] Write `apps/web/src/storage/db.ts`: `openStore()` runs the
   guard order (`crossOriginIsolated`, `SharedArrayBuffer`,
   `navigator.storage.getDirectory`), then `bind(openSqlite('skillstreak.db'))`,
   `openDb()`, `navigator.storage.persist?.()` (result ignored), returning
@@ -275,7 +275,11 @@ implemented and unit-tested; the content loader; the boot sequence.
   `packages/store/test/nodeSqlite.ts` bound in place of `openSqlite`):
   `openDb` migrates to 4, `kv.install_id` exists, `answer` then `getReviews`
   round trip; the guard returns `'headers'` when `crossOriginIsolated` is
-  false. **Verify**: test passes; `pnpm --filter web typecheck` exits 0.
+  false. **Verify**: test passes; `pnpm --filter web typecheck` exits 0. Done
+  2026-09-30: 5 cases (guard `headers`, `browser`, `otherTab` from
+  `OtherTabError`, the bound store migrating with an install id and an
+  answer round trip, the node handle); the store's node fake loads
+  `node:sqlite` through `process.getBuiltinModule` so jsdom suites can use it.
 - [x] T012 [P] [US3] Write `apps/web/test/ports/auth.test.ts` first
   (supabase-js mocked): `methods` is `['google','apple','email']`;
   `signInWithGoogle()` writes `kv.oauth_return` and calls `signInWithOAuth`
