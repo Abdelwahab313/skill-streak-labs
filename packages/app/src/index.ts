@@ -28,6 +28,8 @@ export { useTracks } from './flows/tracks';
 export type { TracksFlow } from './flows/tracks';
 export { formatElapsed, nextSessionAt, payoffTimeline, summary } from './flows/done';
 export type { Summary } from './flows/done';
+export { DEFAULT_REMINDER_MINUTE, REMINDER_DAYS, planReminders, readReminder, saveReminder, wallClock } from './flows/reminder';
+export type { Permission, ReminderInput, ReminderPlan, ReminderSetting } from './flows/reminder';
 export { readStreak, useStreak } from './flows/streak';
 export type { ShownStreak, StreakFlow } from './flows/streak';
 export { useAppView } from './flows/appView';

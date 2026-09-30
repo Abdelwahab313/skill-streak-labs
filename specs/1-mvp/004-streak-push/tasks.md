@@ -152,12 +152,13 @@ after C2. E after D and the T021 gate.
   (tick once per day through `kv.streak_ticked`). Tests first in
   `packages/app/test/streak.test.ts`. **Verify**: `pnpm --filter app test`,
   `lint`, `typecheck` pass (FR-002, FR-010 tick-once, FR-011).
-- [ ] T015 [US3] [US5] `packages/app/src/flows/reminder.ts`: pure
+- [x] T015 [US3] [US5] `packages/app/src/flows/reminder.ts`: pure
   `planReminders({ on, minute, permission, today, todayDone, todayEmpty, now,
   timeZone })` → the instants of the next 14 local days at `minute` (today
   only when not done, not empty and the time is still ahead), and the
-  `reminder_for` key. Tests first (DST day, zone change, time in the past,
-  off, denied). **Verify**: `pnpm --filter app test -- reminder` passes
+  `reminder_for` key; `readReminder`/`saveReminder` for the setting (a save
+  sets `reminder_dirty`). Tests first (DST day, zone change, time in the
+  past, off, denied). **Verify**: `pnpm --filter app test -- reminder` passes
   (FR-005, FR-006, FR-013).
 - [ ] T016 [US3] `npx expo install expo-notifications expo-task-manager`
   in `apps/mobile`, the config plugin in `app.json`; `apps/mobile/src/reminder.ts`
