@@ -10,7 +10,7 @@ afterEach(cleanup);
 
 // A day with nothing due, so `/` renders NothingDue without a session.
 const today = { session: { localDay: '2026-09-30', cardIds: [], createdAt: 1, doneAt: null }, timeZone: 'UTC' };
-const view = { updateRequired: false, today, doneDay: null, playable: (s: unknown) => s } as unknown as AppView;
+const view = { updateRequired: false, today, doneDay: null, playable: (s: unknown) => s, pauseSync: () => {}, reloadToday: () => {}, sync: () => {} } as unknown as AppView;
 
 function ctx(ports: FakePorts, email: string | null = null): AppCtx {
   return {
