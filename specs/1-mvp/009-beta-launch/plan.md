@@ -320,7 +320,7 @@ personal data — see the privacy policy") linking `/privacy`; "Not signed up
 yet?" linking `/beta`; the support address. The two links are constants at
 the top of the page, replaced at T020. No script. Added to
 `apps/site/public/_headers` under its own path with `X-Robots-Tag: noindex`
-like `/beta/done`. 007's `check-links.mjs` and `lhci` cover it unchanged.
+like `/beta/done`. 007's `check-links.mjs` covers it unchanged once the `#pending` fragment has a matching id (the `<h1>` carries `id="pending"` until T022); `lighthouserc.json`'s `/beta/done/` assertion block (no SEO score, since `noindex` fails that category) also matches `/beta/install/`.
 
 ### Launch date query (FR-015)
 

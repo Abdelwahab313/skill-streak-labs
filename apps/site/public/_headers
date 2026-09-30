@@ -9,3 +9,9 @@
 
 /beta/done/
   X-Robots-Tag: noindex
+
+/beta/install
+  X-Robots-Tag: noindex
+
+/beta/install/
+  X-Robots-Tag: noindex
