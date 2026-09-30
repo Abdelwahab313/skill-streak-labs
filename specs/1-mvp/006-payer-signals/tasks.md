@@ -174,7 +174,7 @@ additions, tested with no renderer.
   rerender; signed-out → empty; `day` prop change to a day 7 later →
   re-decides and starts the team show. **Verify**: `pnpm --filter app test
   -- doors.hook` passes (FR-005–FR-008, SC-002).
-- [ ] T008 [P] [US2] Create `packages/app/test/workEmail.test.ts` and
+- [x] T008 [P] [US2] Create `packages/app/test/workEmail.test.ts` and
   `test/workEmail.hook.test.tsx` before the code: `domainOf('Me@Acme.Example
   ')` is `'acme.example'`, `('me@sub.acme.example')` is `'sub.acme.example'`,
   `('nope')` is null; SC-004: for every entry `d` of the installed list,
