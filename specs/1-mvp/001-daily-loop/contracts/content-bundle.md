@@ -1,23 +1,43 @@
 # Contract: Content Bundle
 
 This is the interface between `scripts/bank_bundle.py` (the producer, run by
-`bank.py publish`, 010) and the app and `packages/core` (the consumers). The
-producer builds from the bank's rows and `publish` writes the file only when the
+`bank.py publish`, 010) and the consumers: the mobile app's asset,
+`packages/core`, and the API's per-track bundles for the web client (ADR-0013,
+`specs/1-mvp/012-web-client/contracts/content-api.md`). The producer builds
+from the bank's rows in one publish and writes both shapes only when the
 invariants below hold.
 
-## File
+## Shapes
 
-`apps/mobile/assets/content.json`: one UTF-8 JSON document, generated and not
-edited by hand.
+A **bundle** is one UTF-8 JSON document, generated and not edited by hand:
 
 ```jsonc
 {
-  "version": "2026-09-27.a71d762",   // build date + git short sha of content/
+  "version": "2026-09-27.a71d762",             // see "version" below
   "bank_version": "cs-20260929-1500-import",   // id of the last published change set (010)
-  "tracks": ["go", "kubernetes", "..."],
+  "tracks": ["go", "kubernetes", "..."],       // the tracks this document covers
   "cards": [ /* Card, ordered by track, level, lesson ordinal, question number */ ]
 }
 ```
+
+Two documents carry this shape:
+
+| Document | `tracks` | `cards` | `version` | Where |
+| --- | --- | --- | --- | --- |
+| **Full bundle** | every non-held track | every card | build date + git short sha | `apps/mobile/assets/content.json`, committed by `publish` |
+| **Track bundle** | exactly one slug | that track's cards, in the same order as in the full bundle | equals `bank_version` | `content.bundle.body` row, served by `GET /v1/content/{bank_version}/tracks/{slug}` |
+
+Both are built from the same `build_bundle` call in the same publish
+transaction, so the concatenation of the track bundles' `cards` in track slug
+order equals the full bundle's `cards`. `version` and `bank_version` are
+opaque strings to the app; each review stores the `version` of the bundle it
+was answered under (003 FR-010). A web client merges the track bundles of the
+learner's active tracks into one in-memory bundle: `tracks` = the manifest's
+list (every available track), `cards` = the concatenation.
+
+The **manifest** (`GET /v1/content/manifest`) lists the current
+`bank_version` and, per non-held track, `slug`, `cards`, `bytes` and
+`sha256` of its track bundle; it is not a bundle and is not cached as one.
 
 ## Card
 
