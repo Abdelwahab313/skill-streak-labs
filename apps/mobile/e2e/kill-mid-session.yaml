@@ -140,6 +140,9 @@ appId: com.skillstreak.mobile
                   - evalScript: ${output.answered = output.answered + 1}
             - evalScript: ${output.batch = output.batch - 1}
 
+      # killApp is `am kill`, which Android honours only for a background process: Home first
+      # (Maestro killApp docs). Without it the process survives and nothing is tested.
+      - pressKey: Home
       - killApp
       - launchApp:
           stopApp: false
