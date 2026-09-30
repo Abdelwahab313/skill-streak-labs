@@ -331,3 +331,35 @@ main {
 .verdict-region:focus {
   outline: none;
 }
+
+/* ------------------------------------------------------------------ done */
+
+.done {
+  align-items: center;
+  text-align: center;
+  padding-top: var(--space-12);
+}
+
+.seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-7);
+}
+
+.seal .dots li {
+  opacity: 0.15;
+}
+
+.seal .dots li[data-lit] {
+  opacity: 1;
+}
+
+.seal .t-seal {
+  color: var(--color-accent);
+  min-height: var(--type-seal-line);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}

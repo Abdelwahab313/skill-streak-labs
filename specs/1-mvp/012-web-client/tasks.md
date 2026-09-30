@@ -547,14 +547,16 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   the verdict region takes focus on Check; the flow's progress goes to the
   header through `setDots`. `Today.tsx` renders the `pickDayScreen` result
   and logs `first_card_ms` once per page load.
-- [ ] T029 [P] [US1] Write `test/screens/done.test.tsx` first: seal, summary
+- [x] T029 [P] [US1] Write `test/screens/done.test.tsx` first: seal, summary
   (`summary`/`formatElapsed` from `app`), `done.today`, `done.next` with the
   local time; under `matchMedia('(prefers-reduced-motion: reduce)')` the
   final state renders at once; otherwise the type-on advances with fake
   timers per `payoffTimeline`; `NothingDue` renders `done.nothing`; the
   avatar link. Then `src/screens/{Done,NothingDue}.tsx` (the payoff with
   `requestAnimationFrame` and `tokens.motion` only). **Verify**: test
-  passes (FR-006, US1 AS7).
+  passes (FR-006, US1 AS7). Done 2026-09-30: 3 cases (reduced motion final at once
+  with one `main` and one `h1`; the type-on with fake animation frames
+  along `payoffTimeline`; NothingDue). The seal is the screen's `h1`.
 - [ ] T030 [P] [US1] Write `test/screens/onboarding.test.tsx` first: tracks
   as `checkbox` buttons `track-<slug>`; a 4th pick refused with
   `onboarding.cap`; `continue` sets `?step=goals`; `GoalChoice` radiogroups
