@@ -1,4 +1,5 @@
 """US2: the owner publishes a reviewed change set (bank.py publish), in a temp git repo on `main`."""
+import hashlib
 import json
 import os
 import subprocess
@@ -74,6 +75,9 @@ class PublishTest(unittest.TestCase):
     def commits(self):
         return int(self.git("rev-list", "--count", "HEAD").stdout.strip())
 
+    def bundle_rows(self):
+        return self.sql("SELECT track, bank_version, card_count FROM content.bundle ORDER BY track")
+
     def test_01_publish_applies_records_and_commits(self):
         edited = dict(self.seeded[0], stem="Edited stem (1)")
         entries = [
@@ -105,6 +109,13 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(self.commits(), before + 1)
         self.assertEqual(self.git("log", "-1", "--format=%s").stdout.strip(), "Publish cs-20260929-1200-first: Add q09 and fix q01")
         self.assertEqual(self.git("status", "--porcelain").stdout, "")
+        # 012: one content.bundle row per non-held track, written in the publish transaction.
+        self.assertEqual(self.bundle_rows(), [("go", "cs-20260929-1200-first", 9)])
+        body = self.sql("SELECT body, sha256, bytes FROM content.bundle")[0]
+        doc = json.loads(body[0])
+        self.assertEqual((doc["version"], doc["bank_version"], doc["tracks"]), ("cs-20260929-1200-first",) * 2 + (["go"],))
+        self.assertEqual(doc["cards"], bundle["cards"])
+        self.assertEqual((body[1], body[2]), (hashlib.sha256(body[0].encode()).hexdigest(), len(body[0].encode())))
 
     def test_02_stale_base_fails_and_bank_is_unchanged(self):
         stale = dict(self.seeded[1], stem="Stale edit (2)")
@@ -134,6 +145,7 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(self.sql("SELECT count(*) FROM content.question WHERE id = %s", (broken["id"],))[0][0], 0)
         self.assertEqual(self.sql("SELECT count(*) FROM content.change_set WHERE id = %s", ("cs-20260929-1203-broken",))[0][0], 0)
         self.assertEqual(self.commits(), before)
+        self.assertEqual(self.bundle_rows(), [("go", "cs-20260929-1200-first", 9)])
 
     def test_05_republish_reports_already_published(self):
         before = self.commits()
@@ -199,6 +211,45 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(self.git("status", "--porcelain").stdout, "")
         self.assertEqual(json.loads(self.bundle.read_text())["bank_version"], cs_id)
         self.assertEqual(self.git("log", "-1", "--format=%s").stdout.strip(), f"Publish {cs_id}: a reason")
+
+    # 012 T022: check compares content.bundle with content.json; a changed row is named.
+    def test_09_check_asserts_the_bundle_rows(self):
+        out = self.run_bank("check")
+        self.assertIn("0 problems", out)
+        self.assertEqual(self.bundle_rows(), [("go", "cs-20260929-1207-hook", 11)])
+        body = self.sql("SELECT body FROM content.bundle WHERE track = 'go'")[0][0]
+        doc = json.loads(body)
+        doc["cards"] = doc["cards"][1:]
+        self.run_sql("UPDATE content.bundle SET body = %s WHERE track = 'go'", (json.dumps(doc, separators=(",", ":")),))
+        out = self.run_bank("check", ok=False)
+        self.assertIn("PROBLEM bundle rows", out)
+        self.assertIn("cards", out)
+        self.run_sql("UPDATE content.bundle SET body = %s WHERE track = 'go'", (body,))
+        self.assertIn("0 problems", self.run_bank("check"))
+
+    # 012 T022: bundle --draft writes the rows of the draft copy at draft-<epoch>; check --draft
+    # compares them with a fresh build from the same rows.
+    def test_10_bundle_draft_writes_rows_and_check_draft_reads_them(self):
+        env = dict(self.env, DRAFT_URL=self.bank, DRAFT_READ_URL=self.bank)
+        self.assertIn("--draft", self.run_bank("bundle", ok=False, env=env))
+        out = self.run_bank("bundle", "--draft", env=env)
+        epoch = self.sql("SELECT extract(epoch FROM greatest((SELECT max(updated_at) FROM content.question), "
+                         "(SELECT max(updated_at) FROM content.lesson), (SELECT max(updated_at) FROM content.track)))::bigint")[0][0]
+        self.assertEqual(self.bundle_rows(), [("go", f"draft-{epoch}", 11)])
+        self.assertIn(f"1 rows at draft-{epoch}, 11 cards", out)
+        doc = json.loads(self.sql("SELECT body FROM content.bundle")[0][0])
+        self.assertEqual((doc["version"], doc["bank_version"]), (f"draft-{epoch}",) * 2)
+        self.assertIn("0 problems", self.run_bank("check", "--draft", env=env))
+        # The bank-mode check sees draft rows against a published content.json and says so.
+        self.assertIn("PROBLEM bundle rows", self.run_bank("check", ok=False))
+        self.run_sql("UPDATE content.bundle SET card_count = 10")
+        self.assertIn("PROBLEM bundle rows", self.run_bank("check", "--draft", ok=False, env=env))
+
+    def run_sql(self, query, params=()):
+        conn = psycopg2.connect(self.bank)
+        with conn, conn.cursor() as cur:
+            cur.execute(query, params)
+        conn.close()
 
 
 if __name__ == "__main__":

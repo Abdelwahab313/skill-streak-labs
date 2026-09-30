@@ -290,7 +290,7 @@ class CreateDatabaseTest(unittest.TestCase):
         conn = psycopg2.connect(url)
         with conn.cursor() as cur:
             cur.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'content' ORDER BY 1")
-            self.assertEqual([r[0] for r in cur.fetchall()], sorted(bank_db.TABLES))
+            self.assertEqual([r[0] for r in cur.fetchall()], sorted(bank_db.TABLES + ["bundle"]))
             cur.execute("SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
             self.assertGreater(cur.fetchone()[0], 0)
         conn.close()

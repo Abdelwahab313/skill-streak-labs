@@ -52,6 +52,9 @@ class Repo:
         conn = bank_db.connect_url(url)
         seq = bank_db.insert_change_set(conn, cs_id, sha, "a", "r", "test")
         bank_db.apply_entries(conn, entries, cs_id)
+        rows = bank_db.all_rows(conn)
+        bundle = bank_bundle.build_bundle(rows["tracks"], rows["lessons"], rows["questions"], "v", cs_id)
+        bank_db.write_bundles(conn, bank_bundle.track_bodies(bundle), cs_id)
         conn.commit()
         row = [r for r in bank_db.published_change_sets(conn) if r["id"] == cs_id][0]
         conn.close()

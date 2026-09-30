@@ -4,6 +4,7 @@ Contract: specs/1-mvp/001-daily-loop/contracts/content-bundle.md. `tracks`, `les
 `questions` are lists of row dicts (change set payloads or `bank_db.all_rows`; bookkeeping keys
 are ignored). A track's `held` flag keeps it out of the bundle.
 """
+import hashlib
 import json
 from collections import Counter
 
@@ -166,5 +167,25 @@ def build_bundle(tracks, lessons, questions, version, bank_version):
             "tracks": sorted({c["track"] for c in all_cards}), "cards": all_cards}
 
 
+def compact(doc):
+    return json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
+
+
 def bundle_text(bundle):
-    return json.dumps(bundle, ensure_ascii=False, separators=(",", ":")) + "\n"
+    return compact(bundle) + "\n"
+
+
+def track_bodies(bundle):
+    """One (slug, body, sha256, bytes, card_count) per track of `bundle`, in slug order: the
+    track bundle document (012 contracts/content-api.md "Track bundle") with `version` =
+    `bank_version`, without a trailing newline, so bytes and sha256 describe the served text."""
+    by_track = {}
+    for c in bundle["cards"]:
+        by_track.setdefault(c["track"], []).append(c)
+    out = []
+    for slug in bundle["tracks"]:
+        cards = by_track.get(slug, [])
+        body = compact({"version": bundle["bank_version"], "bank_version": bundle["bank_version"], "tracks": [slug], "cards": cards})
+        raw = body.encode("utf-8")
+        out.append((slug, body, hashlib.sha256(raw).hexdigest(), len(raw), len(cards)))
+    return out

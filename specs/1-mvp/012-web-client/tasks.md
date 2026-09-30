@@ -364,7 +364,7 @@ open, content cached and every port tested.
   (`main.go`), platform passed in `install.go` and `handlers.go` (`putMe`,
   `postSync`), routes wrapped for `/v1/`. **Verify**: `go -C api test ./...`
   passes.
-- [ ] T022 [US2] Write `scripts/tests/test_bundle.py` cases first
+- [x] T022 [US2] Write `scripts/tests/test_bundle.py` cases first
   (`track_bodies` splits `cards` by track in slug order, each body is the
   track-bundle document with `version` = `bank_version`, `sha256` and
   `bytes` describe the exact text, concat equals `cards`) and

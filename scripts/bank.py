@@ -546,6 +546,7 @@ def cmd_publish(args):
             bundle = bank_bundle.build_bundle(rows["tracks"], rows["lessons"], rows["questions"], bundle_version(), cs["id"])
         except bank_bundle.BundleError as e:
             raise Fail(f"ERROR bundle: {e}", "the bank is unchanged")
+        bank_db.write_bundles(conn, bank_bundle.track_bodies(bundle), cs["id"])
         conn.commit()
         row = next(r for r in bank_db.published_change_sets(conn) if r["id"] == cs["id"])
     except SystemExit:
@@ -596,18 +597,75 @@ def cmd_refresh(args):
         raise Fail(*[f"CONFLICT {c}" for c in conflicts], "publish would refuse these; rebase the change set on the bank")
 
 
+def cmd_bundle(args):
+    """content.bundle rows on the draft copy (012 contracts/content-api.md "bank.py"); production
+    rows are written by publish alone."""
+    import bank_bundle
+    if not args.draft:
+        raise Fail("bundle supports --draft only (production rows are written by `bank.py publish`)")
+    conn = bank_db.connect(bank_db.DRAFT_URL)
+    try:
+        version = bank_db.draft_version(conn)
+        try:
+            bundle = build_from(conn, version)
+        except bank_bundle.BundleError as e:
+            raise Fail(f"ERROR bundle: {e}", "the draft rows are unchanged")
+        rows = bank_bundle.track_bodies(bundle)
+        bank_db.write_bundles(conn, rows, version)
+        conn.commit()
+    except SystemExit:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+    for slug, _, sha256, nbytes, card_count in rows:
+        print(f"{slug:24} {card_count:5} cards {nbytes:9} bytes {sha256[:12]}")
+    print(f"{len(rows)} rows at {version}, {len(bundle['cards'])} cards")
+
+
+def bundle_problems(rows, reference, version):
+    """content.bundle rows against `reference` (content.json, or a fresh build on the draft)."""
+    import hashlib
+    if not rows:
+        return ["bundle rows: none; publish (or `bank.py bundle --draft` on the draft) writes them"]
+    versions = sorted({r["bank_version"] for r in rows})
+    if versions != [version]:
+        return [f"bundle rows: bank_version {versions}, want [{version}]"]
+    problems = []
+    if [r["track"] for r in rows] != reference["tracks"]:
+        problems.append(f"bundle rows: tracks {[r['track'] for r in rows]} != {reference['tracks']}")
+    cards = []
+    for r in rows:
+        raw = r["body"].encode("utf-8")
+        doc = json.loads(r["body"])
+        if (hashlib.sha256(raw).hexdigest(), len(raw), len(doc["cards"])) != (r["sha256"], r["bytes"], r["card_count"]):
+            problems.append(f"bundle rows: {r['track']}: sha256, bytes or card_count do not describe the body")
+        if (doc.get("version"), doc.get("bank_version"), doc.get("tracks")) != (version, version, [r["track"]]):
+            problems.append(f"bundle rows: {r['track']}: body envelope is not the track bundle at {version}")
+        cards += doc["cards"]
+    if cards != reference["cards"]:
+        problems.append(f"bundle rows: concatenated cards ({len(cards)}) differ from the reference ({len(reference['cards'])})")
+    return problems
+
+
 def cmd_check(args):
     import bank_bundle
-    conn = bank_db.connect(bank_db.BANK_READ_URL)
     problems = []
-    published = bank_db.published_change_sets(conn)
-    last = published[-1]["id"] if published else None
-    committed = json.loads(BUNDLE.read_text()) if BUNDLE.exists() else None
-    if committed is None:
-        problems.append(f"{BUNDLE}: missing")
-    elif committed.get("bank_version") != last:
-        problems.append(f"bank_version: content.json has {committed.get('bank_version')}, the bank is at {last}")
+    if args.draft:  # the draft has no publish: its rows are checked against a fresh build
+        conn = read_conn(True)
+        last = bank_db.draft_version(conn)
+        committed = None
+    else:
+        conn = bank_db.connect(bank_db.BANK_READ_URL)
+        published = bank_db.published_change_sets(conn)
+        last = published[-1]["id"] if published else None
+        committed = json.loads(BUNDLE.read_text()) if BUNDLE.exists() else None
+        if committed is None:
+            problems.append(f"{BUNDLE}: missing")
+        elif committed.get("bank_version") != last:
+            problems.append(f"bank_version: content.json has {committed.get('bank_version')}, the bank is at {last}")
     rows = bank_db.all_rows(conn)
+    bundles = bank_db.read_bundles(conn)
     conn.close()
     by_lesson = {}
     for q in rows["questions"]:
@@ -620,11 +678,12 @@ def cmd_check(args):
         bundle = bank_bundle.build_bundle(rows["tracks"], rows["lessons"], rows["questions"], "check", last)
         if committed and len(bundle["cards"]) != len(committed.get("cards", [])):
             problems.append(f"cards: the bank gives {len(bundle['cards'])}, content.json has {len(committed['cards'])}")
+        problems += bundle_problems(bundles, committed or bundle, last)
     except bank_bundle.BundleError as e:
         problems.append(f"bundle: {e}")
     for p in problems:
         print(f"PROBLEM {p}")
-    print(f"{len(problems)} problems; bank at {last}, {len(rows['questions'])} questions")
+    print(f"{len(problems)} problems; {'draft' if args.draft else 'bank'} at {last}, {len(rows['questions'])} questions")
     if problems:
         raise Fail()
 
@@ -735,7 +794,11 @@ def main(argv=None):
     p.set_defaults(fn=cmd_publish)
     p = sub.add_parser("refresh", help="draft := bank + unpublished change sets")
     p.set_defaults(fn=cmd_refresh)
-    p = sub.add_parser("check", help="bank vs content.json, every row against schema and rules")
+    p = sub.add_parser("bundle", help="write the per-track content.bundle rows of the draft copy")
+    p.add_argument("--draft", action="store_true", help="the only mode: production rows come from publish")
+    p.set_defaults(fn=cmd_bundle)
+    p = sub.add_parser("check", help="bank vs content.json and content.bundle, every row against schema and rules")
+    p.add_argument("--draft", action="store_true", help="check the draft copy's bundle rows against a fresh build")
     p.set_defaults(fn=cmd_check)
     p = sub.add_parser("rebuild", help="replay published.log into a scratch database")
     p.add_argument("--verify", action="store_true", help="compare the replay with the bank per (id, sha256)")

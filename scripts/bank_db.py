@@ -19,7 +19,7 @@ from bank_doc import DocError
 
 DRAFT_URL, DRAFT_READ_URL, BANK_READ_URL, BANK_PUBLISH_URL = "DRAFT_URL", "DRAFT_READ_URL", "BANK_READ_URL", "BANK_PUBLISH_URL"
 ROOT = Path(__file__).resolve().parent.parent
-MIGRATIONS = [ROOT / "api" / "db" / "migrations" / f for f in ("00001_init.sql", "00002_content.sql")]
+MIGRATIONS = [ROOT / "api" / "db" / "migrations" / f for f in ("00001_init.sql", "00002_content.sql", "00005_web_client.sql")]
 TABLES = ["change_set", "track", "lesson", "question", "cross_listing"]  # FK order; TRUNCATE takes them together
 
 TRACK_COLS = ["slug", "held", "version_pin", "domain_weights"]
@@ -132,6 +132,21 @@ def all_rows(conn):
     return {"tracks": _tracks(conn), "lessons": _lessons(conn), "questions": _questions(conn)}
 
 
+def read_bundles(conn):
+    return _rows(conn, "SELECT track, bank_version, body, sha256, bytes, card_count FROM content.bundle ORDER BY track")
+
+
+def draft_version(conn):
+    """`draft-<epoch seconds of the newest updated_at over question, lesson, track>` (012 data-model.md)."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT extract(epoch FROM greatest((SELECT max(updated_at) FROM content.question), "
+                    "(SELECT max(updated_at) FROM content.lesson), (SELECT max(updated_at) FROM content.track)))::bigint")
+        epoch = cur.fetchone()[0]
+    if epoch is None:
+        raise DocError("the draft is empty; run `bank.py refresh` first")
+    return f"draft-{epoch}"
+
+
 def table_hashes(conn):
     out = {}
     for table, key in (("track", "slug"), ("lesson", "id"), ("question", "id")):
@@ -186,6 +201,16 @@ def apply_entries(conn, entries, change_set_id=None):
     return sorted(touched)
 
 
+def write_bundles(conn, rows, bank_version):
+    """content.bundle := `rows` (bank_bundle.track_bodies) at `bank_version`, whole-table rewrite
+    in the caller's transaction so a reader never sees two versions (012 data-model.md)."""
+    with conn.cursor() as cur:
+        cur.execute("DELETE FROM content.bundle")
+        for slug, body, sha256, nbytes, card_count in rows:
+            cur.execute("INSERT INTO content.bundle (track, bank_version, body, sha256, bytes, card_count) VALUES (%s, %s, %s, %s, %s, %s)",
+                        (slug, bank_version, body, sha256, nbytes, card_count))
+
+
 def base_check(conn, entries):
     conflicts = []
     with conn.cursor() as cur:
@@ -227,10 +252,11 @@ def published_change_sets(conn):
 
 
 def copy_all(src, dst):
-    """dst := src for the five tables; the caller commits dst."""
+    """dst := src for the five tables; the caller commits dst. content.bundle references track, so
+    it is emptied with them and not copied: the draft's rows come from `bank.py bundle --draft`."""
     with dst.cursor() as cur:
         cur.execute("SET CONSTRAINTS ALL DEFERRED")
-        cur.execute("TRUNCATE " + ", ".join(f"content.{t}" for t in TABLES))
+        cur.execute("TRUNCATE " + ", ".join(f"content.{t}" for t in TABLES + ["bundle"]))
     for t in TABLES:
         buf = StringIO()
         with src.cursor() as cur:

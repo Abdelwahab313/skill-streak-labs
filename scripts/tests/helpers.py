@@ -17,8 +17,8 @@ import psycopg2
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "scripts"
-# 00001 for the learner tables the role test must not see; 00002 is the bank.
-MIGRATIONS = [ROOT / "api" / "db" / "migrations" / f for f in ("00001_init.sql", "00002_content.sql")]
+# 00001 for the learner tables the role test must not see; 00002 is the bank; 00005 adds content.bundle.
+MIGRATIONS = [ROOT / "api" / "db" / "migrations" / f for f in ("00001_init.sql", "00002_content.sql", "00005_web_client.sql")]
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 

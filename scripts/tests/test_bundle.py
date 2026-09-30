@@ -84,6 +84,38 @@ class FrozenBundleTest(unittest.TestCase):
         self.assertEqual(moved["q"], bank_bundle.bank_doc.parse_question_id(q["id"])[1])
 
 
+class TrackBodiesTest(unittest.TestCase):
+    """012 T022: the per-track bodies publish writes to content.bundle (contracts/content-api.md)."""
+
+    @classmethod
+    def setUpClass(cls):
+        by = helpers.frozen_by_op()
+        cls.bundle = bank_bundle.build_bundle([e["track"] for e in by["track"]], [e["lesson"] for e in by["lesson"]],
+                                              [e["question"] for e in by["put"]], version="2026-09-30.abc1234", bank_version="cs-test")
+        cls.rows = bank_bundle.track_bodies(cls.bundle)
+
+    def test_one_row_per_track_in_slug_order_and_concat_equals_cards(self):
+        self.assertEqual([r[0] for r in self.rows], self.bundle["tracks"])
+        self.assertEqual(len(self.rows), 12)
+        cards = [c for r in self.rows for c in json.loads(r[1])["cards"]]
+        self.assertEqual(cards, self.bundle["cards"])
+        self.assertEqual(sum(r[4] for r in self.rows), 4417)
+
+    def test_each_body_is_a_track_bundle_at_bank_version(self):
+        import hashlib
+        for slug, body, sha256, nbytes, card_count in self.rows:
+            doc = json.loads(body)
+            self.assertEqual(list(doc), ["version", "bank_version", "tracks", "cards"])
+            self.assertEqual((doc["version"], doc["bank_version"], doc["tracks"]), ("cs-test", "cs-test", [slug]))
+            self.assertTrue(all(c["track"] == slug for c in doc["cards"]))
+            self.assertEqual(card_count, len(doc["cards"]))
+            self.assertFalse(body.endswith("\n"))
+            self.assertEqual(body, json.dumps(doc, **COMPACT))
+            self.assertEqual(sha256, hashlib.sha256(body.encode("utf-8")).hexdigest())
+            self.assertEqual(nbytes, len(body.encode("utf-8")))
+            self.assertGreater(nbytes, len(body))  # non-ASCII content: bytes, not characters
+
+
 class InvariantsTest(unittest.TestCase):
     def test_clean_cards_pass(self):
         cards = [card(), card(id="go-L1-01-x-q02", input="order", steps=[[], [], []], answer={"key": "C, A, B"}),
