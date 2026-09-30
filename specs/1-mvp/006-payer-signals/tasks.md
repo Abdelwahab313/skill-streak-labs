@@ -155,7 +155,7 @@ additions, tested with no renderer.
   the boundary lists. **Verify**: `pnpm --filter app test -- doors` passes;
   `lint`, `typecheck` exit 0; `boundary.test.ts` passes (FR-002, FR-003,
   SC-001).
-- [ ] T007 [US1] Create `packages/app/test/doors.hook.test.tsx`
+- [x] T007 [US1] Create `packages/app/test/doors.hook.test.tsx`
   (`// @vitest-environment jsdom`, `renderHook`, `fakes.ts`) before the hook,
   then add `useDoors` to `flows/doors.ts`: mount with `daysDone = 3` and
   `day = '2027-01-03'` → `door === 'pro'`, `phase === 'offer'`, `kv` holds

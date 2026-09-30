@@ -1,7 +1,9 @@
-// The two fake doors (006 spec FR-002–FR-008): a pure schedule over `kv` and a reducer for the card.
+// The two fake doors (006 spec FR-002–FR-008): a pure schedule over `kv`, a reducer for the card,
+// and the hook that owns the `kv` writes and the two payer-signal records.
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 import type { CopyKey } from '../copy';
-import type { Door, StoragePort } from '../ports';
-import { daysBetween } from './email';
+import type { Door, Ports, StoragePort } from '../ports';
+import { daysBetween, isValidEmail, normalizeEmail } from './email';
 
 export const DOOR_FIRST_DAYS_DONE = 3;
 export const DOOR_GAP_DAYS = 7;
@@ -82,4 +84,91 @@ export function reduceDoors(state: DoorState, event: DoorEvent): DoorState {
     case 'hidden':
       return { ...state, door: null };
   }
+}
+
+export interface DoorsFlow {
+  door: Door | null;
+  phase: DoorPhase;
+  email: string;
+  error: CopyKey | null;
+  sentTo: string | null;
+  /** First tap on a show records `fake_door_tap`; later taps are no-ops (FR-005). */
+  tap(): void;
+  setEmail(text: string): void;
+  /** Records `fake_door_invite`, retires the door, ends the show (FR-006, FR-007). */
+  sendInvite(): void;
+  /** Sets `doors_hidden`; records nothing (FR-008). */
+  hide(): void;
+}
+
+export function useDoors({ ports, day }: { ports: Pick<Ports, 'storage' | 'auth'>; day: string }): DoorsFlow {
+  const { storage, auth } = ports;
+  const [state, dispatch] = useReducer(reduceDoors, IDLE);
+  const emailRef = useRef(state.email);
+  emailRef.current = state.email;
+
+  // A new local day re-decides; a show starts once and is written to kv before it renders.
+  useEffect(() => {
+    const s = readDoorSchedule(storage);
+    const door = decideDoor(s, day);
+    if (door && s.lastShowDay !== day) {
+      storage.setKv('door_day', day);
+      storage.setKv('door_current', door);
+      storage.setKv('door_tapped', '0');
+      storage.setKv(`door_${door}_shows`, String(s.shows[door] + 1));
+    }
+    dispatch({ type: 'show', door, phase: door && s.lastShowDay === day && s.tapped ? 'invite' : 'offer' });
+  }, [storage, day]);
+
+  // Prefill the invite field from the account once, only while it is still empty (FR-006).
+  useEffect(() => {
+    if (state.door === null || state.phase !== 'invite') return;
+    let live = true;
+    auth.currentEmail().then(
+      (email) => {
+        if (live && email && emailRef.current === '') dispatch({ type: 'setEmail', text: email });
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [auth, state.door, state.phase]);
+
+  const tap = useCallback(() => {
+    if (state.door === null || storage.getKv('door_tapped') === '1') return;
+    storage.recordFakeDoorTap(state.door);
+    storage.setKv('door_tapped', '1');
+    dispatch({ type: 'tapped' });
+  }, [storage, state.door]);
+
+  const sendInvite = useCallback(() => {
+    if (state.door === null || state.phase !== 'invite') return;
+    const email = normalizeEmail(state.email);
+    if (email === '') return;
+    if (!isValidEmail(email)) {
+      dispatch({ type: 'invalid' });
+      return;
+    }
+    storage.recordInvite(state.door, email);
+    storage.setKv(`door_${state.door}_retired`, '1');
+    dispatch({ type: 'sent', email });
+  }, [storage, state.door, state.phase, state.email]);
+
+  const hide = useCallback(() => {
+    storage.setKv('doors_hidden', '1');
+    dispatch({ type: 'hidden' });
+  }, [storage]);
+
+  return {
+    door: state.door,
+    phase: state.phase,
+    email: state.email,
+    error: state.error,
+    sentTo: state.sentTo,
+    tap,
+    setEmail: (text) => dispatch({ type: 'setEmail', text }),
+    sendInvite,
+    hide,
+  };
 }
