@@ -22,6 +22,8 @@ export interface Booted {
   version: string;
   /** The parsed `kv.keep_which_pending`, when the learner still has to choose (spec Decision 7). */
   keepWhich: Me | null;
+  /** Re-runs the content loader: after onboarding, a track added, a foreground or `online` event. */
+  loadContent(): Promise<{ bundle: Bundle | null; content: ContentState }>;
 }
 
 export type BootResult = { guard: GuardResult } | Booted;

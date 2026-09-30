@@ -19,14 +19,20 @@ export async function boot(deps: BootDeps): Promise<BootResult> {
   if (opened !== 'ok') return { guard: opened };
   const ports = deps.createPorts();
   const { storage } = ports;
-  const loaded = await loadContent({ fetch: deps.fetch, apiUrl: deps.apiUrl, version: APP_VERSION, cache: await deps.openCache(), storage });
+  const cache = await deps.openCache();
+  const load = async () => {
+    const loaded = await loadContent({ fetch: deps.fetch, apiUrl: deps.apiUrl, version: APP_VERSION, cache, storage });
+    return { bundle: loaded.bundle, content: loaded.state };
+  };
+  const first = await load();
   const pending = storage.getKv('keep_which_pending');
   return {
     ports,
-    bundle: loaded.bundle,
-    content: loaded.state,
+    bundle: first.bundle,
+    content: first.content,
     version: APP_VERSION,
     keepWhich: pending ? (JSON.parse(pending) as Me) : null,
+    loadContent: load,
   };
 }
 

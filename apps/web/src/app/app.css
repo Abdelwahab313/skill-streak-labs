@@ -265,3 +265,47 @@
   color: inherit;
   min-height: 0;
 }
+
+/* ---------------------------------------------------------------- layout */
+
+#root {
+  max-width: calc(var(--space-12) * 12);
+  margin: 0 auto;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-8) var(--space-8) var(--space-5);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-9);
+  padding: var(--space-8) var(--space-8) var(--space-11);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-10);
+  height: var(--space-10);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.avatar [data-initial] {
+  color: var(--color-text);
+}
+
+@media (max-width: 600px) {
+  .avatar {
+    width: var(--space-11);
+    height: var(--space-11);
+  }
+}

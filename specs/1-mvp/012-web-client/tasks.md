@@ -502,7 +502,7 @@ Tests use `makePorts` from `../../../packages/app/test/fakes` (relative
 import; `packages/app` is not edited), `user-event` for keys, and the
 `BootResult` shape from `src/boot/types.ts`.
 
-- [ ] T027 [US4] Write `apps/web/test/components/*.test.tsx` first
+- [x] T027 [US4] Write `apps/web/test/components/*.test.tsx` first
   (`Blocks` renders `p`/`pre code`/`ul` with code spans as `<code>`;
   `Button` is a `<button>` with `data-primary`, disabled state, label font
   class; `VerdictDots` is an `<ol>` with `dot-<i>` items and `data-state`;
@@ -517,14 +517,14 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   `document.documentElement.dataset.skin`, renders the update notice when
   `useAppView().updateRequired`), with every screen a placeholder
   component. **Verify**: tests pass; `pnpm --filter web dev` shows the
-  Layout on `/`. Done 2026-09-30: `Blocks`, `Button`, `VerdictDots`, `Notice`,
-  `src/app/app.css` and `test/components/{blocks,button,verdictDots,notice}.test.tsx`
-  (8 cases) pass with `pnpm --filter web exec vitest run --config
-  test/vitest.lane-c.config.ts test/components` (a committed minimal config, used
-  while `@vitejs/plugin-react` is uninstalled and `vitest.config.ts` cannot load),
-  `pnpm --filter web lint` exits 0 and `literals.test.ts` passes over them.
-  `Avatar`, `src/app/{router,App,Layout}.tsx` and `test/app/router.test.tsx` need
-  `react-router`: verify after the owner's `pnpm install` (T005).
+  Layout on `/`. Done 2026-09-30: `Blocks`, `Button`, `VerdictDots`,
+  `Notice`, `Avatar`, `src/app/{router,App,Layout,context}.tsx`; the
+  guards are loaders over `setGuards` (store, the bundle's track list,
+  `signedIn`); `App` renders `Guard` for a guard result and
+  `ContentNotice` while there is no bundle; `Booted.loadContent()` re-runs
+  the loader. `router.test.tsx` 17 cases (11 routes, `/nope`, the four
+  guards, avatar → `/profile`) plus the 8 component cases. In Chromium the
+  dev page redirects `/` to `/onboarding` under the header with the avatar.
 - [ ] T028 [US1] Write `apps/web/test/screens/session.test.tsx` first (fake
   ports, a 3-card bundle slice as `packages/app/test/session.hook.test.tsx`
   builds it): option rows are `radio` buttons in a `radiogroup`; clicking B
