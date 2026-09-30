@@ -241,9 +241,18 @@ after C2. E after D and the T021 gate.
   reminder tap now routes to today (`onReminderOpened`), and on 12-13 it opened
   `card` from Profile. 12-14: session done at 10:00, clock to 18:59, no
   notification through 19:05:03 (`dumpsys notification` count 0).
-- [ ] T024 [device] [US3] SC-006: deny the permission → the row says so,
+- [x] T024 [device] [US3] SC-006: deny the permission → the row says so,
   `getAllScheduledNotificationsAsync` is empty (log line), the streak still
-  updates. **Verify**: observed and recorded.
+  updates. **Verify**: observed and recorded. Done 2026-09-30 on the AVD dev build:
+  `POST_NOTIFICATIONS` revoked with `user-set user-fixed` (Maestro's
+  `launchApp` grants every permission unless told
+  `permissions: { notifications: deny }`, which the runs use). Profile's row
+  read "notifications are off in system settings" with `open settings`
+  (`reminder-denied`, `reminder-settings`); nothing scheduled: `dumpsys alarm`
+  0 entries for the package and `kv.reminder_for = none` (in place of a
+  `getAllScheduledNotificationsAsync` log line, which the app does not
+  print); on 2026-12-16 a session done with the permission denied moved Done
+  to `uptime 3d`.
 - [ ] T025 [device] [US1] SC-002: 20 answers with streak and reminder on,
   `verdict_ms` median and last-answer-to-Done against the 011 T037 baseline.
   **Verify**: within 50 ms; numbers recorded here and in plan.md Claims.
