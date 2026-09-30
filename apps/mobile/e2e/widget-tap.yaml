@@ -1,0 +1,45 @@
+# 008 T019 (SC-004): a tap on the placed widget opens today's screen, from a killed process
+# and from the app backgrounded on Profile; with no track it opens onboarding.
+# Not stopApp: `am force-stop` cancels the widget's click intent until the next re-render.
+#
+# Run: maestro test apps/mobile/e2e/widget-tap.yaml
+appId: com.skillstreak.mobile
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "card|seal|nothing-due"
+    timeout: 15000
+- pressKey: Home
+- killApp
+- tapOn: "skillstreak"
+- extendedWaitUntil:
+    visible:
+      id: "card|seal|nothing-due"
+    timeout: 3000
+- tapOn:
+    id: avatar
+- extendedWaitUntil:
+    visible:
+      id: profile-back
+    timeout: 3000
+- pressKey: Home
+- tapOn: "skillstreak"
+- extendedWaitUntil:
+    visible:
+      id: "card|seal|nothing-due"
+    timeout: 3000
+- assertNotVisible:
+    id: profile-back
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: track-go
+    timeout: 20000
+- pressKey: Home
+- tapOn: "skillstreak"
+- extendedWaitUntil:
+    visible:
+      id: track-go
+    timeout: 3000
