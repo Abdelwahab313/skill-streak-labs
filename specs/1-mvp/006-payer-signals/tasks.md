@@ -193,7 +193,7 @@ additions, tested with no renderer.
   after `save` → `stored === 'acme.example'` and `workEmailDue` false.
   **Verify**: `pnpm --filter app test -- workEmail` runs and fails only on
   the missing module.
-- [ ] T009 [US2] Create `packages/app/src/flows/workEmail.ts`: `domainOf`,
+- [x] T009 [US2] Create `packages/app/src/flows/workEmail.ts`: `domainOf`,
   `isFreeMail` (a module-level `Set` from `free-email-domains`),
   `workEmailDue`, `reduceWorkEmail`, `useWorkEmail` per data-model.md "Work
   email". **Verify**: `pnpm --filter app test -- workEmail` passes; `lint`,
