@@ -294,12 +294,14 @@ implemented and unit-tested; the content loader; the boot sequence.
   types; record the defaults found in plan.md Claims row "supabase-js
   browser defaults"). **Verify**: test passes; `grep -rn "supabase" apps/web/src
   --include=*.ts --include=*.tsx -l` lists only `src/ports/auth.ts`.
-- [ ] T013 [P] [US2] Write `apps/web/test/ports/network.test.ts` first: the
+- [x] T013 [P] [US2] Write `apps/web/test/ports/network.test.ts` first: the
   port is `createSync` with `platform 'web'`, `version '1.0.0'`,
   `isForeground` following `document.visibilityState`, and a `fetch` that
   receives `X-Platform: web`; `onReachable` fires on the `online` event and
   unsubscribes. Then `apps/web/src/ports/network.ts`. **Verify**: test
-  passes.
+  passes. Done 2026-09-30: 5 cases on the node-bound store (web headers
+  and version on both routes, one analytics hand-off per day, retry only
+  while visible, `online` subscribe and unsubscribe, `noteTimeZone`).
 - [x] T014 [P] [US1] Write `apps/web/test/ports/lifecycle.test.ts` and
   `clock.test.ts` first: `onForeground` fires on `visibilitychange` to
   `visible` and on `focus`, once for both within 500 ms, not on `hidden`;
