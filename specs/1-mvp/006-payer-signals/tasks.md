@@ -399,7 +399,7 @@ mobile suite is green.
   `_130615`, `_130945`, `_131348`, `_131726`, `_132111`, `_132500`); day
   10-17: `door-team` again (run `_132845`). Device `kv`: `door_pro_retired 1`,
   `door_pro_shows 1`, `door_team_shows 2`. Every session done (11 days).
-- [ ] T021 [US2] Spec US2 independent test on the AVD with the local API
+- [x] T021 [US2] Spec US2 independent test on the AVD with the local API
   and the Supabase dev project (003 T001; if it is still pending, use the
   003 `httptest`-style fake provider the mobile tests use and mark this
   pending-user): sign in by email code with `me@acme.example` after one
@@ -411,7 +411,48 @@ mobile suite is green.
   and in: no screen; Account row reads `acme.example`; change to
   `x@newco.example`: a second server row. **Verify**: every step observed;
   record here (US2 AS1–AS9, edge cases "Tap before sign-in", "Keep-which",
-  "Sign-out").
+  "Sign-out"). Done 2026-09-30 on the fake provider; the live Supabase run
+  is pending-user: 003 T001. The 003 fake (`api/helpers_test.go`
+  `fakeSupabase`) is test-only and the mobile tests mock `src/auth.ts`, so
+  a local-only stand-in outside the tree served supabase-js's email-code
+  endpoints (`/auth/v1/otp`, `/verify`, `/token`, `/logout`, `/user`) and
+  the JWKS on host port 9998 (any email, code `123456`, ES256 tokens with
+  `iss http://localhost:9998/auth/v1`), no product code changed. AVD dev
+  build; API built from `HEAD` in a detached worktree against a separate
+  `lane_f` database in `ss-pg` (`SUPABASE_URL=http://localhost:9998`);
+  Metro with `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080`,
+  `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:9998`. Scratch Maestro flows
+  run in order. Install `49fa2c7e`, learner `a84c180e`. Run
+  `2026-09-30_213018`: fresh install, onboarding with no `signin-email`,
+  `work-email` or `door-email` on either step (AS9). Pro door seeded for
+  the day in device `kv` (`door_day`, `door_current pro`), then run
+  `_213058`: the unsigned session, the 003 prompt, `not now`, `door-pro`,
+  `door-more` (device `fake_door_tap|pro|0`). Run `_213451`: the tap
+  reached the server on launch, unlinked; sign-in from Profile →
+  `work-email` shown once with `work-save` and `work-skip`, text
+  `me@acme.example` (AS1, AS2); `work-save` → Profile (AS4). Server: the
+  install linked to the learner, and the pre-sign-in `fake_door_tap` row
+  still keyed by the install, not re-sent ("Tap before sign-in"); after
+  the next foreground, one `work_domain` row `acme.example` for the
+  install; `SELECT count(*) FROM payer_signal WHERE email LIKE '%acme%'`
+  = 0. Device: `kv.work_domain = acme.example`, `kv.work_email_asked = 1`,
+  `payer_signal` rows `fake_door_tap|pro` and `work_domain|acme.example`,
+  both `synced = 1`; `grep -c 'me@acme' /tmp/ss.db` = 0 (no WAL file on the
+  device; `.dump` holds `acme.example` twice and no email). Run `_213722`:
+  sign out (Account read `acme.example`), sign in again: back on Profile,
+  no `work-email` (AS7; `kv` kept through sign-out, "Sign-out"); Account
+  row `acme.example`; `account-work` → `me@gmail.com` → `work-error`,
+  nothing recorded (AS5); `x@newco.example` → row reads `newco.example`
+  (AS8); server: `acme.example`, `newco.example` for the install; device
+  `grep -c` for `me@acme`, `x@newco`, `gmail` = 0 each. Run `_213909`
+  (second install `94a152c0`, other track, same account): sign-in from the
+  prompt → `keep-phone`/`keep-account` with no `work-email`; `keep-phone` →
+  `work-email` prefilled `me@acme.example`, save → today ("Keep-which",
+  asked once per install); server row `acme.example` for `94a152c0`,
+  `email LIKE '%acme%'` still 0. Run `_215327` (fresh install,
+  `t021b@gmail.com`): the field empty, hint only (AS3); `work-skip` →
+  today, `kv.work_email_asked = 1`, no device or server row; relaunch: no
+  screen (AS6). AS4's case and whitespace normalisation rests on T016/T017.
 - [x] T022 [US1] SC-008 timing on the AVD dev build: 20 sessions whose Done
   screen shows a door (seed `kv` so a show is due) and 20 with `doors_hidden
   = 1`; measure last-answer-to-Done with 004 SC-002's method if 004 is
@@ -482,8 +523,8 @@ mobile suite is green.
 ### Blocked by user-owned tasks
 
 None in 006. T021's live sign-in prefers 003 T001 (Supabase dev project,
-user-owned there); with it still pending, T021 runs against the mobile
-tests' fake provider and is marked pending-user for the live half.
+user-owned there); with it still pending, T021 ran against a local
+stand-in for the 003 fake provider and its live half is pending-user.
 
 ## Parallel examples
 
@@ -585,13 +626,13 @@ assumption no task was meant to close. No gap needs a new task.
 | FR-006 | pass: T002, T003, T007, T014, T015, T020 |
 | FR-007 | pass: T007, T014, T015, T020 |
 | FR-008 | pass: T005, T007, T014, T015 |
-| FR-009 | pass for the automated half (T008, T009, T016, T017); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
-| FR-010 | pass for the automated half (T004, T008, T009, T016, T017); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
-| FR-011 | pass for the automated half (T008, T009, T016, T017); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
-| FR-012 | pass for the automated half (T009, T018); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| FR-009 | pass for the automated half (T008, T009, T016, T017); device half pass on the fake provider (T021); live Supabase run pending-user: 003 T001 |
+| FR-010 | pass for the automated half (T004, T008, T009, T016, T017); device half pass on the fake provider (T021); live Supabase run pending-user: 003 T001 |
+| FR-011 | pass for the automated half (T008, T009, T016, T017); device half pass on the fake provider (T021); live Supabase run pending-user: 003 T001 |
+| FR-012 | pass for the automated half (T009, T018); device half pass on the fake provider (T021); live Supabase run pending-user: 003 T001 |
 | FR-013 | pass: T001, T010, T013, T019 |
 | FR-014 | pass: T001, T006, T009, T010, T011 |
-| FR-015 | pass for the automated half (T019); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| FR-015 | pass for the automated half (T019); device half pass on the fake provider (T021); live Supabase run pending-user: 003 T001 |
 | FR-016 | pass: T010, T011, T015, T017 |
 | SC-001 | pass: T005, T006 |
 | SC-002 | pass: T007, T014 |
@@ -604,22 +645,22 @@ assumption no task was meant to close. No gap needs a new task.
 | SC-009 | pass: T019 |
 | SC-010 | pass: T010, T011 |
 | US1 AS1–AS9 | pass: T007, T014, T015, T020 |
-| US2 AS1–AS9 | pass for the automated half (T008, T009, T016, T017, T018); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| US2 AS1–AS9 | pass for the automated half (T008, T009, T016, T017, T018); device half pass on the fake provider (T021); live Supabase run pending-user: 003 T001 |
 | US3 AS1–AS3 | pass: T010, T011, T014 |
 | US4 AS1–AS3 | pass: T013, T019, T023 |
 | Edge: offline tap | pass: T020 |
-| Edge: tap before sign-in, then sign-in | pending-user: T021, blocked by 003 T001 |
+| Edge: tap before sign-in, then sign-in | pass on the fake provider (T021); live Supabase run pending-user: 003 T001 |
 | Edge: same email twice through one door | pass: T007 (door retires), T013 (distinct count) |
 | Edge: same email through both doors | pass: T013 |
-| Edge: free-mail domain | pass for the automated half (T008, T009, T016); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| Edge: free-mail domain | pass for the automated half (T008, T009, T016); device half pass on the fake provider (T021); live Supabase run pending-user: 003 T001 |
 | Edge: account deletion | pass: T019 (`wipeLocal`); server half is 005 SC-006 |
-| Edge: sign-out | pass for the automated half (T019); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| Edge: sign-out | pass for the automated half (T019); device half pass on the fake provider (T021); live Supabase run pending-user: 003 T001 |
 | Edge: skin switch mid-card | pass: T007, T014 |
 | Edge: app killed with the invite panel open | pass: T007 (remount keeps `invite`; after `sent` no card) |
-| Edge: two installs, one account | pass for the automated half (T013); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| Edge: two installs, one account | pass for the automated half (T013); device half pass on the fake provider (T021); live Supabase run pending-user: 003 T001 |
 | Edge: day change while Done is open | pass: T007 (`day` prop change) |
 | Edge: sign-in prompt and door on the same day | pass: T016 (`app.test.tsx` order of views), T020 |
-| Edge: keep-which after sign-in | pass for the automated half (T016, T017); device half pending-user: T021, blocked by 003 T001 (Supabase dev project) |
+| Edge: keep-which after sign-in | pass for the automated half (T016, T017); device half pass on the fake provider (T021); live Supabase run pending-user: 003 T001 |
 | Edge: restore on a fresh install | pass: T016 (`restore` path then WorkEmail) |
 | Edge: invite email differs from the account email | pass: T007 (`setEmail` after prefill) |
 | Edge: very long or malformed email | pass: T002, T003, T019 |
