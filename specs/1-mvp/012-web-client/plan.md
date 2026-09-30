@@ -428,7 +428,7 @@ None. Checked against the ADR bar (hard to reverse, viable alternatives):
 | `require-corp` works with every cross-origin request | Assumed; T010/T037; fallback `credentialless` |
 | Supported browsers: Chromium ≥ 108, Firefox ≥ 111, Safari ≥ 17 | Assumed; T046 (user-owned manual runs) |
 | Cloudflare Pages applies `_headers` and `_redirects` to a direct-upload project | Assumed; T044 |
-| supabase-js browser defaults (PKCE, `detectSessionInUrl`) | Assumed; T012 pins them explicitly |
+| supabase-js browser defaults | Verified: auth-js 2.117.2 `DEFAULT_OPTIONS` are `autoRefreshToken: true`, `persistSession: true`, `detectSessionInUrl: true`, `flowType: 'implicit'` (`node_modules/@supabase/auth-js/dist/module/GoTrueClient.js:17-21`); supabase-js 2.117.2 passes `auth` options through unchanged (`grep flowType dist/*.mjs` empty). The default flow is implicit, not PKCE, so T012 pins `flowType: 'pkce'` explicitly; 2026-09-30 |
 | posthog-js option names and offline queue behaviour | Assumed; T015 checks against the SDK reference |
 | Gzip about 4:1 on track bodies; SC-006 budgets | Assumed; T040 |
 | The OPFS pool refuses a second tab cleanly | Assumed; T010 |

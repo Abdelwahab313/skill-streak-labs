@@ -245,7 +245,7 @@ implemented and unit-tested; the content loader; the boot sequence.
   `openDb` migrates to 4, `kv.install_id` exists, `answer` then `getReviews`
   round trip; the guard returns `'headers'` when `crossOriginIsolated` is
   false. **Verify**: test passes; `pnpm --filter web typecheck` exits 0.
-- [ ] T012 [P] [US3] Write `apps/web/test/ports/auth.test.ts` first
+- [x] T012 [P] [US3] Write `apps/web/test/ports/auth.test.ts` first
   (supabase-js mocked): `methods` is `['google','apple','email']`;
   `signInWithGoogle()` writes `kv.oauth_return` and calls `signInWithOAuth`
   with `provider 'google'` and `redirectTo` = `location.origin +
@@ -265,7 +265,7 @@ implemented and unit-tested; the content loader; the boot sequence.
   receives `X-Platform: web`; `onReachable` fires on the `online` event and
   unsubscribes. Then `apps/web/src/ports/network.ts`. **Verify**: test
   passes.
-- [ ] T014 [P] [US1] Write `apps/web/test/ports/lifecycle.test.ts` and
+- [x] T014 [P] [US1] Write `apps/web/test/ports/lifecycle.test.ts` and
   `clock.test.ts` first: `onForeground` fires on `visibilitychange` to
   `visible` and on `focus`, once for both within 500 ms, not on `hidden`;
   `timeZone()` re-reads `Intl` (mock `resolvedOptions`). Then
