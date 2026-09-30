@@ -520,5 +520,5 @@ scripts/calendar.py             # new
 | Nothing in `apps/mobile/src` reads `expo.name` or `expo.slug` | Verified: `grep -rn '"mobile"' apps/mobile/src` empty, 2026-09-29 |
 | `Profile.tsx` is owned by 011 until T043 | Verified: 011 tasks.md ownership and T043 open, 2026-09-29 |
 | 007's `/beta/done` `_headers` block pattern can be copied for `/beta/install` | Verified: `specs/1-mvp/007-static-site/plan.md:132-142`, 2026-09-29 |
-| `cohort_exclusion`, `install_day_done`, `daily_session` and `install` columns used by the launch query exist as named | Verified: 005 plan.md "Server schema" and 005 spec.md Claims rows for `daily_session` and `install`, 2026-09-29; the query is run once against the test database at T016 |
+| `cohort_exclusion`, `install_day_done`, `daily_session` and `install` columns used by the launch query exist as named | Verified: 005 plan.md "Server schema" and 005 spec.md Claims rows for `daily_session` and `install`, 2026-09-29; both queries run against a throwaway `postgres:17-alpine` with migrations 00001–00004 applied, 2026-09-30 (T016; output in `calendar.md` "Commands") |
 | The Free plan's 15 builds per platform per month cover the plan's 4–5 | Verified arithmetic on the plan above; queue time is Assumed acceptable |

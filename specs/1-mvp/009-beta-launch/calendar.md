@@ -40,6 +40,54 @@ Assumed rates: sign-up → install 50%, install → day 0 70%; replaced by measu
 
 ## Commands
 
+T016, 2026-09-30: both queries run against a throwaway `postgres:17-alpine` (`docker run -d --rm --name ss-pg-009 -e POSTGRES_PASSWORD=dev -p 5499:5432 postgres:17-alpine`), migrations 00001–00004 applied with `DATABASE_URL="postgres://postgres:dev@localhost:5499/postgres?sslmode=disable" go -C api run . migrate`, a stand-in `auth.users` (`CREATE SCHEMA IF NOT EXISTS auth; CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY, email text)`), and these rows: install `aaaaaaaa-…0001` excluded by install id with a done day received 2026-12-20T09:10Z; install `bbbbbbbb-1111-…0002` linked to a learner whose `auth.users` email `Helper@Example.com` is excluded as `helper@example.com`, done day received 2026-12-20T09:20Z; plain install `cccccccc-…0003` with `local_day` 2026-12-21 received 2026-12-21T07:00:30Z; `beta_signup` rows `hn` 2026-12-07, `r-kubernetes` 2026-12-08, `hn` 2026-12-15. Container removed afterwards.
+
+Launch date query, run as `docker exec -i ss-pg-009 psql -U postgres -v ON_ERROR_STOP=1 -v go_live="'2026-12-20T09:00:00Z'" < /tmp/t016-launch.sql` (psql substitutes `:go_live`):
+
+```sql
+-- earliest daily session done by a non-excluded learner, received at or after go-live
+WITH excluded AS (
+  SELECT lower(value) AS v FROM cohort_exclusion
+), done AS (
+  SELECT d.install_id, d.local_day, d.received_at, i.learner_id
+  FROM install_day_done d JOIN install i ON i.id = d.install_id
+  UNION ALL
+  SELECT s.install_id, s.local_day, s.received_at, s.learner_id
+  FROM daily_session s WHERE s.done_at IS NOT NULL
+)
+SELECT local_day, received_at FROM done
+WHERE received_at >= :go_live
+  AND install_id::text NOT IN (SELECT v FROM excluded)
+  AND (learner_id IS NULL OR learner_id::text NOT IN (
+        SELECT u.id::text FROM auth.users u WHERE lower(u.email) IN (SELECT v FROM excluded)))
+ORDER BY local_day, received_at LIMIT 1;
+```
+
+```text
+ local_day  |      received_at
+------------+------------------------
+ 2026-12-21 | 2026-12-21 07:00:30+00
+(1 row)
+```
+
+Funnel query, run as `docker exec -i ss-pg-009 psql -U postgres -v ON_ERROR_STOP=1 -v window_start="'2026-12-06'" < /tmp/t016-funnel.sql`:
+
+```sql
+SELECT date_trunc('week', created_at)::date AS week, coalesce(source, '-') AS source, count(*)
+FROM beta_signup
+WHERE created_at >= :window_start
+GROUP BY 1, 2 ORDER BY 1, 2;
+```
+
+```text
+    week    |    source    | count
+------------+--------------+-------
+ 2026-12-07 | hn           |     1
+ 2026-12-07 | r-kubernetes |     1
+ 2026-12-14 | hn           |     1
+(3 rows)
+```
+
 ## Readiness walks (L − 7, L − 1)
 
 ## Launch record
