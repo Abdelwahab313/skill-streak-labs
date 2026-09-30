@@ -8,3 +8,5 @@ export type { ReplayResult, ReplayReview } from './replay';
 export type { Verdict } from './grade';
 export { buildSession, RESERVED_NEW, SESSION_SIZE } from './session';
 export type { ActiveTrack, CardState, Goal } from './session';
+export { computeStreak, MAX_FREEZES, SESSIONS_PER_FREEZE, START_FREEZES } from './streak';
+export type { DayRecord, DayStatus, Streak, WeekCell } from './streak';

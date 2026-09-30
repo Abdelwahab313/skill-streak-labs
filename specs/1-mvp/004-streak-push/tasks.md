@@ -76,10 +76,10 @@ after C2. E after D and the T021 gate.
   days before the first record; empty history). **Verify**: `pnpm --filter
   core exec tsx scripts/streak.ts` writes the file; running it twice gives a
   byte-identical file.
-- [ ] T003 [US1] [US2] Create `packages/core/test/streak.test.ts` over
+- [x] T003 [US1] [US2] Create `packages/core/test/streak.test.ts` over
   `api/testdata/streak.json`. **Verify**: `pnpm --filter core test -- streak`
   fails only on the missing module.
-- [ ] T004 [US1] [US2] Create `packages/core/src/streak.ts`
+- [x] T004 [US1] [US2] Create `packages/core/src/streak.ts`
   (`computeStreak`, `DayRecord`, `Streak`, `WeekCell`) per data-model.md "The
   streak function"; export from `src/index.ts`. **Verify**: `pnpm --filter
   core test` passes; `pnpm --filter core exec tsc --noEmit` exits 0
