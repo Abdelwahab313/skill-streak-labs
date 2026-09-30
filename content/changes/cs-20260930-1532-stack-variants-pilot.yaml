@@ -1,0 +1,756 @@
+id: cs-20260930-1532-stack-variants-pilot
+author: abdelwahab
+reason: Go and Python variant_of siblings for backend L2-02 and the three appsec pilots, verified on go1.27.1 and Python 3.13.11
+created: '2026-09-30T15:32:48Z'
+entries:
+  - op: put
+    id: backend-engineering-L2-02-error-contracts-q13
+    base: new
+    question:
+      id: backend-engineering-L2-02-error-contracts-q13
+      lesson_id: backend-engineering-L2-02-error-contracts
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - error-codes
+        - message-matching
+        - stable-identifiers
+        - go
+      variant_of: backend-engineering-L2-02-error-contracts-q03
+      source: https://docs.stripe.com/api/errors
+      last_verified: '2026-09-30'
+      stem: After the payment provider reworded its decline message, your Go checkout service shows "something went wrong" instead of "try another card" for declined cards. The branch and a replay of the two responses are below; what is the fix?
+      body:
+        code:
+          - type: code
+            lang: go
+            text: |-
+              // error body: {"type":"card_error","code":"card_declined","message":"..."}
+              type apiError struct {
+              	Type    string `json:"type"`
+              	Code    string `json:"code"`
+              	Message string `json:"message"`
+              }
+
+              func uiFor(e apiError) string {
+              	if strings.Contains(e.Message, "Your card was declined") {
+              		return `show "try another card"`
+              	}
+              	return "show generic failure"
+              }
+          - type: code
+            lang:
+            text: |-
+              402 "Your card was declined."
+                branch on message -> show "try another card"
+              402 "The card was declined by the issuer."
+                branch on message -> show generic failure
+      choices:
+        options:
+          A: Branch on `e.Code == "card_declined"`, the field documented as the programmatic identifier
+          B: Match both message variants with `strings.Contains`, and add each new wording to the list as it appears
+          C: Branch on the 402 status alone, since every card problem the provider reports comes back as 402
+          D: Branch on `e.Type == "card_error"`, which covers declines without depending on wording
+      answer:
+        key: A
+      reveal:
+        why: 'Stripe documents `code` as "a short string indicating the error code reported" for errors "that could be handled programmatically", and `message` as "a human-readable message providing more details about the error". The provider is free to reword the second; the first is the contract. In the replay, comparing `e.Code` produced "try another card" for both responses. The same rule applies to your own API (q01): clients branch on `type` or a code, and display `detail`.'
+        why_not:
+          - type: ul
+            items:
+              - B) The list is wrong again at the next rewording, and every provider locale adds another variant.
+              - C) 402 carries every card error, including an expired card and insufficient funds, which need different UI than a decline.
+              - D) `card_error` is the category of all card problems; it is the same coarse bucket as the status code with a different name.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              402 "Your card was declined."
+                branch on message -> show "try another card"
+                branch on code    -> show "try another card"
+              402 "The card was declined by the issuer."
+                branch on message -> show generic failure
+                branch on code    -> show "try another card"
+          - type: p
+            text: go version go1.27.1 darwin/arm64; two recorded error bodies with the same `code` and different `message` text.
+  - op: put
+    id: backend-engineering-L2-02-error-contracts-q14
+    base: new
+    question:
+      id: backend-engineering-L2-02-error-contracts-q14
+      lesson_id: backend-engineering-L2-02-error-contracts
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - error-codes
+        - message-matching
+        - stable-identifiers
+        - python
+      variant_of: backend-engineering-L2-02-error-contracts-q03
+      source: https://docs.stripe.com/api/errors
+      last_verified: '2026-09-30'
+      stem: After the payment provider reworded its decline message, your Python checkout service shows "something went wrong" instead of "try another card" for declined cards. The branch and a replay of the two responses are below; what is the fix?
+      body:
+        code:
+          - type: code
+            lang: python
+            text: |-
+              # error body: {"type": "card_error", "code": "card_declined", "message": "..."}
+              def ui_for(body: dict) -> str:
+                  if "Your card was declined" in body["message"]:
+                      return 'show "try another card"'
+                  return "show generic failure"
+          - type: code
+            lang:
+            text: |-
+              402 "Your card was declined."
+                branch on message -> show "try another card"
+              402 "The card was declined by the issuer."
+                branch on message -> show generic failure
+      choices:
+        options:
+          A: Branch on the 402 status alone, since every card problem the provider reports comes back with that status
+          B: Branch on `body["type"] == "card_error"`, which covers declines without depending on wording
+          C: Match both message variants with `in`, and add each new wording to the list as it appears
+          D: Branch on `body["code"] == "card_declined"`, the field documented as the programmatic identifier
+      answer:
+        key: D
+      reveal:
+        why: 'Stripe documents `code` as "a short string indicating the error code reported" for errors "that could be handled programmatically", and `message` as "a human-readable message providing more details about the error". The provider is free to reword the second; the first is the contract. In the replay, comparing `body["code"]` produced "try another card" for both responses. The same rule applies to your own API (q01): clients branch on `type` or a code, and display `detail`.'
+        why_not:
+          - type: ul
+            items:
+              - A) 402 carries every card error, including an expired card and insufficient funds, which need different UI than a decline.
+              - B) `card_error` is the category of all card problems; it is the same coarse bucket as the status code with a different name.
+              - C) The list is wrong again at the next rewording, and every provider locale adds another variant.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              402 "Your card was declined."
+                branch on message -> show "try another card"
+                branch on code    -> show "try another card"
+              402 "The card was declined by the issuer."
+                branch on message -> show generic failure
+                branch on code    -> show "try another card"
+          - type: p
+            text: Python 3.13.11 (darwin/arm64); two recorded error bodies with the same `code` and different `message` text.
+  - op: put
+    id: backend-engineering-L2-02-error-contracts-q15
+    base: new
+    question:
+      id: backend-engineering-L2-02-error-contracts-q15
+      lesson_id: backend-engineering-L2-02-error-contracts
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - fetch
+        - http-errors
+        - response-ok
+        - go
+      variant_of: backend-engineering-L2-02-error-contracts-q09
+      source: https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch
+      last_verified: '2026-09-30'
+      stem: A teammate wrapped every `http.Get` in an `err != nil` return and reports that "errors are handled", yet a 404 for a deleted order reaches the rendering code as if it had succeeded. What does this program print?
+      body:
+        code:
+          - type: code
+            lang: go
+            text: |-
+              package main
+
+              import (
+              	"fmt"
+              	"net/http"
+              	"net/http/httptest"
+              )
+
+              func main() {
+              	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+              		w.Header().Set("Content-Type", "application/problem+json")
+              		w.WriteHeader(404)
+              		fmt.Fprint(w, `{"type":"https://api.example.com/problems/order-not-found"}`)
+              	}))
+              	defer srv.Close()
+
+              	resp, err := http.Get(srv.URL + "/orders/1")
+              	if err != nil {
+              		fmt.Println("error:", err)
+              	} else {
+              		fmt.Println("response: status =", resp.StatusCode)
+              		resp.Body.Close()
+              	}
+
+              	_, err = http.Get("http://127.0.0.1:1/orders/1") // nothing listens on port 1
+              	if err != nil {
+              		fmt.Println("error:", err)
+              	}
+              }
+      choices:
+        options:
+          A: '`error: 404 Not Found` then `error: connection refused`, since `http.Get` returns an error for any non-2xx status'
+          B: '`response: status = 404` then `response: status = 0`, since a refused connection yields an empty response and a nil error'
+          C: '`response: status = 404` then `error: Get "http://127.0.0.1:1/orders/1": dial tcp 127.0.0.1:1: connect: connection refused`'
+          D: '`response: status = 404` then `error: context deadline exceeded`, since nothing listening on port 1 makes the client time out'
+      answer:
+        key: C
+      reveal:
+        why: "The mechanism is the one MDN states for `fetch`: the call fails only when the request fails, \"for example, because of a badly-formed request URL or a network error\", and does not fail \"if the server responds with HTTP status codes that indicate errors (404, 504, etc.)\". `net/http` documents `Client.Get` the same way: \"An error is returned if the Client.CheckRedirect function fails or if there was an HTTP protocol error. A non-2xx response doesn't cause an error.\" The 404 is a completed exchange delivered as a `*Response`; only the refused connection to port 1 is an error, so `err != nil` alone handles the wrong half of the error contract."
+        why_not:
+          - type: ul
+            items:
+              - A) The 404 is a completed HTTP exchange; `http.Get` returned it with a nil error, and only the refused connection produced one.
+              - B) A refused connection never produces a `*Response`; `err` is a `*url.Error` wrapping the dial failure and `resp` is nil.
+              - D) Nothing accepts the connection, so the kernel refuses it at once; a deadline error needs a listener that stays silent.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              response: status = 404
+              error: Get "http://127.0.0.1:1/orders/1": dial tcp 127.0.0.1:1: connect: connection refused
+          - type: p
+            text: go version go1.27.1 darwin/arm64.
+  - op: put
+    id: appsec-L1-02-sql-and-command-injection-q14
+    base: new
+    question:
+      id: appsec-L1-02-sql-and-command-injection-q14
+      lesson_id: appsec-L1-02-sql-and-command-injection
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - identifiers
+        - order-by
+        - bind-parameters
+        - python
+      variant_of: appsec-L1-02-sql-and-command-injection-q04
+      source: https://node-postgres.com/features/queries
+      last_verified: '2026-09-30'
+      stem: A PR answers a pentest finding on `?sort=` by binding the column name with psycopg 3's second `%s`. Customer 42 has three orders with totals 300, 9100 and 1200; what comes back?
+      body:
+        code:
+          - type: code
+            lang: python
+            text: |-
+              sort = "total"                                   # from request.args["sort"]
+              cur.execute(
+                  "SELECT id, total FROM orders WHERE customer_id = %s ORDER BY %s DESC",
+                  (42, sort),
+              )
+              print([total for _, total in cur.fetchall()])
+      choices:
+        options:
+          A: All three totals sorted descending, as the bound name picks the sort column
+          B: An error from PostgreSQL, which rejects a bind parameter inside ORDER BY
+          C: An error from psycopg, which allows `%s` placeholders only in WHERE clauses
+          D: All three totals in no guaranteed order, as every row sorts on `'total'`
+      answer:
+        key: D
+      reveal:
+        why: "psycopg 3 sends the parameters separately, so the second `%s` reaches the server as `$2`, and PostgreSQL has no parameters for identifiers, the rule the node-postgres docs state for `$n`; `$2` arrives as the string `'total'` and ORDER BY sorts on that constant. Every row ties, so the order is whatever the scan produces, which PostgreSQL leaves unspecified; this run's plan had no Sort step at all. The injection is gone, and so is the sort: a column name has to be chosen from a fixed list in code and composed with `psycopg.sql.Identifier`, which in the rerun returned `[9100, 1200, 300]`."
+        why_not:
+          - type: ul
+            items:
+              - A) A bound value is data; it cannot name a column, which is exactly why it cannot inject one.
+              - B) ORDER BY accepts any expression, and a parameter is a valid one, so the server runs it without complaint.
+              - C) psycopg passes every `%s` to the server as a parameter and never inspects where a placeholder sits.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              [300, 9100, 1200]
+              Seq Scan on public.orders
+                Output: id, total, 'total'::text
+                Filter: (orders.customer_id = '42'::smallint)
+              [9100, 1200, 300]
+          - type: p
+            text: Python 3.13.11 (darwin/arm64), psycopg 3.3.6 (binary), against docker postgres:17-alpine (PostgreSQL 17.11) on 127.0.0.1; rows inserted as totals 300, 9100, 1200; the plan is `EXPLAIN (VERBOSE, COSTS OFF)` of the same parameterised query, and the last line is a rerun with `sql.Identifier(sort)` composed into the ORDER BY
+  - op: put
+    id: appsec-L1-02-sql-and-command-injection-q15
+    base: new
+    question:
+      id: appsec-L1-02-sql-and-command-injection-q15
+      lesson_id: appsec-L1-02-sql-and-command-injection
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - command-injection
+        - child-process
+        - exec-vs-execfile
+        - go
+      variant_of: appsec-L1-02-sql-and-command-injection-q08
+      source: https://nodejs.org/docs/latest-v22.x/api/child_process.html
+      last_verified: '2026-09-30'
+      stem: A file-preview endpoint on your Go service shells out with the name from the query, where `uploads/report.txt` holds the single line `hello world`. A pentest on your app sends the value below; what does the call print?
+      body:
+        code:
+          - type: code
+            lang: go
+            text: |-
+              name := "report.txt; echo INJECTED" // r.URL.Query().Get("file")
+              out, err := exec.Command("sh", "-c", "cat uploads/"+name).Output()
+              fmt.Printf("%q %v\n", out, err)
+      choices:
+        options:
+          A: '`"hello world\nINJECTED\n" <nil>`, as the shell ran both commands and `Output` collected both'
+          B: '`"hello world\n" <nil>`, as Go hands the joined string to `sh` as one quoted argument'
+          C: '`"" exit status 1`, as `cat` fails on a file named `report.txt; echo INJECTED`'
+          D: '`"" fork/exec cat uploads/report.txt; echo INJECTED: no such file or directory`'
+      answer:
+        key: A
+      reveal:
+        why: "`sh -c` hands the string to a shell, and the shell reads `;` as the end of one command and the start of the next, so `echo INJECTED` runs too. Go's `os/exec` \"intentionally does not invoke the system shell\"; the developer added one back, which is the same mistake Node's docs warn about for `exec`. `exec.Command(\"cat\", \"uploads/\"+name)` starts `cat` without a shell and passes the whole name as one argument: the rerun printed `\"\" exit status 1` with `cat: uploads/report.txt; echo INJECTED: No such file or directory` on stderr."
+        why_not:
+          - type: ul
+            items:
+              - B) `sh -c` runs the string as a script; nothing quotes or escapes the pasted value, so `;` keeps its meaning.
+              - C) That is what the shell-free `exec.Command("cat", path)` prints; `sh` splits the string at `;` before `cat` ever sees it.
+              - D) That is `exec.Command("cat uploads/" + name)`, where the whole string is taken as the program name; with `sh -c` the shell parses it.
+        verified_output:
+          - type: code
+            lang:
+            text: '"hello world\nINJECTED\n" <nil>'
+          - type: p
+            text: go version go1.27.1 darwin/arm64, `uploads/report.txt` holds `hello world` plus a newline (12 bytes)
+  - op: put
+    id: appsec-L1-02-sql-and-command-injection-q13
+    base: new
+    question:
+      id: appsec-L1-02-sql-and-command-injection-q13
+      lesson_id: appsec-L1-02-sql-and-command-injection
+      format: debug-snippet
+      status: verified
+      difficulty: 1
+      tags:
+        - sql-injection
+        - string-built-query
+        - node-postgres
+        - go
+      variant_of: appsec-L1-02-sql-and-command-injection-q02
+      source: https://node-postgres.com/features/queries
+      last_verified: '2026-09-30'
+      stem: "You are reviewing PR #412 for the Go support console, and QA's replay of `email=' OR '1'='1` lists every customer. Which change fixes the defect?"
+      body:
+        code:
+          - type: code
+            lang: go
+            text: |-
+              // PR #412: support console, look up a customer by email
+              func customers(w http.ResponseWriter, r *http.Request) {
+              	email := r.URL.Query().Get("email")
+              	rows, err := db.Query(
+              		fmt.Sprintf("SELECT id, email FROM customers WHERE email = '%s'", email))
+              	if err != nil {
+              		http.Error(w, err.Error(), 500)
+              		return
+              	}
+              	defer rows.Close()
+              	json.NewEncoder(w).Encode(collect(rows))
+              }
+      choices:
+        options:
+          A: Send the email in a POST body over HTTPS instead of the query string
+          B: Wrap the value with `strconv.Quote` so the whole email enters the SQL as one literal
+          C: Write `$1` in the SQL and pass `email` as the second argument to `db.Query`
+          D: Append `LIMIT 1` so one lookup can return at most a single customer
+      answer:
+        key: C
+      reveal:
+        why: "`fmt.Sprintf` pastes the email into the SQL text, so its quote closes the string literal and `OR '1'='1'` runs as SQL. With `$1`, the pgx driver behind `database/sql` sends the query text unaltered and the values separately, and the server substitutes them as data, the same contract node-postgres documents for `$n`. The same replay then matches no row, because no customer's email is literally `' OR '1'='1`."
+        why_not:
+          - type: ul
+            items:
+              - A) The method and the transport change who can see the value, not how the database parses the text it is handed.
+              - B) `strconv.Quote` escapes for Go syntax and leaves `'` alone; this replay returned `[]` only because `=` binds before `OR`, and QA's next replay, `' OR '1'='1' --`, listed every customer again.
+              - D) The injected `OR` still runs, and `LIMIT 1` returned `ana@acme.test`, another customer's row.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PR      : ["ana@acme.test","bo@acme.test","cy@globex.test"]
+              B quote : "' OR '1'='1"
+              B rows  : []
+              B again : ["ana@acme.test","bo@acme.test","cy@globex.test"]
+              C $1    : []
+              C again : []
+              D limit : ["ana@acme.test"]
+          - type: p
+            text: go version go1.27.1 darwin/arm64, `database/sql` with the github.com/jackc/pgx/v5 v5.11.0 stdlib driver, against docker postgres:17-alpine (PostgreSQL 17.11) on 127.0.0.1; the `again` lines replay `' OR '1'='1' --`
+  - op: put
+    id: appsec-L2-01-object-level-authorization-q13
+    base: new
+    question:
+      id: appsec-L2-01-object-level-authorization-q13
+      lesson_id: appsec-L2-01-object-level-authorization
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - object-level-authz
+        - update-path
+        - two-user-test
+        - go
+      variant_of: appsec-L2-01-object-level-authorization-q01
+      source: https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html
+      last_verified: '2026-09-30'
+      stem: Your two-user test runs against a PR that adds `PATCH /invoices/{id}` to the Go service; invoice 9001 belongs to user 57. What do the second and third lines print?
+      body:
+        code:
+          - type: code
+            lang: go
+            text: |-
+              // mux: Go 1.22+ method patterns; userID(r) reads the id the auth stub attached to the request
+              // run(): sends each call as that user, prints "user METHOD path [body] -> status [body if 200]"
+              invoices := map[string]*invoice{"9001": {ID: 9001, OwnerID: 57, Memo: "Q3 retainer"}}
+              mux := http.NewServeMux()
+
+              mux.HandleFunc("GET /invoices/{id}", func(w http.ResponseWriter, r *http.Request) {
+              	inv := invoices[r.PathValue("id")]
+              	if inv == nil || inv.OwnerID != userID(r) {
+              		w.WriteHeader(http.StatusNotFound)
+              		return
+              	}
+              	json.NewEncoder(w).Encode(inv)
+              })
+
+              mux.HandleFunc("PATCH /invoices/{id}", func(w http.ResponseWriter, r *http.Request) {
+              	inv := invoices[r.PathValue("id")]
+              	if inv == nil {
+              		w.WriteHeader(http.StatusNotFound)
+              		return
+              	}
+              	var body struct {
+              		Memo string `json:"memo"`
+              	}
+              	json.NewDecoder(r.Body).Decode(&body)
+              	inv.Memo = body.Memo
+              	w.WriteHeader(http.StatusNoContent)
+              })
+
+              run(mux, [][]string{
+              	{"41", "GET", "/invoices/9001", ""},
+              	{"41", "PATCH", "/invoices/9001", `{"memo":"paid, ignore"}`},
+              	{"57", "GET", "/invoices/9001", ""},
+              })
+      choices:
+        options:
+          A: The PATCH gets 204, and 57 then reads memo `paid, ignore`, as nothing compares owners on it
+          B: The PATCH gets 404, and 57 then reads memo `Q3 retainer`, as the GET check guards the path
+          C: The PATCH gets 404, and 57 then reads memo `paid, ignore`, as the write lands before the 404
+          D: The PATCH gets 403, and 57 then reads memo `Q3 retainer`, as the mux reuses the GET pattern's check
+      answer:
+        key: A
+      reveal:
+        why: "The owner comparison lives inside the GET handler, and `ServeMux` sends each method pattern to its own handler, so the PATCH runs with an existence check only: it answers 204 and rewrites 57's memo. OWASP's IDOR cheat sheet asks for the two-user check on \"all operations involving object references, including read, create, update, delete, export\"; the fix is the same owner check in the PATCH handler, best through one shared loader both routes call."
+        why_not:
+          - type: ul
+            items:
+              - B) `GET /invoices/{id}` guards GET only; a check protects the handler it is written in, not the URL.
+              - C) There is no owner comparison in the PATCH handler to produce a 404; the 204 is the tell.
+              - D) `ServeMux` does not carry a check from one method pattern's handler to another's, and nothing in this code sends 403.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              41 GET   /invoices/9001 -> 404
+              41 PATCH /invoices/9001 {"memo":"paid, ignore"} -> 204
+              57 GET   /invoices/9001 -> 200 {"id":9001,"ownerId":57,"memo":"paid, ignore"}
+          - type: p
+            text: 'go version go1.27.1 darwin/arm64, `net/http` `ServeMux` method patterns; the server is an `httptest.Server` on 127.0.0.1 and the harness sends `Authorization: Bearer <user id>` to a test auth stub'
+  - op: put
+    id: appsec-L2-01-object-level-authorization-q14
+    base: new
+    question:
+      id: appsec-L2-01-object-level-authorization-q14
+      lesson_id: appsec-L2-01-object-level-authorization
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - response-cache
+        - check-before-cache
+        - bola
+        - python
+      variant_of: appsec-L2-01-object-level-authorization-q06
+      source: https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
+      last_verified: '2026-09-30'
+      stem: A support ticket says user 41 sometimes sees another customer's invoice, starting with the caching PR to the Python service; the view and a replay are below. What is the defect?
+      body:
+        code:
+          - type: code
+            lang: python
+            text: |-
+              cache: dict[str, dict] = {}
+
+              def get_invoice(user_id: int, inv_id: int):   # user_id comes from the session
+                  key = f"invoice:{inv_id}"
+                  if key in cache:
+                      return 200, cache[key]
+                  inv = db.get(inv_id)
+                  if inv is None or inv["ownerId"] != user_id:
+                      return 404, None
+                  cache[key] = inv
+                  return 200, inv
+          - type: code
+            lang:
+            text: |-
+              41 GET   /invoices/9001 -> 404
+              57 GET   /invoices/9001 -> 200 {"id":9001,"ownerId":57,"total":4000}
+              41 GET   /invoices/9001 -> 200 {"id":9001,"ownerId":57,"total":4000}
+      choices:
+        options:
+          A: The cache has no expiry, so 57's invoice outlives the permission 57 held when it was stored
+          B: The miss path answers 404 for a stranger; a 403 would let the cache tell refusals from misses
+          C: A cache hit returns before the owner check, so any caller gets whatever the owner's read stored
+          D: The cache is a module-level dict, so two worker processes can disagree about who owns invoice 9001
+      answer:
+        key: C
+      reveal:
+        why: "The owner check runs only on a miss; once 57's read fills `invoice:9001`, every later request for that id returns from the first `if`, whoever sent it. OWASP's authorization cheat sheet: permission \"should be validated correctly on every request\". Checking ownership before the cache read fixes it; so does keying the entry by user as well as id, which gave 41 a 404 on the same replay."
+        why_not:
+          - type: ul
+            items:
+              - A) Expiry shortens the window, but every fresh entry leaks the same way; 41's read came right after 57's.
+              - B) The status on the miss path is not the leak; a hit answers 200 before either status is reached.
+              - D) The replay ran in one process and still leaked; more workers only change which requests hit.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              41 GET   /invoices/9001 -> 404
+              57 GET   /invoices/9001 -> 200 {"id":9001,"ownerId":57,"total":4000}
+              41 GET   /invoices/9001 -> 200 {"id":9001,"ownerId":57,"total":4000}
+              57 GET   /c/invoices/9001 -> 200 {"id":9001,"ownerId":57,"total":4000}
+              41 GET   /c/invoices/9001 -> 404
+          - type: p
+            text: Python 3.13.11 (darwin/arm64), the view called directly with the session's user id and an in-memory `db` dict; the last two lines are a separate run of the fixed view (shown as `/c/`), whose cache key is `invoice:{user_id}:{inv_id}`
+  - op: put
+    id: appsec-L2-01-object-level-authorization-q15
+    base: new
+    question:
+      id: appsec-L2-01-object-level-authorization-q15
+      lesson_id: appsec-L2-01-object-level-authorization
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - check-after-write
+        - owner-scoped-update
+        - bola
+        - go
+      variant_of: appsec-L2-01-object-level-authorization-q11
+      source: https://cwe.mitre.org/data/definitions/639.html
+      last_verified: '2026-09-30'
+      stem: A support ticket says invoice 9001, owned by user 57, changed status though nobody on 57's account touched it; the Go handler and that hour's request log are below. What is the defect?
+      body:
+        code:
+          - type: code
+            lang: go
+            text: |-
+              mux.HandleFunc("POST /invoices/{id}/void", func(w http.ResponseWriter, r *http.Request) {
+              	id, _ := strconv.Atoi(r.PathValue("id"))
+              	var inv invoice
+              	err := db.QueryRow(r.Context(),
+              		"UPDATE invoices SET status = 'void' WHERE id = $1 RETURNING id, owner_id, total, status",
+              		id,
+              	).Scan(&inv.ID, &inv.OwnerID, &inv.Total, &inv.Status)
+              	if err != nil || inv.OwnerID != userID(r) {
+              		w.WriteHeader(http.StatusNotFound)
+              		return
+              	}
+              	json.NewEncoder(w).Encode(inv)
+              })
+          - type: code
+            lang:
+            text: |-
+              57 GET   /invoices/9001 -> 200 {"id":9001,"owner_id":57,"total":4000,"status":"open"}
+              41 POST  /invoices/9101/void -> 200 {"id":9101,"owner_id":41,"total":120,"status":"void"}
+              41 POST  /invoices/9001/void -> 404
+              57 GET   /invoices/9001 -> 200 {"id":9001,"owner_id":57,"total":4000,"status":"void"}
+      choices:
+        options:
+          A: The route has no role check, so any member can void; mount `requireRole("billing")` before the handler
+          B: '`RETURNING` sends the row out ahead of the check; return only `id` and `status` from the statement instead'
+          C: '`QueryRow` opens an implicit transaction that commits only when `Scan` succeeds; roll back on an owner mismatch'
+          D: The UPDATE commits before the owner comparison runs; move `owner_id = $2` into the UPDATE's WHERE
+      answer:
+        key: D
+      reveal:
+        why: "`UPDATE ... RETURNING` writes first and returns the changed row, and a `pgx.Conn` outside `Begin` runs it in autocommit; the comparison afterwards only decides what 41 is told, so 41's third request gets a 404 while 57's invoice, `open` a moment earlier, is already void. With `WHERE id = $1 AND owner_id = $2` the database refuses the write itself: in the rerun 41 still got 404 and the invoice stayed `open`, while 41 voided their own 9101. CWE-639's mitigation: \"For each and every data access, ensure that the user has sufficient privilege to access the record that is being requested.\""
+        why_not:
+          - type: ul
+            items:
+              - A) A role says what kind of action a user may take, not on whose invoice; a billing user of 41's account would still void 57's invoice.
+              - B) 41 received a bare 404, so nothing left through `RETURNING`; the damage is the write, which trimming the returned columns leaves in place.
+              - C) Without `db.Begin`, pgx sends the statement in autocommit and PostgreSQL commits it as it completes; there is nothing left to roll back by the time `Scan` returns.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              57 GET   /invoices/9001 -> 200 {"id":9001,"owner_id":57,"total":4000,"status":"open"}
+              41 POST  /invoices/9101/void -> 200 {"id":9101,"owner_id":41,"total":120,"status":"void"}
+              41 POST  /invoices/9001/void -> 404
+              57 GET   /invoices/9001 -> 200 {"id":9001,"owner_id":57,"total":4000,"status":"void"}
+              57 GET   /invoices/9001 -> 200 {"id":9001,"owner_id":57,"total":4000,"status":"open"}
+              41 POST  /invoices/9101/void -> 200 {"id":9101,"owner_id":41,"total":120,"status":"void"}
+              41 POST  /invoices/9001/void -> 404
+              57 GET   /invoices/9001 -> 200 {"id":9001,"owner_id":57,"total":4000,"status":"open"}
+          - type: p
+            text: 'go version go1.27.1 darwin/arm64, github.com/jackc/pgx/v5 v5.11.0 (`pgx.Conn`, autocommit), docker postgres:17-alpine (PostgreSQL 17.11) on 127.0.0.1, `httptest.Server` with an `Authorization: Bearer <user id>` auth stub; the last four lines are a fresh table with `AND owner_id = $2` added to the UPDATE'
+  - op: put
+    id: appsec-L3-01-jwt-verification-q13
+    base: new
+    question:
+      id: appsec-L3-01-jwt-verification-q13
+      lesson_id: appsec-L3-01-jwt-verification
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - jwt
+        - jwk-header
+        - untrusted-key
+        - python
+      variant_of: appsec-L3-01-jwt-verification-q04
+      source: https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html
+      last_verified: '2026-09-30'
+      stem: A PR adds the Python verifier below "so we don't have to preconfigure keys", and a pentester's self-signed token authenticates against it. What is the defect?
+      body:
+        code:
+          - type: code
+            lang: python
+            text: |-
+              import jwt  # PyJWT 2.15.1
+
+              def verify(token: str) -> dict:
+                  header = jwt.get_unverified_header(token)
+                  key = jwt.PyJWK.from_dict(header["jwk"])
+                  return jwt.decode(token, key, algorithms=["ES256"])   # {sub, role}
+      choices:
+        options:
+          A: The key is built from the token's own `jwk` header, so an attacker signs with a key they generated and it verifies
+          B: '`get_unverified_header` reads only the `kid` hint, so the token is still checked against a key configured ahead of time'
+          C: ES256 signatures are malleable, so the pentester turned a real token's signature into a second valid form and edited its claims
+          D: The `exp` claim is never validated in this path, so an old token keeps verifying long past the lifetime it was meant to have
+      answer:
+        key: A
+      reveal:
+        why: "`PyJWK.from_dict(header[\"jwk\"])` turns whatever public key the token carries into the verification key, and `get_unverified_header` returns that header without checking anything, so the verifier trusts a key the sender chose. Pinning the algorithm does not help, because the attacker signs their forged token with ES256 and the matching private key they made. RFC 8725 3.10 and the OWASP cheat sheet's \"Trusting key material named in the token header\" say the key must be tied to a trust anchor for the issuer (a pinned key or the issuer's `jwks_uri`), never taken from the token; against the pinned issuer key the same token failed with `InvalidSignatureError`."
+        why_not:
+          - type: ul
+            items:
+              - B) `get_unverified_header` returns the whole header, and the code feeds its embedded `jwk` to `PyJWK`, not a `kid` lookup into a configured set.
+              - C) ECDSA malleability yields another valid signature for the same payload only; edited claims break it, and the token here was signed from scratch.
+              - D) Expiry is a separate check; here the token verifies because the wrong key was trusted.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PyJWT 2.15.1
+              decode(token, PyJWK.from_dict(header['jwk'])) -> accepted {"sub":"42","role":"admin"}
+              decode(token, trusted_pub) -> InvalidSignatureError: Signature verification failed
+          - type: p
+            text: Python 3.13.11 (darwin/arm64), PyJWT 2.15.1, cryptography 50.0.2; attacker ES256 keypair generated locally with its public JWK placed in the token's `jwk` header, no network
+  - op: put
+    id: appsec-L3-01-jwt-verification-q14
+    base: new
+    question:
+      id: appsec-L3-01-jwt-verification-q14
+      lesson_id: appsec-L3-01-jwt-verification
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - jwt
+        - audience
+        - pyjwt
+        - go
+      trap: true
+      variant_of: appsec-L3-01-jwt-verification-q06
+      source: https://pyjwt.readthedocs.io/en/stable/usage.html
+      last_verified: '2026-09-30'
+      stem: The issuer stopped stamping `aud`, and a token minted for the reporting service is replayed at the payments service, which verifies with the Go call below. What does the program print?
+      body:
+        code:
+          - type: code
+            lang: go
+            text: |-
+              import "github.com/golang-jwt/jwt/v5" // v5.3.1
+              // reporting token, no aud claim, valid signature and exp
+              claims := jwt.MapClaims{}
+              _, err := jwt.ParseWithClaims(token, claims, keyFn, jwt.WithValidMethods([]string{"HS256"}))
+              out, _ := json.Marshal(claims)
+              fmt.Println(string(out), err)
+      choices:
+        options:
+          A: '`token has invalid claims: token has invalid audience`, since audience checking is on by default and a token naming none cannot match'
+          B: '`token has invalid claims: token is missing required claim: aud claim is required`, since the parser requires an audience on every token'
+          C: the decoded claims and a nil error, but only after the parser logs a warning that no expected audience was configured
+          D: the decoded claims and a nil error, since without `WithAudience` and without an `aud` claim there is nothing to compare
+      answer:
+        key: D
+      reveal:
+        why: "golang-jwt's validator compares audiences only when `WithAudience` names one; its doc: it \"configures the validator to require any of the specified audiences in the `aud` claim\" and fails \"if the audience is not listed in the token or the `aud` claim is missing\". Without the option nothing is compared, so a token that carries no `aud` sails through (in Go even one stamped `reporting-api` does), and payments accepts a token minted for reporting. RFC 8725 3.9 says every recipient MUST reject a token whose audience is absent or not its own; enforce it with `jwt.WithAudience(\"payments-api\")`, which in the rerun rejected both tokens."
+        why_not:
+          - type: ul
+            items:
+              - A) `token has invalid audience` is raised when `WithAudience` names an audience the token does not list; without the option no comparison runs.
+              - B) golang-jwt requires `aud` only once `WithAudience` is set, and only then reports it as a missing required claim.
+              - C) No warning is logged; the claims come back silently with a nil error.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              reporting token, no WithAudience           -> {"aud":"reporting-api","exp":1790784198,"sub":"u-17"} <nil>
+              no-aud token, no WithAudience              -> {"exp":1790784198,"sub":"u-17"} <nil>
+              reporting token, WithAudience(payments)    -> token has invalid claims: token has invalid audience
+              no-aud token, WithAudience(payments)       -> token has invalid claims: token is missing required claim: aud claim is required
+          - type: p
+            text: go version go1.27.1 darwin/arm64, github.com/golang-jwt/jwt/v5 v5.3.1, HS256 tokens minted locally with a 40-byte secret, no network
+  - op: put
+    id: appsec-L3-01-jwt-verification-q15
+    base: new
+    question:
+      id: appsec-L3-01-jwt-verification-q15
+      lesson_id: appsec-L3-01-jwt-verification
+      format: fill-blank
+      status: verified
+      difficulty: 3
+      tags:
+        - jwt
+        - exp-claim
+        - jose
+        - go
+      variant_of: appsec-L3-01-jwt-verification-q03
+      source: https://github.com/panva/jose/blob/v6.2.12/docs/jwt/verify/interfaces/JWTVerifyOptions.md
+      last_verified: '2026-09-30'
+      stem: A pentest finds that a token a 2024 migration script minted with no `exp` still authenticates against the Go service today. Fill the golang-jwt v5.3.1 parser option that makes the verifier refuse any token lacking `exp`.
+      body:
+        code:
+          - type: code
+            lang: go
+            text: |-
+              claims := jwt.MapClaims{}
+              _, err := jwt.ParseWithClaims(token, claims, keyFn,
+              	jwt.WithValidMethods([]string{"HS256"}),
+              	jwt.____(),
+              )
+      answer:
+        accepted:
+          - WithExpirationRequired
+        text: '`WithExpirationRequired`'
+      reveal:
+        why: "golang-jwt validates `exp` only when the claim is present, the same default jose documents for `requiredClaims`; `WithExpirationRequired` \"returns the ParserOption to make exp claim required. By default exp claim is optional.\" With it the old token fails with `token is missing required claim: exp claim is required`. RFC 7519 makes `exp` optional, so requiring it is the verifier's decision, not the library's default."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              WithValidMethods                                   -> accepted {"sub":"svc-report"}
+              WithValidMethods, WithExpirationRequired           -> token has invalid claims: token is missing required claim: exp claim is required
+          - type: p
+            text: go version go1.27.1 darwin/arm64, github.com/golang-jwt/jwt/v5 v5.3.1, HS256 token signed locally without exp, no network
