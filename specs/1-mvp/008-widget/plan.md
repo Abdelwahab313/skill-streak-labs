@@ -61,7 +61,7 @@ the hook; `Session.tsx` gains an `onProgress` prop; 2 Maestro flows; 1 table in
 
 | Principle | Status |
 | --- | --- |
-| I. FSRS only in TS core | Pass. Native code renders strings and a number it is given. Due counts come from the playable session and its reviews in `packages/app`; the streak comes from 004's `computeStreak` on the device (Assumed pending 004). Nothing is scheduled or counted natively. |
+| I. FSRS only in TS core | Pass. Native code renders strings and a number it is given. Due counts come from the playable session and its reviews in `packages/app`; the streak comes from 004's `computeStreak` on the device. Nothing is scheduled or counted natively. |
 | II. Thin Go API | N/A. No server change; the widget never talks to the API. |
 | III. Content is versioned data | Pass. Untouched. |
 | IV. Minimal diffs | Pass. One local module instead of a published package; the Android receiver rides the module's own manifest (no config plugin); the record is rendered strings so the readers hold no copy and no skin logic; `Linking` from React Native, no router; no new analytics, table, route or timer. `expo-widgets` was rejected for adding a JavaScript runtime to the extension and covering one platform (research.md 5). |
@@ -320,7 +320,7 @@ versioned, and a renderer swap is a new build with no data migration.
 | `AsyncFunction("…") Coroutine { }` is available in SDK 57's Kotlin module API for the suspending `updateAll` | Verified: `node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/functions/AsyncFunctionBuilder.kt:260-262`, compiled in T010, 2026-09-30 |
 | React Native's `Linking` receives the scheme on Android without `expo-linking` | Assumed; SC-004 on the AVD verifies it |
 | System fonts; 30-minute Android staleness | Assumed (spec Assumptions) |
-| The streak value and its meaning | Assumed pending 004's approval |
+| The streak value and its meaning | Verified: 004 approved 2026-09-30; the widget passes `readStreak(db, day).days` from `App.tsx` (tasks.md T023) |
 | 011 T037 after-value 35.5 ms is the SC-005 baseline | Verified: `specs/1-mvp/011-shared-layer/tasks.md` T037, 2026-09-30 |
 | Maestro can assert and tap text on the launcher after `pressKey: Home` (it drives any foreground app) | Verified by use: 011 T039–T041 press Home and relaunch through Maestro on the AVD (2026-09-30); asserting launcher text is Assumed until D's first flow |
 | The AVD's launcher supports widgets and placement survives a cold boot (`-no-snapshot-load` keeps userdata) | Verified for widget support: Pixel launcher, placed by adb input without a window, 2026-09-30 (tasks.md T017); survival across a cold boot Assumed until the next cold boot |

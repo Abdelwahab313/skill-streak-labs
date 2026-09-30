@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { SkinContext, pickDayScreen, signInPromptDue, useAfterSignIn, useAppView, useCopy, useSkin, workEmailDue, type Me } from 'app';
+import { SkinContext, pickDayScreen, readStreak, signInPromptDue, useAfterSignIn, useAppView, useCopy, useSkin, workEmailDue, type Me } from 'app';
 import type { Bundle } from 'core';
 import { accessToken, currentEmail, onAuthChange } from './src/auth';
 import { AccountEmail } from './src/components/Avatar';
@@ -83,7 +83,9 @@ export default function App() {
   // 008 FR-002: cards left today, reported by Session; reset when the day changes.
   const [progress, setProgress] = useState<{ day: string; remaining: number } | null>(null);
   const remaining = progress && session && progress.day === session.localDay ? progress.remaining : null;
-  useWidgetSync({ view, session, remaining, skin });
+  // 004: the same streak Done and Profile show; it changes only with the day or a day done.
+  const streak = useMemo(() => (session ? readStreak(db, session.localDay).days : null), [session?.localDay, view.doneDay]);
+  useWidgetSync({ view, session, remaining, skin, streak });
 
   // 008 FR-004: the widget's tap opens skillstreak://today; keep-which is never interrupted.
   useEffect(() => {

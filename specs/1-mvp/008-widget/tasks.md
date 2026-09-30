@@ -59,7 +59,7 @@ adb shell uiautomator dump /sdcard/ui.xml && adb shell cat /sdcard/ui.xml | grep
 | Needed by | From | State on 2026-09-30 |
 | --- | --- | --- |
 | T006 (`App.tsx`, `Session.tsx` edits) | 011 T043 final check (011 owns those files until then) | open |
-| T023, T024 (streak line) | 004's final task: the final-check task of `specs/1-mvp/004-streak-push/tasks.md` (that file does not exist on 2026-09-30; replace this cell with its id when it does) | 004 has no tasks.md and no code |
+| T023, T024 (streak line) | 004 T021 (streak code) and 004 T026 (device checks) | done 2026-09-30 |
 
 ## File ownership (for parallel agents)
 
@@ -135,9 +135,9 @@ or a crash.
 
 ---
 
-## Phase 5: The streak line (after 004's final task; Assumed pending 004)
+## Phase 5: The streak line (after 004 T021 and T026)
 
-- [ ] T023 [US4] After 004's final task (the final-check task of `specs/1-mvp/004-streak-push/tasks.md`; id to be filled in when that file exists). Pass 004's device streak value into `useWidgetSync` (`streak: computeStreak(dayRecords(), today).days`, or whatever accessor 004 exposes on the shared layer) at the same place the Done and Profile screens read it; extend `apps/mobile/test/widget.test.tsx` with "streak 6 → 7 → one write whose JSON has `streak: 7` and the `streak_line`" and "streak unchanged → zero writes". Turn the spec.md and plan.md "Assumed pending 004" rows into Verified with 004's final values (or record any difference in wording, for example if 004 does not call it uptime). **Verify**: `pnpm --filter mobile test -- widget` and `pnpm --filter app test -- widget` pass; `tsc --noEmit` exits 0.
+- [x] T023 [US4] After 004 T021 (streak code, suites green) and 004 T026 (device checks). Pass 004's device streak value into `useWidgetSync` (`streak: computeStreak(dayRecords(), today).days`, or whatever accessor 004 exposes on the shared layer) at the same place the Done and Profile screens read it; extend `apps/mobile/test/widget.test.tsx` with "streak 6 → 7 → one write whose JSON has `streak: 7` and the `streak_line`" and "streak unchanged → zero writes". Turn the spec.md and plan.md "Assumed pending 004" rows into Verified with 004's final values (or record any difference in wording, for example if 004 does not call it uptime). **Verify**: `pnpm --filter mobile test -- widget` and `pnpm --filter app test -- widget` pass; `tsc --noEmit` exits 0. Done 2026-09-30: `App.tsx` passes `readStreak(db, session.localDay).days` (memoised on the day and `view.doneDay`) into `useWidgetSync`; `widget.test.tsx` gains "streak 6 → 7 → one write with `streak: 7`, `uptime 7d`; unchanged → none"; mobile 243 tests, `tsc --noEmit` 0, `app test -- widget` passes. spec.md and plan.md carry 004's final values (Terminal word `uptime`).
 - [ ] T024 [US4] After T023. On the AVD with a scripted 3-day history (004's emulator-clock method): the widget's third line reads the same number as the Done screen's uptime line, in both skins; with a fresh install (no done day) the widget shows two lines. **Verify**: observations recorded here with the date; `widget-state.yaml` gains an `assertVisible` on the streak line and passes.
 
 ---
@@ -157,7 +157,7 @@ or a crash.
 - **Phase 2 (T010–T012)**: T010 after T005 and T006 (its Verify reads a record the hook wrote); T011 after T010; T012 after T011.
 - **Phase 3 (T026)**: after T005 and T007.
 - **Phase 4 (T017–T022)**: T017 after T011; T018 after T012 and T017; T019 after T012 and T017; T020 after T012 and T017; T021 after T006 and T011; T022 after T009, T012, T021 and T026.
-- **Phase 5 (T023, T024)**: after 004's final task and T022; T024 after T023 and T017.
+- **Phase 5 (T023, T024)**: after 004 T021 and T026, and T022; T024 after T023 and T017.
 - **Phase 6 (T025)**: last.
 
 ### Blocked by user-owned or external tasks
@@ -166,7 +166,7 @@ or a crash.
 | --- | --- |
 | T001 wordings, fonts (defaults apply) | T003 wording only |
 | 011 T043 (releases `App.tsx`, `Session.tsx`) | T006 and everything after it |
-| 004's final task | T023, T024 |
+| 004 T021 and T026 | T023, T024 |
 
 The Android build, the AVD flows and every automated test run with no account
 and no device other than the AVD.

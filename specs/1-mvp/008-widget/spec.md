@@ -52,13 +52,12 @@ What earlier features already provide, and 008 builds on rather than repeats:
   those are the moments the widget record is rewritten.
 - 011's design data (`docs/design/tokens.json`, `docs/design/copy/*.json`) is
   the only source of the widget's colours and words (011 FR-012, FR-015).
-- 004 (draft, no `tasks.md`, no code on 2026-09-30) proposes the streak as a
-  pure function over done days (`computeStreak`) and hands 008 one rule: "008
-  reads the streak through `computeStreak` on the device's rows; it must not
-  keep its own counter" (004 plan.md "Handoff notes"). None of 004's proposed
-  decisions is approved. Everything this spec says about the streak is
-  **Assumed pending 004's approval**, and every task that renders the streak
-  depends on 004's final task by name (tasks.md).
+- 004 (approved and built 2026-09-30) computes the streak as a pure function
+  over done days (`computeStreak` in `core`, read through `readStreak` in
+  `packages/app`) and hands 008 one rule: "008 reads the streak through
+  `computeStreak` on the device's rows; it must not keep its own counter"
+  (004 plan.md "Handoff notes"). The widget's streak is the value Done and
+  Profile show.
 - 009 builds both store binaries with EAS from `apps/mobile/eas.json` and
   `app.json` (009 plan.md "Build profiles", "`app.json` changes"). 008 adds an
   Android broadcast receiver to that build through a local Expo module, and
@@ -166,7 +165,7 @@ Home, tap the widget, and assert today's screen again.
 
 ---
 
-### User Story 4 - The streak appears once 004 ships (Priority: P2, Assumed pending 004)
+### User Story 4 - The streak line (Priority: P2)
 
 After 004 lands, the widget shows a third line with the streak, in the skin's
 words (uptime in Terminal, streak in Plain). Until then the line is absent, not
@@ -186,7 +185,7 @@ shows; with `streak` absent from the record, the widget shows two lines.
 
 1. **Given** 004 is built and the record carries a streak, **When** the widget
    renders, **Then** the third line shows that number in the skin's words
-   (FR-011; Assumed pending 004).
+   (FR-011).
 2. **Given** the record carries no streak (004 not built, or a fresh record),
    **When** the widget renders, **Then** there is no third line (FR-011).
 3. **Given** the streak the Done screen shows changes, **When** the learner
@@ -333,13 +332,11 @@ shows; with `streak` absent from the record, the widget shows two lines.
   permission, no background task and no personal data: the record holds only
   the strings of FR-001, a count, two dates, a font name and, later, a streak
   number. `targets/` and `modules/` contain no networking symbol (SC-007).
-- **FR-011**: The record's `streak` field is absent until 004 is built. When
-  present and ≥ 1, the widget shows `widget.streak` with the number
+- **FR-011**: The record carries `streak` from 004. When it is ≥ 1, the widget shows `widget.streak` with the number
   (`uptime {n}d` / `{n}-day streak`) in `textMuted` as a third line; when
   absent, null or 0, no third line. The value is `computeStreak(...).days` from
-  004 on the device's rows; the widget keeps no counter. **Assumed pending
-  004's approval**: the number's meaning (sessions done, nothing-due days
-  skipped, freezes) is 004's; this spec only reserves the field and the line.
+  004 on the device's rows (`readStreak(db, day).days`, the value Done and
+  Profile show); the widget keeps no counter.
 - **FR-012**: The write is asynchronous and off the answer path: the native
   function is called after the answer is stored and the verdict shown, it
   returns a promise the app does not await, and a failure is logged through
@@ -456,8 +453,8 @@ shows; with `streak` absent from the record, the widget shows two lines.
   Glance 1.2.0 inside Expo SDK 57's Gradle setup.** Assumed from the pattern
   `expo-modules-core` itself uses (research.md 4); verified by the first AVD
   dev build (tasks.md).
-- **The streak's meaning is 004's proposed one.** Assumed pending 004; FR-011
-  reserves the field only.
+- **The streak's meaning is 004's**: sessions done, nothing-due days skipped,
+  automatic freezes (004 spec Decisions 1–3, approved 2026-09-30).
 - **Plain wordings** in FR-001 are the author's. Assumed; re-wordable without
   code change.
 - **T001 defaults applied 2026-09-30** (no owner answer within the day): the
@@ -561,4 +558,4 @@ Final values are the ones in this spec; nothing outside
 | 011 T037 after-value for `verdict_ms`: 35.5 ms median, AVD dev build, 2026-09-30 | Verified: `specs/1-mvp/011-shared-layer/tasks.md` T037, 2026-09-30 |
 | Before launch the widget is Android only; iOS is post-launch | Verified: owner's decision 2026-09-30, `specs/1-mvp/stage.md` Scope |
 | System fonts are acceptable in the widget; 30-minute Android staleness | Assumed (see Assumptions) |
-| The streak's meaning and its Terminal word "uptime" | Assumed pending 004's approval (004 spec.md Decisions 1–3, `:22-25`) |
+| The streak's meaning and its Terminal word "uptime" | Verified: 004 spec.md Decisions 1–3 and `:22-25`, approved 2026-09-30; `widget.streak` = `uptime {n}d` (T003) |

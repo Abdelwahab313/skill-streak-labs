@@ -38,9 +38,10 @@ interface Props {
   s: Session | null;
   remaining: number | null;
   skin: Skin;
+  streak?: number | null;
 }
-function Harness({ v, s, remaining, skin }: Props) {
-  useWidgetSync({ view: v, session: s, remaining, skin });
+function Harness({ v, s, remaining, skin, streak }: Props) {
+  useWidgetSync({ view: v, session: s, remaining, skin, streak });
   return null;
 }
 
@@ -109,6 +110,20 @@ describe('useWidgetSync (008 SC-009)', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
+  });
+});
+
+describe('the streak line (008 T023, US4)', () => {
+  it('writes once when the streak changes, with the streak line, and not when it stays', async () => {
+    const v = view({ doneDay: DAY });
+    const r = await render(<Harness v={v} s={session()} remaining={null} skin="terminal" streak={6} />);
+    expect(written()).toHaveLength(1);
+    expect(written()[0]).toMatchObject({ streak: 6, streak_line: 'uptime 6d' });
+    await r.rerender(<Harness v={v} s={session()} remaining={null} skin="terminal" streak={7} />);
+    expect(written()).toHaveLength(2);
+    expect(written()[1]).toMatchObject({ streak: 7, streak_line: 'uptime 7d' });
+    await r.rerender(<Harness v={v} s={session()} remaining={null} skin="terminal" streak={7} />);
+    expect(written()).toHaveLength(2);
   });
 });
 
