@@ -182,7 +182,77 @@ block only the live and on-device sign-in checks named below.
 
 - [x] T041 [P] Kill-safety regression on the dev build: `maestro test apps/mobile/e2e/kill-mid-session.yaml` and `maestro test apps/mobile/e2e/onboarding.yaml` (onboarding now shows the sign-in link; adjust the flow only if a selector moved). **Verify**: both pass on the AVD (001 SC-004 unchanged).
 - [x] T042 Full suites and types. **Verify**: `pnpm -r test` passes; `pnpm --filter core exec tsc --noEmit` and `pnpm --filter mobile exec tsc --noEmit` exit 0; `go -C api vet ./...` and `go -C api test ./...` pass; `python3 scripts/validate_content.py` is clean.
-- [ ] T043 Final check: walk every FR-001…FR-017, SC-001…SC-007, each user story's acceptance scenarios and each edge case in spec.md against the build and the task verifications above, using the coverage table below, and write the result as a "Final check" table like 002's. **Verify**: every item traced to a passing task or marked pending-user with its blocking task; any gap becomes a new task here before 003 is called done.
+- [x] T043 Final check: walk every FR-001…FR-017, SC-001…SC-007, each user story's acceptance scenarios and each edge case in spec.md against the build and the task verifications above, using the coverage table below, and write the result as a "Final check" table like 002's. **Verify**: every item traced to a passing task or marked pending-user with its blocking task; any gap becomes a new task here before 003 is called done.
+
+### Final check (T043 walk, 2026-09-30)
+
+Walked at `6630ad1`. This walk's runs: `go -C api vet ./...` clean; `go -C api
+test ./...` 33 top-level tests pass (TestAuth, TestAuthIsolation, TestMe,
+TestSync, TestExport, TestDeleteData, TestDelete, TestMigrations among them);
+`pnpm --filter mobile test` 243 tests in 22 suites; `pnpm --filter store test`
+84 tests. The store and sync code moved from `apps/mobile` to `packages/store`
+in 012 T008, so test paths below are the current ones. Test evidence is the
+assertion read in the file. "Stand-in sign-in" is 006 T021 (`6630ad1`,
+2026-09-30): the dev build on the AVD against the local API and a local
+stand-in for Supabase's email-code and JWKS endpoints, no product code
+changed. A row is pending-user when its coverage names an open on-device or
+live task (blocked by T001–T003) and nothing outside that task has shown the
+behaviour; its local halves are named in the row.
+
+| Item | Result | Evidence |
+| --- | --- | --- |
+| FR-001 email code, Apple, Google | pending-user: T031 (T001), T039 (T002), T040 (T003) | Local half passes: `apps/mobile/test/auth.test.ts:78` (`type: 'email'`), `:90`, `:102` (Apple and Google ID tokens to `signInWithIdToken` with their provider), `:95` (no Apple off iOS); `signin.test.tsx:38,47,56,65,77`; email code on the AVD through the stand-in sign-in (006 T021). T025 `ce37cac`, T028 `1da7f9f` |
+| FR-002 prompt after first done, once a day, not in onboarding, from profile | pass | `app.test.tsx:406,416,425,434,443` (first done, same day, next day, signed in, onboarding); `:562` (Profile account row opens SignIn); on the AVD: the 003 prompt and `not now` in 006 T021 run `_213058`. T029 `0c3dd94`, T030 `87c43b1`; live account run in T031 |
+| FR-003 sign-in never blocks the loop | pass | `app.test.tsx:457` (an answer gets its verdict while `syncNow` never resolves); `:406` `not now` returns to Done; T041 `6f8106e` kill-mid-session 20/20 and onboarding on the dev build. The timing number is SC-003 |
+| FR-004 credentials only in secure storage | pass | `auth.test.ts:60` (the client's session storage is SecureStore only); `@supabase/supabase-js` imported only in `apps/mobile/src/auth.ts:8`. T025 `ce37cac`. plan.md Claims "Android secure store holds a full Supabase session" stays with T031 |
+| FR-005 API verifies tokens itself, serves only the token's learner | pass | `api/auth_test.go:40-59` (no token, expired, no expiry, wrong issuer, wrong audience, HS256, unknown kid, garbage → 401 on all four routes), `:61` (`account_gone`), `:120` TestAuthIsolation (A cannot export, overrule or delete B's rows). T016 `954c9fb`, T017 `6737263`. Live token shape (`sub`, issuer) is plan.md Claims under T023 (T001) |
+| FR-006 sign-out keeps data; delete is an immediate hard delete | pending-user: T023, T038 (T001) | Local half passes: `api/delete_test.go:74` (every cascading table 0 rows, install unlinked, one admin DELETE with the secret key), `:91` (404 counts as done), `:256` (502 then retry 204); `account.test.tsx:77,88` (sign-out syncs first, keeps rows, reports unsynced), `:101,124,132` (two confirms, wipe keeps `install_id`, failed DELETE keeps data); `app.test.tsx:831,842`; sign-out on the AVD in 006 T021 run `_213722`. The real Supabase admin delete and the on-device delete are T023 and T038 |
+| FR-007 device-generated global ids, pre-003 rows get one | pass | `packages/store/test/migrations.test.ts:108` (every 002 row a distinct v4 uid, unsynced, data unchanged); `db.test.ts:214,220,238` (uids on new writes); T010 AVD install over 002 (`6818834`, 0 null uids) |
+| FR-008 idempotent upload, marked synced only after confirmation | pass | `api/sync_test.go:167` (3 uploads with a re-sent batch, counts equal one upload, batch sizes 500 and 50); `packages/store/test/sync.test.ts:134,169,176`; `db.test.ts:288`. T020 `5983e48`, T027 `beebe17`; device re-send in T032 |
+| FR-009 append-only, fail→pass only, earlier answer is of record | pass | `api/sync_test.go:196` (both orders), `:228` (pass stays pass, fail becomes overruled pass with `overruled_at`); T020 `5983e48` |
+| FR-010 synced fields | pass | Server columns `api/db/migrations/00001_init.sql:18-70`; `api/export_test.go:53` (export equals the fixture rows field by field, active tracks, zone); `sync_test.go:257` (`done_at` never cleared); `sync.test.ts:134` (contract shape) |
+| FR-011 card state never on the server; replay on device | pass | `packages/core/test/replay.test.ts:34,60,68,75`; `packages/store/src/db.ts:646` (`replaceAll` calls core `replay`); `db.test.ts:358`; no FSRS code under `api/` (only `difficulty` of a content question, `00002_content.sql:55`). T008 `a043c7d`, T012 `4c38a09` |
+| FR-012 show both, learner picks, nothing merged | pass | `apps/mobile/test/keepwhich.test.tsx:29,36,47,57`; `app.test.tsx:687` (asks, uploads nothing until the pick); `sync.test.ts:355`; `api/me_test.go:67` (summary); on the AVD: KeepWhich and `keep-phone` in 006 T021 run `_213909`. T035 `a075a91`; live restore choice in T036 |
+| FR-013 current zone and history; sent when changed | pass | `api/sync_test.go:291`; `sync.test.ts:305` (sent only while `kv.tz` ≠ `kv.tz_sent`); `app.test.tsx:490`. T020, T027, T029 |
+| FR-014 sync at open, network return, done; never delays a card | pass | `app.test.tsx:475` (open, foreground, reachability true, done), `:457`. T029 `0c3dd94`; the 60 s number is SC-004 |
+| FR-015 received time per record; app version and platform per learner | pass | `api/sync_test.go:312` (`app_version`, `platform`, `last_sync_at`, review `received_at`); `received_at … DEFAULT now()` on `review`, `daily_session`, `track_event`, `timezone_change` (`00001_init.sql:33,46,60,76`) |
+| FR-016 room for 004–006, none built in 003 | pass | `00001_init.sql` holds only the seven 003 tables; 004–006 added theirs in later migrations and `api/main_test.go:104-107` requires RLS on all; `delete_test.go:12` finds cascading tables generically |
+| FR-017 random install id, kept, sent, linked at sign-in | pass | `packages/store/src/db.ts:5,82` (`randomblob` v4, not device-derived); `migrations.test.ts:108`; `db.test.ts:256`, `:539` (wipe keeps `install_id`); `sync.test.ts:134`; `api/me_test.go:26,57`; install linked on the AVD in 006 T021 run `_213451` |
+| SC-001 30-day sync then restore gives identical state | pass | `replay.test.ts:34`; `api/export_test.go:53`; `db.test.ts:358` (card_state, active tracks, done days equal the fixture); `sync.test.ts:676`. Device restore in T036 |
+| SC-002 3 uploads with a dropped confirmation = one upload's counts | pass | `api/sync_test.go:167`. Device re-send in T032 |
+| SC-003 verdict time offline vs online within 50 ms | pending-user: T033 (T001) | Local half: `app.test.tsx:457` (no wait on sync). No on-device median recorded for a signed-in learner |
+| SC-004 offline answers on the server within 60 s | pending-user: T032 (T001) | Local half: `app.test.tsx:475` (reachability triggers sync); `sync.test.ts:134,207` |
+| SC-005 no, expired or other learner's token reads or changes nothing | pass | `api/auth_test.go:40-59`, `:120` |
+| SC-006 server done days = device list across zone change and DST end | pass | `api/export_test.go:101` (29 days incl. 2026-10-25 and 2026-10-26 from the T006 fixture `56dd1e3`; this walk recounted 29 distinct done `local_day`s in the fixture's sessions) |
+| SC-007 no rows for a deleted learner | pass | `api/delete_test.go:74` via `assertGone` (`:39`); T022 `123f8f0`. Device check in T038 |
+| US1 AS1 fresh install works with no account or network | pass | `app.test.tsx:267,443`; T041 `onboarding.yaml` on the dev build; 006 T021 run `_213018` (onboarding shows no sign-in field) |
+| US1 AS2 return to the screen, nothing on the device changed | pending-user: T031 (T001) | Local half: `app.test.tsx:505` (sign-in → `putMe` → back to Done); on the AVD sign-in from Profile returned to Profile (006 T021 `_213451`). Device DB unchanged after sign-in is T031 |
+| US1 AS3 first sync puts every pre-sign-in row on the server | pending-user: T031 (T001) | Local half: `app.test.tsx:505` (sync after link); `sync.test.ts:134,373`; `api/sync_test.go:167`. The `psql` count of 12 reviews, the session and track events is T031 |
+| US1 AS4 dismiss, loop continues, prompt returns | pass | `app.test.tsx:406,425`; `not now` on the AVD in 006 T021 `_213058` |
+| US2 AS1 offline answering unchanged | pending-user: T033 (T001) | Local half: `app.test.tsx:457`; T041. The no-delay number is SC-003 |
+| US2 AS2 upload without learner action when the network returns | pending-user: T032 (T001) | Local half: `app.test.tsx:475`; `sync.test.ts:220` (back-off) |
+| US2 AS3 re-sent batch stored once | pass | `api/sync_test.go:167`; `sync.test.ts:176`, `db.test.ts:288` |
+| US2 AS4 overrule after sync reaches the server | pass | `db.test.ts:230` (overrule of a synced review goes back to `synced = 0` with `overruled_at`); `api/sync_test.go:228` |
+| US3 AS1 sign in instead of onboarding downloads everything | pending-user: T036 (T001) | Local half: `onboarding.test.tsx:84`; `app.test.tsx:635` (restore leads to today's session); `sync.test.ts:676`; `db.test.ts:358`. T034 `f95cfca` |
+| US3 AS2 card states rebuilt on the device through core | pass | As FR-011; the next-session comparison on a wiped AVD is T036 |
+| US3 AS3 onboarded offline, account has data: asks first | pass | As FR-012 (`keepwhich.test.tsx:29`, `app.test.tsx:687`, 006 T021 `_213909`) |
+| US4 AS1 sign-out uploads first, reports leftovers, keeps data | pass | `account.test.tsx:77,88`; `app.test.tsx:831`; 006 T021 `_213722` (`kv` kept through sign-out) |
+| US4 AS2 same account continues; another account waits for link and choice | pass | `sync.test.ts:342,355,373` (`4386a70`); 006 T021 `_213722` (sign in again to the same account: no KeepWhich) |
+| US4 AS3 confirmed deletion removes account and rows, app back to fresh | pending-user: T038 (T001), T023 (T001) | Local half: `api/delete_test.go:74`; `account.test.tsx:101`; `app.test.tsx:842` (back to onboarding); `db.test.ts:539` |
+| Edge: travel and timezone change | pass | T006 fixture zone change day 20; `api/export_test.go:101`; `sync_test.go:291`; `app.test.tsx:241,490` |
+| Edge: wrong device clock | pass | `received_at` on every record table (`00001_init.sql:33,46,60,76`), `sync_test.go:312`; validation takes any `answered_at > 0`, no skew check (`api/handlers.go:312-314`) |
+| Edge: two devices signed in at once | pass | `api/sync_test.go:196` (two installs, one card and day); `db.test.ts:358` (restore keeps the done session of a day, `db.ts:653`); a second install on one account in 006 T021 `_213909` |
+| Edge: same card and day on two devices | pass | `api/sync_test.go:196`; `export_test.go:89` (export holds reviews of record only) |
+| Edge: token expires while offline | pass | `autoRefreshToken: true` at `apps/mobile/src/auth.ts:29` (T025), `auth.test.ts:121`; `sync.test.ts:271` (refresh once, then "sign in again") |
+| Edge: account deleted while another install holds data | pass | `api/auth_test.go:61` (`account_gone`); `sync.test.ts:287` (signs out, keeps data) |
+| Edge: server down or API too old | pass | `sync.test.ts:220,257,296`; `api/auth_test.go:71` (426 before auth); `app.test.tsx:499` (update notice) |
+| Edge: content bundle changed | pass | `db.test.ts:220` (`bundle_version` on answer); `review.bundle_version` (`00001_init.sql:31`) round-trips in `export_test.go:53` |
+| Edge: existing installs from 001/002 | pass | `migrations.test.ts:108`; T010 AVD install over the 002 build (`6818834`) |
+
+Result: 47 rows: 37 pass, 10 pending-user (FR-001, FR-006, SC-003, SC-004,
+US1 AS2, US1 AS3, US2 AS1, US2 AS2, US3 AS1, US4 AS3), 0 gaps. Every
+pending-user row waits on T001 (through T023, T031, T032, T033, T036, T038),
+and FR-001 also on T002 (T039) and T003 (T040).
 
 ---
 
