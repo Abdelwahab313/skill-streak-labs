@@ -117,7 +117,7 @@ after C2. E after D and the T021 gate.
   `DisablePushToken`, `DeletePushTokens`, `DeletePushSends`,
   `DeleteEmptyDays`); `sqlc generate`. **Verify**: `go -C api build
   ./...` and `go -C api vet ./...` exit 0.
-- [ ] T009 [US1] [US2] `api/streak.go` mirror of `computeStreak`;
+- [x] T009 [US1] [US2] `api/streak.go` mirror of `computeStreak`;
   `api/streak_test.go` runs every case of `testdata/streak.json`. **Verify**:
   `go -C api test -run TestStreak ./...` passes (SC-001 Go half).
 - [ ] T010 [US1] [US4] `install.go`: validate and store `empty_days` (≤ 500,
