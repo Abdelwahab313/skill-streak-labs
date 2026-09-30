@@ -111,7 +111,7 @@ additions, tested with no renderer.
   is 7, `('2026-12-27','2027-01-03')` is 7, `('2027-03-13','2027-03-15')` is 2
   (US DST night), `('2027-01-10','2027-01-03')` is −7. **Verify**: `pnpm
   --filter app test -- email` runs and fails only on the missing module.
-- [ ] T003 [US1] [US2] Create `packages/app/src/flows/email.ts`:
+- [x] T003 [US1] [US2] Create `packages/app/src/flows/email.ts`:
   `normalizeEmail`, `isValidEmail` (3–254 chars, exactly one `@`, at least
   one `.` after it; spec FR-006), `daysBetween` via `Date.UTC` day numbers
   (research.md section 2). If 004 has by then landed a `daysBetween` in
