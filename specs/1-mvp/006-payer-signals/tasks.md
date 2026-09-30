@@ -623,7 +623,7 @@ assumption no task was meant to close. No gap needs a new task.
 | Edge: restore on a fresh install | pass: T016 (`restore` path then WorkEmail) |
 | Edge: invite email differs from the account email | pass: T007 (`setEmail` after prefill) |
 | Edge: very long or malformed email | pass: T002, T003, T019 |
-| Edge: update required | pass: nothing to build (005 sync behaviour; noted in T019's `pendingInstallBatch` case |
+| Edge: update required | pass: nothing to build (005 sync behaviour; noted in T019's `pendingInstallBatch` case) |
 | Edge: reduced motion | pass: T015 (no animation; `Seal`/`StaticSeal` untouched), T023 |
 | Edge: a door retires before it was tapped | pass: T005 (cap of 3), T020 |
 | Edge: learner outside the beta cohort | pass: T013 (L8) |
