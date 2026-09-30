@@ -206,6 +206,22 @@ after-sign-in steps have finished, and again from the Account row.
 | shown | `notice.update` in amber at the bottom; the loop keeps working | everything | 003 edge "API version too old" |
 | shown (web) | `notice.reload` in amber at the bottom with `action.reload`; a reload fetches the current deploy | reload, everything | 012 FR-017 |
 
+## Widget (Android home screen, 008; not a screen)
+
+The widget renders the record the app writes; it computes nothing. Title and
+the streak line in `textMuted`; the state line in the colour below. Canvas
+background. System monospaced font under Terminal, system default under Plain
+(`label_font`). No animation (008 FR-008).
+
+| State | Shows | Can | Source |
+| --- | --- | --- | --- |
+| placeholder (no record) | `widget.title` and `widget.none` from `terminal.json`, `textMuted`, mono | tap: opens the app | 008 FR-009 |
+| `none` | `widget.none`, `textMuted` | tap: opens the app (onboarding) | 008 FR-001, FR-009 |
+| `due` | `widget.due` with the count left (`widget.dueOne` for 1), `text` | tap: opens today's session | 008 FR-001 |
+| `done` | `widget.done`, `accent`, no count | tap: opens the Done screen | 008 FR-001 |
+| `nothing` | `widget.nothing`, `textMuted` | tap: opens the nothing-due screen | 008 FR-001 |
+| `pending` | `widget.pending`, `text`, from the record's `next_day_at` until the app writes the new day | tap: opens today's screen | 008 FR-005 |
+
 ## Content (web, 012; the loader behind every route)
 
 | State | Shows | Can | Source |
