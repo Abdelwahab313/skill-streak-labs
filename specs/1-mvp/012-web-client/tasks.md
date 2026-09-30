@@ -418,7 +418,7 @@ open, content cached and every port tested.
   <m>` under the flags. **Verify**: `go -C api test ./... -run
   'Report|Measure|Reconcile|PayerFigures'` passes; `git diff
   api/testdata/report-60.golden.txt` shows the expected lines only (SC-009).
-- [ ] T025 [US2] Parity on `ss-pg`: with T022's rows and the local API,
+- [x] T025 [US2] Parity on `ss-pg`: with T022's rows and the local API,
   fetch every track (`for t in $(curl -s …/manifest | python3 -c '…slugs…');
   do curl -s …/tracks/$t; done`), concatenate their `cards` in slug order
   and deep-compare with `apps/mobile/assets/content.json` `cards` in Python
@@ -427,6 +427,11 @@ open, content cached and every port tested.
   US2 AS6). If `content.json` predates T022's bank state (a change set was
   loaded into the draft since 2026-09-29), compare against a fresh
   `bank.py`-built bundle from the same draft instead and say so here.
+  Recorded 2026-09-30: 12 tracks fetched from `go run . serve` on `ss-pg` at
+  `draft-1790711171`; 4,417 cards; `cards == content.json["cards"]` True and
+  `tracks` equal (content.json is at the draft's state, no fresh build
+  needed); `bank.py check --draft` 0 problems (`check` without `--draft`
+  reads `BANK_READ_URL`, not set on this machine).
 - [ ] T026 [P] Amend in place (final values only):
   `specs/1-mvp/003-api-sync/contracts/api.md` (`X-Platform` `ios`, `android`
   or `web`; the two content routes and the CORS preflight listed as "no
