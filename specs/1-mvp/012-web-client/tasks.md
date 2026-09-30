@@ -761,7 +761,7 @@ needs no browser passes under jsdom.
   batch before the install is linked (9fb76ac: a fresh browser's boot sync
   was replacing the account's active tracks with `[]`); the mono UI type
   roles follow the skin's label font (Plain: sans).
-- [ ] T043 [US4] [US6] `e2e/screenshots.spec.ts`: every route in both skins
+- [x] T043 [US4] [US6] `e2e/screenshots.spec.ts`: every route in both skins
   at 360×800 and 1280×800 to `/tmp/web-shots/`, asserting
   `scrollWidth <= innerWidth` and every `button`/`a` bounding box ≥ 44 px
   on the 360 px run; then the door timing: 20 sessions with a door on Done
@@ -769,7 +769,26 @@ needs no browser passes under jsdom.
   to Done's `<main>` paint, medians within 20 ms. Walk `no-ai-look.md` over
   the screenshots and write the table in the Final check. **Verify**:
   passes; the walk finds none; medians recorded here (SC-008, SC-012, US4
-  AS6).
+  AS6). Done 2026-09-30: 52 screenshots (13 routes × 2 skins × 360
+  and 1280 px) in `/tmp/web-shots/`; no horizontal scroll; every button and
+  link ≥ 44 × 44 at 360 px after `a.link` got the 44 px minimum (the privacy
+  link was 40 px). Door timing (last answer → Done `<main>` painted, 20 each,
+  the prompt pre-shown so Done stays): **with door 26.7 ms, without 28.8 ms**.
+  No-AI-look walk (for T047's Final check):
+
+  | Rule | Result |
+  | --- | --- |
+  | 1 meta chains | pass: the one chain is `real 0:00 · 42% first-attempt`, two segments |
+  | 2 watermarks, 3 status bars | pass: none |
+  | 4 identical cards | pass: the track picker is a list of rows, as mobile |
+  | 5 charts, 12 flames/confetti/donuts | pass: no charts or icons |
+  | 6 duplicate announcements | pass |
+  | 7 warning colours | pass: amber only on the cap and update lines; red only for a fail and delete |
+  | 8 chrome brighter than data | pass: header is the dots and a muted avatar |
+  | 9 gradient text, 10 emoji, 11 illustrations | pass: none (the seal's ✔ is copy, not a header emoji) |
+  | 13 filled buttons | pass: every button is a hairline ring |
+  | 14 fake social proof, 15 background pattern | pass: none |
+  | favicon, clean console | pass (T017, T038) |
 - [ ] T044 [US1] **Deploy the web client to Cloudflare Pages** (the task
   009 T028 waits for). **After T001–T003** and every task above: with the
   production `VITE_*` values in the shell (`VITE_API_URL` = the API origin,

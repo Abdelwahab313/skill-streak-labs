@@ -465,6 +465,12 @@ main {
 }
 
 @media (max-width: 600px) {
+  a.link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   .back {
     width: var(--space-11);
     height: var(--space-11);
