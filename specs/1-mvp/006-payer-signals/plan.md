@@ -278,7 +278,7 @@ copy string that reverses without a migration.
 | 007 FR-006 privacy policy covers 006's invite emails and work domains; 007 FR-010 reports `source = team` next to the payer figures | Verified: `specs/1-mvp/007-static-site/spec.md:280-287`, `:351-353`, 2026-09-29 |
 | The 3 / 7 / 3 schedule constants | Assumed (spec Assumptions) |
 | A `ScrollView` on Done keeps the seal test ids and the Maestro flows green | Assumed; 011 SC-003 regression net, run in tasks.md T023 |
-| SC-008: the card adds at most 20 ms to last-answer-to-Done | Assumed; measured in tasks.md T022 |
+| SC-008: the card adds at most 20 ms to last-answer-to-Done | Verified: AVD dev build 2026-09-30, medians 166.5 ms with the team door vs 178.0 ms hidden, n = 20 each (tasks.md T022) |
 
 ## Complexity Tracking
 

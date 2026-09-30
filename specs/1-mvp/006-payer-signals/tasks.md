@@ -411,13 +411,23 @@ mobile suite is green.
   `x@newco.example`: a second server row. **Verify**: every step observed;
   record here (US2 AS1–AS9, edge cases "Tap before sign-in", "Keep-which",
   "Sign-out").
-- [ ] T022 [US1] SC-008 timing on the AVD dev build: 20 sessions whose Done
+- [x] T022 [US1] SC-008 timing on the AVD dev build: 20 sessions whose Done
   screen shows a door (seed `kv` so a show is due) and 20 with `doors_hidden
   = 1`; measure last-answer-to-Done with 004 SC-002's method if 004 is
   built, otherwise add a temporary `console.log('done_ms', …)` at the Done
   mount (removed in the same task) and read `adb logcat -s ReactNativeJS`.
   **Verify**: medians differ by at most 20 ms; both numbers recorded here
-  and in plan.md Claims row "SC-008 …" as Verified.
+  and in plan.md Claims row "SC-008 …" as Verified. Done 2026-09-30: 004 has no
+  last-answer-to-Done log, so a temporary `done_ms` (App.tsx `onDone` stamp →
+  Done mount effect) was added and removed in this task. 40 scripted days on
+  one install (2026-10-18 … 2026-11-26), one full session each; before each
+  day the device `kv` was seeded (door days: `door_day` = the day,
+  `door_current team`, `door_tapped 0`; hidden days: `doors_hidden 1`; both:
+  `signin_prompt_day` = the day so no prompt sits between the last answer and
+  Done). With the team door: median 166.5 ms (n = 20); hidden: median 178.0 ms
+  (n = 20); 11.5 ms apart. One run (2026-10-25) ended with a Maestro race
+  after Done had rendered (the `while card` check caught the last card
+  mid-transition); its sample stands.
 - [ ] T023 [US1] [US2] Regression net and full suites: `maestro test
   apps/mobile/e2e/onboarding.yaml` (unchanged file, SC-007 device half),
   `maestro test apps/mobile/e2e/kill-mid-session.yaml` (001 SC-004 regression
