@@ -1,0 +1,27 @@
+// The B ↔ C contract (plan.md "apps/web layout"): what `boot()` hands the app.
+import type { Me, Ports } from 'app';
+import type { Bundle } from 'core';
+
+/** Why the store could not open (spec edge cases "Headers missing", "Browser without OPFS", "Two tabs"). */
+export type GuardResult = 'headers' | 'browser' | 'otherTab';
+
+/** The content loader's state (data-model.md "Boot algorithm"; states.md "Content"). */
+export interface ContentState {
+  state: 'ready' | 'loading' | 'offline_first_visit' | 'error';
+  /** Active tracks whose bundle is not cached yet; retried at the next foreground or `online` event. */
+  pending: string[];
+}
+
+export interface Booted {
+  guard?: undefined;
+  ports: Ports;
+  /** Null while `content.state` is not `ready` and nothing is cached. */
+  bundle: Bundle | null;
+  content: ContentState;
+  /** `apps/web/package.json` version, sent as `X-App-Version` (spec FR-013). */
+  version: string;
+  /** The parsed `kv.keep_which_pending`, when the learner still has to choose (spec Decision 7). */
+  keepWhich: Me | null;
+}
+
+export type BootResult = { guard: GuardResult } | Booted;

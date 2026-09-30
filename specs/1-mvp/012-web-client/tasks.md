@@ -103,7 +103,7 @@ of it.
 **Purpose**: a fenced, styled, empty app; the shared store; every port
 implemented and unit-tested; the content loader; the boot sequence.
 
-- [ ] T004 [US4] Create `apps/web/` by hand: `package.json` (`"name":
+- [x] T004 [US4] Create `apps/web/` by hand: `package.json` (`"name":
   "web"`, `"version": "1.0.0"`, `"private": true`, `"type": "module"`;
   scripts `dev` = `vite`, `build` = `vite build`, `preview` = `vite preview
   --port 4173`, `typecheck` = `tsc --noEmit`, `lint` = `eslint .`, `test` =
