@@ -111,7 +111,7 @@ app), `scripts/` (Python build and parity). See plan.md "Project Structure".
 
 - [x] T030 [US4] In `apps/mobile/src/screens/Session.tsx`, start at the first card id in `session.card_ids` with no `review` row for that `local_day`, and seed `VerdictDots` from existing reviews. **Verify**: answer 5 cards, kill the app from the simulator's app switcher, relaunch: card 6 shows with 5 dots coloured (US4 AS1).
 - [x] T031 [US4] In `apps/mobile/App.tsx`, subscribe to `AppState` `change`; on `active`, recompute `localDay`; if it differs from the loaded session's day, load or build the new day's session (yesterday's row stays, `done_at` null if unfinished). **Verify**: with the simulator mid-session, set the macOS clock (or simulator time zone) past local midnight, foreground the app: a new session is built, and `sqlite3 … 'select local_day, done_at from session'` shows yesterday with null `done_at` while yesterday's `card_state` updates remain (US4 AS2).
-- [x] T032 [US4] Create `apps/mobile/e2e/kill-mid-session.yaml` (Maestro): from a fresh install, loop 20 times: answer a random 0–3 cards (via `runScript` random count, using the `testID`s from T021), `killApp`, `launchApp`, then assert the current `dot-<i>` index equals the number of answers given so far. **Verify**: `maestro test apps/mobile/e2e/kill-mid-session.yaml` passes (SC-004).
+- [x] T032 [US4] Create `apps/mobile/e2e/kill-mid-session.yaml` (Maestro): from a fresh install, loop 20 times: answer a random 0–3 cards (via `runScript` random count, using the `testID`s from T021), `killApp`, `launchApp`, then assert the current `dot-<i>` index equals the number of answers given so far. `pressKey: Home` precedes `killApp` because Maestro's `killApp` is `am kill`, which Android ignores for a foreground process. **Verify**: `maestro test apps/mobile/e2e/kill-mid-session.yaml` passes (SC-004); real-kill verification is 011 T039 `e15b996` (run 2026-09-30_061810, 20/20, 21 distinct process ids).
 
 **Checkpoint**: all four stories work.
 
@@ -178,7 +178,7 @@ Walked 2026-09-28 at `44a1af7`. Suites: core 42/42, mobile 71/71 (render-all 4,0
 | FR-005 overrule once, counts as pass | `db.test.ts:123,139,146`; `session.test.tsx:91,107` | pass |
 | FR-006 FSRS, fail = Again, pass = Good | `packages/core/src/fsrs.ts:8`; `fsrs.test.ts:10,16`; parity (SC-005) | pass |
 | FR-007 verdict, diff on fail, sections in order | `inputs.test.tsx:135,149` | pass |
-| FR-008 persist per answer, resume at first unanswered | `db.test.ts:72,86`; `session.test.tsx:135,158`; T032 Maestro `ca9382c` | pass |
+| FR-008 persist per answer, resume at first unanswered | `db.test.ts:72,86`; `session.test.tsx:135,158`; 011 T039 `e15b996` (run 2026-09-30_061810, 20 real kills) | pass |
 | FR-009 done only if last answer before local midnight | `db.test.ts:93,108` | pass |
 | FR-010 summary and done-for-today | `session.test.tsx:169,195` | pass |
 | FR-011 offline, content bundled | no network call in `apps/mobile/src`; content `require()` of `assets/content.json`; on-device T023 `4fb9a45` | pass |
@@ -188,7 +188,7 @@ Walked 2026-09-28 at `44a1af7`. Suites: core 42/42, mobile 71/71 (render-all 4,0
 | SC-001 median session ≤ 5 min, 5 outside people | T036 open | pending-user |
 | SC-002 every card renders and self-grades | `render-all.test.tsx:64,87`; `grade.test.ts:60` | pass |
 | SC-003 verdict < 100 ms p95 on a mid-range phone | `verdict_ms` log at `Session.tsx:63`; T035 open | pending |
-| SC-004 20 forced kills lose nothing | T032 `ca9382c` (Maestro pass on AVD) | pass |
+| SC-004 20 forced kills lose nothing | 011 T039 `e15b996`: run 2026-09-30_061810, 20/20 with `pressKey: Home` before `killApp` (Maestro `killApp` is `am kill`, which Android ignores for a foreground process; the T032 run `ca9382c` never killed the process) | pass |
 | SC-005 py-fsrs parity after ts-fsrs rating spacing | `scripts/fsrs_parity.py` run 2026-09-28, 0 mismatches (research.md R3) | pass |
 | US1 AS1–AS5 | `app.test.tsx:170`; `session.test.tsx:48,169`; `inputs.test.tsx:135`; T023 `4fb9a45` | pass |
 | US2 AS1–AS4 | `schedule.test.ts:44,53`; `session.test.ts:159,177,224` | pass |
