@@ -33,7 +33,16 @@
           "iosUrlScheme": "com.googleusercontent.apps.placeholder-until-T002"
         }
       ],
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#3DD68C",
+          "defaultChannel": "reminder",
+          "enableBackgroundRemoteNotifications": true
+        }
+      ]
     ]
   }
 }

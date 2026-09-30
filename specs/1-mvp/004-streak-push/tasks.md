@@ -160,7 +160,7 @@ after C2. E after D and the T021 gate.
   sets `reminder_dirty`). Tests first (DST day, zone change, time in the
   past, off, denied). **Verify**: `pnpm --filter app test -- reminder` passes
   (FR-005, FR-006, FR-013).
-- [ ] T016 [US3] `npx expo install expo-notifications expo-task-manager`
+- [x] T016 [US3] `npx expo install expo-notifications expo-task-manager`
   in `apps/mobile`, the config plugin in `app.json`; `apps/mobile/src/reminder.ts`
   (the only import of both): `assertReminder`, `requestReminderPermission`,
   `reminderPermission`, `registerPush`, `cancelAllReminders`, the `day_done`
