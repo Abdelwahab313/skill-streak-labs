@@ -1,0 +1,105 @@
+# 008 T018 (SC-002): the placed widget follows the app, read on the launcher after Home.
+# Needs the widget placed once on the home screen (tasks.md T017).
+#
+# Run: maestro test apps/mobile/e2e/widget-state.yaml
+appId: com.skillstreak.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: track-go
+    timeout: 20000
+- pressKey: Home
+- extendedWaitUntil:
+    visible:
+      text: "not started"
+    timeout: 2000
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: track-go
+    timeout: 20000
+- tapOn:
+    id: track-go
+- tapOn:
+    id: continue
+- tapOn:
+    id: goal-refresh
+- tapOn:
+    id: confirm
+- extendedWaitUntil:
+    visible:
+      id: card
+    timeout: 15000
+- pressKey: Home
+- extendedWaitUntil:
+    visible:
+      text: "12 due"
+    timeout: 2000
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: card
+    timeout: 15000
+- repeat:
+    times: 5
+    commands:
+      - retry:
+          maxRetries: 2
+          commands:
+            - runFlow: answer-card.yaml
+- pressKey: Home
+- extendedWaitUntil:
+    visible:
+      text: "7 due"
+    timeout: 2000
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: card
+    timeout: 15000
+- repeat:
+    while:
+      visible:
+        id: card
+    commands:
+      - retry:
+          maxRetries: 2
+          commands:
+            - runFlow: answer-card.yaml
+- runFlow:
+    when:
+      visible:
+        id: signin-not-now
+    commands:
+      - tapOn:
+          id: signin-not-now
+- extendedWaitUntil:
+    visible:
+      id: seal
+    timeout: 10000
+- pressKey: Home
+- extendedWaitUntil:
+    visible:
+      text: "✔ exit 0"
+    timeout: 2000
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: avatar
+    timeout: 15000
+- tapOn:
+    id: avatar
+- scrollUntilVisible:
+    element:
+      id: skin-plain
+- tapOn:
+    id: skin-plain
+- tapOn:
+    id: profile-back
+- pressKey: Home
+- extendedWaitUntil:
+    visible:
+      text: "Done for today"
+    timeout: 2000

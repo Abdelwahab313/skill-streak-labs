@@ -233,6 +233,7 @@ shows; with `streak` absent from the record, the widget shows two lines.
   the alternative (an exact alarm) needs a special-access permission on
   Android 12+ that 004 already declined for the reminder.
 - **Widget removed and re-added.** Reads the current record; no app involvement.
+- **App data cleared from Settings.** The widget keeps its last rendering until the next 30-minute period (placeholder, since the store is empty) or until the app opens and writes `none`.
 - **App force-stopped from Settings.** Android cancels the app's pending intents, so a tap does nothing until the widget re-renders (the next 30-minute period or the next app open). Accepted: a swipe-away or a process kill keeps the tap working (tasks.md T012).
 - **Several instances of the widget.** All render the same record; `updateAll`
   and `reloadAllTimelines` cover every instance.
