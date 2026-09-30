@@ -1,7 +1,7 @@
 // In-memory ports for the flow tests. The storage fake keeps the db.ts semantics the flows
 // depend on: one review per card per day, answer() refuses a duplicate, overrule() only for a
 // typed fail not yet overruled, completeOnboarding() replaces the active rows.
-import { schedule, type ActiveTrack, type Goal, type Input, type Verdict } from 'core';
+import { schedule, type ActiveTrack, type DayRecord, type Goal, type Input, type Verdict } from 'core';
 import type {
   AnalyticsPort, AnswerArgs, AnswerResult, AuthPort, CardState, ClockPort, Door, LifecyclePort, Me, NetworkPort, Ports,
   Review, Session, SignInMethod, StoragePort, SyncStatus,
@@ -123,6 +123,11 @@ export class FakeStorage implements StoragePort {
   }
   recordWorkDomain(domain: string) {
     this.calls.recordWorkDomain.push(domain);
+  }
+  dayRecords(): DayRecord[] {
+    return [...this.sessions.values()]
+      .filter((s) => s.doneAt !== null || s.cardIds.length === 0)
+      .map((s) => ({ day: s.localDay, status: s.doneAt !== null ? 'done' : 'empty' }));
   }
 }
 

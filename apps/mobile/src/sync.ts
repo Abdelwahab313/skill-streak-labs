@@ -119,9 +119,15 @@ async function run(): Promise<void> {
   let ilimit = BATCH;
   for (;;) {
     const b = pendingInstallBatch(ilimit);
-    if (b.days.length === 0 && b.signals.length === 0) break;
+    if (b.days.length === 0 && b.signals.length === 0 && b.empty_days.length === 0) break;
+    const { empty_days, ...rest } = b;
     try {
-      await request('POST', '/v1/install/sync', { install_id: getKv('install_id'), ...b }, { auth: false });
+      await request(
+        'POST',
+        '/v1/install/sync',
+        { install_id: getKv('install_id'), ...rest, ...(empty_days.length > 0 ? { empty_days } : {}) },
+        { auth: false },
+      );
     } catch (e) {
       if (!(e instanceof ApiError)) return scheduleRetry(); // network failure
       if (e.status === 413 && ilimit > 1) {
@@ -137,7 +143,7 @@ async function run(): Promise<void> {
       break;
     }
     markInstallSynced(b);
-    const full = [b.days, b.signals].some((rows) => rows.length === ilimit);
+    const full = [b.days, b.signals, b.empty_days].some((rows) => rows.length === ilimit);
     if (!full) break;
   }
 

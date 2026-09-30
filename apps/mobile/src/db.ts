@@ -1,5 +1,5 @@
 import { openDatabaseSync } from 'expo-sqlite';
-import { localDay as localDayOf, replay, schedule, type Input, type Verdict } from 'core';
+import { localDay as localDayOf, replay, schedule, type DayRecord, type Input, type Verdict } from 'core';
 
 /** SQL expression for a random version-4 UUID; evaluated per row, so usable in `UPDATE` and `INSERT`. */
 export const UUID_SQL = `(lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
@@ -537,11 +537,15 @@ export interface InstallBatch {
   install_id: string;
   days: WireInstallDay[];
   signals: WireSignal[];
+  /** 004: days the install opened with nothing due. */
+  empty_days: string[];
 }
 
-export type InstallOutbox = Pick<InstallBatch, 'days' | 'signals'>;
+export type InstallOutbox = Pick<InstallBatch, 'days' | 'signals' | 'empty_days'>;
 
 const DAY_COLUMNS = 'local_day, done_at, time_zone';
+/** A session built with nothing due (001: saved with no cards). */
+const EMPTY_SESSION = "card_ids = '[]' AND done_at IS NULL";
 
 /** Up to `limit` done days not yet reported for this install, and up to `limit` unsent payer signals. */
 export function pendingInstallBatch(limit: number): InstallOutbox {
@@ -562,7 +566,13 @@ export function pendingInstallBatch(limit: number): InstallOutbox {
       ...(domain === null ? {} : { domain }),
       at,
     }));
-  return { days, signals };
+  const empty_days = db
+    .getAllSync<{ local_day: string }>(
+      `SELECT local_day FROM session WHERE ${EMPTY_SESSION} AND install_synced = 0 ORDER BY local_day LIMIT ?`,
+      limit,
+    )
+    .map((r) => r.local_day);
+  return { days, signals, empty_days };
 }
 
 /** After a 200 for `batch`: marks exactly the days and signals it held as sent. */
@@ -570,7 +580,17 @@ export function markInstallSynced(batch: InstallOutbox): void {
   db.withTransactionSync(() => {
     batch.days.forEach((d) => db.runSync('UPDATE session SET install_synced = 1 WHERE local_day = ? AND done_at IS NOT NULL', d.local_day));
     batch.signals.forEach((s) => db.runSync('UPDATE payer_signal SET synced = 1 WHERE uid = ?', s.id));
+    batch.empty_days.forEach((d) => db.runSync(`UPDATE session SET install_synced = 1 WHERE local_day = ? AND ${EMPTY_SESSION}`, d));
   });
+}
+
+/** 004: done days and nothing-due days, the input of core `computeStreak`. */
+export function dayRecords(): DayRecord[] {
+  return db
+    .getAllSync<{ local_day: string; done: number }>(
+      `SELECT local_day, done_at IS NOT NULL AS done FROM session WHERE done_at IS NOT NULL OR ${EMPTY_SESSION} ORDER BY local_day`,
+    )
+    .map((r) => ({ day: r.local_day, status: r.done ? 'done' : 'empty' }));
 }
 
 /** Done days whose `daily_session_done` event has not been handed to the SDK yet (FR-017). */

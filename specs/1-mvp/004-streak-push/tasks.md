@@ -87,7 +87,7 @@ after C2. E after D and the T021 gate.
 
 ## Phase 3: Mobile store (owner: C1) — lands early for 012
 
-- [ ] T005 [US1] [US4] `db.ts`: `dayRecords()` (done_at → `done`, `card_ids
+- [x] T005 [US1] [US4] `db.ts`: `dayRecords()` (done_at → `done`, `card_ids
   = '[]'` → `empty`); `pendingInstallBatch` also returns `empty_days`
   (empty sessions with `install_synced = 0`); `markInstallSynced` marks them.
   Add `dayRecords(): DayRecord[]` to `StoragePort` and the fake; `Me.summary`

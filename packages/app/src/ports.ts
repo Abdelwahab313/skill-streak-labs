@@ -1,7 +1,7 @@
 // Ports of the headless package (spec FR-004). The package declares these; each client
 // implements them. Mobile: apps/mobile/src/{db,auth,sync,analytics,lifecycle,clock}.ts.
 // Kept in step with specs/1-mvp/011-shared-layer/contracts/ports.ts.
-import type { ActiveTrack, Bundle, Goal, Input, Verdict } from 'core';
+import type { ActiveTrack, Bundle, DayRecord, Goal, Input, Verdict } from 'core';
 
 // ---------------------------------------------------------------- storage
 
@@ -73,6 +73,8 @@ export interface StoragePort {
   recordFakeDoorTap(door: Door): void;
   recordInvite(door: Door, email: string): void;
   recordWorkDomain(domain: string): void;
+  /** 004: done and nothing-due days, the input of core `computeStreak`. */
+  dayRecords(): DayRecord[];
 }
 
 // ------------------------------------------------------------------- auth
@@ -97,9 +99,23 @@ export interface AuthPort {
 
 export type SyncStatus = 'ok' | 'retrying' | 'signin_again' | 'update_required';
 
+/** 004 contracts/api.md: the server's streak of record and the learner's reminder setting. */
+export interface WireStreak {
+  days: number;
+  freezes: number;
+  longest: number;
+  last_done_day: string | null;
+  extended_today: boolean;
+}
+
+export interface WireReminder {
+  on: boolean;
+  minute: number;
+}
+
 export interface Me {
   learner_id: string;
-  summary: { days_done: number; active_tracks: string[] };
+  summary: { days_done: number; active_tracks: string[]; streak?: WireStreak; reminder?: WireReminder };
 }
 
 export interface NetworkPort {

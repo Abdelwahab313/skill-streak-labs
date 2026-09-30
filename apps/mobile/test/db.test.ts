@@ -38,6 +38,7 @@ import {
   addTrack,
   answer,
   completeOnboarding,
+  dayRecords,
   getActiveTracks,
   getCardStates,
   getReviews,
@@ -407,7 +408,7 @@ describe('sync helpers (003)', () => {
       expect(localSummary()).toEqual({ daysDone: fx.expected.done_days.length, activeTracks: fx.active_tracks.map((t: Row) => t.track) });
       // 005: restored days were reported by the install that did them, so they are neither captured nor uploaded again.
       expect(raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM session WHERE install_synced = 0 OR event_captured = 0')!.n).toBe(0);
-      expect(pendingInstallBatch(500)).toEqual({ days: [], signals: [] });
+      expect(pendingInstallBatch(500)).toEqual({ days: [], signals: [], empty_days: [] });
       expect(uncapturedDoneDays()).toEqual([]);
     });
   });
@@ -421,7 +422,7 @@ describe('install outbox (005)', () => {
   const D4 = '2027-01-04';
   const insertSession = (day: string, doneAt: number | null, zone: string | null) =>
     raw.runSync(
-      `INSERT INTO session (uid, local_day, card_ids, created_at, done_at, time_zone, synced) VALUES (${UUID_SQL}, ?, '[]', ?, ?, ?, 0)`,
+      `INSERT INTO session (uid, local_day, card_ids, created_at, done_at, time_zone, synced) VALUES (${UUID_SQL}, ?, '["c"]', ?, ?, ?, 0)`,
       day,
       doneAt ?? 1,
       doneAt,
@@ -516,6 +517,48 @@ describe('install outbox (005)', () => {
     expect(answer({ ...base, cardId: 'x1', localDay: day, verdict: 'pass', now: at })!.done).toBe(true);
     expect(uncapturedDoneDays().at(-1)).toEqual({ local_day: day, done_at: at.getTime(), time_zone: TZ });
     expect(pendingInstallBatch(500).days.at(-1)).toEqual({ local_day: day, done_at: at.getTime(), time_zone: TZ });
+  });
+});
+
+describe('streak inputs (004)', () => {
+  const E1 = '2027-03-01';
+  const E2 = '2027-03-02';
+  const E3 = '2027-03-03';
+  const insert = (day: string, cardIds: string, doneAt: number | null) =>
+    raw.runSync(
+      `INSERT INTO session (uid, local_day, card_ids, created_at, done_at, time_zone, synced) VALUES (${UUID_SQL}, ?, ?, 1, ?, ?, 0)`,
+      day,
+      cardIds,
+      doneAt,
+      TZ,
+    );
+
+  it('dayRecords maps done sessions to done and nothing-due sessions to empty; cards not done give no record', () => {
+    insert(E1, '["a"]', 1000);
+    insert(E2, '[]', null);
+    insert(E3, '["b"]', null);
+    const recs = dayRecords().filter((r) => r.day >= E1 && r.day <= E3);
+    expect(recs).toEqual([
+      { day: E1, status: 'done' },
+      { day: E2, status: 'empty' },
+    ]);
+  });
+
+  it('pendingInstallBatch carries unsent nothing-due days and markInstallSynced marks exactly those', () => {
+    const b = pendingInstallBatch(500);
+    expect(b.empty_days).toContain(E2);
+    expect(b.empty_days).not.toContain(E3);
+    expect(b.days.map((d) => d.local_day)).not.toContain(E2);
+    markInstallSynced({ days: [], signals: [], empty_days: [E2, E3] });
+    expect(raw.getFirstSync<{ n: number }>('SELECT install_synced AS n FROM session WHERE local_day = ?', E2)!.n).toBe(1);
+    expect(raw.getFirstSync<{ n: number }>('SELECT install_synced AS n FROM session WHERE local_day = ?', E3)!.n).toBe(0);
+    expect(pendingInstallBatch(500).empty_days).not.toContain(E2);
+  });
+
+  it('empty_days honours the limit', () => {
+    insert('2027-03-10', '[]', null);
+    insert('2027-03-11', '[]', null);
+    expect(pendingInstallBatch(1).empty_days).toHaveLength(1);
   });
 });
 

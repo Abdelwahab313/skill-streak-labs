@@ -3,7 +3,7 @@ export const APP_VERSION = '0.0.0';
 // Ports (implemented by each client)
 export type {
   AnalyticsPort, AnswerArgs, AnswerResult, AuthPort, CardState, ClockPort, Content, Door, LifecyclePort, Me, NetworkPort,
-  Ports, Review, Session, SignInMethod, StoragePort, SyncStatus,
+  Ports, Review, Session, SignInMethod, StoragePort, SyncStatus, WireReminder, WireStreak,
 } from './ports';
 
 // Design data
