@@ -103,7 +103,7 @@ additions, tested with no renderer.
   --filter app typecheck` exits 0; `pnpm --filter mobile exec tsc --noEmit`
   exits 0 (`db satisfies StoragePort` still holds because `db.ts:592-603`
   already exports the three; FR-013, FR-014).
-- [ ] T002 [P] [US1] [US2] Create `packages/app/test/email.test.ts` before
+- [x] T002 [P] [US1] [US2] Create `packages/app/test/email.test.ts` before
   the code: `normalizeEmail(' A@B.Example ')` is `'a@b.example'`;
   `isValidEmail` table: `a@b.c` true, `a@b` false (no dot after `@`), `ab.c`
   false, `a@@b.c` false, 2-char false, a 255-char address false, a 254-char
