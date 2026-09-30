@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "color": { "canvas": "red" },
+  "font": {},
+  "type": {},
+  "space": [],
+  "radius": {},
+  "ring": { "width": 1 },
+  "motion": {},
+  "contrast": {},
+  "skins": {}
+}

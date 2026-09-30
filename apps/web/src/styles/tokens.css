@@ -1,0 +1,140 @@
+/* Generated from docs/design/tokens.json by scripts/design-tokens-to-css.mjs. Do not edit; run `pnpm --filter web tokens`. */
+
+:root {
+  --color-canvas: #040506;
+  --color-surface: #0D0E12;
+  --color-surface2: #13151B;
+  --color-hairline: #1F2128;
+  --color-hairline-soft: #191B21;
+  --color-text: #E6E7EB;
+  --color-text-muted: #8A8F98;
+  --color-text-dim: #5C616B;
+  --color-accent: #3DD68C;
+  --color-accent-tint: rgba(61,214,140,0.10);
+  --color-accent-ring: rgba(61,214,140,0.45);
+  --color-error: #FF6363;
+  --color-error-tint: rgba(255,99,99,0.10);
+  --color-amber: #F5A623;
+  --color-on-accent: #04150C;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --type-display-size: 20px;
+  --type-display-line: 28px;
+  --type-display-weight: 600;
+  --type-display-font: var(--font-sans);
+  --type-title-size: 17px;
+  --type-title-line: 24px;
+  --type-title-weight: 600;
+  --type-title-font: var(--font-sans);
+  --type-body-size: 16px;
+  --type-body-line: 24px;
+  --type-body-weight: 400;
+  --type-body-font: var(--font-sans);
+  --type-summary-size: 16px;
+  --type-summary-line: 24px;
+  --type-summary-weight: 400;
+  --type-summary-font: var(--font-mono);
+  --type-verdict-size: 16px;
+  --type-verdict-line: 24px;
+  --type-verdict-weight: 600;
+  --type-verdict-font: var(--font-mono);
+  --type-row-size: 15px;
+  --type-row-line: 22px;
+  --type-row-weight: 400;
+  --type-row-font: var(--font-mono);
+  --type-button-size: 15px;
+  --type-button-line: 20px;
+  --type-button-weight: 600;
+  --type-button-font: var(--font-mono);
+  --type-action-size: 14px;
+  --type-action-line: 20px;
+  --type-action-weight: 400;
+  --type-action-font: var(--font-mono);
+  --type-meta-size: 14px;
+  --type-meta-line: 20px;
+  --type-meta-weight: 400;
+  --type-meta-font: var(--font-mono);
+  --type-meaning-size: 14px;
+  --type-meaning-line: 20px;
+  --type-meaning-weight: 400;
+  --type-meaning-font: var(--font-sans);
+  --type-small-size: 13px;
+  --type-small-line: 18px;
+  --type-small-weight: 400;
+  --type-small-font: var(--font-mono);
+  --type-label-size: 13px;
+  --type-label-line: 20px;
+  --type-label-weight: 600;
+  --type-label-font: var(--font-sans);
+  --type-code-size: 13px;
+  --type-code-line: 20px;
+  --type-code-weight: 400;
+  --type-code-font: var(--font-mono);
+  --type-inline-code-size: 14px;
+  --type-inline-code-line: 20px;
+  --type-inline-code-weight: 400;
+  --type-inline-code-font: var(--font-mono);
+  --type-caption-size: 12px;
+  --type-caption-line: 16px;
+  --type-caption-weight: 400;
+  --type-caption-font: var(--font-sans);
+  --type-section-size: 12px;
+  --type-section-line: 16px;
+  --type-section-weight: 400;
+  --type-section-font: var(--font-mono);
+  --type-seal-size: 20px;
+  --type-seal-line: 28px;
+  --type-seal-weight: 600;
+  --type-seal-font: var(--font-mono);
+  --type-glyph-size: 14px;
+  --type-glyph-line: 18px;
+  --type-glyph-weight: 600;
+  --type-glyph-font: var(--font-mono);
+  --type-code-entry-size: 20px;
+  --type-code-entry-line: 28px;
+  --type-code-entry-weight: 400;
+  --type-code-entry-font: var(--font-mono);
+  --type-code-entry-tracking: 6px;
+  --space-0: 2px;
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 10px;
+  --space-5: 12px;
+  --space-6: 14px;
+  --space-7: 16px;
+  --space-8: 20px;
+  --space-9: 24px;
+  --space-10: 32px;
+  --space-11: 48px;
+  --space-12: 56px;
+  --radius-sm: 4px;
+  --radius-dot: 5px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --ring-width: 1px;
+  --motion-instant: 0ms;
+  --motion-transition: 150ms;
+  --motion-payoff: 1200ms;
+  --motion-payoff-dots-end: 0.4;
+  --motion-payoff-type-start: 0.5;
+  --motion-type-on-per-char: 30ms;
+  --motion-navigation: 0ms;
+}
+
+[data-skin="terminal"] {
+  --font-label: var(--font-mono);
+}
+
+[data-skin="plain"] {
+  --font-label: var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-transition: 0ms;
+    --motion-payoff: 0ms;
+    --motion-type-on-per-char: 0ms;
+  }
+}
+

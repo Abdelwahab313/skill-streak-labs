@@ -19,7 +19,8 @@ vi.mock('posthog-js', () => {
   return { default: posthog, posthog };
 });
 
-window.matchMedia ??= (query: string): MediaQueryList => ({
+// Node-environment test files (`// @vitest-environment node`) have no window.
+if (typeof window !== 'undefined') window.matchMedia ??= (query: string): MediaQueryList => ({
   matches: false,
   media: query,
   onchange: null,
