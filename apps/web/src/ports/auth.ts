@@ -19,7 +19,31 @@ function check<T extends { error: Error | null }>(result: T): T {
 /** The port plus `refresh`, which the sync engine calls once on a 401 (as mobile's `auth.refresh`). */
 export type WebAuth = AuthPort & { refresh(): Promise<boolean> };
 
+/** e2e builds only (VITE_E2E): a fixed token the local API trusts through e2e/helpers/jwks.mjs. */
+function e2eAuth(token: string): WebAuth {
+  let current: string | null = token;
+  return {
+    methods: ['google', 'apple', 'email'],
+    sendEmailCode: async () => {},
+    verifyEmailCode: async () => {},
+    signInWithApple: async () => true,
+    signInWithGoogle: async () => true,
+    signOut: async () => {
+      current = null;
+      localStorage.removeItem('e2e_token');
+    },
+    accessToken: async () => current,
+    currentEmail: async () => (current ? 'e2e@example.com' : null),
+    onAuthChange: () => () => {},
+    refresh: async () => false,
+  };
+}
+
 export function createAuth(storage: Pick<StoragePort, 'setKv'>): WebAuth {
+  if (import.meta.env.VITE_E2E) {
+    const token = localStorage.getItem('e2e_token');
+    if (token) return e2eAuth(token);
+  }
   let supabase: SupabaseClient | null = null;
 
   const configured = () => !!import.meta.env.VITE_SUPABASE_URL && !!import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;

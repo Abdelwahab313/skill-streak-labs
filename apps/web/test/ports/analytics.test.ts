@@ -5,6 +5,9 @@ import { createAnalytics, POSTHOG_OPTIONS } from '../../src/ports/analytics';
 type Mock = typeof posthog & { captured: { event: string; properties: Record<string, unknown> | undefined }[] };
 const mock = posthog as unknown as Mock;
 
+// The port loads the SDK on first use; this lets that import and the capture settle.
+const settle = () => vi.dynamicImportSettled();
+
 const storage = { getKv: (key: string) => (key === 'install_id' ? 'install-1' : null) };
 
 beforeEach(() => {
@@ -18,10 +21,11 @@ afterEach(() => {
 });
 
 describe('analytics port (FR-018)', () => {
-  it('initialises once with the install id as distinct id and everything else off', () => {
+  it('initialises once with the install id as distinct id and everything else off', async () => {
     const a = createAnalytics(storage);
     a.captureInstallLinked('L1');
     a.captureInstallLinked('L2');
+    await settle();
     expect(posthog.init).toHaveBeenCalledTimes(1);
     expect(posthog.init).toHaveBeenCalledWith('phc_test', {
       ...POSTHOG_OPTIONS,
@@ -40,15 +44,17 @@ describe('analytics port (FR-018)', () => {
     });
   });
 
-  it('captureDayDone sends the 005 properties only', () => {
+  it('captureDayDone sends the 005 properties only', async () => {
     createAnalytics(storage).captureDayDone({ local_day: '2026-09-30', done_at: 1_759_212_000_000, time_zone: 'Europe/Berlin' });
+    await settle();
     expect(mock.captured).toEqual([
       { event: 'daily_session_done', properties: { local_day: '2026-09-30', done_at: 1_759_212_000_000, time_zone: 'Europe/Berlin' } },
     ]);
   });
 
-  it('captureInstallLinked sends learner_id only', () => {
+  it('captureInstallLinked sends learner_id only', async () => {
     createAnalytics(storage).captureInstallLinked('L1');
+    await settle();
     expect(mock.captured).toEqual([{ event: 'install_linked', properties: { learner_id: 'L1' } }]);
   });
 
@@ -59,16 +65,19 @@ describe('analytics port (FR-018)', () => {
     a.captureInstallLinked('L1');
     await a.flushAnalytics();
     a.dropQueuedEvents();
+    await settle();
     expect(posthog.init).not.toHaveBeenCalled();
     expect(mock.captured).toEqual([]);
   });
 
-  it('never throws when the SDK does', () => {
+  it('never throws when the SDK does', async () => {
     vi.mocked(posthog.capture).mockImplementationOnce(() => {
       throw new Error('boom');
     });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(() => createAnalytics(storage).captureInstallLinked('L1')).not.toThrow();
+    await settle();
+    await new Promise((r) => setTimeout(r, 0));
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });

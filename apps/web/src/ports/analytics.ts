@@ -2,7 +2,7 @@
 // `posthog-js` import under apps/web/src. Two events, no identify, alias or group, and nothing
 // exported here ever throws (005 FR-019). The browser SDK keeps unsent events in memory only
 // (plan.md Claims), so batching is off: an event is sent at capture or lost, never queued.
-import posthog, { type PostHogConfig } from 'posthog-js';
+import type { PostHog, PostHogConfig } from 'posthog-js';
 import type { AnalyticsPort, StoragePort } from 'app';
 
 /** One done day, as the install-only record (005 contracts/api.md). */
@@ -27,25 +27,26 @@ export const POSTHOG_OPTIONS = {
 export type WebAnalytics = AnalyticsPort & { captureDayDone(day: WireInstallDay): void };
 
 export function createAnalytics(storage: Pick<StoragePort, 'getKv'>): WebAnalytics {
-  let ready = false;
+  let loading: Promise<PostHog> | null = null;
 
-  // Initialised on first use, after `openDb()`, so `kv.install_id` exists to be the distinct id.
-  function client(): typeof posthog | null {
+  // Loaded and initialised on first use (the SDK is not on the first-paint path), after `openDb()`,
+  // so `kv.install_id` exists to be the distinct id.
+  function client(): Promise<PostHog> | null {
     const key = import.meta.env.VITE_POSTHOG_KEY;
     if (!key) return null;
-    if (!ready) {
+    loading ??= import('posthog-js').then(({ default: posthog }) => {
       posthog.init(key, { ...POSTHOG_OPTIONS, bootstrap: { distinctID: storage.getKv('install_id')!, isIdentifiedID: false } });
-      ready = true;
-    }
-    return posthog;
+      return posthog;
+    });
+    return loading;
   }
 
-  function guarded(what: string, work: (p: typeof posthog) => void): void {
+  function guarded(what: string, work: (p: PostHog) => void): void {
+    const warn = (e: unknown) => console.warn(`analytics ${what} failed`, e);
     try {
-      const p = client();
-      if (p) work(p);
+      client()?.then(work).catch(warn);
     } catch (e) {
-      console.warn(`analytics ${what} failed`, e);
+      warn(e);
     }
   }
 

@@ -707,7 +707,7 @@ needs no browser passes under jsdom.
   replays one; the seed is printed). A reload after Check shows the checked
   card's stored verdict on its dot (the flow lights a dot on next) and opens
   the next card. `verdict_ms` online median **6 ms**, offline **7 ms**.
-- [ ] T040 [US2] `e2e/offline-sync.spec.ts`: fresh context, onboarding
+- [x] T040 [US2] `e2e/offline-sync.spec.ts`: fresh context, onboarding
   `go`+`linux`; assert the request log holds the manifest and exactly two
   track fetches with `Content-Encoding: gzip`, `ETag` and the immutable
   `Cache-Control`; record each transfer size and the app-shell JS+CSS size
@@ -718,6 +718,15 @@ needs no browser passes under jsdom.
   ≤ 300 KB gzipped, onboarding with two tracks ≤ 2 MB total); update
   plan.md Claims rows "Gzip about 4:1…" and "SC-006 budgets" (SC-003,
   SC-006, US2 AS1, AS2).
+  Done 2026-09-30: passes; a signed-in learner comes from the e2e token
+  (`helpers/jwks.mjs` stands in for Supabase's JWKS on :9999, the API runs
+  with `SUPABASE_URL=http://localhost:9999`, VITE_E2E builds read
+  `localStorage.e2e_token`); the learner row is created with `PUT /v1/me`
+  first. Two track fetches (gzip, strong ETag, immutable), zero requests
+  while answering 12 cards offline, 12 reviews on the server 282 ms after
+  going online. Sizes: see plan.md Claims. **SC-006's wasm budget is missed
+  by 4,773 B** (304,773 B gzipped); the owner decides whether the budget
+  counts gzip or the brotli Cloudflare serves.
 - [ ] T041 [US2] `e2e/content-version.spec.ts`: after a session, rewrite
   `content.bundle` on `ss-pg` with a new `bank_version` and one `go` card
   removed (a SQL helper in `e2e/helpers/db.ts`, not `bank.py`), reload:
