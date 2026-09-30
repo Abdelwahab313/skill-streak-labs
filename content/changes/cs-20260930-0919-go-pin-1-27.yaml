@@ -1,0 +1,369 @@
+id: cs-20260930-0919-go-pin-1-27
+author: abdelwahab
+reason: Repin the 28 go lessons still at Go 1.23/1.23+ to Go 1.27 after re-checking them on go1.27.1
+created: '2026-09-30T09:19:10Z'
+entries:
+  - op: lesson
+    id: go-BR-01-concurrency-tradeoffs
+    base: 68ed6e575f06316991cb8dff8b75c782c7327db310927c5cea4793477dae77b6
+    lesson:
+      id: go-BR-01-concurrency-tradeoffs
+      track: go
+      domain: concurrency
+      level: BR
+      title: Concurrency design tradeoffs
+      status: verified
+      target_q: 10
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-BR-02-api-design-defense
+    base: b65ab84ecabb07d6309cbd03f4abdc1cf6f75b5b8efc833adb1db96d4959dbf2
+    lesson:
+      id: go-BR-02-api-design-defense
+      track: go
+      domain: language-core
+      level: BR
+      title: 'API design: defend your choice'
+      status: verified
+      target_q: 10
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-BR-03-performance-what-breaks
+    base: fecdabfa05b33130675309bfe0dbd657df4ac7e0e55ee551142925efec9d1387
+    lesson:
+      id: go-BR-03-performance-what-breaks
+      track: go
+      domain: internals-performance
+      level: BR
+      title: 'Performance: what breaks at scale'
+      status: verified
+      target_q: 10
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L1-01-syntax-basics
+    base: 1959e84d1fdc8ff8ac053fa8e781ffd609b6756e5b79ecde3283ec8a089364ae
+    lesson:
+      id: go-L1-01-syntax-basics
+      track: go
+      domain: language-core
+      level: L1
+      title: Syntax basics
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L1-02-types-zero-values
+    base: 8ac7ec428b6650f7f21a974d7a05d5a3f65ed049d926e2896df056c6d8b928a7
+    lesson:
+      id: go-L1-02-types-zero-values
+      track: go
+      domain: language-core
+      level: L1
+      title: Types & zero values
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L1-04-maps-structs
+    base: 0f7446d5bd10cd0ef75d7f66803bdd550d645ae0d0010653a85674b57703c924
+    lesson:
+      id: go-L1-04-maps-structs
+      track: go
+      domain: language-core
+      level: L1
+      title: Maps & structs
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L1-05-functions-methods
+    base: 8e0f2f63ee188964f092142a9eb0edec0c56ee8eb981e1bdf66106ea5a57f32c
+    lesson:
+      id: go-L1-05-functions-methods
+      track: go
+      domain: language-core
+      level: L1
+      title: Functions & methods
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L1-06-packages-modules
+    base: fac1a8a3194c3819e39d0c1def21da7336a10dc4fc2411663e7112a85f907969
+    lesson:
+      id: go-L1-06-packages-modules
+      track: go
+      domain: tooling
+      level: L1
+      title: Packages & modules
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L2-01-interfaces
+    base: 1dd27e7ed35a5a8292bc9d4bb798f5ce1a5004ea1abc14d829c8950f0c0cdcbe
+    lesson:
+      id: go-L2-01-interfaces
+      track: go
+      domain: language-core
+      level: L2
+      title: Interfaces
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L2-02-error-handling
+    base: a48bce0e3696c21c4cba9ad1ae0b95291551975ce08274c5b9bd486485a12d95
+    lesson:
+      id: go-L2-02-error-handling
+      track: go
+      domain: language-core
+      level: L2
+      title: Error handling
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L2-03-pointers-values
+    base: 5352509c890075abdcb621ed4a8ce6f8c496808f3feb4427610db6782c98168b
+    lesson:
+      id: go-L2-03-pointers-values
+      track: go
+      domain: language-core
+      level: L2
+      title: Pointers vs values
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L2-05-channels-basics
+    base: 94c46062f1f1208fa016b8fd32174d4bc17689fcbccb59c650dda82ad2965186
+    lesson:
+      id: go-L2-05-channels-basics
+      track: go
+      domain: concurrency
+      level: L2
+      title: Channels basics
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L2-06-strings-runes
+    base: 044fd49174c8ccdcffbc998b53b142ec5fd109bcfc33618b658cffa9807c0514
+    lesson:
+      id: go-L2-06-strings-runes
+      track: go
+      domain: stdlib
+      level: L2
+      title: Strings, bytes & runes
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L2-07-io-readers-writers
+    base: f44fdc67470ace2a5e307058921a7e4625e6f576f816745b1fd541d0c1d3f37f
+    lesson:
+      id: go-L2-07-io-readers-writers
+      track: go
+      domain: stdlib
+      level: L2
+      title: io.Reader / io.Writer
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L2-08-testing-basics
+    base: 13ed3394f1f108799cf7f63064378b695191cd3bef9c52e35cae364aee4ac314
+    lesson:
+      id: go-L2-08-testing-basics
+      track: go
+      domain: tooling
+      level: L2
+      title: Testing basics
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L3-01-concurrency-patterns
+    base: 52c5a59f684d101e596aa6905e5e26250e6895410a9013fc9c55e35601a5171f
+    lesson:
+      id: go-L3-01-concurrency-patterns
+      track: go
+      domain: concurrency
+      level: L3
+      title: Concurrency patterns
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L3-02-context
+    base: 19472151b8ac717adad382260d8f62742324139d35c15dfd8507b46111cea8cc
+    lesson:
+      id: go-L3-02-context
+      track: go
+      domain: concurrency
+      level: L3
+      title: context.Context
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L3-03-generics
+    base: 1784d876cba0adae3bed5c7206f786ad21e2e6eb0a1a2630356f5c57d073abb9
+    lesson:
+      id: go-L3-03-generics
+      track: go
+      domain: language-core
+      level: L3
+      title: Generics
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L3-04-json-marshaling
+    base: ba49fcef1395001f3ae12c2676117c43de3a6c9dffaf2a82c8319b9c78828d09
+    lesson:
+      id: go-L3-04-json-marshaling
+      track: go
+      domain: stdlib
+      level: L3
+      title: JSON marshaling
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L3-05-http-servers
+    base: a8259b075cec94f0b0d0501dd5f196552e087f9895c12daf2f56ada20c96fa49
+    lesson:
+      id: go-L3-05-http-servers
+      track: go
+      domain: stdlib
+      level: L3
+      title: net/http servers
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L3-06-sync-primitives
+    base: 4ee228fb597cc04fc1b80f70fed4550496c08658380e4f4910be0c1156e29f7e
+    lesson:
+      id: go-L3-06-sync-primitives
+      track: go
+      domain: concurrency
+      level: L3
+      title: sync primitives
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L3-07-defer-panic-recover
+    base: f4eb710837dbd95b362113df67ece1473d17a53a52b1b9355497dc91070cdc12
+    lesson:
+      id: go-L3-07-defer-panic-recover
+      track: go
+      domain: language-core
+      level: L3
+      title: defer, panic, recover
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L3-08-modules-versioning
+    base: e2b82933386806e4264b6b4b16f99ed3a8008fc020439b8e77c1914ceb8b6987
+    lesson:
+      id: go-L3-08-modules-versioning
+      track: go
+      domain: tooling
+      level: L3
+      title: Module versioning
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L4-01-memory-model
+    base: 1de60fc29bdcefe5b32c8a5073abe0aaa1c357eb1dd0f88ec528f66436a180be
+    lesson:
+      id: go-L4-01-memory-model
+      track: go
+      domain: internals-performance
+      level: L4
+      title: Go memory model
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L4-02-gc-scheduler
+    base: 5a144c974b697082f29ee24c7ce12f8f8cebfe55518ccf89f52b586497c1fc30
+    lesson:
+      id: go-L4-02-gc-scheduler
+      track: go
+      domain: internals-performance
+      level: L4
+      title: GC & scheduler
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L4-03-escape-analysis
+    base: d8c5a07bf081b26a75c5b1786fbbc26f7cdc26106e7a3d1c32c1697c6e3dfa3c
+    lesson:
+      id: go-L4-03-escape-analysis
+      track: go
+      domain: internals-performance
+      level: L4
+      title: Escape analysis & allocs
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L4-04-race-detection
+    base: 43338d4f7df5b0f46abad9ec0fcd6c98647cd0223200040049a485defcfb98ee
+    lesson:
+      id: go-L4-04-race-detection
+      track: go
+      domain: concurrency
+      level: L4
+      title: Data races & detection
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
+  - op: lesson
+    id: go-L4-05-profiling-pprof
+    base: df4bc00f22cfb2e862b7d9407d21a9f4b240107bfab44fe4ce25b65ae565dd7f
+    lesson:
+      id: go-L4-05-profiling-pprof
+      track: go
+      domain: internals-performance
+      level: L4
+      title: Profiling with pprof
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Go 1.27
