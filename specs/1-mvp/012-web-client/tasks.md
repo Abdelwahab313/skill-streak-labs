@@ -820,9 +820,37 @@ needs no browser passes under jsdom.
 
 ---
 
+## Phase 4b: Streak, wording and account switching (after 004)
+
+- [x] T048 [US7] `Done.tsx` `Uptime` per plan.md "Streak and web wording";
+  tests in `test/screens/done.test.tsx` first: reduced motion final at once,
+  restarted, Plain words, the tick from one less after the payoff and not
+  replayed. **Verify**: `pnpm --filter web test` green; the four new cases pass.
+- [x] T049 [US7] `Profile.tsx` `StreakBlock` and the `.week` styles; tests in
+  `test/screens/profile.test.tsx`: the 2027-01-07 week (running, maintenance,
+  running, pending, scheduled ×3, as mobile's test), the streak line, no
+  reminder row, and every `api/testdata/streak.json` case (16) rendered
+  through Profile (SC-013). **Verify**: all pass; e2e `keyboard-urls` still counts
+  40 tab stops and `screenshots` passes at 360 and 1280 px in both skins.
+- [x] T050 [US7] SC-014: `api/install_test.go` `TestWebEmptyDaysKeepFreezes`:
+  a web install (`X-Platform: web`) sends done days either side of an
+  `empty_days` day, signs in, and `PUT /v1/me` answers days 2, freezes 1,
+  restarts 0; without the empty day the freeze is used. **Verify**:
+  `go -C api test -run TestWebEmptyDaysKeepFreezes ./...` passes.
+- [x] T051 [US4] FR-027, SC-015: the six web-only copy keys in both skins, used
+  by SignIn, KeepWhich and Account; `test/screens/semantics.test.tsx` renders
+  every screen in both skins and scans every copy key the web source names.
+  **Verify**: no screen and no rendered key says "phone".
+- [x] T052 [US3] Edge case "Signing in to a different account": the shared
+  sync engine's link gate (`kv.link_sub`, `kv.link_learner`) with three
+  `packages/store/test/sync.test.ts` cases, two of which failed before it.
+  **Verify**: `pnpm --filter store test` green (84).
+
+---
+
 ## Phase 5: Final check
 
-- [ ] T047 Final check: walk every FR-001…FR-024, SC-001…SC-012, each user
+- [ ] T047 Final check: walk every FR-001…FR-027, SC-001…SC-015, each user
   story's acceptance scenarios and each edge case in spec.md against the
   build and the task verifications above, using the coverage table below;
   write a "Final check" table in this file with one row per item (pass,
@@ -933,6 +961,9 @@ D: T037 → T038, T039, T040, T041, T042, T043 → T044 → T045 (owner), T046 (
 | FR-022 | T004, T005, T019, T037 |
 | FR-023 | T037, T044 |
 | FR-024 | T031 |
+| FR-025 | T048 |
+| FR-026 | T049 |
+| FR-027 | T051 |
 | SC-001 | T039 |
 | SC-002 | T039 |
 | SC-003 | T040 |
@@ -945,12 +976,16 @@ D: T037 → T038, T039, T040, T041, T042, T043 → T044 → T045 (owner), T046 (
 | SC-010 | T042 |
 | SC-011 | T045 (pending-user) |
 | SC-012 | T043 |
+| SC-013 | T048, T049 |
+| SC-014 | T050 |
+| SC-015 | T051 |
 | US1 AS1–AS8 | T030 (AS1), T017/T040 (AS2), T028 (AS3–AS6), T029 (AS7), T039 (AS8) |
 | US2 AS1–AS6 | T040 (AS1, AS2), T041 (AS3, AS4), T035 (AS5), T025 (AS6) |
 | US3 AS1–AS6 | T032 (AS1–AS3), T033 (AS4, AS5), T034 (AS6), T045 (live) |
 | US4 AS1–AS6 | T036 (AS1), T038 (AS2), T031/T042 (AS3), T029 (AS4), T006/T036 (AS5), T043 (AS6) |
 | US5 AS1–AS2 | T021 (AS1), T024 (AS2) |
 | US6 AS1–AS3 | T034 |
+| US7 AS1–AS4 | T048 (AS1), T049 (AS2, AS4), T050 (AS3) |
 | Edge: headers missing, unsupported browser, second tab | T010, T011, T035 |
 | Edge: storage cleared or evicted | T011 (`persist`), by design (ADR-0011) |
 | Edge: first visit offline | T016, T035 |
@@ -958,6 +993,7 @@ D: T037 → T038, T039, T040, T041, T042, T043 → T044 → T045 (owner), T046 (
 | Edge: bank version changes mid-session | T016, T041 |
 | Edge: OAuth return without a code | T032 |
 | Edge: session expired while offline | T009 (engine), T013 |
+| Edge: signing in to a different account | T052 |
 | Edge: reload between select and Check | T039 |
 | Edge: reload on keep-which | T017, T033 |
 | Edge: digits typed in a text field | T028 |

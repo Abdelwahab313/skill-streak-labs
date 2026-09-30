@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { formatElapsed, nextSessionAt, payoffTimeline, summary, useCopy, useDoors } from 'app';
+import { formatElapsed, nextSessionAt, payoffTimeline, summary, tokens, useCopy, useDoors, useStreak, type StreakFlow } from 'app';
 import type { Verdict } from 'core';
 import { useApp } from '../app/context';
 import { DoorCard } from '../components/DoorCard';
@@ -49,17 +49,54 @@ function Seal({ verdicts, text }: { verdicts: Verdict[]; text: string }) {
   );
 }
 
+const TICK_DELAY_MS = 750;
+const TICK_FLASH_MS = tokens.motion.transitionRange[1];
+
+/** 004 FR-010 (spec FR-025): the streak under the summary; the number ticks once, only on the day it grew. */
+function Uptime({ flow }: { flow: StreakFlow }) {
+  const { t } = useCopy();
+  const { streak, tick, restarted, earned } = flow;
+  const [animate] = useState(() => tick && !reducedMotion());
+  const [shown, setShown] = useState(animate ? streak.days - 1 : streak.days);
+  const [flash, setFlash] = useState(false);
+  useEffect(() => {
+    if (!animate) return;
+    const at = payoffTimeline.durationMs + TICK_DELAY_MS;
+    const up = setTimeout(() => {
+      setShown(streak.days);
+      setFlash(true);
+    }, at);
+    const down = setTimeout(() => setFlash(false), at + TICK_FLASH_MS);
+    return () => {
+      clearTimeout(up);
+      clearTimeout(down);
+    };
+  }, [animate, streak.days]);
+  const rest = [restarted ? t('streak.restarted') : t('streak.longest', { days: streak.longest }), t('streak.freezes', { n: streak.freezes })];
+  if (earned) rest.push(t('streak.earned'));
+  return (
+    <p data-testid="uptime" className="t-meta muted">
+      <span data-testid="uptime-days" className={flash ? 'uptime-days flash' : 'uptime-days'}>
+        {t('streak.uptime', { days: shown })}
+      </span>
+      {rest.map((part) => ` | ${part}`).join('')}
+    </p>
+  );
+}
+
 export function Done({ localDay, timeZone }: { localDay: string; timeZone: string }) {
   const { ports } = useApp();
   const { t } = useCopy();
   const s = useMemo(() => summary(ports.storage.getReviews(localDay)), [ports, localDay]);
   const doors = useDoors({ ports, day: localDay });
+  const streak = useStreak({ ports, today: localDay });
   return (
     <main className="done" data-testid="done">
       <Seal verdicts={s.verdicts} text={t('done.seal')} />
       <p data-testid="summary" className="t-summary">
         {t('done.summary', { time: formatElapsed(s.elapsedSeconds), accuracy: s.accuracyPct })}
       </p>
+      <Uptime flow={streak} />
       <p className="t-meta muted">{t('done.today')}</p>
       <p data-testid="next-session" className="t-meta muted">
         {t('done.next', { time: nextSessionLabel(timeZone) })}

@@ -1,10 +1,40 @@
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
-import { SKINS, useCopy, type CopyKey } from 'app';
+import { SKINS, readStreak, useCopy, type CopyKey } from 'app';
+import { localDay } from 'core';
 import { useApp } from '../app/context';
 
 const SKIN_LABEL: Record<(typeof SKINS)[number], CopyKey> = { terminal: 'profile.skinTerminal', plain: 'profile.skinPlain' };
 
-/** The profile (002 FR-012): tracks, account, skin, privacy. Rows are buttons; privacy is a link out. */
+/** 004 FR-010 (spec FR-026): the streak line and this week's row; the same numbers as Done, no tick. */
+function StreakBlock() {
+  const { ports } = useApp();
+  const { t } = useCopy();
+  const s = useMemo(() => readStreak(ports.storage, localDay(ports.clock.now(), ports.clock.timeZone())), [ports]);
+  const parts = [
+    s.days > 0 ? t('streak.uptime', { days: s.days }) : t('streak.none'),
+    t('streak.longest', { days: s.longest }),
+    t('streak.restarts', { n: s.restarts }),
+    t('streak.freezes', { n: s.freezes }),
+  ];
+  return (
+    <div className="streak">
+      <p data-testid="profile-uptime" className="t-meta muted">
+        <span className="uptime-days">{parts[0]}</span>
+        {parts.slice(1).map((p) => ` | ${p}`).join('')}
+      </p>
+      <ol data-testid="week-row" className="week" aria-label={t('streak.week')}>
+        {s.week.map((cell, i) => (
+          <li key={i} data-testid={`week-${i}`} data-cell={cell}>
+            <span role="img" aria-label={t(`streak.cell.${cell}`)} />
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** The profile (002 FR-012): the streak, then tracks, account, skin, privacy. Rows are buttons; privacy is a link out. */
 export function Profile() {
   const { email, skin, setSkin } = useApp();
   const navigate = useNavigate();
@@ -18,6 +48,7 @@ export function Profile() {
         </button>
         <h1 className="t-title">{t('profile.title')}</h1>
       </div>
+      <StreakBlock />
       <div className="rows">
         <button type="button" data-testid="profile-tracks" className="row ring" onClick={() => navigate('/profile/tracks')}>
           <span className="t-row">{t('profile.tracks')}</span>

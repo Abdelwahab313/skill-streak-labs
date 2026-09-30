@@ -337,6 +337,25 @@ The Supabase dev project (003 T001) is needed only for sign-in; every other
 flow runs with `VITE_SUPABASE_*` pointing at a placeholder (`auth.ts` reports
 signed out when unconfigured, as mobile's `configured()` does).
 
+### Streak and web wording (US7, FR-025 to FR-027)
+
+- `Done.tsx` gets `Uptime` over 004's `useStreak({ ports, today: localDay })`,
+  the same parts and tick timing as mobile's (`TICK_DELAY_MS` 750, flash for
+  `tokens.motion.transitionRange[1]`); the flash is the `.uptime-days.flash`
+  colour transition. Reduced motion shows the final number.
+- `Profile.tsx` gets `StreakBlock` over `readStreak(ports.storage,
+  localDay(ports.clock.now(), ports.clock.timeZone()))`: the streak line and an
+  `<ol class="week">` of 7 `<li data-cell>` cells, each with a
+  `role="img"` span named by its `streak.cell.<state>` label. The cells are not
+  focusable, so the tab order is unchanged.
+- Nothing-due days reach the server through the shared engine's
+  `empty_days` on `/v1/install/sync`, as on mobile; there is no reminder row
+  and no push registration (the engine sends `push` only for ios and android).
+- Web-only copy keys `signin.subWeb`, `keep.subWeb`, `keep.browser`,
+  `account.unsyncedWeb`, `account.deleteWarnWeb`, `account.errDeleteWeb` in
+  both skins; Account maps the shared flow's `account.errDelete` to
+  `account.errDeleteWeb`.
+
 ## Verification
 
 | Area | How | Covers |
@@ -452,6 +471,7 @@ None. Checked against the ADR bar (hard to reverse, viable alternatives):
 | supabase-js browser defaults | Verified: auth-js 2.117.2 `DEFAULT_OPTIONS` are `autoRefreshToken: true`, `persistSession: true`, `detectSessionInUrl: true`, `flowType: 'implicit'` (`node_modules/@supabase/auth-js/dist/module/GoTrueClient.js:17-21`); supabase-js 2.117.2 passes `auth` options through unchanged (`grep flowType dist/*.mjs` empty). The default flow is implicit, not PKCE, so T012 pins `flowType: 'pkce'` explicitly; 2026-09-30 |
 | posthog-js option names and offline queue behaviour | Verified: ctx7 `/posthog/posthog-js` (`packages/types/src/posthog-config.ts`, `packages/browser/src/posthog-core.ts`, `request-queue.ts`), 2026-09-30. Names: `api_host`, `person_profiles: 'always'`, `autocapture: false`, `capture_pageview: false` (default `'history_change'`), `capture_pageleave: false`, `disable_session_recording: true`, `disable_surveys: true`, `advanced_disable_flags: true` (not `advanced_disable_feature_flags`; the deprecated alias is `advanced_disable_decide`), `bootstrap: { distinctID, isIdentifiedID }`, `request_batching`. Queue: the request queue and retry queue are in memory; on `pagehide` they drain through `sendBeacon` and a failed send is logged and lost; nothing persists an unsent event across a reload and no API drops the queue. Final: `request_batching: false` (an event is sent at capture or lost; the loss shows as a source disagreement, 005 US3) and `dropQueuedEvents` is a no-op that the test pins to that option. The names are also enforced at compile time against the installed 1.435.1: `POSTHOG_OPTIONS … satisfies Partial<PostHogConfig>` (an unknown key fails `tsc`, checked 2026-09-30) |
 | Gzip on track bodies: 3.40:1 (linux 935,287 B → 274,918 B, go 470,739 B → 138,442 B; Go `compress/gzip` default level); SC-006 budgets | Ratio measured 2026-09-30 at T023 (`curl`) and again at T040 in Chromium (go 138,924 B, linux 275,870 B transferred). Budgets measured 2026-09-30 (T040): shell 279,256 B gzipped (≤ 300 KB, met after posthog-js became a lazy import; it was 374,630 B with the SDK in the first chunk); wasm 304,773 B gzipped (**over the 300 KB budget by 4,773 B**; expo-sqlite's `wa-sqlite.wasm`, not ours to shrink); two-track onboarding ≈ 1.1 MB total (≤ 2 MB, met) |
+| SQLite wasm size against SC-006's "300 KB gzipped" wasm budget | Verified 2026-09-30 on `dist/assets/wa-sqlite-DxMlPwpu.wasm` (expo-sqlite 57.0.3) with Node zlib: raw 621,492 B; gzip -9 304,704 B (297.6 KiB, so the budget is met if KB means 1,024 B and missed by 4,704 B if it means 1,000 B); brotli quality 11 261,486 B (255.4 KiB). The budget is stated for gzip, so it stays as written; the unit and whether to budget the brotli transfer are the owner's call |
 | expo-sqlite 57.0.3's sync bridge carries results of any size up to its 1 MiB buffer | Verified 2026-09-30 after the patch above: without it the golden path (onboarding go + linux) failed at the first `getSession` with `Unterminated string in JSON at position 37`; with it the 12-card session renders and answers in Chromium. The 1 MiB result buffer is a hard cap per call (the largest call, `getCardStates` over three tracks, is about 1,100 rows × ~150 B, Assumed ~170 KB) |
 | The OPFS pool refuses a second tab cleanly | Verified 2026-09-30 (T010, Chromium 153): the second tab's open rejects with `NoModificationAllowedError: … Access Handles cannot be created if there is another open Access Handle …`, which `openSqlite` maps to `OtherTabError`; the first tab keeps working and reopens after the second closes |
 | `verdict_ms` median under 100 ms through the worker bridge | Verified 2026-09-30 (T039, Chromium 153, `vite preview`, local API): 20 answers online median 6 ms (5–8), 20 offline with the API blocked median 7 ms (5–8) |

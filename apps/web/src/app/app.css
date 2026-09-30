@@ -364,6 +364,51 @@ main {
   color: var(--color-text-muted);
 }
 
+.uptime-days {
+  color: var(--color-text);
+  transition: color var(--motion-transition);
+}
+
+.uptime-days.flash {
+  color: var(--color-accent);
+}
+
+.streak {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.week {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-7);
+  height: var(--space-7);
+}
+
+.week li span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-hairline);
+}
+
+.week [data-cell='done'] span { background: var(--color-accent); border-color: var(--color-accent); }
+.week [data-cell='freeze'] span { border-color: var(--color-accent); }
+.week [data-cell='missed'] span { border-color: var(--color-error); }
+.week [data-cell='empty'] span { height: 2px; border: 0; background: var(--color-text-muted); }
+.week [data-cell='today'] span { border-color: var(--color-amber); }
+
 /* ------------------------------------------------------------ onboarding */
 
 .heading-row {

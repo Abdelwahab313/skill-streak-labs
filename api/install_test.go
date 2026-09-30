@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"skillstreak/api/db/sqlc"
 )
@@ -384,5 +385,44 @@ func TestInstallStreakPush(t *testing.T) {
 				t.Errorf("stored %d rows", n)
 			}
 		})
+	}
+}
+
+// 012 SC-014: a learner who uses only the web sends nothing-due days on the install route with
+// X-Platform: web, and the streak of record carries over them without using a freeze.
+func TestWebEmptyDaysKeepFreezes(t *testing.T) {
+	h, f, s := newTestAPIConfig(t, config{})
+	s.now = func() time.Time { return time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC) }
+	base := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC).UnixMilli()
+	streakAfter := func(emptyDays []any) map[string]any {
+		t.Helper()
+		learner, install := newID(), newID()
+		body := map[string]any{
+			"install_id": install, "signals": []any{},
+			"days": []any{dayRec("2026-12-01", base, "UTC"), dayRec("2026-12-03", base+2*dayMs, "UTC")},
+		}
+		if emptyDays != nil {
+			body["empty_days"] = emptyDays
+		}
+		if res := postInstall(t, h, body, withPlatform("web")); res.status != http.StatusOK {
+			t.Fatalf("install sync: %d %s", res.status, res.raw)
+		}
+		if p := installPlatform(t, install); p == nil || *p != "web" {
+			t.Fatalf("install platform = %v, want web", p)
+		}
+		tok := signUp(t, h, f, learner, install)
+		me := call(t, h, "PUT", "/v1/me", tok, map[string]string{"install_id": install}, withPlatform("web"))
+		summary, _ := me.body["summary"].(map[string]any)
+		st, _ := summary["streak"].(map[string]any)
+		return st
+	}
+
+	withEmpty := streakAfter([]any{"2026-12-02"})
+	if withEmpty["days"] != float64(2) || withEmpty["freezes"] != float64(1) || withEmpty["restarts"] != float64(0) {
+		t.Errorf("with the empty day: %v, want days 2, freezes 1, restarts 0", withEmpty)
+	}
+	missed := streakAfter(nil)
+	if missed["freezes"] != float64(0) {
+		t.Errorf("without it the missed day should use the freeze: %v", missed)
 	}
 }

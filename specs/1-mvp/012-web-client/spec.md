@@ -391,6 +391,43 @@ test, on the web).
 
 ---
 
+### User Story 7 - The streak on the web (Priority: P2)
+
+A learner on the web sees the same streak as on mobile: the uptime line on
+the Done screen and the streak line with this week's row on Profile, from
+004's shared `readStreak`/`useStreak` over the browser's own day records,
+replaced by the server's streak of record when it is live (004 FR-002). A day
+with nothing due in the browser reaches the server as an `empty_days` entry, so
+a web-only learner's empty day costs no freeze. The web has no reminder.
+
+**Why this priority**: the streak is the stage's retention hook and is never
+cut (stage.md); a browser learner without it has no reason to come back
+tomorrow. P2 only because the flows are 004's and the web renders them.
+
+**Independent Test**: on a profile with three done days (clock moved by the
+test), finish today's session: the Done screen shows `uptime 4d | longest 4d
+| maintenance windows: 1` (Terminal) and Profile shows the same number and a
+week row of 7 cells.
+
+**Acceptance Scenarios**:
+
+1. **Given** today's session just extended the streak, **When** the Done
+   screen renders, **Then** under the summary it shows the 004 FR-010 uptime
+   line (`data-testid="uptime"`), parts joined by ` | `, and the day count
+   ticks once after the payoff unless `prefers-reduced-motion` is set.
+2. **Given** Profile, **When** it renders, **Then** it shows the 004 streak
+   line (`profile-uptime`) and the week row (`week-row`, cells `week-0` to
+   `week-6`, each with the `streak.cell.<state>` label as its accessible name),
+   the same numbers as Done, with no tick.
+3. **Given** a web-only learner whose tracks had nothing due on a day,
+   **When** the browser syncs, **Then** the install batch carries that day in
+   `empty_days` and the server's streak of record carries over it without
+   using a freeze.
+4. **Given** any web screen, **When** it renders, **Then** no reminder row,
+   notification prompt or push registration appears.
+
+---
+
 ### Edge Cases
 
 - **Headers missing.** Without cross-origin isolation the SQLite worker
@@ -433,6 +470,11 @@ test, on the web).
 - **Reload on `/sign-in/keep-which`.** `kv.keep_which_pending` holds the
   account summary; the route re-mounts from it and sync stays paused
   (Decision 7, FR-015).
+- **Signing in to a different account in a browser that holds another
+  account's record.** The shared sync engine sends no learner batch until
+  `PUT /v1/me` has linked the install under the new session's subject and the
+  keep-which choice has recorded that learner (003 plan.md "After sign-in"),
+  so the other account's tracks are never replaced by this browser's.
 - **Digits typed in a text field.** The session key handler ignores key
   events whose target is an `input` or `textarea`, except `Enter`, which
   checks a typed card through the field's own submit (US1 AS5).
@@ -680,6 +722,22 @@ test, on the web).
   `/beta/install`.
 - **FR-024**: Profile's privacy row opens `VITE_SITE_URL + '/privacy'` in a
   new tab (`rel="noopener"`).
+- **FR-025**: The Done screen renders 004's `useStreak` as the uptime line
+  under the summary: `streak.uptime`, then `streak.restarted` or
+  `streak.longest`, `streak.freezes`, and `streak.earned` when earned, joined
+  by ` | `. The day count shows one less and ticks to the new value, in the
+  accent colour for one transition, 750 ms after the payoff when `tick` is
+  true; under reduced motion it shows the final value at once.
+- **FR-026**: Profile renders 004's `readStreak` above the rows: the streak
+  line (`streak.uptime` or `streak.none`, `streak.longest`,
+  `streak.restarts`, `streak.freezes`, joined by ` | `) and the week row of
+  7 cells labelled `streak.week`, each cell a `streak.cell.<state>` label.
+  The web has no reminder row.
+- **FR-027**: Where shared copy names the device as a phone, the web renders a
+  web-only key that names this browser (or "another browser or device") in both
+  skins: `signin.subWeb`,
+  `keep.subWeb`, `keep.browser`, `account.unsyncedWeb`,
+  `account.deleteWarnWeb`, `account.errDeleteWeb`. Mobile keeps the phone keys.
 
 ### Key Entities
 
@@ -744,13 +802,22 @@ test, on the web).
 - **SC-012**: 20 sessions with a 006 door on the Done screen and 20 without
   differ by at most 20 ms in time from the last answer to the Done screen
   (006 SC-008 on the web, measured with `performance.mark`).
+- **SC-013**: For the same day records, the web Done and Profile lines show
+  the same streak numbers as `computeStreak` and as mobile (vitest over the
+  004 fixture `api/testdata/streak.json` histories through the web screens).
+- **SC-014**: A web-only learner with done days around a nothing-due day:
+  after the browser syncs, the server's streak of record counts across the
+  empty day with its freezes unchanged (API test through `/v1/install/sync`
+  with `X-Platform: web`).
+- **SC-015**: No web screen contains the word "phone" in either skin
+  (semantics test over every route).
 
 ## Non-goals
 
 - A service worker, offline reload of the page, or an installable PWA
   (Decision 4; a named gap for a later feature).
-- Push, reminders and the streak block (004; when 004 lands on the shared
-  layer the web renders its rows in a later task, not here).
+- Push and reminders (004 FR-005 to FR-009): the web shows no reminder row and
+  registers no push token.
 - The home-screen widget (008).
 - Moving the mobile app to the bundle endpoint (ADR-0013: a later feature).
 - A Plain palette, a light mode, or any token the design guide lacks.

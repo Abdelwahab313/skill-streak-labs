@@ -72,3 +72,62 @@ describe('Done (FR-006, US1 AS7)', () => {
     expect(screen.getByTestId('next-session')).toBeTruthy();
   });
 });
+
+function doneDays(ports: FakePorts, days: string[]) {
+  for (const d of days) ports.storage.sessions.set(d, { localDay: d, cardIds: ['x'], createdAt: 0, doneAt: 1, timeZone: 'UTC' });
+}
+
+function mountDays(days: string[], skin: 'terminal' | 'plain' = 'terminal') {
+  const ports = makePorts();
+  seed(ports);
+  doneDays(ports, days);
+  render(
+    <SkinContext.Provider value={skin}>
+      <AppContext.Provider value={{ ports } as unknown as AppCtx}>
+        <Done localDay={DAY} timeZone="UTC" />
+      </AppContext.Provider>
+    </SkinContext.Provider>,
+  );
+  return ports;
+}
+
+describe('Done uptime line (spec FR-025, US7 AS1)', () => {
+  it('reduced motion: the extended streak shows at once, parts joined by pipes', () => {
+    reduced = true;
+    mountDays(['2026-09-25', '2026-09-26', DAY]);
+    expect(screen.getByTestId('uptime-days').textContent).toBe('uptime 3d');
+    expect(screen.getByTestId('uptime').textContent).toBe('uptime 3d | longest 3d | maintenance windows: 1');
+  });
+
+  it('a restart after a run that ended says restarted', () => {
+    reduced = true;
+    mountDays(['2026-09-20', '2026-09-21', DAY]);
+    expect(screen.getByTestId('uptime').textContent).toBe('uptime 1d | restarted | maintenance windows: 0');
+  });
+
+  it('Plain says streak words, never uptime or maintenance', () => {
+    reduced = true;
+    mountDays(['2026-09-26', DAY], 'plain');
+    expect(screen.getByTestId('uptime').textContent).not.toMatch(/uptime|maintenance/);
+    expect(screen.getByTestId('uptime').textContent).toMatch(/^2-day streak \| /);
+  });
+
+  it('with motion the count ticks from one less, once, after the payoff; the tick is not replayed', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'Date', 'setTimeout'] });
+    const ports = mountDays(['2026-09-26', DAY]);
+    expect(screen.getByTestId('uptime-days').textContent).toBe('uptime 1d');
+    await act(async () => vi.advanceTimersByTime(payoffTimeline.durationMs + 760));
+    expect(screen.getByTestId('uptime-days').textContent).toBe('uptime 2d');
+    expect(screen.getByTestId('uptime-days').className).toContain('flash');
+    expect(ports.storage.getKv('streak_ticked')).toBe(DAY);
+    cleanup();
+    render(
+      <SkinContext.Provider value="terminal">
+        <AppContext.Provider value={{ ports } as unknown as AppCtx}>
+          <Done localDay={DAY} timeZone="UTC" />
+        </AppContext.Provider>
+      </SkinContext.Provider>,
+    );
+    expect(screen.getByTestId('uptime-days').textContent).toBe('uptime 2d');
+  });
+});
