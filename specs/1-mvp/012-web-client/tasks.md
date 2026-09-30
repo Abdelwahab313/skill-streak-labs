@@ -641,12 +641,16 @@ import; `packages/app` is not edited), `user-event` for keys, and the
   **Verify**: tests pass (US2 AS5; FR-008, FR-017). Done 2026-09-30: 7 cases. The
   `otherTab` retry reloads the page (a page whose open failed cannot reopen
   the OPFS pool in place: `Invalid VFS state`, T017).
-- [ ] T036 [US4] Write `test/screens/semantics.test.tsx`: render every
+- [x] T036 [US4] Write `test/screens/semantics.test.tsx`: render every
   screen with fakes and assert one `main`, one `h1`, every clickable is a
   `button` or `a`, option rows have `role="radio"` inside a `radiogroup`,
   the typed field is an `input`, no element's computed style has
   `user-select: none`; and run `literals.test.ts` again over C's files.
-  **Verify**: passes for all 12 screens (FR-003, US4 AS1, SC-007).
+  **Verify**: passes for all 12 screens (FR-003, US4 AS1, SC-007). Done
+  2026-09-30: 14 screen renders under the Layout (Session options and typed,
+  Done, NothingDue, Onboarding, Profile, Tracks, Account, WorkEmail, SignIn,
+  KeepWhich, AuthCallback, Guard, ContentNotice) plus the typed-input and
+  stylesheet cases; `literals.test.ts` passes over all of `src`.
 
 **Checkpoint**: the whole app renders and every acceptance scenario that
 needs no browser passes under jsdom.
