@@ -195,10 +195,13 @@ after C2. E after D and the T021 gate.
   `cancelAllReminders`. `app.test.tsx` cases first; onboarding never asks the
   permission. **Verify**: `pnpm --filter mobile test -- app` passes (FR-005,
   FR-006, FR-008, FR-013, FR-014).
-- [ ] T021 Whole-workspace gate: `pnpm -r test`, `pnpm --filter app lint`,
+- [x] T021 Whole-workspace gate: `pnpm -r test`, `pnpm --filter app lint`,
   `pnpm --filter app typecheck`, `pnpm --filter mobile exec tsc --noEmit`,
   `pnpm --filter core exec tsc --noEmit`, `go -C api vet ./...`, `go -C api
-  test ./...`. **Verify**: all exit 0; counts recorded here.
+  test ./...`. **Verify**: all exit 0; counts recorded here. Done 2026-09-30
+  on `615f3c3` (pnpm run through `corepack pnpm`, 10.23.0): core 67, app 145,
+  store 80, web 90, mobile 214 tests; lint, the three typechecks and `pnpm
+  --filter web typecheck` exit 0; `go -C api test -count=1 ./...` ok 5.2 s.
 
 ## Phase 7: Device (owner: E)
 
