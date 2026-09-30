@@ -223,7 +223,7 @@ implemented and unit-tested; the content loader; the boot sequence.
   mobile test -- sync app account` passes with unchanged expectations;
   `tsc --noEmit` on mobile exits 0; `grep -n "AppState\|Platform" apps/mobile/src/sync.ts`
   shows only the deps wiring.
-- [ ] T010 [US1] **Storage spike, one working day, then decide.** Path 1:
+- [x] T010 [US1] **Storage spike, one working day, then decide.** Path 1:
   `apps/web/src/storage/shims/{react-native,expo,SQLiteModule}.ts`, the
   worker entry `src/storage/sqlite.worker.ts`, the wasm-URL plugin and the
   aliases in `vite.config.ts` (plan.md "Storage on the web"), and
@@ -245,7 +245,14 @@ implemented and unit-tested; the content loader; the boot sequence.
   second tab cleanly" and "`require-corp` works…" become Verified (or the
   fallback is recorded as the final value in spec.md FR-012 and plan.md
   "Storage on the web", final values only); `pnpm --filter web lint` still
-  passes (expo-sqlite only under `src/storage/`).
+  passes (expo-sqlite only under `src/storage/`). Done 2026-09-30: **Path 1 landed.**
+  Spike in headless Chromium 153 (dev server and `vite build` + `preview`):
+  the row survives reloads (1 → 2 → 3); second tab → `OtherTabError`
+  (`NoModificationAllowedError`), first tab unaffected; `getFirstSync` ×50
+  median 0.25–0.44 ms. Three build fixes: `optimizeDeps.exclude` gains
+  `expo-sqlite-web`, the glue transform matches the id without `?v=`, the
+  worker module keeps its side effects. The wasm is 304,273 B gzipped,
+  4,273 B over SC-006's 300 KB wasm budget (T040 measures the final value).
 - [ ] T011 [US1] Write `apps/web/src/storage/db.ts`: `openStore()` runs the
   guard order (`crossOriginIsolated`, `SharedArrayBuffer`,
   `navigator.storage.getDirectory`), then `bind(openSqlite('skillstreak.db'))`,

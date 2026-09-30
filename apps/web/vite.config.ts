@@ -36,7 +36,10 @@ const expoSqlite: Plugin = {
     return null;
   },
   transform(code, id) {
-    if (id === resolve(expoSqliteWeb, 'wa-sqlite/wa-sqlite.js')) {
+    // The package declares `sideEffects: false`; the worker module is all side effect (its message
+    // handler), so a production build would otherwise tree-shake the worker to an empty file.
+    if (id.split('?')[0] === resolve(expoSqliteWeb, 'worker.ts')) return { code, map: null, moduleSideEffects: true };
+    if (id.split('?')[0] === resolve(expoSqliteWeb, 'wa-sqlite/wa-sqlite.js')) {
       return { code: `const module = {}; const exports = {};\n${code}\nexport default Module;`, map: null };
     }
     return null;
@@ -61,7 +64,8 @@ export default defineConfig(({ command, mode }) => {
         { find: /^expo$/, replacement: resolve(shims, 'expo.ts') },
       ],
     },
-    optimizeDeps: { exclude: ['expo-sqlite'] },
+    worker: { format: 'es', plugins: () => [expoSqlite] },
+    optimizeDeps: { exclude: ['expo-sqlite', 'expo-sqlite-web'] },
     server: { headers: isolation },
     preview: { headers: isolation },
   };

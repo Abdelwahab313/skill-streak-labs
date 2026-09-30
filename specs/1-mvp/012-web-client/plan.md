@@ -168,12 +168,17 @@ plugin `expo-sqlite-web` that (a) resolves the worker's `.wasm` import to
 `./SQLiteDevToolsClient` (`require('expo/devtools')`) imported from
 `expo-sqlite/build/` with shims, and (c) gives `web/wa-sqlite/wa-sqlite.js`,
 whose tail is `module.exports = Module` with no ESM export, an
-`export default Module`. `shims/SQLiteModule.ts` is the original module with
+`export default Module` (matched on the id without its `?v=` query), and (d)
+marks `web/worker.ts` as having side effects (the package declares
+`sideEffects` for one file only, so a production build would tree-shake the
+worker to an empty file). The plugin is also the worker's plugin
+(`worker: { format: 'es', plugins: () => [expoSqlite] }`). `shims/SQLiteModule.ts` is the original module with
 `getWorker` = `new Worker(new URL('../sqlite.worker.ts', import.meta.url),
 { type: 'module' })`; `src/storage/sqlite.worker.ts` = `import
 'expo-sqlite-web/worker'`. `define: { __DEV__: 'false' }` for
-`WorkerChannel.ts`; `optimizeDeps.exclude: ['expo-sqlite']` so the plugin
-sees the files in dev. Path 2
+`WorkerChannel.ts`; `optimizeDeps.exclude: ['expo-sqlite', 'expo-sqlite-web']`
+so the plugin sees the files in dev (a pre-bundled worker hides the wasm
+import from it). Path 1 landed (T010, 2026-09-30). Path 2
 (fallback, same `SqlDb`): `wa-sqlite@1.0.0` in a worker with our bridge
 (about 200 lines modelled on `WorkerChannel.ts`). T010 decides within one day
 and records the path in Claims. Whichever lands, the guard runs first:
@@ -435,14 +440,14 @@ None. Checked against the ADR bar (hard to reverse, viable alternatives):
 | The site's `_headers` and Pages direct upload | Verified: `apps/site/public/_headers`, `apps/site/package.json:11`, 2026-09-30 |
 | Per-track sizes and the 6.39 MB asset without `bank_version` | Verified: Python over `apps/mobile/assets/content.json`, 2026-09-30 |
 | Metro resolves a new `packages/*` package through the workspace link with no config | Verified by use for `core` and `app` (011 T023 on the AVD); Assumed to hold for `store`, checked at T008's AVD run |
-| Vite bundles expo-sqlite's web module with the shims and worker/wasm handling | Assumed; T010 (one-day box; fallback `wa-sqlite` + bridge) |
-| `require-corp` works with every cross-origin request | Assumed; T010/T037; fallback `credentialless` |
+| Vite bundles expo-sqlite's web module with the shims and worker/wasm handling | Verified 2026-09-30 (T010), Path 1, in `vite dev` and in a `vite build` + `vite preview` run in headless Chromium 153: open 16–77 ms, a row survives two reloads, 50 `getFirstSync` round trips median 0.25–0.44 ms (p90 ≤ 0.62 ms); built worker 95,207 B, wasm 621,492 B (304,273 B `gzip -c`) |
+| `require-corp` works with every cross-origin request | Same-origin part verified 2026-09-30 (T010: `crossOriginIsolated` true, worker and wasm load under `require-corp` in dev and preview); API and Supabase requests Assumed until T037/T040; fallback `credentialless` |
 | Supported browsers: Chromium ≥ 108, Firefox ≥ 111, Safari ≥ 17 | Assumed; T046 (user-owned manual runs) |
 | Cloudflare Pages applies `_headers` and `_redirects` to a direct-upload project | Assumed; T044 |
 | supabase-js browser defaults | Verified: auth-js 2.117.2 `DEFAULT_OPTIONS` are `autoRefreshToken: true`, `persistSession: true`, `detectSessionInUrl: true`, `flowType: 'implicit'` (`node_modules/@supabase/auth-js/dist/module/GoTrueClient.js:17-21`); supabase-js 2.117.2 passes `auth` options through unchanged (`grep flowType dist/*.mjs` empty). The default flow is implicit, not PKCE, so T012 pins `flowType: 'pkce'` explicitly; 2026-09-30 |
 | posthog-js option names and offline queue behaviour | Verified: ctx7 `/posthog/posthog-js` (`packages/types/src/posthog-config.ts`, `packages/browser/src/posthog-core.ts`, `request-queue.ts`), 2026-09-30. Names: `api_host`, `person_profiles: 'always'`, `autocapture: false`, `capture_pageview: false` (default `'history_change'`), `capture_pageleave: false`, `disable_session_recording: true`, `disable_surveys: true`, `advanced_disable_flags: true` (not `advanced_disable_feature_flags`; the deprecated alias is `advanced_disable_decide`), `bootstrap: { distinctID, isIdentifiedID }`, `request_batching`. Queue: the request queue and retry queue are in memory; on `pagehide` they drain through `sendBeacon` and a failed send is logged and lost; nothing persists an unsent event across a reload and no API drops the queue. Final: `request_batching: false` (an event is sent at capture or lost; the loss shows as a source disagreement, 005 US3) and `dropQueuedEvents` is a no-op that the test pins to that option |
 | Gzip on track bodies: 3.40:1 (linux 935,287 B → 274,918 B, go 470,739 B → 138,442 B; Go `compress/gzip` default level); SC-006 budgets | Ratio measured 2026-09-30 at T023 (`curl` against `go run . serve` on `ss-pg`); budgets Assumed, T040 |
-| The OPFS pool refuses a second tab cleanly | Assumed; T010 |
+| The OPFS pool refuses a second tab cleanly | Verified 2026-09-30 (T010, Chromium 153): the second tab's open rejects with `NoModificationAllowedError: … Access Handles cannot be created if there is another open Access Handle …`, which `openSqlite` maps to `OtherTabError`; the first tab keeps working and reopens after the second closes |
 | `verdict_ms` median under 100 ms through the worker bridge | Assumed; T039 |
 | The 006 flows exist before lane C's T034 | Assumed; 006 T005–T010 unchecked on 2026-09-30 |
 | The dev Supabase project exists before T045 | Assumed; 003 T001 open on 2026-09-30 |
