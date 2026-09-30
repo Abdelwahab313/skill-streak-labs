@@ -153,7 +153,77 @@ mobile suite green.
 
 ## Phase 6: Final check
 
-- [ ] T043 Final check: walk every FR-001…FR-020, SC-001…SC-009, each user story's acceptance scenarios and each edge case in spec.md against the build and the task verifications above, using the coverage table below; write a "Final check" table in this file with one row per item (pass, pending-user with the blocking task, or gap); include the SC-005 ratios, the SC-002 and SC-007 numbers, the SC-009 cell count (63) and the T039 run id. Confirm plan.md Claims has no Assumed row that a task was meant to close (Metro import, wall time, latency). **Verify**: every item traced to a passing task or marked pending-user with its blocking task; any gap becomes a new task here before 011 is called done.
+- [x] T043 Final check: walk every FR-001…FR-020, SC-001…SC-009, each user story's acceptance scenarios and each edge case in spec.md against the build and the task verifications above, using the coverage table below; write a "Final check" table in this file with one row per item (pass, pending-user with the blocking task, or gap); include the SC-005 ratios, the SC-002 and SC-007 numbers, the SC-009 cell count (63) and the T039 run id. Confirm plan.md Claims has no Assumed row that a task was meant to close (Metro import, wall time, latency). **Verify**: every item traced to a passing task or marked pending-user with its blocking task; any gap becomes a new task here before 011 is called done. Result 2026-09-30: table below; no gap needing a new task. Two items are pending-user: SC-007 (T037, the 20 ms bound) and the Plain wordings (T001). plan.md Claims: Metro import Verified (T023), wall time Verified (T021), latency Measured (T037, owner decision); "Plain wordings Assumed" stays until T001.
+
+## Final check (2026-09-30)
+
+| Item | Evidence | Result |
+| --- | --- | --- |
+| FR-001 flows in `packages/app` | T011, T013–T020, T021; `packages/app/src/flows/*`, `skin.ts`, `screens.ts`; 128 tests | pass |
+| FR-002 no renderer imports, no DOM globals | T004 lint proof (plan.md Claims, exit 1 then 0), `boundary.test.ts`; T042 lint/typecheck exit 0 | pass |
+| FR-003 reducer + hook per flow, tested without a screen | T010–T020 (node and `renderHook` suites) | pass |
+| FR-004 ports as interfaces, not implemented in the package | T009 `ports.ts`; T022 `db`/`auth`/`sync` `satisfies` the ports | pass |
+| FR-005 screen decisions as pure functions | T016 `pickDayScreen`, `signInPromptDue`, `decideAfterSignIn`; T030 client keeps `view` | pass |
+| FR-006 no shared Button/Text/View | T024 `Button` lives in `apps/mobile`; T004 boundary | pass |
+| FR-007 select then Check; no-op unless complete | T010, T011, T025, T026; T032 on device | pass |
+| FR-008 keyboard mapping | T010, T011 `keyToEvent` table cases | pass |
+| FR-009 inline verdict, instant | T026, T035; T032 screenshot `ss-t032-3-verdict.png` | pass |
+| FR-010 ring buttons, accent primary, no fill | T024, T035, T036; T023 screenshot pixels | pass |
+| FR-011 option row states | T025 `inputs.test.tsx`; T023 screenshot (error ring on A, accent on C, D dimmed) | pass |
+| FR-012 two skins as data, identical key sets | T007 `copy.test.ts`, T020; Plain wordings are the research.md defaults | pending-user: T001 |
+| FR-013 skin chosen in Profile, stored under `kv.skin`, default terminal | T020, T029; T033, T041 on device across a real kill | pass |
+| FR-014 no flow takes the skin | T004 (no `Skin` under `flows/`), T020 SC-006 script | pass |
+| FR-015 `tokens.json` single source; theme derives from it | T005, T023 (no hex in `theme.ts`, Metro import verified), T034 | pass |
+| FR-016 `docs/design/` files | T006, T008; `motion.md` numbers equal `tokens.json` `motion`: instant 0, transition 150 (120–180), payoff 1200, type-on 30, navigation 0 | pass |
+| FR-017 mockups updated | T035, T036; `class="sheet` 0 in both quiz pages; `background:var(--accent)` 0 in `mockups/*.html` (checked 2026-09-30) | pass |
+| FR-018 screens render hooks; ports satisfy interfaces by type | T022, T026–T031; T042 mobile `tsc` exit 0 | pass |
+| FR-019 testIDs survive, `check` added, flows pass on the AVD | T038 (`answer-session`, `onboarding`), T039, T040, T041 | pass |
+| FR-020 privacy row | T029 (`profile-privacy`, `SITE_URL`); 007 T018 ticked | pass |
+| SC-001 zero renderer imports, lint proves it | T004 exit codes recorded; T042 lint 0, typecheck 0 | pass |
+| SC-002 `pnpm --filter app test` under 10 s | T021: 1.21 s wall (90 tests, 2026-09-29); 128 tests on 2026-09-30 still well under 10 s | pass |
+| SC-003 mobile suites and 20/20 kills | T042: mobile 190 tests, `render-all` 4,417 cards; T039 run `2026-09-30_061810` 20/20 with 20 real process kills | pass |
+| SC-004 nothing stored before Check | T012 (`storage.answer` not called), T026; T040 run `2026-09-30_061531` | pass |
+| SC-005 text tokens ≥ 4.5:1 | T005 `tokens.test.ts`; `contrast.md`: text 16.51/15.61, textMuted 6.28/5.94, accent 10.87/10.28, error 7.01/6.63, amber 10.06/9.52 (canvas/surface); textDim 3.28/3.10 excluded | pass |
+| SC-006 skin changes no behaviour | T020 same-event-script test and static `Skin` check; T041 on device | pass |
+| SC-007 `verdict_ms` medians within 20 ms | T037: 59.5 ms before (005 T026, single-sourced) → 35.5 ms after; 24 ms faster, no regression, literal bound exceeded | pending-user: T037 |
+| SC-008 mockup greps | T035, T036; re-run 2026-09-30: both 0 | pass |
+| SC-009 `states.md` 63 cells filled | T008: 84 table lines (9 screens × 7 states = 63 cells + headers + notice), `| |` count 0 (2026-09-30) | pass |
+| US1 AS1 Check disabled with nothing selected | T010; T032 (`check` `enabled: false`) | pass |
+| US1 AS2 tap A then C | T010; T032 | pass |
+| US1 AS3 Check → inline verdict, stored, button reads next | T012, T026; T032 | pass |
+| US1 AS4 order card 4 of 5 / 5th / undo | T010; T032 order half | pass |
+| US1 AS5 kill between select and Check | T012; T040 | pass |
+| US1 AS6 `"2"` then `Enter` | T010 `keyToEvent` | pass |
+| US2 AS1 lint names the file and import | T004 | pass |
+| US2 AS2 flow tests under 10 s, no renderer | T021 | pass |
+| US2 AS3 mobile suites unchanged in outcome | T030, T042 | pass |
+| US2 AS4 20 of 20 kills resume | T039 | pass |
+| US2 AS5 screen-picking pure functions | T016 | pass |
+| US3 AS1 Terminal by default | T020 `readSkin(null)`; T029 `skin-terminal` selected by default | pass |
+| US3 AS2 Plain changes copy and label font at once | T029 (`incorrect`, `Inter_400Regular`); T033 | pass |
+| US3 AS3 Plain survives a relaunch | T041, T033 (real kill) | pass |
+| US3 AS4 switch mid-session re-labels | T020, T033 (Done screen re-labelled in place; T041 re-labelled between cards) | pass |
+| US3 AS5 no flow takes the skin | T020, T004 | pass |
+| US4 AS1 theme from tokens, no hex | T023 | pass |
+| US4 AS2 contrast rule and `textDim` exception | T005, T006 | pass |
+| US4 AS3 states table complete | T008 | pass |
+| US4 AS4 identical copy keys, `tsc` on a missing key | T007 | pass (values: pending-user T001) |
+| US4 AS5 motion numbers in `tokens.json`, violations recorded | T006 `motion.md` | pass |
+| US5 AS1 privacy row opens the browser | T029 (device check in its Verify) | pass |
+| Edge: skin switch mid-session | T020; T033 | pass |
+| Edge: Check with nothing selected | T010; T032 | pass |
+| Edge: order input partial | T010; T032 | pass |
+| Edge: app killed between select and Check | T040 | pass |
+| Edge: double Check | T010, T012, T026 | pass |
+| Edge: low-contrast tokens | T005, T006 | pass |
+| Edge: typed and reveal cards | T010, T012, T026; T038, T041 (reveal self-grade) on device | pass |
+| Edge: keyboard keys on a card that cannot use them | T010 | pass |
+| Edge: skin after account deletion | T020 `readSkin(null)`; `wipeLocal` unchanged | pass |
+| Edge: skin and analytics | T029; T042 (005 mock throws on a new event) | pass |
+| Edge: reduced motion | T027 (Done unchanged) | pass |
+| Edge: mobile Profile grows | T029 | pass |
+
+Finding outside 011's scope, for the owner: Maestro's `killApp` never killed the process before the Home press was added (T039, T040), so the 001 T032 run of 2026-09-28 recorded in `specs/1-mvp/001-daily-loop/tasks.md` (SC-004, `ca9382c`) did not exercise a real kill; today's run `2026-09-30_061810` is the first 20/20 with 20 real process deaths.
 
 ---
 
