@@ -862,6 +862,37 @@ needs no browser passes under jsdom.
   supabase-js defaults, Pages headers). **Verify**: every item traced to a
   passing task or marked pending-user with its blocking task; any gap
   becomes a new task here before 012 is called done.
+- [ ] T053 **User-owned decision** (gap from the T047 walk). SC-006's wasm
+  budget "at most 300 KB gzipped": the file is 304,704 B under gzip -9 and
+  261,486 B under brotli quality 11 (plan.md Claims "SQLite wasm size").
+  Decide whether KB means 1,024 B (met: 297.6 KiB) or 1,000 B (missed by
+  4,704 B), or whether the budget should name the brotli transfer. **Verify**:
+  SC-006 carries the final wording and the T047 row for SC-006 reads pass.
+
+### Final check (T047 walk, 2026-09-30)
+
+Numbers from this walk's runs on `8e5e2d6` (e2e against `vite preview` and the
+local API on the `lane_b` database): SC-002 `verdict_ms` median 8 ms online and
+8 ms offline (20 answers each); SC-006 shell 280,887 B gzipped, wasm 304,773 B
+gzipped as served by `vite preview`, onboarding with two tracks 414,794 B
+transferred; SC-012 door medians 25.8 ms with the door and 28.7 ms without;
+T010 landed Path 1; T025 parity 4,417 cards over 12 tracks; T038 40 tab stops;
+the no-AI-look table is under T043.
+
+| Item | Result |
+| --- | --- |
+| FR-001 to FR-022, FR-024 to FR-027 | Pass: every task in the coverage table is ticked; web 183, store 84, app 145, mobile 216 tests, `go test ./...`, 13/13 e2e |
+| FR-023 | Build side pass (`dist/_headers` from T037); deploy pending-user: T044 (012 T001, 003 T005) |
+| SC-001 to SC-005, SC-007 to SC-010, SC-012 to SC-015 | Pass (numbers above; SC-013 16/16 fixture cases; SC-014 `TestWebEmptyDaysKeepFreezes`; SC-015 semantics test in both skins) |
+| SC-006 | Shell and total pass; wasm is the gap in T053 |
+| SC-011 | Pending-user: T045 (003 T001, 012 T002) |
+| US1, US2, US4, US5, US6, US7 acceptance scenarios | Pass through the tasks in the coverage table |
+| US3 AS1 to AS6 | Pass with the e2e token; live providers pending-user: T045 |
+| Edge cases (all 22 rows) | Pass through the tasks in the coverage table |
+| Supported browsers other than Chromium | Pending-user: T046 |
+| plan.md Claims | No Assumed row that a task was meant to close is left open: `require-corp` for the API and the 006 flows are now Verified; Supabase requests, Pages headers and other browsers stay Assumed until T045, T044 and T046 |
+
+T047 stays open until T053 is decided; every other open item is user-owned.
 
 ---
 
