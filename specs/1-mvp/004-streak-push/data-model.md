@@ -1,7 +1,7 @@
 # Data Model: Streak and Push
 
 Three stores, as 003 and 005: the device (SQLite `kv` keys, no new table), the
-server (one goose migration `00004_streak_push.sql`), and the push provider
+server (one goose migration `00006_streak_push.sql`), and the push provider
 (tokens and tickets, held by the provider). Wire shapes are in
 [contracts/api.md](./contracts/api.md).
 
@@ -52,8 +52,11 @@ counted once; `done` wins over `empty` for the same day across installs.
 | --- | --- | --- |
 | `reminder_on` | `'1'` or `'0'`; absent means on (default) | profile row |
 | `reminder_minute` | minute of day, default `1140` (19:00) | profile row |
-| `reminder_id` | identifier of the one scheduled notification | `reminder.ts` after scheduling |
-| `reminder_for` | the local day the current schedule was asserted for, plus the zone: `2026-12-21@Europe/Berlin` | `reminder.ts`; a different day or zone on foreground means re-assert |
+| `reminder_for` | the key of the scheduled set: first day, zone, minute: `2026-12-21@Europe/Berlin@1140` | `reminder.ts`; a different key means cancel all and re-schedule |
+| `reminder_sent` | `on@minute` the server last confirmed | `sync.ts` |
+| `streak_ticked` | the local day the uptime tick last played | `useStreak` |
+| `day_done_remote` | a local day another install finished (silent push) | `reminder.ts` background task |
+| `push_tz_sent` | the zone last sent with the token | `sync.ts` |
 | `streak_server` | JSON of the last server `streak` block | sync and `putMe` responses (FR-002) |
 | `push_token` | the provider token last registered | `reminder.ts` after `getExpoPushTokenAsync` |
 | `push_token_sent` | the token the server last confirmed | `sync.ts` after a 200 on the install route |
@@ -61,7 +64,7 @@ counted once; `done` wins over `empty` for the same day across installs.
 `wipeLocal` already deletes every key but `install_id` (003), which clears
 all of these (FR-014); `reminder.ts` also cancels the scheduled notification.
 
-## Server (`00004_streak_push.sql`)
+## Server (`00006_streak_push.sql`)
 
 ```sql
 -- +goose Up

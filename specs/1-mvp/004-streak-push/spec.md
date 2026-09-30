@@ -346,12 +346,14 @@ in on a second install and confirm it shows 07:30 after its first sync.
 
 **Reminder**
 
-- **FR-005**: The app keeps at most one scheduled local reminder at the
+- **FR-005**: The app keeps the learner's coming reminders scheduled as
+  one-shot local notifications, one per local day for the next 14 days, at the
   learner's reminder time (default 19:00, minute resolution) in the device's
-  current zone, re-asserted on every foreground and after every daily session
-  done, and cancelled for the current day as soon as that day's session is
-  done. The reminder is scheduled only while the permission is granted and the
-  setting is on.
+  current zone. The set is re-asserted on every foreground, after every daily
+  session done and after every sync; today's reminder is left out as soon as
+  that day's session is done. A learner who does not open the app for more
+  than 14 days stops getting reminders until the next open. Reminders are
+  scheduled only while the permission is granted and the setting is on.
 - **FR-006**: A reminder is shown only on a day whose daily session is not
   done on any of the learner's installs and that has at least one card. Once
   today's session is done on this install, today's reminder is cancelled at
@@ -491,7 +493,7 @@ in on a second install and confirm it shows 07:30 after its first sync.
 | Design: streak shown as uptime with restarts and longest; freezes as maintenance windows; week row; no streak chip on the quiz screen; uptime tick on Done only when the streak extends | Verified: `mockups/home.html` uptime line and week row; memory `project_design_direction.md` (2026-09-21 grill, 2026-09-25 motion pass), 2026-09-29 |
 | No streak or notification code exists yet in `core`, `apps/mobile/src` or `api` | Verified: grep for `streak` matches only a SignIn heading; no `expo-notifications` in `apps/mobile/package.json`, 2026-09-29 |
 | `expo-notifications` schedules DAILY triggers by hour and minute on both platforms and cancels by identifier | Verified: ctx7 `/websites/expo_dev_versions_sdk_notifications` (`DailyTriggerInput`, `cancelScheduledNotificationAsync`), 2026-09-29 |
-| A DAILY trigger fires at the device's current wall-clock time after a zone change (so no rescheduling would be needed) | Assumed; the docs read say "when the specified hour and minute match the current time" and nothing about zones. FR-005 re-asserts the schedule on foreground regardless. Verify in `plan.md` |
+| A DAILY trigger cannot skip a single day, so the reminder uses one-shot DATE triggers re-planned on every foreground | Verified: `DailyTriggerInput` has only `hour`/`minute`/`channelId` (research.md 1); plan.md "Device reminder", 2026-09-30 |
 | Android 13+ needs a runtime opt-in and at least one channel before tokens; the library adds `RECEIVE_BOOT_COMPLETED`; Android 12+ exact timing needs `SCHEDULE_EXACT_ALARM` | Verified: same ctx7 source ("Permissions > Android"), 2026-09-29 |
 | iOS permission state is in `ios.status` (`NOT_DETERMINED`, `AUTHORIZED`, `DENIED`, `PROVISIONAL`, `EPHEMERAL`) | Verified: same source ("Interpret the iOS permissions response"), 2026-09-29 |
 | Remote push on Android is unavailable in Expo Go since SDK 53; a development build is needed; local notifications work without it | Verified: same source ("Limitations"), 2026-09-29 |

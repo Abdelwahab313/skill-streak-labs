@@ -53,7 +53,7 @@ after C2. E after D and the T021 gate.
 
 ## Phase 1: Plan fit
 
-- [ ] T001 Bring plan.md and data-model.md in line with the tree as it
+- [x] T001 Bring plan.md and data-model.md in line with the tree as it
   stands on 2026-09-30: the migration is `00006_streak_push.sql` (00001–00005
   exist); the decisions of `reminder.ts` and the streak read live in
   `packages/app/src/flows/{reminder,streak}.ts` (011 handoff); `StoragePort`
