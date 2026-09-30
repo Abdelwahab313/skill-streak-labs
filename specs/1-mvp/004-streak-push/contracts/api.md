@@ -40,7 +40,7 @@ Stored on the learner row (FR-012).
 Response (was `{}`) becomes:
 
 ```json
-{ "streak": { "days": 14, "freezes": 1, "longest": 31, "last_done_day": "2026-12-21", "extended_today": true },
+{ "streak": { "days": 14, "freezes": 1, "longest": 31, "last_done_day": "2026-12-21", "extended_today": true, "restarts": 0 },
   "reminder": { "on": true, "minute": 1140 } }
 ```
 

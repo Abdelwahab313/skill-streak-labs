@@ -9,6 +9,7 @@
       "longest": 0,
       "last_done_day": null,
       "extended_today": false,
+      "restarts": 0,
       "week": [
         "none",
         "none",
@@ -43,6 +44,7 @@
       "longest": 3,
       "last_done_day": "2026-12-10",
       "extended_today": true,
+      "restarts": 0,
       "week": [
         "none",
         "done",
@@ -77,6 +79,7 @@
       "longest": 3,
       "last_done_day": "2026-12-09",
       "extended_today": false,
+      "restarts": 0,
       "week": [
         "done",
         "done",
@@ -115,6 +118,7 @@
       "longest": 4,
       "last_done_day": "2026-12-10",
       "extended_today": true,
+      "restarts": 0,
       "week": [
         "done",
         "freeze",
@@ -157,6 +161,7 @@
       "longest": 3,
       "last_done_day": "2026-12-10",
       "extended_today": true,
+      "restarts": 1,
       "week": [
         "missed",
         "done",
@@ -191,6 +196,7 @@
       "longest": 2,
       "last_done_day": "2026-12-09",
       "extended_today": false,
+      "restarts": 1,
       "week": [
         "freeze",
         "missed",
@@ -229,6 +235,7 @@
       "longest": 2,
       "last_done_day": "2026-12-09",
       "extended_today": false,
+      "restarts": 0,
       "week": [
         "done",
         "empty",
@@ -279,6 +286,7 @@
       "longest": 7,
       "last_done_day": "2026-12-10",
       "extended_today": true,
+      "restarts": 0,
       "week": [
         "done",
         "done",
@@ -365,6 +373,7 @@
       "longest": 16,
       "last_done_day": "2026-12-10",
       "extended_today": true,
+      "restarts": 0,
       "week": [
         "done",
         "done",
@@ -423,6 +432,7 @@
       "longest": 8,
       "last_done_day": "2026-12-08",
       "extended_today": false,
+      "restarts": 1,
       "week": [
         "done",
         "done",
@@ -457,6 +467,7 @@
       "longest": 3,
       "last_done_day": "2026-12-10",
       "extended_today": true,
+      "restarts": 0,
       "week": [
         "done",
         "freeze",
@@ -495,6 +506,7 @@
       "longest": 2,
       "last_done_day": "2026-12-10",
       "extended_today": true,
+      "restarts": 0,
       "week": [
         "none",
         "none",
@@ -525,6 +537,7 @@
       "longest": 2,
       "last_done_day": "2026-12-10",
       "extended_today": true,
+      "restarts": 0,
       "week": [
         "none",
         "none",
@@ -583,6 +596,7 @@
       "longest": 5,
       "last_done_day": "2026-12-10",
       "extended_today": true,
+      "restarts": 1,
       "week": [
         "done",
         "done",
@@ -617,6 +631,7 @@
       "longest": 0,
       "last_done_day": null,
       "extended_today": false,
+      "restarts": 0,
       "week": [
         "none",
         "empty",
@@ -655,6 +670,7 @@
       "longest": 3,
       "last_done_day": "2026-12-10",
       "extended_today": true,
+      "restarts": 1,
       "week": [
         "missed",
         "missed",

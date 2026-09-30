@@ -443,7 +443,7 @@ func TestSyncStreak(t *testing.T) {
 		batch["sessions"] = list
 		return batch
 	}
-	want := map[string]any{"days": float64(5), "freezes": float64(1), "longest": float64(5), "last_done_day": "2026-12-06", "extended_today": true}
+	want := map[string]any{"days": float64(5), "freezes": float64(1), "longest": float64(5), "last_done_day": "2026-12-06", "extended_today": true, "restarts": float64(0)}
 
 	mustSync(t, h, tokA, withSessions(a, session("2026-12-01", 0, true, []string{"c1"}), session("2026-12-02", 1, true, []string{"c2"})))
 	if res := postInstall(t, h, map[string]any{

@@ -18,6 +18,8 @@ export interface Streak {
   longest: number;
   lastDoneDay: string | null;
   extendedToday: boolean;
+  /** Missed days that ended a run of at least one day. */
+  restarts: number;
   week: WeekCell[];
 }
 
@@ -51,6 +53,7 @@ export function computeStreak(records: DayRecord[], today: string): Streak {
   let earned = 0;
   let longest = 0;
   let lastDone: number | null = null;
+  let restarts = 0;
   const first = status.size > 0 ? Math.min(...status.keys()) : t + 1;
 
   for (let n = first; n <= t; n++) {
@@ -72,6 +75,7 @@ export function computeStreak(records: DayRecord[], today: string): Streak {
         freezes--;
         cells.set(n, 'freeze');
       } else {
+        if (run > 0) restarts++;
         run = 0;
         cells.set(n, 'missed');
       }
@@ -93,6 +97,7 @@ export function computeStreak(records: DayRecord[], today: string): Streak {
     longest,
     lastDoneDay: lastDone === null ? null : dayString(lastDone),
     extendedToday: status.get(t) === 'done',
+    restarts,
     week,
   };
 }

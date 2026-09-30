@@ -7,7 +7,7 @@ interface FixtureCase {
   name: string;
   today: string;
   records: DayRecord[];
-  expected: { days: number; freezes: number; longest: number; last_done_day: string | null; extended_today: boolean; week: WeekCell[] };
+  expected: { days: number; freezes: number; longest: number; last_done_day: string | null; extended_today: boolean; restarts: number; week: WeekCell[] };
 }
 
 const cases: FixtureCase[] = JSON.parse(readFileSync(new URL('../../../api/testdata/streak.json', import.meta.url), 'utf8'));
@@ -25,6 +25,7 @@ describe('computeStreak on the shared fixture', () => {
       longest: s.longest,
       last_done_day: s.lastDoneDay,
       extended_today: s.extendedToday,
+      restarts: s.restarts,
       week: s.week,
     }).toEqual(c.expected);
   });

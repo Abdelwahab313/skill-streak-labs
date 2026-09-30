@@ -22,6 +22,7 @@ type streak struct {
 	Longest       int     `json:"longest"`
 	LastDoneDay   *string `json:"last_done_day"`
 	ExtendedToday bool    `json:"extended_today"`
+	Restarts      int     `json:"restarts"`
 }
 
 func computeStreak(records []dayRecord, today string) streak {
@@ -64,6 +65,9 @@ func computeStreak(records []dayRecord, today string) streak {
 				if s.Freezes > 0 {
 					s.Freezes--
 				} else {
+					if run > 0 {
+						s.Restarts++
+					}
 					run = 0
 				}
 			}

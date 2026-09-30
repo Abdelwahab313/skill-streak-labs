@@ -21,6 +21,8 @@ interface Streak {
   longest: number;
   lastDoneDay: string | null;
   extendedToday: boolean;   // for the uptime tick (FR-010)
+  restarts: number;         // missed days that ended a run of at least one day
+  week: WeekCell[];         // Monday-first: done, freeze, missed, empty, today, future, none
 }
 function computeStreak(records: DayRecord[], today: string): Streak
 ```
@@ -35,7 +37,8 @@ Rules, walked forward from the earliest record to `today` on civil dates
 | absent or cards-but-not-done, before today | missed: if freezes > 0 then freezes − 1 and `earned` = 0, run kept; else run = 0 (restart) and `earned` = 0 |
 | today, not done and not empty | not yet missed: run stays as of yesterday |
 
-Start: run 0, freezes 1, `earned` 0. `longest` is the maximum run seen.
+Start: run 0, freezes 1, `earned` 0. `longest` is the maximum run seen;
+`restarts` counts the missed days that reset a run above 0.
 `extendedToday` is true when today is `done` and the run ended on it. Days
 before the earliest record are not missed days: nobody is penalised for days
 before they started.

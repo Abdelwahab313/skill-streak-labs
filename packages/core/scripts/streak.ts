@@ -31,6 +31,8 @@ interface Case {
   longest: number;
   lastDone: number | null;
   extendedToday: boolean;
+  /** Missed days that ended a run of at least one day. */
+  restarts?: number;
   /** Mon..Thu (TODAY); Fri..Sun are always future. */
   week: [Cell, Cell, Cell, Cell];
 }
@@ -47,12 +49,12 @@ const CASES: Case[] = [
   {
     name: 'missed day without a freeze restarts',
     records: [[-6, 'done'], [-4, 'done'], ...range(-2, 0, 'done')],
-    days: 3, freezes: 0, longest: 3, lastDone: 0, extendedToday: true, week: ['missed', 'done', 'done', 'done'],
+    days: 3, freezes: 0, longest: 3, lastDone: 0, restarts: 1, extendedToday: true, week: ['missed', 'done', 'done', 'done'],
   },
   {
     name: 'two missed days with one freeze',
     records: [[-5, 'done'], [-4, 'done'], [-1, 'done']],
-    days: 1, freezes: 0, longest: 2, lastDone: -1, extendedToday: false, week: ['freeze', 'missed', 'done', 'today'],
+    days: 1, freezes: 0, longest: 2, lastDone: -1, restarts: 1, extendedToday: false, week: ['freeze', 'missed', 'done', 'today'],
   },
   {
     name: 'empty days inside a run are skipped',
@@ -64,7 +66,7 @@ const CASES: Case[] = [
   {
     name: 'a restart, then an earn, then the earned freeze used',
     records: [[-12, 'done'], ...range(-9, -2, 'done')],
-    days: 8, freezes: 0, longest: 8, lastDone: -2, extendedToday: false, week: ['done', 'done', 'freeze', 'today'],
+    days: 8, freezes: 0, longest: 8, lastDone: -2, restarts: 1, extendedToday: false, week: ['done', 'done', 'freeze', 'today'],
   },
   {
     name: 'a local date skipped by a zone change is a missed day',
@@ -84,13 +86,13 @@ const CASES: Case[] = [
   {
     name: 'longest outlives a restart',
     records: [...range(-10, -6, 'done'), ...range(-3, 0, 'done')],
-    days: 4, freezes: 0, longest: 5, lastDone: 0, extendedToday: true, week: ['done', 'done', 'done', 'done'],
+    days: 4, freezes: 0, longest: 5, lastDone: 0, restarts: 1, extendedToday: true, week: ['done', 'done', 'done', 'done'],
   },
   { name: 'only empty days', records: range(-2, 0, 'empty'), days: 0, freezes: 1, longest: 0, lastDone: null, extendedToday: false, week: ['none', 'empty', 'empty', 'empty'] },
   {
     name: 'returning after 30 days away',
     records: [...range(-35, -33, 'done'), [0, 'done']],
-    days: 1, freezes: 0, longest: 3, lastDone: 0, extendedToday: true, week: ['missed', 'missed', 'missed', 'done'],
+    days: 1, freezes: 0, longest: 3, lastDone: 0, restarts: 1, extendedToday: true, week: ['missed', 'missed', 'missed', 'done'],
   },
 ];
 
@@ -104,6 +106,7 @@ const out = CASES.map((c) => ({
     longest: c.longest,
     last_done_day: c.lastDone === null ? null : day(c.lastDone),
     extended_today: c.extendedToday,
+    restarts: c.restarts ?? 0,
     week: [...c.week, ...FUTURE],
   },
 }));
