@@ -39,7 +39,7 @@ pnpm workspace: `packages/core/`, `packages/app/` (011 shared layer),
 | --- | --- | --- |
 | **A. Core streak + fixture** | `packages/core/src/{streak,index}.ts`, `packages/core/scripts/streak.ts`, `packages/core/test/streak.test.ts`, `api/testdata/streak.json` | T002–T004 |
 | **C1. Mobile store** | `apps/mobile/src/{db,sync}.ts`, `apps/mobile/test/{db,sync}.test.ts`, `packages/app/src/ports.ts` (one method, two `Me` fields), `packages/app/test/fakes.ts` | T005–T006 |
-| **B. Go** | `api/db/migrations/00006_streak_push.sql`, `api/db/queries/{streak,push}.sql`, `api/db/sqlc/*`, `api/{streak,push,install,handlers,main}.go`, `api/{streak,push,install,sync,delete,migrations}_test.go` | T007–T013 |
+| **B. Go** | `api/db/migrations/00006_streak_push.sql`, `api/db/queries/{streak,push}.sql`, `api/db/sqlc/*`, `api/{streak,push,install,handlers,main}.go`, `api/{streak,push,install,sync,delete,main}_test.go` | T007–T013 |
 | **C2. Shared flows + reminder** | `packages/app/src/flows/{streak,reminder}.ts`, `packages/app/src/index.ts`, `packages/app/test/{streak,reminder}.test.ts`, `apps/mobile/src/reminder.ts`, `apps/mobile/test/reminder.test.ts`, `apps/mobile/{package.json,app.json}`, `pnpm-lock.yaml`, `docs/design/copy/{terminal,plain}.json`, `docs/design/states.md`, `packages/app/test/copy.test.ts` | T014–T017 |
 | **D. Screens** | `apps/mobile/src/screens/{Done,Profile}.tsx`, `apps/mobile/src/components/ReminderRow.tsx`, `apps/mobile/App.tsx`, `apps/mobile/test/{done,profile,app}.test.tsx` | T018–T020 |
 | **E. Device** | AVD runs; measurement rows here; plan.md Claims rows | T022–T026 |
@@ -107,9 +107,9 @@ after C2. E after D and the T021 gate.
 
 ## Phase 4: Go (owner: B)
 
-- [ ] T007 [US1] [US4] Migration `api/db/migrations/00006_streak_push.sql`
+- [x] T007 [US1] [US4] Migration `api/db/migrations/00006_streak_push.sql`
   per data-model.md. **Verify**: `go -C api test -run TestMigrations ./...`
-  passes (up, down, up).
+  passes (up, down to 5, up; `main_test.go`).
 - [ ] T008 [US1] [US4] Queries `api/db/queries/streak.sql`
   (`LearnerDayRecords`, `SetReminder`, `GetReminder`) and `push.sql`
   (`UpsertPushToken`, `InsertEmptyDays`, `OtherInstallTokens`,

@@ -99,12 +99,12 @@ func TestMigrations(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer rows.Close()
-	// 003's seven tables, 005's three and 007's one. Other features add their own tables
+	// 003's seven tables, 005's three, 007's one and 004's three. Other features add their own tables
 	// in their own migrations; every public table must have RLS on, listed here or not.
 	want := map[string]bool{"learner": true, "install": true, "review": true, "daily_session": true,
 		"track_event": true, "active_track": true, "timezone_change": true,
 		"install_day_done": true, "payer_signal": true, "cohort_exclusion": true,
-		"beta_signup": true}
+		"beta_signup": true, "install_day_empty": true, "push_token": true, "push_send": true}
 	seen := 0
 	for rows.Next() {
 		var name string
@@ -121,6 +121,25 @@ func TestMigrations(t *testing.T) {
 	}
 	if seen != len(want) {
 		t.Errorf("found %d of %d tables", seen, len(want))
+	}
+
+	// 004: the reminder setting lives on the learner row; its Down and Up run cleanly.
+	for _, col := range []string{"reminder_on", "reminder_minute"} {
+		var n int
+		err := pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.columns
+			WHERE table_schema = 'public' AND table_name = 'learner' AND column_name = $1`, col).Scan(&n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n != 1 {
+			t.Errorf("learner.%s missing", col)
+		}
+	}
+	if _, err := p.DownTo(ctx, 5); err != nil {
+		t.Fatalf("down to 5: %v", err)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up again: %v", err)
 	}
 
 	// 005 extends install with the erasure and PostHog deletion state; 012 adds the platform.
