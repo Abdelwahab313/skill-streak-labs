@@ -1,0 +1,116 @@
+# 011 US3 AS3 / SC-006 (specs/1-mvp/011-shared-layer): the skin is per install and survives a
+# relaunch; it changes words, never behaviour. Switch to Plain, kill, relaunch, answer an options
+# card wrongly through Check and read "incorrect"; switch back and the next wrong answer reads "fail".
+#
+# Run: maestro test apps/mobile/e2e/skin-toggle.yaml
+#
+# A fresh go/refresh session starts with an options card whose key is C (quickstart scenario 1,
+# content.json), so option D is wrong; the flow asserts the verdict element's text, so a right
+# answer fails loudly rather than passing by accident. The second card's input is not fixed, so
+# the second wrong answer branches on options (D), reveal (self-grade fail) or typed ("x");
+# an order card is not handled (any placement can be right by accident) and fails the flow.
+#
+# The verdict is asserted by id and text: the reveal self-grade button also reads "fail".
+# killApp is `am kill`, which Android honours only for a background process: Home first.
+appId: com.skillstreak.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: track-go
+- tapOn:
+    id: continue
+- tapOn:
+    id: goal-refresh
+- tapOn:
+    id: confirm
+- assertVisible:
+    id: card
+- tapOn:
+    id: avatar
+- tapOn:
+    id: skin-plain
+- assertVisible:
+    id: skin-plain
+    selected: true
+- tapOn:
+    id: profile-back
+- pressKey: Home
+- killApp
+- launchApp:
+    stopApp: false
+- assertVisible:
+    id: card
+- scrollUntilVisible:
+    element:
+      id: option-D
+- tapOn:
+    id: option-D
+- scrollUntilVisible:
+    element:
+      id: check
+- tapOn:
+    id: check
+- assertVisible:
+    id: verdict
+    text: incorrect
+- scrollUntilVisible:
+    element:
+      id: next
+- tapOn:
+    id: next
+- tapOn:
+    id: avatar
+- assertVisible:
+    id: skin-plain
+    selected: true
+- tapOn:
+    id: skin-terminal
+- tapOn:
+    id: profile-back
+- assertVisible:
+    id: card
+- scrollUntilVisible:
+    element:
+      id: "option-D|typed|reveal"
+- runFlow:
+    when:
+      visible:
+        id: option-D
+    commands:
+      - tapOn:
+          id: option-D
+      - scrollUntilVisible:
+          element:
+            id: check
+      - tapOn:
+          id: check
+- runFlow:
+    when:
+      visible:
+        id: reveal
+    commands:
+      - tapOn:
+          id: reveal
+      - scrollUntilVisible:
+          element:
+            id: fail
+      - tapOn:
+          id: fail
+- runFlow:
+    when:
+      visible:
+        id: typed
+    commands:
+      - tapOn:
+          id: typed
+      - inputText: "x"
+      - hideKeyboard
+      - scrollUntilVisible:
+          element:
+            id: submit
+      - tapOn:
+          id: submit
+- assertVisible:
+    id: verdict
+    text: fail
