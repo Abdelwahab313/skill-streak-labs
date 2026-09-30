@@ -6,7 +6,12 @@ jest.mock('../src/db', () => ({
   answer: jest.fn(() => ({ reviewId: 1, done: false })),
   overrule: jest.fn(() => true),
   getReviews: jest.fn((): Review[] => []),
+  // 006: Done reads the door schedule; one done day, so no card here.
+  getKv: jest.fn(() => null),
+  setKv: jest.fn(),
+  localSummary: jest.fn(() => ({ daysDone: 1, activeTracks: ['go'] })),
 }));
+jest.mock('../src/auth', () => ({ currentEmail: jest.fn(async () => null) }));
 
 // The libraries' own jest mocks (the real modules need the native worklets runtime; see
 // docs.swmansion.com "Testing with Jest"), with reduced motion on: Done renders its final

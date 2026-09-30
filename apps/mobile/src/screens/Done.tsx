@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, {
   Easing,
   Extrapolation,
@@ -12,11 +12,13 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { formatElapsed, nextSessionAt, payoffTimeline, summary, useCopy } from 'app';
+import { formatElapsed, nextSessionAt, payoffTimeline, summary, useCopy, useDoors, type DoorsFlow } from 'app';
 import type { Verdict } from 'core';
+import * as auth from '../auth';
 import { Avatar } from '../components/Avatar';
-import { getReviews } from '../db';
-import { colors, radius, space, typeStyle } from '../theme';
+import { Button } from '../components/Button';
+import * as db from '../db';
+import { colors, radius, ring, space, typeStyle } from '../theme';
 
 export interface DoneProps {
   /** The finished session's day; its reviews make the summary. */
@@ -84,15 +86,66 @@ function StaticSeal({ verdicts, text }: { verdicts: Verdict[]; text: string }) {
   );
 }
 
+// A scrolling column that stays centred while it fits (006 research.md section 3); the avatar
+// sits above it so it stays tappable.
 function Frame({ children, onProfile }: { children: ReactNode; onProfile?: () => void }) {
   return (
     <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.column} keyboardShouldPersistTaps="handled">
+        {children}
+      </ScrollView>
       {onProfile && (
         <View style={styles.top}>
           <Avatar onPress={onProfile} />
         </View>
       )}
-      {children}
+    </View>
+  );
+}
+
+/** 006: one fake door, last on the screen; words, one ring button, a hide link (FR-004–FR-008). */
+function DoorCard({ flow }: { flow: DoorsFlow }) {
+  const { t, labelFont } = useCopy();
+  const door = flow.door!;
+  return (
+    <View testID={`door-${door}`} style={styles.card}>
+      <Text style={[typeStyle('row', labelFont), styles.cardTitle]}>{t(door === 'pro' ? 'door.pro.title' : 'door.team.title')}</Text>
+      {flow.phase === 'sent' ? (
+        <Text testID="door-sent" style={[typeStyle('meaning', labelFont), styles.cardBody]}>
+          {t('door.sent', { email: flow.sentTo ?? '' })}
+        </Text>
+      ) : (
+        <>
+          <Text style={[typeStyle('meaning', labelFont), styles.cardBody]}>{t(door === 'pro' ? 'door.pro.body' : 'door.team.body')}</Text>
+          {flow.phase === 'offer' ? (
+            <Button testID="door-more" label={t('door.more')} primary block onPress={flow.tap} />
+          ) : (
+            <>
+              <Text style={[typeStyle('meaning', labelFont), styles.cardBody]}>{t('door.soon')}</Text>
+              <TextInput
+                testID="door-email"
+                value={flow.email}
+                onChangeText={flow.setEmail}
+                placeholder={t('field.emailPlaceholder')}
+                placeholderTextColor={colors.textMuted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                style={styles.input}
+              />
+              <Button testID="door-invite" label={t('door.invite')} primary block onPress={flow.sendInvite} />
+              {flow.error && (
+                <Text testID="door-error" style={styles.error}>
+                  {t(flow.error)}
+                </Text>
+              )}
+            </>
+          )}
+        </>
+      )}
+      <Pressable testID="door-hide" accessibilityRole="button" onPress={flow.hide} style={styles.link}>
+        <Text style={[typeStyle('meta', labelFont), styles.muted]}>{t('door.hide')}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -100,7 +153,8 @@ function Frame({ children, onProfile }: { children: ReactNode; onProfile?: () =>
 export function Done({ localDay, timeZone, onProfile }: DoneProps) {
   const reduceMotion = useReducedMotion();
   const { t, labelFont } = useCopy();
-  const s = useMemo(() => summary(getReviews(localDay)), [localDay]);
+  const s = useMemo(() => summary(db.getReviews(localDay)), [localDay]);
+  const doors = useDoors({ ports: { storage: db, auth }, day: localDay });
   const seal = t('done.seal');
   return (
     <Frame onProfile={onProfile}>
@@ -112,6 +166,7 @@ export function Done({ localDay, timeZone, onProfile }: DoneProps) {
       <Text testID="next-session" style={[typeStyle('meta', labelFont), styles.muted]}>
         {t('done.next', { time: nextSessionLabel(timeZone) })}
       </Text>
+      {doors.door && <DoorCard flow={doors} />}
     </Frame>
   );
 }
@@ -132,7 +187,8 @@ export function NothingDue({ timeZone, onProfile }: { timeZone: string; onProfil
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas, justifyContent: 'center', padding: space[9], gap: space[5] },
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  column: { flexGrow: 1, justifyContent: 'center', padding: space[9], gap: space[5] },
   top: { position: 'absolute', top: space[12], right: space[8] },
   seal: { gap: space[7], marginBottom: space[5] },
   dots: { flexDirection: 'row', gap: space[2] },
@@ -142,4 +198,10 @@ const styles = StyleSheet.create({
   sealText: { ...typeStyle('seal'), color: colors.accent, minHeight: 28 },
   summary: { color: colors.text },
   muted: { color: colors.textMuted },
+  card: { ...ring, marginTop: space[8], borderRadius: radius.lg, backgroundColor: colors.surface, padding: space[6], gap: space[4] },
+  cardTitle: { color: colors.text },
+  cardBody: { color: colors.textMuted },
+  input: { ...ring, borderRadius: radius.md, paddingVertical: space[5], paddingHorizontal: space[5], ...typeStyle('row'), color: colors.text, backgroundColor: colors.canvas },
+  error: { ...typeStyle('small'), color: colors.error },
+  link: { alignSelf: 'flex-start', paddingVertical: space[2] },
 });

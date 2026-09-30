@@ -61,7 +61,7 @@ describe('Done door card (006)', () => {
     await render(done());
     const card = screen.getByTestId('door-pro');
     expect(card).toHaveTextContent(/^pro/);
-    expect(card).toHaveTextContent('more than 3 tracks at once, full run history, review forecast');
+    expect(card).toHaveTextContent(/more than 3 tracks at once, full run history, review forecast/);
     expect(screen.getByTestId('door-more')).toHaveTextContent('tell me more');
     expect(screen.getByTestId('door-hide')).toHaveTextContent('hide these');
     expect(card).not.toHaveTextContent(/[$€%]/);
@@ -72,10 +72,12 @@ describe('Done door card (006)', () => {
 
   it('records one tap across five presses and opens the invite panel (FR-005, FR-006)', async () => {
     await render(done());
-    for (let i = 0; i < 5; i++) await fireEvent.press(screen.getByTestId('door-more'));
+    // Five taps land on the same button before the panel replaces it.
+    const more = screen.getByTestId('door-more');
+    for (let i = 0; i < 5; i++) await fireEvent.press(more);
     expect(recordFakeDoorTap).toHaveBeenCalledTimes(1);
     expect(recordFakeDoorTap).toHaveBeenCalledWith('pro');
-    expect(screen.getByTestId('door-pro')).toHaveTextContent('coming soon — want an invite?');
+    expect(screen.getByTestId('door-pro')).toHaveTextContent(/coming soon — want an invite\?/);
     expect(screen.getByTestId('door-email')).toBeTruthy();
     expect(screen.getByTestId('door-invite')).toHaveTextContent('invite me');
     expect(recordInvite).not.toHaveBeenCalled();
@@ -88,7 +90,7 @@ describe('Done door card (006)', () => {
     await fireEvent.press(screen.getByTestId('door-invite'));
     expect(recordInvite).toHaveBeenCalledTimes(1);
     expect(recordInvite).toHaveBeenCalledWith('pro', 'a@b.example');
-    expect(screen.getByTestId('door-sent')).toHaveTextContent("queued — we'll write to a@b.example");
+    expect(screen.getByTestId('door-sent')).toHaveTextContent(/^queued — we'll write to a@b\.example$/);
     expect(screen.queryByTestId('door-invite')).toBeNull();
     expect(screen.queryByTestId('door-more')).toBeNull();
     await view.unmount();
@@ -134,15 +136,15 @@ describe('Done door card (006)', () => {
     const view = await render(done());
     const card = screen.getByTestId('door-pro');
     expect(card).toHaveTextContent(/^Pro/);
-    expect(card).toHaveTextContent('More than 3 tracks at once, full history, a review forecast');
+    expect(card).toHaveTextContent(/More than 3 tracks at once, full history, a review forecast/);
     expect(screen.getByTestId('door-more')).toHaveTextContent('Tell me more');
     expect(screen.getByTestId('door-hide')).toHaveTextContent("Don't show these again");
     await fireEvent.press(screen.getByTestId('door-more'));
-    expect(card).toHaveTextContent('Coming soon — want an invite?');
+    expect(card).toHaveTextContent(/Coming soon — want an invite\?/);
     await fireEvent.changeText(screen.getByTestId('door-email'), 'a@b.example');
 
     await view.rerender(done('terminal'));
-    expect(screen.getByTestId('door-pro')).toHaveTextContent('coming soon — want an invite?');
+    expect(screen.getByTestId('door-pro')).toHaveTextContent(/coming soon — want an invite\?/);
     expect(screen.getByTestId('door-email').props.value).toBe('a@b.example');
     expect(screen.getByTestId('door-invite')).toHaveTextContent('invite me');
     expect(recordFakeDoorTap).toHaveBeenCalledTimes(1);

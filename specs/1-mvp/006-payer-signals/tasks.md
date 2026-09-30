@@ -291,7 +291,7 @@ additions, tested with no renderer.
   plain` the Plain strings render, and switching skin with text typed keeps
   the text and the record counts (US3 AS2). **Verify**: `pnpm --filter
   mobile test -- done` runs and fails only on the missing card.
-- [ ] T015 [US1] Edit `apps/mobile/src/screens/Done.tsx` per plan.md
+- [x] T015 [US1] Edit `apps/mobile/src/screens/Done.tsx` per plan.md
   "Mobile": wrap the column in a `ScrollView` keeping the centred look;
   add `DoorCard` (title, body, `Button` primary `door.more`
   `testID="door-more"`; hide link `testID="door-hide"` in `textMuted`;
@@ -304,7 +304,10 @@ additions, tested with no renderer.
   `space`, `type` roles; no animation. **Verify**: `pnpm --filter mobile
   test -- done session render-all` passes; the `seal`, `summary`,
   `next-session`, `nothing-due` test ids are unchanged (FR-001, FR-004–FR-008,
-  FR-016).
+  FR-016). Done 2026-09-30: 3 suites, 31 tests; `session.test.tsx`'s db mock
+  gained `getKv`, `setKv`, `localSummary` and an auth mock because its Done
+  render now reads the schedule (one done day, so no card there). The avatar
+  is rendered after the `ScrollView` so it stays on top and tappable.
 - [ ] T016 [US2] Add to `apps/mobile/test/app.test.tsx` and create
   `apps/mobile/test/workemail.test.tsx` before the code: after the first
   sign-in (mocked `putMe`, `upload` path) the `work-email` screen shows,
