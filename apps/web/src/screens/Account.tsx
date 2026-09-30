@@ -41,14 +41,14 @@ export function Account() {
       ) : (
         <>
           <p data-testid="unsynced" className="t-small amber">
-            {t('account.unsynced', { n: unsynced, unit: t(unsynced === 1 ? 'account.changeIs' : 'account.changesAre') })}
+            {t('account.unsyncedWeb', { n: unsynced, unit: t(unsynced === 1 ? 'account.changeIs' : 'account.changesAre') })}
           </p>
           <Button testid="sign-out-anyway" label={t('action.signOutAnyway')} block disabled={flow.busy} onClick={() => void flow.signOutAnyway()} />
         </>
       )}
       {confirmDelete ? (
         <div className="danger">
-          <p className="t-small amber">{t('account.deleteWarn')}</p>
+          <p className="t-small amber">{t('account.deleteWarnWeb')}</p>
           <Button testid="delete-account-confirm" label={t('action.deleteEverything')} tone="fail" block disabled={flow.busy} onClick={() => void flow.deleteForGood()} />
           <button type="button" data-testid="delete-account-cancel" className="link t-meta muted" onClick={flow.cancelDelete}>
             {t('action.keepAccount')}
@@ -61,7 +61,7 @@ export function Account() {
       )}
       {error && (
         <p data-testid="account-error" role="alert" className="t-small error">
-          {t(error)}
+          {t(error === 'account.errDelete' ? 'account.errDeleteWeb' : error)}
         </p>
       )}
     </main>

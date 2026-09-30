@@ -18,7 +18,7 @@ export function SignIn() {
     <main className="signin" data-testid="screen-signin">
       <div className="intro">
         <h1 className="t-display">{t('signin.title')}</h1>
-        <p className="t-meaning muted">{t('signin.sub')}</p>
+        <p className="t-meaning muted">{t('signin.subWeb')}</p>
       </div>
       {state.step === 'choose' ? (
         <>

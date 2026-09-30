@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { SkinContext, type AppView } from 'app';
+import { COPY, SKINS, SkinContext, type AppView, type Skin } from 'app';
 import type { Bundle, Card } from 'core';
 import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx } from '../../src/app/context';
@@ -39,13 +39,13 @@ function ctx(ports: FakePorts): AppCtx {
   return { ports, bundle, content: { state: 'ready', pending: [] }, view, email: 'ada@example.com', skin: 'terminal', setSkin() {}, reloadContent: async () => {}, dots: null, setDots() {} };
 }
 
-async function screenOf(element: React.ReactNode, path = '/x') {
+async function screenOf(element: React.ReactNode, path = '/x', skin: Skin = 'terminal') {
   const ports = makePorts();
   ports.storage.completeOnboarding([{ track: 'go', goal: 'learn' }]);
   ports.storage.setKv('keep_which_pending', JSON.stringify({ learner_id: 'L', summary: { days_done: 1, active_tracks: [] } }));
   const router = createMemoryRouter([{ element: <Layout />, children: [{ path: '*', element }] }], { initialEntries: [path] });
   const r = render(
-    <SkinContext.Provider value="terminal">
+    <SkinContext.Provider value={skin}>
       <AppContext.Provider value={ctx(ports)}>
         <RouterProvider router={router} />
       </AppContext.Provider>
@@ -90,6 +90,29 @@ describe('semantics of every screen (FR-003, US4 AS1)', () => {
     const c = await screenOf(SCREENS[1]![1]);
     const input = c.querySelector('input')!;
     expect([input.type, input.getAttribute('autocomplete'), input.getAttribute('spellcheck')]).toEqual(['text', 'off', 'false']);
+  });
+
+  it.each(SKINS)('no screen says "phone" in %s (spec FR-027, SC-015)', async (skin) => {
+    for (const [, element] of SCREENS) {
+      const c = await screenOf(element, '/x', skin);
+      expect(c.textContent).not.toMatch(/phone/i);
+      cleanup();
+    }
+  });
+
+  // A key with a `<key>Web` sibling is only named to be swapped for it (Account's error mapping).
+  it('no copy key the web renders says "phone", in either skin (spec FR-027)', () => {
+    const keys = new Set<string>();
+    const walk = (d: string): void => {
+      for (const n of readdirSync(d, { withFileTypes: true })) {
+        const f = join(d, n.name);
+        if (n.isDirectory()) walk(f);
+        else if (/\.tsx?$/.test(n.name)) for (const m of readFileSync(f, 'utf8').matchAll(/'([a-z]+\.[A-Za-z.]+)'/g)) keys.add(m[1]!);
+      }
+    };
+    walk(join(__dirname, '../../src'));
+    for (const skin of SKINS)
+      for (const k of keys) if (k in COPY[skin] && !(`${k}Web` in COPY[skin])) expect(`${k}: ${COPY[skin][k as keyof (typeof COPY)[Skin]]}`).not.toMatch(/phone/i);
   });
 
   it('no stylesheet sets user-select: none', () => {

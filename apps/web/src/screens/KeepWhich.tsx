@@ -4,7 +4,7 @@ import { useCopy, useKeepWhich, type Me } from 'app';
 import { useApp } from '../app/context';
 import { nextAfterSignIn, returnRoute } from '../app/signIn';
 
-/** 003 FR-012: the phone and the account both hold progress; the learner keeps one. Survives a reload (spec Decision 7). */
+/** 003 FR-012: this browser and the account both hold progress; the learner keeps one. Survives a reload (spec Decision 7). */
 export function KeepWhich() {
   const { ports, view, reloadContent } = useApp();
   const navigate = useNavigate();
@@ -41,10 +41,10 @@ export function KeepWhich() {
     <main className="keep" data-testid="screen-keepwhich">
       <div className="intro">
         <h1 className="t-display">{t('keep.title')}</h1>
-        <p className="t-meaning muted">{t('keep.sub')}</p>
+        <p className="t-meaning muted">{t('keep.subWeb')}</p>
       </div>
       <button type="button" data-testid="keep-phone" className="row ring" disabled={flow.busy} onClick={() => void flow.choose('phone')}>
-        {side(t('keep.phone'), flow.phone)}
+        {side(t('keep.browser'), flow.phone)}
       </button>
       <button type="button" data-testid="keep-account" className="row ring" disabled={flow.busy} onClick={() => void flow.choose('account')}>
         {side(t('keep.account'), flow.account)}
