@@ -40,4 +40,15 @@ describe('boundary', () => {
     const bad = flows.filter((f) => /\bSkin\b/.test(readFileSync(f, 'utf8'))).map((f) => f.slice(SRC.length + 1));
     expect(bad).toEqual([]);
   });
+
+  it('006 flows call storage only to read kv, write kv and record the three signals (006 SC-003, FR-013)', () => {
+    const ALLOWED = new Set(['getKv', 'setKv', 'localSummary', 'recordFakeDoorTap', 'recordInvite', 'recordWorkDomain']);
+    for (const name of ['doors', 'workEmail']) {
+      const text = readFileSync(join(SRC, 'flows', `${name}.ts`), 'utf8');
+      const calls = [...text.matchAll(/\bstorage\.(\w+)\(/g)].map((m) => m[1]!);
+      expect(calls.length, name).toBeGreaterThan(0);
+      expect(calls.filter((c) => !ALLOWED.has(c)), name).toEqual([]);
+      expect(text, name).not.toMatch(/\b(analytics|network|Skin)\b/);
+    }
+  });
 });

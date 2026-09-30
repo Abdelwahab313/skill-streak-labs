@@ -2,7 +2,7 @@ export const APP_VERSION = '0.0.0';
 
 // Ports (implemented by each client)
 export type {
-  AnalyticsPort, AnswerArgs, AnswerResult, AuthPort, CardState, ClockPort, Content, LifecyclePort, Me, NetworkPort,
+  AnalyticsPort, AnswerArgs, AnswerResult, AuthPort, CardState, ClockPort, Content, Door, LifecyclePort, Me, NetworkPort,
   Ports, Review, Session, SignInMethod, StoragePort, SyncStatus,
 } from './ports';
 
@@ -36,3 +36,10 @@ export { useKeepWhich } from './flows/keepWhich';
 export type { KeepWhichFlow, Kept, Side } from './flows/keepWhich';
 export { useAccount } from './flows/account';
 export type { AccountError, AccountFlow } from './flows/account';
+export { daysBetween, isValidEmail, normalizeEmail } from './flows/email';
+export {
+  DOOR_FIRST_DAYS_DONE, DOOR_GAP_DAYS, DOOR_MAX_SHOWS, decideDoor, readDoorSchedule, reduceDoors, useDoors,
+} from './flows/doors';
+export type { DoorEvent, DoorPhase, DoorSchedule, DoorState, DoorsFlow } from './flows/doors';
+export { domainOf, isFreeMail, reduceWorkEmail, useWorkEmail, workEmailDue } from './flows/workEmail';
+export type { WorkEmailEvent, WorkEmailFlow, WorkEmailState } from './flows/workEmail';

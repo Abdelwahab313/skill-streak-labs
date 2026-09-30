@@ -198,7 +198,7 @@ additions, tested with no renderer.
   `workEmailDue`, `reduceWorkEmail`, `useWorkEmail` per data-model.md "Work
   email". **Verify**: `pnpm --filter app test -- workEmail` passes; `lint`,
   `typecheck` exit 0 (FR-009–FR-012 shared half, SC-004).
-- [ ] T010 [US1] [US2] [US4] Export the 006 surface from
+- [x] T010 [US1] [US2] [US4] Export the 006 surface from
   `packages/app/src/index.ts` (everything in contracts/flows.ts). Extend
   `packages/app/test/boundary.test.ts` (011 T004) with the SC-003 rule: read
   `src/flows/doors.ts` and `src/flows/workEmail.ts`; every `storage.<name>(`
@@ -211,7 +211,9 @@ additions, tested with no renderer.
   `Unlock`, `Upgrade`, `Premium`. These two cases fail until T011 lands the
   keys. **Verify**: `pnpm --filter app test` passes in full once T011 is
   done; `time pnpm --filter app test` still under 10 s (011 SC-002; record
-  the time here).
+  the time here). Done 2026-09-30: 19 files, 128 tests, `real 1.56` s
+  (`/usr/bin/time -p`); T011 had already landed, so the two new cases passed
+  on their first run.
 
 **Checkpoint**: the two flows are complete and tested without a renderer.
 
