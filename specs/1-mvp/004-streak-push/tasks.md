@@ -264,9 +264,16 @@ after C2. E after D and the T021 gate.
   `done_ms`, removed) 329, 178, 174, 178, 203 ms, median 178 ms, equal to 006
   T022's 178.0 ms. A first run without the seed measured about 9.6 s: that is
   the prompt waiting for Maestro's `not now`, not the streak.
-- [ ] T026 [device] [US5] Zone change: set 07:30, change the emulator zone,
+- [x] T026 [device] [US5] Zone change: set 07:30, change the emulator zone,
   foreground → the scheduled instants are 07:30 in the new zone (log line).
-  **Verify**: observed and recorded (US5 AS2, FR-013).
+  **Verify**: observed and recorded (US5 AS2, FR-013). Done 2026-09-30 on the AVD dev build:
+  reminder minute 450 seeded in `kv` (the row steps by 15 minutes), emulator
+  2026-12-27 12:00 Africa/Cairo: `dumpsys alarm` instants 1798435800000,
+  1798522200000, 1798608600000 = 07:30+02:00 on 12-28 … 12-30. Zone changed
+  to Asia/Tokyo (`service call alarm 3 s16`), app brought back without a
+  restart (same pid 11157): instants 1798410600000, 1798497000000,
+  1798583400000 = 07:30+09:00 on 12-28 … 12-30; `kv.reminder_for =
+  2026-12-28@Asia/Tokyo@450`, `kv.tz = Asia/Tokyo`. Zone restored after.
 - [ ] T027 **User-owned / pending-device**: the silent cancel on a real
   device pair needs the EAS project id and push credentials (009 T003,
   T013) and two signed-in installs. **Verify**: install B finishes today,
