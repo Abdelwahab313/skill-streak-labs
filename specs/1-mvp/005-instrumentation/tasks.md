@@ -173,7 +173,7 @@ on the fixtures.
 
 ## Phase 6: On-device checks (AVD)
 
-- [ ] T025 Rebuild the dev build (`expo-file-system` is native): `pnpm --filter mobile exec expo run:android` on `skillstreak` with `EXPO_PUBLIC_POSTHOG_KEY` unset (client disabled, nothing leaves the device) and the local API from quickstart.md step 2 (Docker `ss-pg` **only if no other feature's migration is pending**; otherwise a throwaway container on another port). Run quickstart.md step 4 checks 1, 2, 4 and 5. **Verify**: check 1: `install_day_done` holds one row for the device's `kv.install_id`; check 2: both offline days arrive within 60 s of reopening (record the seconds); check 4: after account deletion `install.erased_at` is set and the install's records are gone, the app is at onboarding; check 5: `maestro test apps/mobile/e2e/kill-mid-session.yaml` passes. **Blocked by**: a local Supabase dev project for sign-in (003 T001) for check 4 only; checks 1, 2 and 5 need no account. Status 2026-09-29: the dev build rebuilt (Gradle 20 s, `expo-file-system` 57.0.7) against a throwaway Postgres on port 5434 and a local JWKS stub; check 1 passed (device `kv.install_id` = the one `install_day_done` row, received 2.8 s after done); check 2 passed with the API port black-holed instead of airplane mode (see T026; both days on the server 5 s after reopening); check 5 passed (`kill-mid-session.yaml` twice, 20/20 iterations each, exit 0); check 4 **pending-user** (003 T001), so this task stays unticked until the owner runs it. Flows: `apps/mobile/e2e/answer-session.yaml`, `answer-session-continue.yaml`, `answer-card.yaml`.
+- [x] T025 Rebuild the dev build (`expo-file-system` is native): `pnpm --filter mobile exec expo run:android` on `skillstreak` with `EXPO_PUBLIC_POSTHOG_KEY` unset (client disabled, nothing leaves the device) and the local API from quickstart.md step 2 (Docker `ss-pg` **only if no other feature's migration is pending**; otherwise a throwaway container on another port). Run quickstart.md step 4 checks 1, 2, 4 and 5. **Verify**: check 1: `install_day_done` holds one row for the device's `kv.install_id`; check 2: both offline days arrive within 60 s of reopening (record the seconds); check 4: after account deletion `install.erased_at` is set and the install's records are gone, the app is at onboarding; check 5: `maestro test apps/mobile/e2e/kill-mid-session.yaml` passes. Status 2026-09-29: the dev build rebuilt (Gradle 20 s, `expo-file-system` 57.0.7) against a throwaway Postgres on port 5434 and a local JWKS stub; check 1 passed (device `kv.install_id` = the one `install_day_done` row, received 2.8 s after done); check 2 passed with the API port black-holed instead of airplane mode (see T026; both days on the server 5 s after reopening); check 5 passed (`kill-mid-session.yaml` twice, 20/20 iterations each, exit 0); Check 4 passed 2026-09-30, stand-in sign-in; the live Supabase run is 003 T038 (the admin delete itself: 003 T023). A local-only stand-in outside the tree (as 006 T021) served supabase-js's email-code endpoints, the JWKS and `DELETE /auth/v1/admin/users/{id}` on host port 9998; API built from `HEAD` (`870a829`) in a detached worktree against a separate `lane_g` database in `ss-pg` (`SUPABASE_URL=http://localhost:9998`, `SUPABASE_SECRET_KEY` a dummy, `POSTHOG_*` unset); no product code changed. On the install signed in by 004 T022 (install `c985a653`, learner `1cb26c54`, `t022@standin.example`; before: 1 `learner`, 3 `install_day_done`, 0 `payer_signal`, 3 `daily_session`, 36 `review`, 1 `track_event`, 1 `active_track`), run `2026-09-30_225103`: Profile → `profile-account` (email shown) → `delete-account` → `delete-account-confirm` → onboarding (`track-go`, `continue`). `psql`: `install.erased_at` = 19:51:24.140Z, `learner_id` NULL, `posthog_deleted_at` NULL (API log: 1 install pending PostHog deletion, `POSTHOG_*` unset); 0 rows in `learner`, `install_day_done`, `payer_signal`, `daily_session`, `review`, `track_event`, `active_track`, `timezone_change`, `push_token`. The stand-in received one `DELETE /auth/v1/admin/users/1cb26c54-…` at 19:51:24.162Z with `apikey` = the configured secret key, no `Authorization` header and no body (answered 200), then the app's `POST /auth/v1/logout?scope=global` at 19:51:24.178Z. Device DB: 0 `session`, `review`, `active_track`, `track_event`, `payer_signal`, `card_state` rows; `kv` holds `install_id = c985a653…` (unchanged) and `reminder_for = none` (written by `cancelAllReminders` after the wipe). Flows: `apps/mobile/e2e/answer-session.yaml`, `answer-session-continue.yaml`, `answer-card.yaml`.
 - [x] T026 SC-009 on the AVD with the dev build: 24 answers with the API unreachable and 24 with it reachable, `verdict_ms` medians from `adb logcat` (003 SC-003 method), driven by `apps/mobile/e2e/answer-session.yaml` (fresh install, whole session). Airplane mode is unusable on the debug build (the dev client cannot load its bundle from Metro with it on), so "unreachable" is the API port black-holed on the device with `iptables -A OUTPUT -p tcp --dport 8080 -j DROP` (requests hang, harsher than a refused connection); the PostHog client is keyless and sends nothing. **Verify**: the medians differ by at most 50 ms; record both in spec.md Claims as a new Verified row (FR-019, SC-009). Result 2026-09-29: 59.5 ms reachable, 75.5 ms unreachable (n = 24 each), 16 ms apart; recorded in spec.md Claims.
 
 ---
@@ -212,9 +212,8 @@ on the fixtures.
 | T001 PostHog org and projects | T027, beta launch (009) |
 | T002 project tokens | T027, beta build (009) |
 | T003 personal API key | T027, production `DELETE /v1/me` PostHog step, the real report run |
-| 003 T001 Supabase dev project | T025 check 4 only |
 
-Everything else (T004–T024, T025 checks 1, 2 and 5, T026, T028, T029) runs
+Everything else (T004–T026, T028, T029) runs
 without any outside account.
 
 ## Parallel examples
@@ -345,7 +344,7 @@ in T028's full run.
 | FR-025 | Verified: T009/T010 `TestDelete` SC-006 (rows gone in the same transaction, installs erased, erased install's later upload stored) |
 | FR-026 | Verified against the fake: `TestDelete` (one `bulk_delete`, both ids, `delete_events: true`, bearer key). Live acceptance **pending-user**: T027 check 3 |
 | FR-027 | Verified: `TestDelete` SC-010 (500, timeout, `deletion_errors` → 204 and pending; later delete clears), `TestReportRetriesPending` |
-| FR-028 | Verified: T023 `account.test.tsx` (flush → delete → drop order; nothing dropped on failure). Live event deletion **pending-user**: T027 check 5 |
+| FR-028 | Verified: T023 `account.test.tsx` (flush → delete → drop order; nothing dropped on failure); on device T025 check 4 (app at onboarding, install erased, its records gone). Live event deletion **pending-user**: T027 check 5 |
 | SC-001 | Verified: `TestMeasureCohort60` (pure) and `TestReportCohort60` (Postgres + fake PostHog) on `cohort-60.json` |
 | SC-002 | Verified: `TestReconcileSingleDifference` (every cohort key × days 0–6, 30 × both sources × remove/add) |
 | SC-003 | Verified: `TestInstall` SC-003 case |
@@ -359,7 +358,7 @@ in T028's full run.
 | US1 AS1–AS3 | Verified: `TestInstall`, `sync.test.ts`, T025 checks 1–2 |
 | US2 AS1–AS5 | Verified: `TestMeasureCohort55` (AS1, AS3, AS4), `TestVerdictOnlyAfterCheckpoint` (AS2), `TestReportDeterministic` (AS5) |
 | US3 AS1–AS3 | Verified: `TestMeasureCohort60` (AS1, AS3), `TestReconcileSingleDifference` (AS2) |
-| US4 AS1–AS3 | Verified automated: `TestDelete`, `TestReportRetriesPending`, `account.test.tsx`. On device **pending-user**: T025 check 4 (needs 003 T001) |
+| US4 AS1–AS3 | Verified automated: `TestDelete`, `TestReportRetriesPending`, `account.test.tsx`. On device: T025 check 4 (stand-in sign-in; live 003 T038) |
 | US5 AS1–AS3 | Verified: `TestInstall` FR-021 case, `TestPayerFigures` |
 | Edge: DST transition | Verified: `TestMeasureCohort60` (`dst_new_york`, `dst_berlin`) |
 | Edge: timezone change around day 30 | Verified: `TestMeasureCohort60` (`tz_change_day29`, d30 false) |
@@ -383,4 +382,4 @@ in T028's full run.
 | Edge: sessions saved before 003 | Verified: `TestInstall` null-zone case, `sync.test.ts` (`time_zone: null`), `TestMeasureCohort60` (`null_zone_day0`) |
 
 Gaps found by the walk: none needing a new task. Open items are the
-user-owned T001–T003 and T027, and T025 check 4 (needs 003 T001).
+user-owned T001–T003 and T027.
