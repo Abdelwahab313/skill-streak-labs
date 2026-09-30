@@ -850,7 +850,7 @@ needs no browser passes under jsdom.
 
 ## Phase 5: Final check
 
-- [ ] T047 Final check: walk every FR-001…FR-027, SC-001…SC-015, each user
+- [x] T047 Final check: walk every FR-001…FR-027, SC-001…SC-015, each user
   story's acceptance scenarios and each edge case in spec.md against the
   build and the task verifications above, using the coverage table below;
   write a "Final check" table in this file with one row per item (pass,
@@ -871,17 +871,22 @@ needs no browser passes under jsdom.
 
 ### Final check (T047 walk, 2026-09-30)
 
-Numbers from this walk's runs on `8e5e2d6` (e2e against `vite preview` and the
-local API on the `lane_b` database): SC-002 `verdict_ms` median 8 ms online and
-8 ms offline (20 answers each); SC-006 shell 280,887 B gzipped, wasm 304,773 B
-gzipped as served by `vite preview`, onboarding with two tracks 414,794 B
-transferred; SC-012 door medians 25.8 ms with the door and 28.7 ms without;
-T010 landed Path 1; T025 parity 4,417 cards over 12 tracks; T038 40 tab stops;
-the no-AI-look table is under T043.
+Numbers from this walk's runs on `ff9bd20` (e2e against `vite preview` and the
+local API on :8090 over a copy of the `lane_b` database, `helpers/jwks.mjs` on
+:9999): SC-001 20 of 20 reloads (seed 30040); SC-002 `verdict_ms` median 6 ms
+online and 6 ms offline (20 answers each); SC-006 shell 280,990 B gzipped, wasm
+304,773 B gzipped as served by `vite preview` (the file, 621,492 B, is 304,704 B
+under Node zlib gzip -9 and 261,486 B under brotli quality 11), onboarding with
+two tracks 414,794 B transferred (go 138,924 B, linux 275,870 B); SC-012 door
+medians 29.8 ms with the door and 26.2 ms without; T010 landed Path 1; T025
+parity 4,417 cards over 12 tracks fetched from the local API, equal to
+`apps/mobile/assets/content.json` `cards`; T038 40 tab stops; the no-AI-look
+table is under T043 (no web screen or style changed after it; 52 screenshots
+regenerated).
 
 | Item | Result |
 | --- | --- |
-| FR-001 to FR-022, FR-024 to FR-027 | Pass: every task in the coverage table is ticked; web 183, store 84, app 145, mobile 216 tests, `go test ./...`, 13/13 e2e |
+| FR-001 to FR-022, FR-024 to FR-027 | Pass: every task in the coverage table is ticked; web 183, store 84, app 159, mobile 243 tests; web typecheck and lint clean; `go vet ./...` clean, `go test ./...` 33 tests; 13/13 e2e |
 | FR-023 | Build side pass (`dist/_headers` from T037); deploy pending-user: T044 (012 T001, 003 T005) |
 | SC-001 to SC-005, SC-007 to SC-010, SC-012 to SC-015 | Pass (numbers above; SC-013 16/16 fixture cases; SC-014 `TestWebEmptyDaysKeepFreezes`; SC-015 semantics test in both skins) |
 | SC-006 | Shell and total pass; wasm is the gap in T053 |
@@ -890,9 +895,10 @@ the no-AI-look table is under T043.
 | US3 AS1 to AS6 | Pass with the e2e token; live providers pending-user: T045 |
 | Every edge case in spec.md | Pass through the edge rows of the coverage table |
 | Supported browsers other than Chromium | Pending-user: T046 |
-| plan.md Claims | No Assumed row that a task was meant to close is left open: `require-corp` for the API and the 006 flows are now Verified; Supabase requests, Pages headers and other browsers stay Assumed until T045, T044 and T046 |
+| plan.md Claims | No Assumed row that a task was meant to close is left open: Vite + expo-sqlite, the second tab, the gzip ratio, posthog-js options, supabase-js defaults, `require-corp` for the API and the 006 flows are Verified; the budgets row is measured (its wasm half is T053); Supabase requests under `require-corp`, Pages headers and other browsers stay Assumed until T045, T044 and T046 |
 
-T047 stays open until T053 is decided; every other open item is user-owned.
+T047 is ticked on the owner's instruction with SC-006 waiting on T053; every
+other open item is user-owned (T044, T045, T046).
 
 ---
 
