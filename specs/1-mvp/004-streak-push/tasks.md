@@ -205,7 +205,7 @@ after C2. E after D and the T021 gate.
 
 ## Phase 7: Device (owner: E)
 
-- [ ] T022 [device] [US1] Rebuild the dev build (native modules). Spec US1
+- [x] T022 [device] [US1] Rebuild the dev build (native modules). Spec US1
   independent test: fresh install, API port black-holed, 3 scripted days;
   Done shows 1d, 2d, 3d, the tick only on the extending Done (reopen the
   same day: no tick); Profile 3d; then network on, sign in, `psql` streak 3
@@ -221,8 +221,36 @@ after C2. E after D and the T021 gate.
   12-10 done → `uptime 5d | longest 5d | maintenance windows: 0` (the one
   freeze covered the missed day). The sign-in prompt comes before Done each
   day while signed out; the tick is not consumed behind it (`streak_ticked`
-  stays on the previous day until Done mounts after `not now`). **Open**:
-  the sign-in half (`PUT /v1/me` streak in `psql`) needs 003 T001.
+  stays on the previous day until Done mounts after `not now`). Sign-in half
+  done 2026-09-30, stand-in sign-in; the live Supabase run is 003 T031. A
+  local-only stand-in outside the tree (as 006 T021) served supabase-js's
+  email-code endpoints and the JWKS on host port 9998 (any email, code
+  `123456`, ES256 tokens, `iss http://localhost:9998/auth/v1`); API built
+  from `HEAD` (`870a829`) in a detached worktree against a separate `lane_g`
+  database in `ss-pg`; Metro with `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080`,
+  `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:9998`; no product code changed.
+  The server's `today` is the host clock, so the 3 days end on the real
+  date: fresh install go/refresh, API port black-holed with `iptables`,
+  emulator days 2026-09-28, 09-29 (`adb shell date`, 10:00) and 09-30 (real
+  time); Done read `uptime 1d`, `2d`, `3d` (runs `2026-09-30_223658`,
+  `_224106`, `_224507`). Before the network: `lane_g` 0 `install`, 0
+  `install_day_done`, 0 `learner`; device sessions 09-28 … 09-30 done,
+  `synced = 0`, `install_synced = 0`, install `c985a653`. Black hole
+  removed, run `_224927`: launch read `uptime 3d`, Profile `uptime 3d`,
+  sign-in from `profile-account` with `t022@standin.example` (stand-in:
+  `/otp`, then `/verify` → sub `1cb26c54`), `work-skip`, Profile still
+  `uptime 3d`, Done still `uptime 3d`. `psql`: the 3 `install_day_done`
+  rows arrived unsigned at 19:49:39Z, before the link (`install.linked_at`
+  19:50:02.012Z, learner `1cb26c54`), so `PUT /v1/me` counted them; the
+  learner sync followed at 19:50:02.107Z (3 done `daily_session` rows, 36
+  `review`); the `LearnerDayRecords` query in `psql` gives 09-28, 09-29,
+  09-30 done. Device `kv.streak_server` = `{"days":3,"freezes":1,
+  "longest":3,"last_done_day":"2026-09-30","extended_today":true,
+  "restarts":0}`, `kv.learner_id` = `1cb26c54…`, every session and review
+  `synced = 1`; a second `PUT /v1/me` for the install by `curl` with a
+  stand-in token returned the same `streak` (`days 3`, `days_done 3`). No
+  `streak_diff` line in `logcat` (device and server agree: edge case
+  "Sign-in after unsigned days").
 - [ ] T023 [device] [US3] SC-003: reminder 2 minutes ahead, session not done
   → one notification within 60 s, tap opens today's session; next scripted
   day, done 1 minute before → none within 5 minutes. **Verify**: observed;
@@ -351,7 +379,7 @@ T025 `09f5ae0`, T026 `c85f11b`.
 | Item | Result | Evidence |
 | --- | --- | --- |
 | FR-001 | pass | `packages/core/src/streak.ts:41-103`, `api/streak.go`; 16 fixture histories in both languages (T004, T009); T022 device 1d…5d |
-| FR-002 | pending-user: T022 sign-in half (003 T001) | Server: `TestSyncStreak` both sync responses and `PUT /v1/me` carry one streak (`api/sync_test.go:420-477`, T011); device: `readStreak` shows the live server value and logs `streak_diff` (`packages/app/src/flows/streak.ts:38-41`, `packages/app/test/streak.test.ts:25-47`, T014); `kv.streak_server` stored on sync and `putMe` (`packages/store/src/sync.ts:174-180`, `:316`, T006). The on-device sign-in and `psql` check is open in T022 |
+| FR-002 | pass | Server: `TestSyncStreak` both sync responses and `PUT /v1/me` carry one streak (`api/sync_test.go:420-477`, T011); device: `readStreak` shows the live server value and logs `streak_diff` (`packages/app/src/flows/streak.ts:38-41`, `packages/app/test/streak.test.ts:25-47`, T014); `kv.streak_server` stored on sync and `putMe` (`packages/store/src/sync.ts:174-180`, `:316`, T006); T022 sign-in half: `kv.streak_server` `days 3` after sign-in, screen still 3d (stand-in sign-in; live 003 T031) |
 | FR-003 | pass | Fixture "missed day covered by the starting freeze", "missed day without a freeze restarts", "a local date skipped by a zone change is a missed day" (T004, T009); T022 12-09 skipped, freeze used |
 | FR-004 | pass | `streak.ts:26-28`, `:64-67`; fixture "a freeze is earned on the 7th session", "freezes cap at 2", "a restart, then an earn, then the earned freeze used" (T004, T009) |
 | FR-005 | pass | `planReminders` 14 one-shot DATE instants (`packages/app/src/flows/reminder.ts:61-69`, `packages/app/test/reminder.test.ts:19-54`, T015); `assertReminder` at open, after every sync and after a session is done (`apps/mobile/App.tsx:71-78`, `:199-204`, `apps/mobile/test/app.test.tsx:188`, `:479`, `:200`, T020); T023 one notification per day, T026 instants in `dumpsys alarm` |
@@ -398,7 +426,7 @@ T025 `09f5ae0`, T026 `c85f11b`.
 | Edge: missed day never observed | pass | Fixture "returning after 30 days away" |
 | Edge: notification permission denied | pass | T024; `app.test.tsx:188` opens on onboarding and never calls `requestReminderPermission` |
 | Edge: multiple installs per learner | pass | One streak per learner (SC-004); the cancel through a sync passes (T030), through a silent push on a real device is pending-user T027 |
-| Edge: sign-in after unsigned days | pending-user: T022 sign-in half (003 T001) | Server counts install-only days (`TestSignInAfterUnsignedDays`, `TestSyncStreak` install record for 12-03) |
+| Edge: sign-in after unsigned days | pass | Server counts install-only days (`TestSignInAfterUnsignedDays`, `TestSyncStreak` install record for 12-03); T022 sign-in half: 3 unsigned `install_day_done` rows before the link, `PUT /v1/me` `days 3`, device 3d, no `streak_diff` |
 | Edge: restore on a new phone | pass | `PUT /v1/me` summary carries streak and reminder (`api/sync_test.go:473-477`); `putMe` stores them (`packages/store/src/sync.ts:311-317`) |
 | Edge: account switch on one install | pass | `putMe` replaces `kv.streak_server` with the signed-in learner's (`sync.ts:316`); 003 link rules unchanged |
 | Edge: account deletion | pass | FR-014 row |
@@ -407,10 +435,10 @@ T025 `09f5ae0`, T026 `c85f11b`.
 | Edge: nothing due today | pass | `todayEmpty` leaves today out (`reminder.ts:56`, `reminder.test.ts:28-36`); fixture "empty days inside a run are skipped", "only empty days" |
 | Edge: freeze arithmetic across a restart | pass | Fixture "a restart, then an earn, then the earned freeze used" |
 
-56 rows: 52 pass, 3 pending-user, 1 gap (T029: SC-003).
+56 rows: 54 pass, 1 pending-user, 1 gap (T029: SC-003).
 
-T028 stays open until T029 (SC-003 wording) is decided; T022's sign-in half
-and T027 are pending-user.
+T028 stays open until T029 (SC-003 wording) is decided; T027 is
+pending-user.
 
 ---
 
