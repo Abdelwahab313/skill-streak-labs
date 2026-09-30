@@ -305,3 +305,84 @@ func TestSignInAfterUnsignedDays(t *testing.T) {
 		t.Errorf("learner key has %d distinct days over %d rows, want 4 over 8", len(distinct), total)
 	}
 }
+
+// 004 FR-012: nothing-due days and the push registration ride on the install route.
+func TestInstallStreakPush(t *testing.T) {
+	h, _ := newTestAPI(t, "")
+	ctx := context.Background()
+	push := func(token, platform, zone string) map[string]any {
+		return map[string]any{"token": token, "platform": platform, "time_zone": zone}
+	}
+	with := func(install string, extra map[string]any) map[string]any {
+		b := installBody(install, nil, nil)
+		for k, v := range extra {
+			b[k] = v
+		}
+		return b
+	}
+
+	t.Run("empty_days are stored once, a re-send is a no-op, and they never reach install_day_done", func(t *testing.T) {
+		install := newID()
+		body := with(install, map[string]any{"empty_days": []any{"2026-12-22", "2026-12-25"}})
+		for range 2 {
+			if res := postInstall(t, h, body); res.status != http.StatusOK {
+				t.Fatalf("%d %s", res.status, res.raw)
+			}
+		}
+		if n := countInstallRows(t, "install_day_empty", install); n != 2 {
+			t.Errorf("install_day_empty rows = %d, want 2", n)
+		}
+		if n := countInstallRows(t, "install_day_done", install); n != 0 {
+			t.Errorf("install_day_done rows = %d, want 0", n)
+		}
+	})
+
+	t.Run("push upserts one token per install; a new token re-enables a disabled one", func(t *testing.T) {
+		install := newID()
+		if res := postInstall(t, h, with(install, map[string]any{"push": push("ExponentPushToken[a]", "android", "Europe/Berlin")})); res.status != http.StatusOK {
+			t.Fatalf("%d %s", res.status, res.raw)
+		}
+		if _, err := testPool.Exec(ctx, "UPDATE push_token SET disabled_at = now() WHERE install_id = $1", install); err != nil {
+			t.Fatal(err)
+		}
+		if res := postInstall(t, h, with(install, map[string]any{"push": push("ExponentPushToken[b]", "android", "Asia/Tokyo")})); res.status != http.StatusOK {
+			t.Fatalf("%d %s", res.status, res.raw)
+		}
+		var token, zone string
+		var disabled *string
+		if err := testPool.QueryRow(ctx, "SELECT token, time_zone, disabled_at::text FROM push_token WHERE install_id = $1", install).Scan(&token, &zone, &disabled); err != nil {
+			t.Fatal(err)
+		}
+		if token != "ExponentPushToken[b]" || zone != "Asia/Tokyo" || disabled != nil {
+			t.Errorf("got %s %s %v", token, zone, disabled)
+		}
+		if n := countInstallRows(t, "push_token", install); n != 1 {
+			t.Errorf("push_token rows = %d", n)
+		}
+	})
+
+	long := strings.Repeat("x", 513)
+	tooMany := make([]any, maxSyncItems+1)
+	for i := range tooMany {
+		tooMany[i] = fmt.Sprintf("2026-%02d-%02d", 1+i/28%12, 1+i%28)
+	}
+	for name, extra := range map[string]map[string]any{
+		"bad date":       {"empty_days": []any{"2026-13-01"}},
+		"repeated date":  {"empty_days": []any{"2026-12-22", "2026-12-22"}},
+		"too many":       {"empty_days": tooMany},
+		"empty token":    {"push": push("", "android", "Europe/Berlin")},
+		"token too long": {"push": push(long, "android", "Europe/Berlin")},
+		"web platform":   {"push": push("t", "web", "Europe/Berlin")},
+		"empty zone":     {"push": push("t", "ios", "")},
+	} {
+		t.Run("rejects "+name, func(t *testing.T) {
+			install := newID()
+			if res := postInstall(t, h, with(install, extra)); res.status != http.StatusBadRequest || res.errorCode() != "bad_request" {
+				t.Errorf("got %d %s", res.status, res.raw)
+			}
+			if n := countInstallRows(t, "install_day_empty", install) + countInstallRows(t, "push_token", install); n != 0 {
+				t.Errorf("stored %d rows", n)
+			}
+		})
+	}
+}

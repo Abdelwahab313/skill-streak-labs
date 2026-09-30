@@ -14,7 +14,8 @@ import (
 )
 
 // POST /v1/install/sync (specs/1-mvp/005-instrumentation/contracts/api.md): install-only
-// done records (FR-001) and payer signals (FR-021) for one install, without a sign-in token.
+// done records (FR-001) and payer signals (FR-021) for one install, without a sign-in token;
+// 004 adds nothing-due days and the push registration.
 
 type wireInstallDay struct {
 	LocalDay string  `json:"local_day"`
@@ -31,10 +32,19 @@ type wireSignal struct {
 	At     int64   `json:"at"`
 }
 
+// wirePush is the 004 push registration (004 contracts/api.md).
+type wirePush struct {
+	Token    string `json:"token"`
+	Platform string `json:"platform"`
+	TimeZone string `json:"time_zone"`
+}
+
 type installRequest struct {
 	InstallID string           `json:"install_id"`
 	Days      []wireInstallDay `json:"days"`
 	Signals   []wireSignal     `json:"signals"`
+	EmptyDays []string         `json:"empty_days"`
+	Push      *wirePush        `json:"push"`
 }
 
 var signalKinds = map[string]bool{"fake_door_tap": true, "fake_door_invite": true, "work_domain": true}
@@ -60,6 +70,8 @@ type installParams struct {
 	install pgtype.UUID
 	days    []sqlc.InsertInstallDayParams
 	signals []sqlc.InsertPayerSignalParams
+	empty   []sqlc.InsertEmptyDayParams
+	push    *sqlc.UpsertPushTokenParams
 }
 
 // params validates the whole batch (FR-002); ok is false on any invalid item.
@@ -69,8 +81,23 @@ func (req installRequest) params() (installParams, bool) {
 	if p.install, ok = parseUUID(req.InstallID); !ok {
 		return p, false
 	}
-	if len(req.Days) > maxSyncItems || len(req.Signals) > maxSyncItems {
+	if len(req.Days) > maxSyncItems || len(req.Signals) > maxSyncItems || len(req.EmptyDays) > maxSyncItems {
 		return p, false
+	}
+	seenEmpty := map[string]bool{}
+	for _, e := range req.EmptyDays {
+		d, ok := day(e)
+		if !ok || seenEmpty[e] {
+			return p, false
+		}
+		seenEmpty[e] = true
+		p.empty = append(p.empty, sqlc.InsertEmptyDayParams{InstallID: p.install, LocalDay: d})
+	}
+	if pu := req.Push; pu != nil {
+		if len(pu.Token) < 1 || len(pu.Token) > 512 || (pu.Platform != "ios" && pu.Platform != "android") || pu.TimeZone == "" {
+			return p, false
+		}
+		p.push = &sqlc.UpsertPushTokenParams{InstallID: p.install, Token: pu.Token, Platform: pu.Platform, TimeZone: pu.TimeZone}
 	}
 	seenDays := map[string]bool{}
 	for _, d := range req.Days {
@@ -138,6 +165,14 @@ func (s *server) postInstallSync(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := batchErr(q.InsertInstallDay(ctx, p.days).Exec); err != nil {
 			return err
+		}
+		if err := batchErr(q.InsertEmptyDay(ctx, p.empty).Exec); err != nil {
+			return err
+		}
+		if p.push != nil {
+			if err := q.UpsertPushToken(ctx, *p.push); err != nil {
+				return err
+			}
 		}
 		return batchErr(q.InsertPayerSignal(ctx, p.signals).Exec)
 	})
