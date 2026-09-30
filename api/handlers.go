@@ -612,6 +612,16 @@ func (s *server) deleteLearner(ctx context.Context, learner pgtype.UUID) error {
 		if err := q.DeletePayerSignals(ctx, ids); err != nil {
 			return err
 		}
+		// 004 FR-014: push tokens, sends and nothing-due days of the erased installs.
+		if err := q.DeletePushSends(ctx, ids); err != nil {
+			return err
+		}
+		if err := q.DeletePushTokens(ctx, ids); err != nil {
+			return err
+		}
+		if err := q.DeleteEmptyDays(ctx, ids); err != nil {
+			return err
+		}
 		return q.DeleteLearner(ctx, learner)
 	})
 	if err != nil {

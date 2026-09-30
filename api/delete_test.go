@@ -99,6 +99,36 @@ func TestDelete(t *testing.T) {
 		assertGone(t, learner, install)
 	})
 
+	t.Run("004 SC-007 push tokens, sends and nothing-due days go with the account; others stay", func(t *testing.T) {
+		h, f := newTestAPI(t, "")
+		ctx := context.Background()
+		learner, a, b, other := newID(), newID(), newID(), newID()
+		tok := signUp(t, h, f, learner, a)
+		signUp(t, h, f, learner, b)
+		signUp(t, h, f, newID(), other)
+		for _, install := range []string{a, b, other} {
+			res := postInstall(t, h, map[string]any{"install_id": install, "days": []any{}, "signals": []any{},
+				"empty_days": []any{"2026-12-22"},
+				"push":       map[string]any{"token": "ExponentPushToken[" + install + "]", "platform": "ios", "time_zone": "UTC"}})
+			if res.status != http.StatusOK {
+				t.Fatalf("install sync: %d %s", res.status, res.raw)
+			}
+			if _, err := testPool.Exec(ctx, "INSERT INTO push_send (id, install_id, local_day) VALUES ($1, $2, '2026-12-22')", newID(), install); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if res := call(t, h, "DELETE", "/v1/me", tok, nil); res.status != http.StatusNoContent {
+			t.Fatalf("got %d %s", res.status, res.raw)
+		}
+		for _, table := range []string{"push_token", "push_send", "install_day_empty"} {
+			for install, want := range map[string]int{a: 0, b: 0, other: 1} {
+				if n := countInstallRows(t, table, install); n != want {
+					t.Errorf("%s rows for %s = %d, want %d", table, install, n, want)
+				}
+			}
+		}
+	})
+
 	t.Run("SC-006 install records, signals and PostHog persons go with the account", func(t *testing.T) {
 		ph := newFakePostHog(t)
 		h, f, _ := newTestAPIWith(t, "", ph)

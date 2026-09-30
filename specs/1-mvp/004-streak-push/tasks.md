@@ -139,7 +139,7 @@ after C2. E after D and the T021 gate.
   B's, none when A already finished or A's reminder time has passed; a 500
   leaves `pending` with 1 attempt and the next sync sends once more; a past
   day becomes `obsolete` (FR-009, SC-005).
-- [ ] T013 [US4] `deleteLearner` deletes `push_token`, `push_send`,
+- [x] T013 [US4] `deleteLearner` deletes `push_token`, `push_send`,
   `install_day_empty` of erased installs; `delete_test.go` case. **Verify**:
   `go -C api test -run TestDelete ./...` passes (FR-014, SC-007).
 
