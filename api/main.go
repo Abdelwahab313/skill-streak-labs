@@ -40,6 +40,9 @@ type config struct {
 	// "Config"); both optional.
 	WebOrigin     string
 	MinWebVersion string
+	// 004 contracts/api.md "Config": `expo` (default) or `off`; the optional Expo access token.
+	PushProvider    string
+	ExpoAccessToken string
 }
 
 func loadConfig() config {
@@ -56,6 +59,8 @@ func loadConfig() config {
 		SiteURL:            strings.TrimSuffix(os.Getenv("SITE_URL"), "/"),
 		WebOrigin:          strings.TrimSuffix(os.Getenv("WEB_ORIGIN"), "/"),
 		MinWebVersion:      os.Getenv("MIN_WEB_VERSION"),
+		PushProvider:       os.Getenv("PUSH_PROVIDER"),
+		ExpoAccessToken:    os.Getenv("EXPO_ACCESS_TOKEN"),
 	}
 	if c.MigrateDatabaseURL == "" {
 		c.MigrateDatabaseURL = c.DatabaseURL

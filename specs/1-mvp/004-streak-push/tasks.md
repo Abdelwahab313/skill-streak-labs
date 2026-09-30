@@ -130,7 +130,7 @@ after C2. E after D and the T021 gate.
   `PUT /v1/me` carry the same streak equal to `computeStreak` on the union.
   **Verify**: `go -C api test -run 'TestSync|TestMe' ./...` passes (FR-002,
   FR-012, SC-004).
-- [ ] T012 [US4] `push.go`: `pushSender` with `expoSender` (5 s, ≤ 100 per
+- [x] T012 [US4] `push.go`: `pushSender` with `expoSender` (5 s, ≤ 100 per
   request, optional bearer `EXPO_ACCESS_TOKEN`) and `offSender`
   (`PUSH_PROVIDER=off`); the silent-cancel step and the one retry per
   contracts/api.md; `DeviceNotRegistered` disables the token. `push_test.go`

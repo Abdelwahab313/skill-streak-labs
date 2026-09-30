@@ -33,6 +33,7 @@ type server struct {
 	siteURL       string      // 007: where the beta form is redirected back to
 	beta          *limiter    // 007: per-address limiter for the beta form
 	now           func() time.Time
+	push          pushSender // 004 silent cancel
 }
 
 func newServer(ctx context.Context, pool *pgxpool.Pool, cfg config) (*server, error) {
@@ -54,6 +55,7 @@ func newServer(ctx context.Context, pool *pgxpool.Pool, cfg config) (*server, er
 		siteURL:       strings.TrimSuffix(cfg.SiteURL, "/"),
 		beta:          newLimiter(betaLimit, betaWindow),
 		now:           time.Now,
+		push:          newPushSender(cfg),
 	}, nil
 }
 
@@ -459,6 +461,13 @@ func (s *server) postSync(w http.ResponseWriter, r *http.Request, learner pgtype
 		writeError(w, http.StatusInternalServerError, "server_error")
 		return
 	}
+	var doneDays []string
+	for _, x := range req.Sessions {
+		if x.DoneAt != nil {
+			doneDays = append(doneDays, x.LocalDay)
+		}
+	}
+	s.cancelOthers(ctx, learner, p.install, doneDays, rem)
 	writeJSON(w, http.StatusOK, map[string]any{"streak": st, "reminder": rem})
 }
 
