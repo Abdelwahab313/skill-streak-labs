@@ -4,10 +4,9 @@
 
 **Created**: 2026-09-29
 
-**Status**: Draft (written 2026-09-29 under the owner's pre-authorisation; the
-recruitment channel, the store account type, the OTA policy and the paid
-budget cap are the owner's decisions and are presented as options with a
-recommendation, not taken here)
+**Status**: Approved. Store account type, OTA policy, recruitment channel and
+paid cap decided by the owner on 2026-09-30 (see "Decisions"; ADR-0016,
+ADR-0017)
 
 **Input**: `specs/1-mvp/stage.md` candidate feature 009: "test-channel
 distribution and the cohort recruitment plan" (`stage.md:141`); the Risks
@@ -51,10 +50,11 @@ What 009 relies on from earlier features, and does not repeat:
 - 007 supplies `/beta` (sign-up form, `beta_signup` rows with `source`),
   `/beta/done`, `/privacy`, `/terms`, `/support` and `/delete-account`, and
   hands the three store URLs to 009 (007 tasks.md T022).
-- 004 (draft) needs from 009 an EAS project id if its push provider is Expo,
-  and the APNs key and FCM credentials uploaded with `eas credentials`
-  whichever provider is picked; 009 is written so it does not depend on that
-  choice or on the API host choice (003 T005), but names what each needs.
+- 004 sends its one remote push through Expo Push Service
+  ([ADR-0014](../../../docs/adr/0014-expo-push-service-for-remote-push.md)),
+  so it needs from 009 the EAS project id and the APNs key and FCM
+  credentials uploaded with `eas credentials`. The API runs on one pinned
+  Fly.io Machine in `fra` ([ADR-0015](../../../docs/adr/0015-api-on-fly-io-frankfurt.md)).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -278,9 +278,10 @@ launch task lists 2026-12-20, 2027-01-15, 2027-02-14 and 2027-02-21.
   loss, budgeted in the assumptions.
 - **Supabase Free plan pauses the project.** ADR-0006 requires Pro before
   the first beta tester installs; it is a readiness gate (FR-019).
-- **The API host is not chosen by day −21.** 003 T005 and 004's host ADR are
-  open on 2026-09-29. The production API must answer over HTTPS by day −21
-  for the dry run; the gate lists it (FR-019). 009 does not pick the host.
+- **The API host is not live by day −21.** The host is one pinned Fly.io
+  Machine in `fra` ([ADR-0015](../../../docs/adr/0015-api-on-fly-io-frankfurt.md)).
+  The production API must answer over HTTPS by day −21 for the dry run; the
+  gate lists it (FR-019).
 - **Launch slips past 2026-12-20.** ADR-0004 allows one cut-scope slip to
   2027-01-17. Every relative date in this spec is unchanged; `calendar.md`
   is regenerated from the new date (FR-017).
@@ -488,10 +489,10 @@ day-0 rate from `api report` candidates against installs. If the measured
 sign-up → day 0 rate at L + 13 is under 25%, the W5–W6 targets are raised to
 what that rate needs, and the backstop channel is triggered (FR-020).
 
-### Channel options (the owner's decision)
+### Channel options
 
-The channel is not chosen here (`stage.md` Early decisions: "Owner: the
-user"). Numbers are the author's estimates and are labelled assumed; none
+The owner chose A + B + E with C as the W4 backstop on 2026-09-30 (see
+"Decisions" item 3). Numbers are the author's estimates and are labelled assumed; none
 has been measured for this product.
 
 | Option | Cost | Expected sign-ups | Reason to believe | Risk |
@@ -584,12 +585,11 @@ test cap and nothing above it without a new decision.
 - An in-app "what's new", forced-update dialog beyond 003's notice, or an
   in-app feedback form (TestFlight's own feedback and the support address are
   enough).
-- Choosing the push provider or the API host (004 plan.md "Decisions needing
-  an ADR"; 003 T005). 009 names what each needs from it: an EAS project id
-  (created here, needed by Expo push tokens), the APNs key and FCM
-  credentials uploaded with `eas credentials` (needed by every provider
-  option), and `MIN_APP_VERSION`, `SITE_URL`, the Supabase and PostHog
-  variables set on whichever host is chosen.
+- Choosing the push provider or the API host (ADR-0014, ADR-0015). 009
+  supplies what they need: the EAS project id (created here, needed by Expo
+  push tokens), the APNs key and FCM credentials uploaded with
+  `eas credentials`, and `MIN_APP_VERSION`, `SITE_URL`, the Supabase and
+  PostHog variables set as Fly secrets on the API host.
 - Web client distribution mechanics (012 specifies deploy and URL); 009
   only links to it from `/beta/install` once it ships.
 - Enterprise or ad-hoc iOS distribution outside TestFlight.
@@ -698,34 +698,8 @@ test cap and nothing above it without a new decision.
 | The final-check task ids: 001 T037, 002 T025, 003 T043, 005 T029 (done), 006 T024, 011 T043; the outside-tester tasks 001 T036 and 002 T024 are open | Verified: each `tasks.md`, 2026-09-29 |
 | Funnel rates, channel yields, newsletter prices and lead times | Assumed, see Assumptions; measured by SC-001–SC-003 |
 
-## Edits to make in `stage.md` after this spec is approved
+## Edits made in `stage.md`
 
-Not made here (nothing outside this folder). Replace these two Claims rows in
-place:
-
-```
-| External TestFlight testers need Beta App Review before install | Assumed; verify when `009` is specced, since it affects the launch date |
-```
-
-with
-
-```
-| External TestFlight testers need Beta App Review of the first build; internal testers (up to 100 App Store Connect users) and Play internal testing (up to 100 testers, live within minutes) do not; Play closed testing is reviewed | Verified: 009 spec.md Claims (Apple and Google help pages fetched 2026-09-29). Launch math: first external build submitted at L − 14 |
-```
-
-and
-
-```
-| 50 recruited learners reach day 0 within 26 days of launch | Assumed. Highest-cost assumption; `009` must turn it into a plan |
-```
-
-with
-
-```
-| 50 recruited learners reach day 0 within 26 days of launch | Assumed; planned in 009 spec.md "Funnel": 190 sign-ups by L + 24 at an assumed 35% sign-up → day 0 rate give 65; measured weekly (009 SC-001) and once at L + 27 (009 SC-002) |
-```
-
-And under Early decisions, once the owner picks the channel, replace
-"Deferred on 2026-09-28: 003 proceeds without a named channel and the
-channel is settled in 009" with "Decided <date> in 009 spec.md Decisions:
-<channel>".
+Made 2026-09-30 (T029): the Beta App Review and 50-learner Claims rows now
+cite this spec, and the Recruitment channel early decision reads "Decided
+2026-09-30 in 009 spec.md Decisions".

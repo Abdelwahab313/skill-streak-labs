@@ -2,9 +2,8 @@
 
 **Branch**: `main` (no feature branches) | **Date**: 2026-09-29 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Draft (written 2026-09-29 under the owner's pre-authorisation;
-`tasks.md` follows once the owner has read spec.md "Decisions needing an
-ADR" and this plan's "Needs a user decision")
+**Status**: Approved. Decisions recorded 2026-09-30 (ADR-0016, ADR-0017,
+spec.md "Decisions")
 
 **Input**: Feature specification from `specs/1-mvp/009-beta-launch/spec.md`.
 
@@ -492,16 +491,16 @@ scripts/calendar.py             # new
    because it lists the app publicly on Play, which the stage does not
    want before the checkpoint.
 
-## Needs a user decision (before tasks.md is approved)
+## Decisions
 
-- **Store account type** and **OTA on/off**: spec.md "Decisions needing an
-  ADR" 1 and 2. The plan assumes individual and OTA on.
-- **Recruitment channel** and **paid cap**: spec.md "Channel options".
-- **Three dry-run testers**: names and the email they will sign in with;
-  they become App Store Connect users (Developer role) and Play internal
-  testers.
-- **Whether the Android-first launch is acceptable** if Beta App Review has
-  not passed by L − 3 (spec edge case "Beta App Review rejects").
+- Store accounts: individual ([ADR-0016](../../../docs/adr/0016-individual-store-accounts.md)).
+  OTA: on ([ADR-0017](../../../docs/adr/0017-ota-updates-in-beta.md)).
+- Recruitment channel and paid cap ($500): spec.md "Decisions" item 3.
+- Still the owner's (tasks.md T008): the three dry-run testers (names and
+  sign-in emails; they become App Store Connect users with the Developer role
+  and Play internal testers), and whether an Android-first launch is
+  acceptable if Beta App Review has not passed by L − 3 (spec edge case "Beta
+  App Review rejects").
 
 ## Claims
 
