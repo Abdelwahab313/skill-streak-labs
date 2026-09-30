@@ -3,6 +3,9 @@
 #
 # Run: maestro test apps/mobile/e2e/kill-mid-session.yaml
 #
+# Remove the home-screen widget first (008): while one is placed, the widget session keeps the
+# process too important for killApp (`am kill`), and most iterations would not kill anything.
+#
 # App id: app.json declares no expo.android.package / expo.ios.bundleIdentifier yet. This is
 # the id a dev build must declare there; the flow cannot run against Expo Go (host.exp.exponent)
 # because clearState wipes Expo Go's project link and killApp would kill Expo Go itself.
