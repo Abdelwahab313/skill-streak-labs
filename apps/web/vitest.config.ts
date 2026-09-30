@@ -7,6 +7,8 @@ export default defineConfig((env) =>
       environment: 'jsdom',
       setupFiles: ['test/setup.ts'],
       passWithNoTests: true,
+      // e2e/ is Playwright's (playwright.config.ts).
+      exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
     },
   }),
 );

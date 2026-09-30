@@ -664,7 +664,8 @@ test, on the web).
   `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_POSTHOG_KEY` (optional),
   `VITE_SITE_URL`; the build fails if the first three are unset.
 - **FR-023**: The built `dist/` deploys to a Cloudflare Pages project
-  `skillstreak-web` by direct upload with `public/_headers` setting, for
+  `skillstreak-web` by direct upload with `dist/_headers` (written at build
+  from the build's `VITE_*` origins) setting, for
   every path: `Cross-Origin-Opener-Policy: same-origin`,
   `Cross-Origin-Embedder-Policy: require-corp`, a CSP (`default-src 'self';
   script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' <API origin>

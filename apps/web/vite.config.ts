@@ -53,14 +53,49 @@ const expoSqlite: Plugin = {
   },
 };
 
+const originOf = (url: string | undefined) => (url ? new URL(url).origin : '');
+
+// FR-023: Cloudflare Pages reads `dist/_headers`. It is written at build time so the CSP's
+// connect-src names this build's API and Supabase origins, never a placeholder.
+function pagesHeaders(env: Record<string, string>): Plugin {
+  const connect = ["'self'", originOf(env.VITE_API_URL), originOf(env.VITE_SUPABASE_URL), 'https://eu.i.posthog.com'].filter(Boolean).join(' ');
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    `connect-src ${connect}`,
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "style-src 'self'",
+    "worker-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "object-src 'none'",
+  ].join('; ');
+  const headers = {
+    ...isolation,
+    'Content-Security-Policy': csp,
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  };
+  return {
+    name: 'pages-headers',
+    apply: 'build',
+    generateBundle() {
+      const lines = ['/*', ...Object.entries(headers).map(([k, v]) => `  ${k}: ${v}`)];
+      this.emitFile({ type: 'asset', fileName: '_headers', source: `${lines.join('\n')}\n` });
+    },
+  };
+}
+
 export default defineConfig(({ command, mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
   if (command === 'build') {
-    const env = loadEnv(mode, process.cwd(), 'VITE_');
     const missing = REQUIRED.filter((k) => !env[k]);
     if (missing.length) throw new Error(`build needs ${missing.join(', ')} (see .env.example)`);
   }
   return {
-    plugins: [react(), expoSqlite],
+    plugins: [react(), expoSqlite, pagesHeaders(env)],
     define: { __DEV__: 'false' },
     resolve: {
       extensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.js', '.json'],

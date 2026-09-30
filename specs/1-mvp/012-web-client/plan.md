@@ -314,7 +314,7 @@ failure).
 Cloudflare Pages project `skillstreak-web`, direct upload:
 `pnpm --filter web build` with the production `VITE_*` values in the shell,
 then `pnpm --filter web deploy` (`wrangler pages deploy dist --project-name
-skillstreak-web`). `public/_headers` and `public/_redirects` ship in `dist/`.
+skillstreak-web`). `_headers` is emitted into `dist/` by the build (`pages-headers` plugin, CSP `connect-src` from the build's `VITE_*` origins); `public/_redirects` ships as is.
 Custom domain `app.<domain>` attached in the dashboard (owner). Until then
 the `*.pages.dev` URL serves the same files over HTTPS, and `WEB_ORIGIN` on
 the API may point at it for the first live check.

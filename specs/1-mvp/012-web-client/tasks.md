@@ -661,7 +661,7 @@ needs no browser passes under jsdom.
 
 **Purpose**: the browser proves what jsdom cannot; then the app goes live.
 
-- [ ] T037 [US1] Write `apps/web/playwright.config.ts` (chromium only;
+- [x] T037 [US1] Write `apps/web/playwright.config.ts` (chromium only;
   `webServer` = `pnpm --filter web preview` on 4173 with `reuseExistingServer`;
   `baseURL`; `trace: 'retain-on-failure'`), `apps/web/e2e/helpers/{api,clock,db}.ts`
   (reset the local Postgres rows for a test install through `psql`; move
@@ -671,7 +671,14 @@ needs no browser passes under jsdom.
   values with the origin from T001 or the local placeholders). **Verify**:
   `pnpm --filter web build && pnpm --filter web e2e -- --list` lists the
   specs; `curl -sI http://localhost:4173/ | grep -ci cross-origin` is 2;
-  the built `dist/_headers` contains the six headers.
+  the built `dist/_headers` contains the six headers. Done 2026-09-30: `dist/_headers`
+  is emitted at build by the `pages-headers` plugin in `vite.config.ts` from
+  the build's `VITE_API_URL` and `VITE_SUPABASE_URL` origins (no
+  placeholder); `public/_redirects` is static. `webServer` builds with
+  `VITE_E2E=1` and previews on 4173; helpers `app.ts` (onboard, store
+  reads), `api.ts`, `db.ts` (psql in `ss-pg`, `E2E_DB`), `clock.ts`;
+  `smoke.spec.ts` passes. `curl -sI :4173/ | grep -ci cross-origin` = 2;
+  `/profile` answers 200 from preview.
 - [ ] T038 [US1] [US4] `e2e/keyboard-urls.spec.ts`: keyboard only (`Tab`,
   `Shift+Tab`, digits, `Enter`, `Space`, `Backspace`) through onboarding
   (`go`, `refresh`), a 12-card session and the Profile → Tracks → Profile →
