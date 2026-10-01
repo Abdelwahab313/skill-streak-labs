@@ -1,0 +1,817 @@
+id: cs-20261001-1242-typescript-l3-01
+author: abdelwahab
+reason: Author typescript-L3-01-strict-module-config pilot (ADR-0018)
+created: '2026-10-01T12:42:28Z'
+entries:
+  - op: put
+    id: typescript-L3-01-strict-module-config-q01
+    base: new
+    question:
+      id: typescript-L3-01-strict-module-config-q01
+      lesson_id: typescript-L3-01-strict-module-config
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - strict-default
+        - ts6-defaults
+        - upgrade
+      min_version: TypeScript 6.0
+      source: https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html
+      last_verified: '2026-10-01'
+      stem: 'CI type-checks this package with `tsc -p . --noEmit` and was green on TypeScript 5.9.3. A dependency PR bumps it to 7.0.2 and changes nothing else: what happens to the CI step?'
+      body:
+        scenario:
+          - type: code
+            lang: json
+            text: |-
+              {
+                "compilerOptions": {
+                  "target": "es2022",
+                  "module": "nodenext",
+                  "rootDir": "src",
+                  "outDir": "dist"
+                },
+                "include": ["src"]
+              }
+          - type: code
+            lang: ts
+            text: |-
+              // src/invoice.ts
+              export function total(lines) {
+                return lines.reduce((sum, l) => sum + l.amount, 0);
+              }
+
+              export function discount(code: string): number {
+                let rate: number = null;
+                if (code === "SPRING") rate = 0.1;
+                return rate;
+              }
+      choices:
+        options:
+          A: 'It stays green: `strict` is still opt-in, and this tsconfig does not turn it on'
+          B: 'It fails with TS7006 and TS2322: with no `strict` key, the strict family is now on'
+          C: 'It fails with TS5108 on `"module": "nodenext"`, removed along with the old Node modes'
+          D: 'It fails with TS2322 only: 7.0 enables `strictNullChecks` alone, not `noImplicitAny`'
+      answer:
+        key: B
+      reveal:
+        why: "TypeScript 6.0 changed the default of `strict` to `true`, and 7.0 adopts 6.0's defaults, so a tsconfig with no `strict` key now gets the whole strict family. `noImplicitAny` rejects the untyped `lines`, `sum` and `l` (TS7006) and `strictNullChecks` rejects `let rate: number = null` (TS2322). A project that relied on the old default has to write `\"strict\": false` itself."
+        why_not:
+          - type: ul
+            items:
+              - A) Describes 5.9 and earlier; the 6.0 release notes say "strict is now true by default", and the 7.0.2 run reports four errors.
+              - 'C) `module: nodenext` is the recommended Node setting and still valid; 7.0 removed the `node10`/`node` and `classic` values of `moduleResolution`.'
+              - D) `strict` switches the family as one unit; `tsc --help --all` lists both `noImplicitAny` and `strictNullChecks` as "`true`, unless `strict` is `false`", and the run reports TS7006 too.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc --version && tsc -p . --noEmit   # before the bump
+              Version 5.9.3
+              (exit 0)
+              $ tsc --version && tsc -p . --noEmit   # after the bump
+              Version 7.0.2
+              src/invoice.ts(1,23): error TS7006: Parameter 'lines' implicitly has an 'any' type.
+              src/invoice.ts(2,24): error TS7006: Parameter 'sum' implicitly has an 'any' type.
+              src/invoice.ts(2,29): error TS7006: Parameter 'l' implicitly has an 'any' type.
+              src/invoice.ts(6,7): error TS2322: Type 'null' is not assignable to type 'number'.
+              (exit 1)
+          - type: p
+            text: tsc Version 5.9.3 (before) and tsc Version 7.0.2 (after), each a local npm install
+  - op: put
+    id: typescript-L3-01-strict-module-config-q02
+    base: new
+    question:
+      id: typescript-L3-01-strict-module-config-q02
+      lesson_id: typescript-L3-01-strict-module-config
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - ignore-deprecations
+        - base-url
+        - ts7-removals
+      min_version: TypeScript 7.0
+      source: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/
+      last_verified: '2026-10-01'
+      stem: On TypeScript 6.0.3 this tsconfig builds clean because `ignoreDeprecations` silences the `baseUrl` deprecation. What does `tsc -p .` report after the upgrade PR moves to 7.0.2?
+      body:
+        code:
+          - type: code
+            lang: json
+            text: |-
+              {
+                "compilerOptions": {
+                  "module": "esnext",
+                  "moduleResolution": "bundler",
+                  "baseUrl": ".",
+                  "paths": { "@lib/*": ["./src/lib/*"] },
+                  "ignoreDeprecations": "6.0",
+                  "noEmit": true
+                },
+                "include": ["src"]
+              }
+      choices:
+        options:
+          A: 'No errors: `"ignoreDeprecations": "6.0"` still silences the `baseUrl` deprecation'
+          B: 'TS5101: `baseUrl` is deprecated; set `ignoreDeprecations` to `"7.0"` to silence it'
+          C: 'TS5102: Option `baseUrl` has been removed, so the build now exits with an error'
+          D: 'TS5023: Unknown compiler option `ignoreDeprecations`, and the build exits with an error'
+      answer:
+        key: C
+      reveal:
+        why: '`ignoreDeprecations: "6.0"` only postponed the 6.0 deprecations; the 6.0 notes warn that "TypeScript 7.0 will not support any of these deprecated options", and 7.0 "provides hard errors" for them. So 7.0.2 reports `baseUrl` as removed whatever `ignoreDeprecations` says. Here the fix is deleting `baseUrl`, since the `paths` entry already starts with `./`.'
+        why_not:
+          - type: ul
+            items:
+              - A) That is 6.0's behavior; in 7.0 the deprecation stage is over and the options are gone.
+              - 'B) There is no 7.0 grace value; the same config with `"ignoreDeprecations": "7.0"` still reports TS5102.'
+              - D) 7.0.2 still accepts the `ignoreDeprecations` key; the run reports nothing about it, only the removed `baseUrl`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc --version && tsc -p .   # before the upgrade
+              Version 6.0.3
+              (exit 0)
+              $ tsc --version && tsc -p .   # after the upgrade
+              Version 7.0.2
+              tsconfig.json(5,5): error TS5102: Option 'baseUrl' has been removed. Please remove it from your configuration.
+                Use '"paths": {"*": ["./*"]}' instead.
+              (exit 1)
+              --- same config with "ignoreDeprecations": "7.0"
+              $ tsc --version && tsc -p .   # after the upgrade
+              Version 7.0.2
+              tsconfig.json(5,5): error TS5102: Option 'baseUrl' has been removed. Please remove it from your configuration.
+                Use '"paths": {"*": ["./*"]}' instead.
+              (exit 1)
+          - type: p
+            text: tsc Version 6.0.3 (before) and tsc Version 7.0.2 (after), each a local npm install
+  - op: put
+    id: typescript-L3-01-strict-module-config-q03
+    base: new
+    question:
+      id: typescript-L3-01-strict-module-config-q03
+      lesson_id: typescript-L3-01-strict-module-config
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - no-unchecked-indexed-access
+        - strict-family
+        - index-signatures
+      source: https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess
+      last_verified: '2026-10-01'
+      stem: 'In review, a teammate says a missing `authorization` header cannot slip through, because `strict: true` makes `tsc` flag `auth.slice(7)` below. What does `tsc -p .` report?'
+      body:
+        code:
+          - type: code
+            lang: json
+            text: |-
+              {
+                "compilerOptions": {
+                  "strict": true,
+                  "noEmit": true
+                }
+              }
+          - type: code
+            lang: ts
+            text: |-
+              // auth.ts
+              export function bearer(headers: Record<string, string>): string {
+                const auth = headers["authorization"];
+                return auth.slice(7);
+              }
+      choices:
+        options:
+          A: 'No errors: `auth` is typed `string`, so `auth.slice(7)` compiles'
+          B: "TS18048: `'auth' is possibly 'undefined'.` reported on `auth.slice(7)`"
+          C: 'TS7053: `auth` is implicitly `any`, as `"authorization"` is not a declared key'
+          D: "TS18046: `'auth' is of type 'unknown'.` reported on `auth.slice(7)`"
+      answer:
+        key: A
+      reveal:
+        why: An index signature promises a value for every key, so with `strict` alone `headers["authorization"]` is typed `string` and the file compiles. Adding `undefined` to such lookups is `noUncheckedIndexedAccess`, which is not one of the flags `strict` turns on; with it set, the same file fails with TS18048.
+        why_not:
+          - type: ul
+            items:
+              - B) That is the `noUncheckedIndexedAccess` diagnostic; it appears only once that flag is set, as the second run shows.
+              - C) TS7053 needs a type without an index signature; `Record<string, string>` declares one, so any string key reads as `string`.
+              - D) Index-signature lookups yield the declared value type, here `string`; no `strict` flag widens them to `unknown`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc -p .   # strict only
+              (exit 0)
+              --- with "noUncheckedIndexedAccess": true added
+              $ tsc -p .   # strict + noUncheckedIndexedAccess
+              auth.ts(3,10): error TS18048: 'auth' is possibly 'undefined'.
+              (exit 1)
+          - type: p
+            text: tsc Version 7.0.2
+  - op: put
+    id: typescript-L3-01-strict-module-config-q04
+    base: new
+    question:
+      id: typescript-L3-01-strict-module-config-q04
+      lesson_id: typescript-L3-01-strict-module-config
+      format: cloze-config
+      status: verified
+      difficulty: 3
+      tags:
+        - exact-optional-property-types
+        - optional-properties
+        - strict-family
+      source: https://www.typescriptlang.org/tsconfig/#exactOptionalPropertyTypes
+      last_verified: '2026-10-01'
+      stem: 'The retry client treats `timeoutMs: undefined` differently from a missing key, and a reviewer wants `tsc` to reject the return below. Fill the compiler option that makes this `strict` project flag it.'
+      body:
+        config:
+          - type: code
+            lang: json
+            text: |-
+              {
+                "compilerOptions": {
+                  "strict": true,
+                  "____": true,
+                  "noEmit": true
+                }
+              }
+          - type: code
+            lang: ts
+            text: |-
+              // retry.ts
+              interface RetryOptions {
+                attempts: number;
+                timeoutMs?: number;
+              }
+
+              export function retryOptions(timeoutMs: number | undefined): RetryOptions {
+                return { attempts: 3, timeoutMs };
+              }
+      answer:
+        accepted:
+          - exactOptionalPropertyTypes
+        text: '`exactOptionalPropertyTypes`'
+      reveal:
+        why: 'By default `timeoutMs?: number` is read as `number | undefined`, so an explicit `undefined` type-checks. `exactOptionalPropertyTypes` makes TypeScript "truly enforce the definition provided as an optional property": the key may be absent, but when present it must be a `number`, so the return fails with TS2375. It is not part of `strict`; `strictNullChecks`, `noUncheckedIndexedAccess` and `noPropertyAccessFromIndexSignature` each left the file clean.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc -p .   # strict + exactOptionalPropertyTypes
+              retry.ts(7,3): error TS2375: Type '{ attempts: number; timeoutMs: number | undefined; }' is not assignable to type 'RetryOptions' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+                Types of property 'timeoutMs' are incompatible.
+                  Type 'number | undefined' is not assignable to type 'number'.
+                    Type 'undefined' is not assignable to type 'number'.
+              (exit 1)
+              $ tsc -p .   # strict + strictNullChecks
+              (exit 0)
+              $ tsc -p .   # strict + noUncheckedIndexedAccess
+              (exit 0)
+              $ tsc -p .   # strict + noPropertyAccessFromIndexSignature
+              (exit 0)
+          - type: p
+            text: tsc Version 7.0.2
+  - op: put
+    id: typescript-L3-01-strict-module-config-q05
+    base: new
+    question:
+      id: typescript-L3-01-strict-module-config-q05
+      lesson_id: typescript-L3-01-strict-module-config
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - use-unknown-in-catch-variables
+        - narrowing
+        - strict-family
+      source: https://www.typescriptlang.org/tsconfig/#useUnknownInCatchVariables
+      last_verified: '2026-10-01'
+      stem: "A PR enables `strict: true` for this service, and `tsc` now fails on the catch block with TS18046 `'err' is of type 'unknown'`. Which edit compiles and still logs the message of a thrown `Error`?"
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              // load.ts
+              export async function load(url: string, log: (msg: string) => void) {
+                try {
+                  return await fetch(url);
+                } catch (err) {
+                  log(err.message);
+                  throw err;
+                }
+              }
+      choices:
+        options:
+          A: 'Annotate the clause: `catch (err: Error)`, then log `err.message`'
+          B: 'Guard the call: `if ("message" in err) log(err.message);`'
+          C: 'Guard the call: `if (typeof err === "object") log(err.message);`'
+          D: 'Guard the call: `if (err instanceof Error) log(err.message);`'
+      answer:
+        key: D
+      reveal:
+        why: Under `strict`, `useUnknownInCatchVariables` types the catch variable as `unknown`, because any value can be thrown. `unknown` allows no property access until it is narrowed, and `instanceof Error` narrows `err` to `Error`, so `err.message` is a `string`.
+        why_not:
+          - type: ul
+            items:
+              - A) A catch clause may only be annotated `any` or `unknown`; `tsc` rejects `Error` with TS1196.
+              - B) The `in` operator cannot take an `unknown` operand (TS18046), and `err.message` stays `unknown`, so passing it to `log` fails with TS2345.
+              - C) `typeof` narrows only to `object | null`, which has no `message` property (TS2339) and may be `null` (TS18047).
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc -p .   # load.ts plus option-a.ts to option-d.ts
+              load.ts(5,9): error TS18046: 'err' is of type 'unknown'.
+              option-a.ts(4,17): error TS1196: Catch clause variable type annotation must be 'any' or 'unknown' if specified.
+              option-b.ts(5,22): error TS18046: 'err' is of type 'unknown'.
+              option-b.ts(5,31): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'string'.
+              option-c.ts(5,38): error TS18047: 'err' is possibly 'null'.
+              option-c.ts(5,42): error TS2339: Property 'message' does not exist on type 'object'.
+              (exit 1)
+          - type: p
+            text: tsc Version 7.0.2; option-a.ts to option-d.ts are load.ts with options A to D applied, and option-d.ts compiles clean
+  - op: put
+    id: typescript-L3-01-strict-module-config-q06
+    base: new
+    question:
+      id: typescript-L3-01-strict-module-config-q06
+      lesson_id: typescript-L3-01-strict-module-config
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - strict-property-initialization
+        - definite-assignment
+        - classes
+      source: https://www.typescriptlang.org/docs/handbook/2/classes.html
+      last_verified: '2026-10-01'
+      stem: 'After `strict: true` lands, `tsc` rejects `UserRepo` with TS2564 on `pool`, which the app fills by awaiting `init()` at start-up. Which change compiles without touching `findAll`?'
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              // user-repo.ts
+              interface Pool {
+                query(sql: string): Promise<unknown[]>;
+              }
+              declare function connect(url: string): Promise<Pool>;
+
+              export class UserRepo {
+                private pool: Pool;
+
+                async init(url: string): Promise<void> {
+                  this.pool = await connect(url);
+                }
+
+                findAll(): Promise<unknown[]> {
+                  return this.pool.query("SELECT * FROM users");
+                }
+              }
+      choices:
+        options:
+          A: 'Declare the field as `private pool!: Pool;`'
+          B: 'Declare the field as `private pool?: Pool;`'
+          C: 'Declare the field as `private pool: Pool | null;`'
+          D: 'Add `constructor(url: string) { void this.init(url); }`'
+      answer:
+        key: A
+      reveal:
+        why: '`strictPropertyInitialization` accepts an initializer or an assignment in the constructor body itself; the handbook notes TypeScript "does not analyze methods you invoke from the constructor". The definite assignment assertion `pool!: Pool` tells the checker the field is assigned elsewhere and keeps its type `Pool`, so `findAll` still compiles; a call before `init()` then fails at runtime instead.'
+        why_not:
+          - type: ul
+            items:
+              - B) Silences TS2564 but widens the type to `Pool | undefined`, so `this.pool.query` in `findAll` fails with TS2532.
+              - 'C) `null` is not `undefined`: TS2564 stays, and `findAll` adds TS2531.'
+              - D) The assignment still happens inside `init`, which the checker does not follow from the constructor, so TS2564 remains.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc -p .   # repo.ts plus one file per option
+              option-b.ts(14,12): error TS2532: Object is possibly 'undefined'.
+              option-c.ts(7,11): error TS2564: Property 'pool' has no initializer and is not definitely assigned in the constructor.
+              option-c.ts(14,12): error TS2531: Object is possibly 'null'.
+              option-d.ts(7,11): error TS2564: Property 'pool' has no initializer and is not definitely assigned in the constructor.
+              repo.ts(7,11): error TS2564: Property 'pool' has no initializer and is not definitely assigned in the constructor.
+              (exit 1)
+          - type: p
+            text: tsc Version 7.0.2; option-a.ts to option-d.ts are repo.ts with options A to D applied, and option-a.ts compiles clean
+  - op: put
+    id: typescript-L3-01-strict-module-config-q07
+    base: new
+    question:
+      id: typescript-L3-01-strict-module-config-q07
+      lesson_id: typescript-L3-01-strict-module-config
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - module-resolution
+        - module-node20
+        - invalid-option-values
+      min_version: TypeScript 7.0
+      source: https://www.typescriptlang.org/docs/handbook/modules/reference.html
+      last_verified: '2026-10-01'
+      stem: A PR wants Node 20 module semantics and sets both options below. What does `tsc -p .` on TypeScript 7.0.2 report?
+      body:
+        code:
+          - type: code
+            lang: json
+            text: |-
+              {
+                "compilerOptions": {
+                  "module": "node20",
+                  "moduleResolution": "node20",
+                  "noEmit": true
+                }
+              }
+      choices:
+        options:
+          A: 'No errors: `node20` is a valid value for both `module` and `moduleResolution`'
+          B: 'TS6046: `moduleResolution` must be `node16`, `nodenext` or `bundler`'
+          C: 'TS5108: `moduleResolution=node20` has been removed in TypeScript 7.0'
+          D: 'TS5109: `moduleResolution` must be `NodeNext` when `module` is `Node20`'
+      answer:
+        key: B
+      reveal:
+        why: '`node20` exists only as a `module` value; resolution modes are separate, and the Modules reference says `node16` and `nodenext` resolution "must be paired with --module node16, node18, node20, or nodenext". With `node10` and `classic` removed in 7.0, `--moduleResolution` accepts exactly `node16`, `nodenext` and `bundler`, so `node20` is an invalid argument. Setting `moduleResolution` to `nodenext` compiles.'
+        why_not:
+          - type: ul
+            items:
+              - A) `module` gained `node20`, but `moduleResolution` has no such value; the run rejects it.
+              - C) TS5108 marks values that existed and were removed, such as `node10` and `classic`; `node20` was never a resolution mode.
+              - 'D) TS5109 fires for a mismatched resolution under `module: nodenext`; `module: node20` accepts `nodenext` or `node16`, and both compiled.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc -p .   # module node20 + moduleResolution node20
+              tsconfig.json(1,58): error TS6046: Argument for '--moduleResolution' option must be: 'node16', 'nodenext', 'bundler'.
+              (exit 1)
+              $ tsc -p .   # module node20 + moduleResolution nodenext
+              (exit 0)
+              $ tsc -p .   # module node20 + moduleResolution node16
+              (exit 0)
+          - type: p
+            text: tsc Version 7.0.2
+  - op: put
+    id: typescript-L3-01-strict-module-config-q08
+    base: new
+    question:
+      id: typescript-L3-01-strict-module-config-q08
+      lesson_id: typescript-L3-01-strict-module-config
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - module-resolution
+        - bundler
+        - ts7-removals
+      min_version: TypeScript 7.0
+      source: https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html
+      last_verified: '2026-10-01'
+      stem: 'A Vite-bundled app whose package.json has `"type": "module"` fails CI after the TypeScript 7.0.2 upgrade with TS5108 on `"moduleResolution": "node10"`, and `module` is `esnext`. Which change gets CI green without editing the extensionless relative imports that Vite already resolves?'
+      choices:
+        options:
+          A: 'Set `"moduleResolution": "nodenext"` and `"module": "nodenext"` together'
+          B: 'Set `"moduleResolution": "node16"` and leave `module` at `esnext`'
+          C: 'Set `"moduleResolution": "bundler"` and leave `module` at `esnext`'
+          D: 'Set `"moduleResolution": "classic"` and leave `module` at `esnext`'
+      answer:
+        key: C
+      reveal:
+        why: "`bundler` models what bundlers do: `node_modules` lookups, package `exports`, and extensionless relative paths, which Node's ESM resolution rejects. The 6.0 notes point projects that use \"a bundler or Bun\" to it when leaving `node10`. With `module: esnext` it is also the default, so deleting the `node10` line works the same."
+        why_not:
+          - type: ul
+            items:
+              - "A) A valid pairing, but in a `\"type\": \"module\"` package `nodenext` applies Node's ESM rules, so every extensionless relative import fails with TS2835 until it names `.js`."
+              - B) `node16` resolution must be paired with a `node16`, `node18`, `node20` or `nodenext` module; with `esnext` the run reports TS5110.
+              - D) `classic` was removed in 7.0 along with `node10`; it fails with TS5108 too.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ cat package.json
+              { "name": "web", "private": true, "type": "module" }
+              $ tsc -p .   # moduleResolution case: node10
+              tsconfig.json(1,58): error TS5108: Option 'moduleResolution=node10' has been removed. Please remove it from your configuration.
+              (exit 1)
+              $ tsc -p .   # moduleResolution case: bundler
+              (exit 0)
+              $ tsc -p .   # moduleResolution case: unset
+              (exit 0)
+              $ tsc -p .   # moduleResolution case: nodenext
+              tsconfig.json(1,30): error TS5110: Option 'module' must be set to 'NodeNext' when option 'moduleResolution' is set to 'NodeNext'.
+              (exit 1)
+              $ tsc -p .   # moduleResolution case: node16
+              tsconfig.json(1,30): error TS5110: Option 'module' must be set to 'Node16' when option 'moduleResolution' is set to 'Node16'.
+              (exit 1)
+              $ tsc -p .   # moduleResolution case: classic
+              tsconfig.json(1,58): error TS5108: Option 'moduleResolution=Classic' has been removed. Please remove it from your configuration.
+              (exit 1)
+              $ tsc -p .   # moduleResolution case: nnboth
+              src/main.ts(1,21): error TS2835: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './format.js'?
+              (exit 1)
+          - type: p
+            text: 'tsc Version 7.0.2; each case is the same `"type": "module"` app (`src/main.ts` imports `./format`) with `module: esnext` unless the case sets it; nnboth is option A'
+  - op: put
+    id: typescript-L3-01-strict-module-config-q09
+    base: new
+    question:
+      id: typescript-L3-01-strict-module-config-q09
+      lesson_id: typescript-L3-01-strict-module-config
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - nodenext
+        - module-format-detection
+        - package-type
+      source: https://www.typescriptlang.org/docs/handbook/modules/reference.html#module-format-detection
+      last_verified: '2026-10-01'
+      stem: 'A teammate set `module: nodenext` so the worker would ship as ES modules, and its package.json (first block) has no `"type"` field. What does `tsc -p .` write to `dist/index.js`?'
+      body:
+        code:
+          - type: code
+            lang: json
+            text: '{ "name": "worker", "version": "1.0.0", "main": "dist/index.js" }'
+          - type: code
+            lang: json
+            text: |-
+              // tsconfig.json
+              {
+                "compilerOptions": {
+                  "module": "nodenext",
+                  "rootDir": "src",
+                  "outDir": "dist"
+                },
+                "include": ["src"]
+              }
+          - type: code
+            lang: ts
+            text: |-
+              // src/index.ts
+              import { port } from "./config.js";
+
+              export const url = `http://localhost:${port}`;
+          - type: code
+            lang: ts
+            text: |-
+              // src/config.ts
+              export const port = 8080;
+      choices:
+        options:
+          A: 'ES module syntax kept: `import { port } from "./config.js";` and `export const url`'
+          B: 'CommonJS with the specifier rewritten: `require("./config")` and `exports.url`'
+          C: 'Nothing: `tsc` stops with an error until package.json declares `"type": "module"`'
+          D: 'CommonJS with the specifier kept: `require("./config.js")` and `exports.url`'
+      answer:
+        key: D
+      reveal:
+        why: "Under `node16`, `node18` and `nodenext`, each `.ts` file's format follows the nearest package.json: ESM with `\"type\": \"module\"`, otherwise CommonJS. The Modules reference calls the belief that these modes \"only emit ES modules\" a common misconception; with no `\"type\"`, `tsc` emits `require` and `exports` and keeps the `.js` specifier as written."
+        why_not:
+          - type: ul
+            items:
+              - 'A) That is the output once `"type": "module"` is added; the `module` option alone does not choose ESM.'
+              - B) `tsc` does not rewrite this specifier; `./config.js` already names the emitted file, and Node's `require` loads it as written.
+              - C) CommonJS is a valid format under `nodenext`; the build exits 0 and the output runs on Node 26.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc -p .   # no "type" in package.json
+              (exit 0)
+              $ cat dist/index.js
+              "use strict";
+              Object.defineProperty(exports, "__esModule", { value: true });
+              exports.url = void 0;
+              const config_js_1 = require("./config.js");
+              exports.url = `http://localhost:${config_js_1.port}`;
+              $ node -e "console.log(require(\"./dist/index.js\").url)"
+              http://localhost:8080
+          - type: p
+            text: tsc Version 7.0.2; node:26, v26.10.0
+  - op: put
+    id: typescript-L3-01-strict-module-config-q10
+    base: new
+    question:
+      id: typescript-L3-01-strict-module-config-q10
+      lesson_id: typescript-L3-01-strict-module-config
+      format: cloze-config
+      status: verified
+      difficulty: 4
+      tags:
+        - verbatim-module-syntax
+        - type-only-imports
+        - type-stripping
+      source: https://www.typescriptlang.org/tsconfig/#verbatimModuleSyntax
+      last_verified: '2026-10-01'
+      stem: "The CLI, a `\"type\": \"module\"` package, runs as `node src/main.ts` on Node 26 and `tsc -p .` passes, yet start-up throws `SyntaxError: The requested module './user.ts' does not provide an export named 'User'`, where `User` is an interface. Fill the option that makes `tsc` reject this import instead."
+      body:
+        config:
+          - type: code
+            lang: json
+            text: |-
+              {
+                "compilerOptions": {
+                  "module": "nodenext",
+                  "allowImportingTsExtensions": true,
+                  "noEmit": true,
+                  "____": true
+                },
+                "include": ["src"]
+              }
+          - type: code
+            lang: ts
+            text: |-
+              // src/main.ts
+              import { User, makeUser } from "./user.ts";
+
+              const admin: User = makeUser(1, "ada");
+              console.log(admin.name);
+      answer:
+        accepted:
+          - verbatimModuleSyntax
+        text: '`verbatimModuleSyntax`'
+      reveal:
+        why: Node's type stripping erases type syntax but cannot know that `User` is only a type, so `import { User, makeUser }` stays and ESM linking fails. `tsc` drops type-only imports on its own, which is why the build passed; under `verbatimModuleSyntax` "any imports or exports without a type modifier are left around", so `tsc` reports TS1484 until the line reads `import { type User, makeUser }`. `isolatedModules` and `erasableSyntaxOnly` both left this file clean.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc -p .   # case base
+              (exit 0)
+              $ tsc -p .   # case vms
+              src/main.ts(1,10): error TS1484: 'User' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+              (exit 1)
+              $ tsc -p .   # case iso
+              (exit 0)
+              $ tsc -p .   # case eso
+              (exit 0)
+              $ node src/main.ts   # case base, node:26
+              file:///w/src/main.ts:1
+              import { User, makeUser } from "./user.ts";
+                       ^^^^
+              SyntaxError: The requested module './user.ts' does not provide an export named 'User'
+                  at #asyncInstantiate (node:internal/modules/esm/module_job:463:21)
+              $ node src/main.ts   # after: import { type User, makeUser } from "./user.ts";
+              ada
+          - type: p
+            text: 'tsc Version 7.0.2; node:26, v26.10.0; cases: base = no option, vms = `verbatimModuleSyntax`, iso = `isolatedModules`, eso = `erasableSyntaxOnly`'
+  - op: put
+    id: typescript-L3-01-strict-module-config-q11
+    base: new
+    question:
+      id: typescript-L3-01-strict-module-config-q11
+      lesson_id: typescript-L3-01-strict-module-config
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - erasable-syntax-only
+        - type-stripping
+        - parameter-properties
+      source: https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly
+      last_verified: '2026-10-01'
+      stem: "To run `node src/main.ts` directly on Node 26, a PR adds `\"erasableSyntaxOnly\": true` to the API's tsconfig. Which line of `src/repo.ts` does `tsc -p .` now flag?"
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              // src/repo.ts
+              type Id = string;
+
+              interface Db {
+                get(id: Id): Promise<string | undefined>;
+              }
+
+              export const ROLES = ["admin", "user"] as const;
+
+              export class UserRepo {
+                constructor(private readonly db: Db) {}
+
+                find(id: Id) {
+                  return this.db.get(id);
+                }
+              }
+
+              function isId(value: unknown): value is Id {
+                return typeof value === "string";
+              }
+      choices:
+        options:
+          A: '`get(id: Id): Promise<string | undefined>;`'
+          B: '`export const ROLES = ["admin", "user"] as const;`'
+          C: '`constructor(private readonly db: Db) {}`'
+          D: '`function isId(value: unknown): value is Id {`'
+      answer:
+        key: C
+      reveal:
+        why: "`erasableSyntaxOnly` rejects TypeScript syntax that has runtime behavior, because Node's strip-only mode can only erase types. A parameter property is shorthand for assigning `this.db = db` in the constructor, so `tsc` reports TS1294 there, and Node 26 refuses the same line with ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX."
+        why_not:
+          - type: ul
+            items:
+              - A) A method signature inside an interface is pure type information and erases completely.
+              - B) `as const` is a type assertion; erasing it leaves a valid array literal.
+              - D) A type predicate is a return-type annotation; the function body is plain JavaScript.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc -p .   # erasableSyntaxOnly
+              src/repo.ts(10,15): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+              (exit 1)
+              $ node src/main.ts   # node:26
+              file:///w/src/repo.ts:10
+              export class UserRepo {
+                constructor(private readonly db: Db) {}
+                                             ^^^^^^
+
+              SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript parameter property is not supported in strip-only mode
+          - type: p
+            text: tsc Version 7.0.2; node:26, v26.10.0
+  - op: put
+    id: typescript-L3-01-strict-module-config-q12
+    base: new
+    question:
+      id: typescript-L3-01-strict-module-config-q12
+      lesson_id: typescript-L3-01-strict-module-config
+      format: cloze-config
+      status: verified
+      difficulty: 4
+      tags:
+        - rewrite-relative-import-extensions
+        - type-stripping
+        - emit
+      source: https://www.typescriptlang.org/tsconfig/#rewriteRelativeImportExtensions
+      last_verified: '2026-10-01'
+      stem: "Source files import `./db.ts` so `node src/main.ts` runs on Node 26; the build's `tsc -p .` reports TS5097 but still emits, and `node dist/main.js` fails with `ERR_MODULE_NOT_FOUND: Cannot find module '/w/dist/db.ts'`. Fill the option that lets the same source run in place and also build, with no error, a `dist/` that runs."
+      body:
+        config:
+          - type: code
+            lang: json
+            text: |-
+              {
+                "compilerOptions": {
+                  "module": "nodenext",
+                  "rootDir": "src",
+                  "outDir": "dist",
+                  "____": true
+                },
+                "include": ["src"]
+              }
+          - type: code
+            lang: ts
+            text: |-
+              // src/main.ts
+              import { dsn } from "./db.ts";
+
+              console.log(`connecting to ${dsn}`);
+      answer:
+        accepted:
+          - rewriteRelativeImportExtensions
+        text: '`rewriteRelativeImportExtensions`'
+      reveal:
+        why: Node's type stripping needs the real `.ts` specifier, while the emitted JavaScript needs `.js`. `rewriteRelativeImportExtensions` (TypeScript 5.7) rewrites a relative `.ts`, `.tsx`, `.mts` or `.cts` specifier to its JavaScript extension in the output and also permits the `.ts` import, so one source serves both. `allowImportingTsExtensions` alone is rejected with TS5096 once `tsc` emits, because it never rewrites the path.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc -p .   # no extension option
+              src/main.ts(1,21): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+              (exit 2)
+              $ node dist/main.js
+              Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/w/dist/db.ts' imported from /w/dist/main.js
+              $ tsc -p .   # allowImportingTsExtensions
+              tsconfig.json(6,35): error TS5096: Option 'allowImportingTsExtensions' can only be used when one of 'noEmit', 'emitDeclarationOnly', or 'rewriteRelativeImportExtensions' is set.
+              (exit 2)
+              $ tsc -p .   # rewriteRelativeImportExtensions
+              (exit 0)
+              $ cat dist/main.js
+              import { dsn } from "./db.js";
+              console.log(`connecting to ${dsn}`);
+              $ node dist/main.js && node src/main.ts
+              connecting to postgres://localhost/jobs
+              connecting to postgres://localhost/jobs
+          - type: p
+            text: tsc Version 7.0.2; node:26, v26.10.0
+  - op: lesson
+    id: typescript-L3-01-strict-module-config
+    base: 2d1fc921b9a8da7062e584b4da8aa98dbf9a879633fabee370bd15a3eb50970c
+    lesson:
+      id: typescript-L3-01-strict-module-config
+      track: typescript
+      domain: compiler-and-config
+      level: L3
+      title: Strict flags, module and moduleResolution in TS 7
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: TypeScript 7.0.2

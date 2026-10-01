@@ -1,0 +1,628 @@
+id: cs-20261001-1242-nodejs-l2-01
+author: abdelwahab
+reason: Author nodejs-L2-01-stream-backpressure pilot (ADR-0018)
+created: '2026-10-01T12:42:23Z'
+entries:
+  - op: put
+    id: nodejs-L2-01-stream-backpressure-q01
+    base: new
+    question:
+      id: nodejs-L2-01-stream-backpressure-q01
+      lesson_id: nodejs-L2-01-stream-backpressure
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - write-return-value
+        - highwatermark
+        - backpressure
+      source: https://nodejs.org/api/stream.html#writablewritechunk-encoding-callback
+      last_verified: '2026-10-01'
+      stem: Before refactoring an audit-log sink, you pin its backpressure contract in a unit test. What do the three `console.log` calls print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              import { Writable } from 'node:stream';
+
+              const out = new Writable({
+                highWaterMark: 5,
+                write(chunk, encoding, callback) {
+                  setTimeout(callback, 10);
+                },
+              });
+
+              console.log(out.write('abc'));
+              console.log(out.write('de'));
+              console.log(out.write('f'));
+      choices:
+        options:
+          A: '`true`, `true`, `false`'
+          B: '`true`, `false`, `false`'
+          C: '`true`, `false`, `true`'
+          D: '`true`, `true`, `true`'
+      answer:
+        key: B
+      reveal:
+        why: '`write()` returns `true` only while the buffered size is below `highWaterMark` "after admitting chunk", and the chunk handed to `write()` in the options still counts until its callback runs. `abc` leaves 3 of 5 buffered (`true`); `de` brings it to 5, which is not below 5 (`false`); `f` also gets `false`, because nothing drains before the first 10 ms timer fires.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `false` only once the buffer exceeds `highWaterMark`; reaching it is enough.
+              - C) Treats `false` as a one-off signal; every write returns `false` until the buffer falls below the mark.
+              - D) Leaves the chunk in flight out of the count; it stays in the buffered size until its callback runs.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              true
+              false
+              false
+          - type: p
+            text: docker `node:26` (v26.10.0, Linux aarch64).
+  - op: put
+    id: nodejs-L2-01-stream-backpressure-q02
+    base: new
+    question:
+      id: nodejs-L2-01-stream-backpressure-q02
+      lesson_id: nodejs-L2-01-stream-backpressure
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - ignored-backpressure
+        - memory-growth
+        - write-return-value
+      source: https://nodejs.org/api/stream.html#writablewritechunk-encoding-callback
+      last_verified: '2026-10-01'
+      stem: The export endpoint below ships to the mobile app, whose clients download far slower than the cursor yields its 200,000 order rows. What breaks?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              import http from 'node:http';
+
+              http.createServer(async (req, res) => {
+                res.setHeader('content-type', 'application/x-ndjson');
+                for await (const row of db.cursor('SELECT * FROM orders')) {
+                  res.write(JSON.stringify(row) + '\n');
+                }
+                res.end();
+              }).listen(8080);
+      choices:
+        options:
+          A: A full socket send buffer makes `res` emit `'error'`, so slow downloads fail partway through
+          B: Rows written while the buffer is over `highWaterMark` are dropped, so slow clients get a cut file
+          C: The loop is held while `res` is over `highWaterMark`, so the cursor stays open for each download
+          D: '`res.write()` queues every row the cursor yields, so process memory grows with each slow download'
+      answer:
+        key: D
+      reveal:
+        why: "`write()` never refuses a chunk: past `highWaterMark` it returns `false` and keeps queuing, and the docs warn that Node \"will buffer all written chunks until maximum memory usage occurs\". The loop ignores the return value, so rows pile up in `res` as fast as the cursor yields them. In the run, a client that was not reading got all 200,000 rows of about 1 KiB queued in under half a second: 193 MiB still buffered in `res`, RSS 287 MiB higher, and no `'error'` event."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects a slow reader to surface as an error; TCP flow control only stops the kernel accepting bytes, and Node keeps the rest in `res` (no `'error'` in the run).
+              - B) Expects the stream to shed data; every chunk is kept, and `false` only asks the caller to wait.
+              - C) Expects backpressure to hold the loop by itself; `write()` returns at once, and only code that checks its return value waits (the loop finished in 403 ms).
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              loop finished in 403 ms; 'error' events: 0
+              still buffered in res: 193 MiB; rss growth: 287 MiB
+          - type: p
+            text: docker `node:26` (v26.10.0, Linux aarch64); the handler above with an async generator of 200,000 rows of about 1 KiB in place of `db.cursor()`, requested by a raw `net` client that paused its socket and did not read.
+  - op: put
+    id: nodejs-L2-01-stream-backpressure-q03
+    base: new
+    question:
+      id: nodejs-L2-01-stream-backpressure-q03
+      lesson_id: nodejs-L2-01-stream-backpressure
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - drain
+        - backpressure
+        - events-once
+      source: https://nodejs.org/api/stream.html#event-drain
+      last_verified: '2026-10-01'
+      stem: A PR makes the export loop below pause whenever `write()` returns `false`. Fill the event name it awaits.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              import { Writable } from 'node:stream';
+              import { once } from 'node:events';
+
+              // stands in for `res` on a slow mobile link: one chunk per millisecond
+              const res = new Writable({ write(chunk, enc, cb) { setTimeout(cb, 1); } });
+
+              for (let id = 0; id < 5_000; id++) {
+                if (!res.write(JSON.stringify({ id, note: 'x'.repeat(1000) }) + '\n')) {
+                  await once(res, '____');
+                }
+              }
+              res.end();
+      answer:
+        accepted:
+          - drain
+        text: '`drain`'
+      reveal:
+        why: "After `write()` returns `false`, the writable emits `'drain'` once the buffered chunks have been handed to the sink, \"when it is appropriate to resume writing data to the stream\". Awaiting it holds the loop, so about one `highWaterMark` of rows sits in memory at a time: the run peaked at 64.9 KiB buffered."
+        verified_output:
+          - type: code
+            lang:
+            text: 'peak buffered KiB: 64.9 | rss growth MiB: 8'
+          - type: p
+            text: docker `node:26` (v26.10.0, Linux aarch64); blank filled with `drain`, peak `writableLength` and RSS growth logged around the loop.
+  - op: put
+    id: nodejs-L2-01-stream-backpressure-q04
+    base: new
+    question:
+      id: nodejs-L2-01-stream-backpressure-q04
+      lesson_id: nodejs-L2-01-stream-backpressure
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - highwatermark
+        - defaults
+        - version-change
+      min_version: Node 22
+      source: https://nodejs.org/api/stream.html#streamgetdefaulthighwatermarkobjectmode
+      last_verified: '2026-10-01'
+      stem: A PR sizes upload chunks to match a plain `Writable`'s default write buffer. What does this print in `node:26` on Linux?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              import { Writable } from 'node:stream';
+
+              const sink = new Writable({ write(chunk, encoding, callback) { callback(); } });
+              console.log(sink.writableHighWaterMark);
+      choices:
+        options:
+          A: '`16384`'
+          B: '`16`'
+          C: '`65536`'
+          D: '`64`'
+      answer:
+        key: C
+      reveal:
+        why: A stream built without a `highWaterMark` option takes `stream.getDefaultHighWaterMark(false)`, which since v22.0.0 is 65536 (64 KiB) for byte streams on non-Windows platforms and 16384 on Windows. The backpressure guide on nodejs.org/learn still quotes the older 16 KiB. `stream.setDefaultHighWaterMark()` changes the process-wide default when code depends on a specific value.
+        why_not:
+          - type: ul
+            items:
+              - A) The byte default before Node 22, still quoted by the backpressure guide and still the default on Windows.
+              - B) Reads the threshold as a count of chunks; a byte stream counts bytes.
+              - D) Reads the threshold as a count of KiB; a byte stream counts bytes.
+        verified_output:
+          - type: code
+            lang:
+            text: '65536'
+          - type: p
+            text: docker `node:26` (v26.10.0, Linux aarch64).
+  - op: put
+    id: nodejs-L2-01-stream-backpressure-q05
+    base: new
+    question:
+      id: nodejs-L2-01-stream-backpressure-q05
+      lesson_id: nodejs-L2-01-stream-backpressure
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - objectmode
+        - highwatermark
+        - buffering
+      source: https://nodejs.org/api/stream.html#buffering
+      last_verified: '2026-10-01'
+      stem: A heap snapshot of a stuck export shows an object-mode Readable of 2 MiB row batches piped into a writer whose insert hangs without calling back. With default options, how much sits in the Readable's own buffer?
+      choices:
+        options:
+          A: 'About 2 MiB: one batch, because `highWaterMark` counts bytes in object mode too'
+          B: 'About 32 MiB: 16 batches, because `highWaterMark` counts objects in object mode'
+          C: It grows until the heap runs out, because object mode skips the `highWaterMark` check
+          D: 'Nothing: `pipe()` paused the Readable, and a paused Readable stops calling `_read()`'
+      answer:
+        key: B
+      reveal:
+        why: "In object mode \"the highWaterMark specifies a total number of objects\", and `stream.getDefaultHighWaterMark(true)` is 16. When the writer stops accepting, `pipe()` pauses the source, which stops the flow of `'data'` but not reading: `_read()` keeps refilling the buffer until it holds 16 objects, so 16 x 2 MiB = 32 MiB waits there."
+        why_not:
+          - type: ul
+            items:
+              - A) Applies byte counting to object mode; there each pushed object counts as 1.
+              - C) Expects object mode to drop the threshold; it keeps one, with a default of 16 objects.
+              - D) Confuses paused with stopped; a paused Readable still fills its buffer up to `highWaterMark`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              readableHighWaterMark: 16
+              batches in the Readable buffer: 16 (32 MiB)
+              batches made: 17 in the writer: 1
+          - type: p
+            text: 'docker `node:26` (v26.10.0, Linux aarch64); an object-mode Readable with default options pushing 2 MiB objects, piped into an object-mode Writable (`highWaterMark: 1`) whose `write()` never calls back, state logged after 200 ms.'
+  - op: put
+    id: nodejs-L2-01-stream-backpressure-q06
+    base: new
+    question:
+      id: nodejs-L2-01-stream-backpressure-q06
+      lesson_id: nodejs-L2-01-stream-backpressure
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - async-iteration
+        - destroy
+        - for-await
+      source: https://nodejs.org/api/stream.html#readablesymbolasynciterator
+      last_verified: '2026-10-01'
+      stem: A CSV import reads the header with `readHeader()`, then loops over the same stream for the rows. What does the script print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              import { Readable } from 'node:stream';
+
+              const upload = Readable.from(['id,name\n', '1,Ada\n', '2,Grace\n']);
+
+              async function readHeader(stream) {
+                for await (const chunk of stream) return chunk.trim();
+              }
+
+              console.log(await readHeader(upload));
+              try {
+                for await (const row of upload) console.log('row', row.trim());
+              } catch (err) {
+                console.log(err.name);
+              }
+      choices:
+        options:
+          A: '`id,name`, then `row 1,Ada` and `row 2,Grace`'
+          B: '`id,name`, then `row id,name` and both of the data rows'
+          C: '`id,name`, then `AbortError` from the second loop'
+          D: '`id,name`, then the loop ends with no rows or error'
+      answer:
+        key: C
+      reveal:
+        why: Leaving a `for await` loop over a stream "with a break, return, or a throw" destroys the stream, so `readHeader()` took the first chunk and tore `upload` down. The second loop then iterates a destroyed stream and rejects with the error it was destroyed with, an `AbortError`. Read the header inside the one loop that reads the rows.
+        why_not:
+          - type: ul
+            items:
+              - A) Treats `return` as a pause; leaving the loop destroys the stream instead.
+              - B) Expects each `for await` to restart the source; a stream is consumed once.
+              - D) Expects a destroyed stream to look ended; the second loop rejects with the destroy error.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              id,name
+              AbortError
+          - type: p
+            text: docker `node:26` (v26.10.0, Linux aarch64); `node:24` (v24.21.0) printed the same `AbortError`.
+  - op: put
+    id: nodejs-L2-01-stream-backpressure-q07
+    base: new
+    question:
+      id: nodejs-L2-01-stream-backpressure-q07
+      lesson_id: nodejs-L2-01-stream-backpressure
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - pipe-vs-pipeline
+        - fd-leak
+        - error-propagation
+      source: https://nodejs.org/api/stream.html#readablepipedestination-options
+      last_verified: '2026-10-01'
+      stem: A nightly job calls `convert()` on 200 CSV files, and on nights with malformed files the process's open file descriptors grow by two per bad file. Which change stops the growth?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              import { createReadStream, createWriteStream } from 'node:fs';
+
+              function convert(path, log) {
+                const out = path + '.ndjson';
+                const parse = csvToNdjson(); // a Transform that errors on a malformed row
+                parse.on('error', (err) => log.warn(path, err.message));
+                createReadStream(path).pipe(parse).pipe(createWriteStream(out));
+              }
+      choices:
+        options:
+          A: '`pipeline(createReadStream(path), parse, createWriteStream(out), cb)`, so all three close'
+          B: '`{ end: true }` on both `.pipe()` calls, so the writer is ended when the parser fails'
+          C: "`parse.destroy()` inside the `'error'` listener, so the failure travels down the whole chain"
+          D: '`createWriteStream(out, { autoClose: true })`, so the writer fd is released on failure'
+      answer:
+        key: A
+      reveal:
+        why: '`.pipe()` does not propagate errors: "if the Readable stream emits an error during processing, the Writable destination is not closed automatically", and the source is only unpiped, so the read and the write fd both stay open. `pipeline()` destroys every stream in the chain when one fails and hands the error to its callback. In the run, 200 malformed files left 400 fds open with the original code and with B, C and D, and none with `pipeline`.'
+        why_not:
+          - type: ul
+            items:
+              - "B) `end: true` is already the default and acts only on the source's `'end'`, which a failed chain never reaches."
+              - C) The parser is already destroyed by its own error (`autoDestroy`); destroying it again does not reach the other two streams.
+              - D) `autoClose` is already `true` and closes the fd only after the writer itself finishes or errors.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              original: fds still open after 200 malformed files: 400
+              A: fds still open after 200 malformed files: 0
+              B: fds still open after 200 malformed files: 400
+              C: fds still open after 200 malformed files: 400
+              D: fds still open after 200 malformed files: 400
+          - type: p
+            text: docker `node:26` (v26.10.0, Linux aarch64); each variant run on 200 files whose Transform fails on the first chunk, entries in `/proc/self/fd` counted before and 500 ms after.
+  - op: put
+    id: nodejs-L2-01-stream-backpressure-q08
+    base: new
+    question:
+      id: nodejs-L2-01-stream-backpressure-q08
+      lesson_id: nodejs-L2-01-stream-backpressure
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - stream-promises
+        - pipeline
+        - callback-api
+      source: https://nodejs.org/api/stream.html#streampipelinesource-transforms-destination-callback
+      last_verified: '2026-10-01'
+      stem: A PR replaces `.pipe()` with `await pipeline(...)` in the report job. What does the job print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              import { pipeline } from 'node:stream';
+              import { createReadStream, createWriteStream } from 'node:fs';
+              import { createGzip } from 'node:zlib';
+
+              try {
+                await pipeline(createReadStream('report.csv'), createGzip(), createWriteStream('report.csv.gz'));
+                console.log('compressed');
+              } catch (err) {
+                console.log(err.code);
+              }
+      choices:
+        options:
+          A: '`compressed`, once `report.csv.gz` is fully written'
+          B: '`compressed`, while `report.csv.gz` is still being written'
+          C: '`ERR_MISSING_ARGS`, and `report.csv.gz` stays empty'
+          D: '`ERR_INVALID_ARG_TYPE`, and `report.csv.gz` stays empty'
+      answer:
+        key: D
+      reveal:
+        why: '`pipeline` from `node:stream` is the callback form: its last argument must be a function, and since v18.0.0 an invalid callback "throws ERR_INVALID_ARG_TYPE". The throw is synchronous, so nothing is piped and the already-created write stream leaves an empty file. The awaitable form is `pipeline` from `node:stream/promises`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Assumes the `node:stream` export returns a promise; that is the `node:stream/promises` export.
+              - B) Expects `await` on a returned stream to resolve early; the call throws before returning anything.
+              - C) `ERR_MISSING_ARGS` is thrown for a pipeline with fewer than two streams; a non-function last argument is a type error.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              ERR_INVALID_ARG_TYPE
+              report.csv.gz size: 0
+          - type: p
+            text: docker `node:26` (v26.10.0, Linux aarch64); `report.csv` written first, file size checked by a second script; a one-stream `pipeline(readable, cb)` threw `ERR_MISSING_ARGS` in the same container.
+  - op: put
+    id: nodejs-L2-01-stream-backpressure-q09
+    base: new
+    question:
+      id: nodejs-L2-01-stream-backpressure-q09
+      lesson_id: nodejs-L2-01-stream-backpressure
+      format: cloze-config
+      status: verified
+      difficulty: 2
+      tags:
+        - abort-signal
+        - pipeline
+        - timeouts
+      source: https://nodejs.org/api/stream.html#streampipelinesource-transforms-destination-options
+      last_verified: '2026-10-01'
+      stem: The nightly export must give up after 30 seconds instead of hanging on a stalled upload. Fill the option that makes `pipeline` destroy all three streams and reject when the timer fires.
+      body:
+        config:
+          - type: code
+            lang: js
+            text: |-
+              import { pipeline } from 'node:stream/promises';
+
+              const deadline = AbortSignal.timeout(30_000);
+              await pipeline(exportRows, createGzip(), createWriteStream('export.ndjson.gz'), {
+                ____: deadline,
+              });
+      answer:
+        accepted:
+          - signal
+        text: '`signal`'
+      reveal:
+        why: The promise form of `pipeline` takes an `AbortSignal` as `signal` in its options object, and "when the signal is aborted, destroy will be called on the underlying pipeline, with an AbortError". In the run, a 300 ms deadline under `signal` rejected the pipeline with code `ABORT_ERR` and destroyed the gzip and file streams; under any other key it was ignored. A generator source receives the signal as `{ signal }` and should pass it to its own awaits, or the pipeline never completes.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              signal: rejected after ~300 ms with code ABORT_ERR; gzip destroyed: true, file destroyed: true
+              abortSignal: completed after ~1500 ms, deadline ignored
+              timeout: completed after ~1500 ms, deadline ignored
+              abort: completed after ~1500 ms, deadline ignored
+          - type: p
+            text: docker `node:26` (v26.10.0, Linux aarch64); `AbortSignal.timeout(300)` in place of 30 s, the blank filled with each key in turn, `exportRows` an async generator yielding one row per 100 ms for 1.5 s.
+  - op: put
+    id: nodejs-L2-01-stream-backpressure-q10
+    base: new
+    question:
+      id: nodejs-L2-01-stream-backpressure-q10
+      lesson_id: nodejs-L2-01-stream-backpressure
+      format: order-steps
+      status: verified
+      difficulty: 3
+      tags:
+        - pipeline
+        - stream-events
+        - finish-close
+      source: https://nodejs.org/api/stream.html#streampipelinesource-transforms-destination-callback
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Before approving a test that reads `out.csv` straight after the `await` below, a reviewer wants the order of events. Put the four in the order they occur.
+        - type: code
+          lang: js
+          text: |-
+            import { pipeline } from 'node:stream/promises';
+            import { createReadStream, createWriteStream, readFileSync } from 'node:fs';
+
+            const src = createReadStream('in.csv');
+            const dest = createWriteStream('out.csv');
+            await pipeline(src, dest);
+            const report = readFileSync('out.csv', 'utf8');
+      choices:
+        steps:
+          A: "`dest` emits `'close'`"
+          B: "`src` emits `'end'`"
+          C: '`await pipeline(src, dest)` resumes'
+          D: "`dest` emits `'finish'`"
+      answer:
+        sequence: B, D, A, C
+        text: "`src` emits `'end'`, `dest` emits `'finish'`, `dest` emits `'close'`, then the `await` resumes, so the file is complete and closed when `readFileSync` runs."
+      reveal:
+        why: "`pipeline` ends the destination when the source emits `'end'`; `'finish'` follows once the data is flushed, and the write stream then closes its fd and emits `'close'`. Since v14.0.0 `pipeline` \"will wait for the 'close' event before invoking the callback\", and the promise form resolved at the same point in the run, so reading the file right after the `await` is safe."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              src 'end'
+              dest 'finish'
+              dest 'close'
+              await pipeline resumed; out.csv = "id,total\n1,10\n"
+          - type: p
+            text: docker `node:26` (v26.10.0, Linux aarch64); listeners for `'end'`, `'finish'` and `'close'` added before the `await`, run three times with the same order.
+  - op: put
+    id: nodejs-L2-01-stream-backpressure-q11
+    base: new
+    question:
+      id: nodejs-L2-01-stream-backpressure-q11
+      lesson_id: nodejs-L2-01-stream-backpressure
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - async-handlers
+        - data-event
+        - backpressure
+      source: https://nodejs.org/api/events.html#capture-rejections-of-promises
+      last_verified: '2026-10-01'
+      stem: A teammate points the import below at the 100,000-row production file instead of the 1,000-row fixture, and the database pool has 10 connections. What breaks?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const rows = parseCsv(createReadStream('orders.csv')); // object-mode Readable of rows
+
+              rows.on('data', async (row) => {
+                await db.query('INSERT INTO orders VALUES ($1, $2)', [row.id, row.total]);
+              });
+              rows.on('end', () => console.log('import done'));
+      choices:
+        options:
+          A: The stream emits the next row without waiting for each insert, so queries pile up on the pool
+          B: Each `'data'` event waits for the previous handler's promise, so inserts run one at a time
+          C: The handlers run on libuv's thread pool, so at most 4 inserts overlap at any one time
+          D: A rejected insert emits `'error'` on the stream, which destroys it and stops the import there
+      answer:
+        key: A
+      reveal:
+        why: "An emitter calls listeners synchronously and \"any values returned by the called listeners are ignored and discarded\", so the async handler's promise applies no backpressure: the stream keeps emitting as fast as it reads, and `'end'` prints `import done` while inserts are still queued. In the run, 1,000 rows put all 1,000 inserts in flight at once. A `for await (const row of rows)` loop around the `await db.query(...)` makes the stream wait for each insert."
+        why_not:
+          - type: ul
+            items:
+              - B) Expects `emit()` to await the handler; the returned promise is discarded.
+              - C) Puts listeners on libuv's thread pool; they run on the main thread, and the pool serves `fs`, `dns.lookup()`, `crypto` and `zlib` work.
+              - D) Expects the handler's rejection to reach the stream; with `captureRejections` off by default it is an unhandled rejection.
+        verified_output:
+          - type: code
+            lang:
+            text: "'end' emitted; inserts still running: 1000; peak concurrent inserts: 1000"
+          - type: p
+            text: docker `node:26` (v26.10.0, Linux aarch64); `Readable.from()` of 1,000 rows in place of the CSV parser, `db.query` a stub that counts calls in flight and resolves after 20 ms.
+  - op: put
+    id: nodejs-L2-01-stream-backpressure-q12
+    base: new
+    question:
+      id: nodejs-L2-01-stream-backpressure-q12
+      lesson_id: nodejs-L2-01-stream-backpressure
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - pipeline
+        - http-response
+        - destroy-on-error
+      source: https://nodejs.org/api/stream.html#streampipelinesource-transforms-destination-callback
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Clients of the download route below get a closed socket (`fetch failed`, `other side closed`) instead of the 404 body when the file is missing. Why?
+        - type: code
+          lang: js
+          text: |-
+            const server = http.createServer((req, res) => {
+              pipeline(createReadStream('/data/missing.pdf'), res, (err) => {
+                if (err) {
+                  res.statusCode = 404;
+                  res.end('file not found');
+                }
+              });
+            });
+      choices:
+        options:
+          A: '`pipeline` sent `200` headers when it attached `res`, so the late `404` status is refused'
+          B: The read stream's `'error'` has no listener, so the process crashes and drops the socket
+          C: '`pipeline` destroyed `res` when the read stream failed, so the 404 goes to a dead socket'
+          D: '`fetch` turns every `404` response into a network error and rejects instead of resolving'
+      answer:
+        key: C
+      reveal:
+        why: "`pipeline` \"will call `stream.destroy(err)` on all streams\" that have not finished, and `res` is one of them, so the socket is closed before the callback runs; the docs warn the message \"can't be sent once `pipeline` already destroyed the socket\". The error response has to be decided before `res` joins the pipeline, for example by opening the file first."
+        why_not:
+          - type: ul
+            items:
+              - A) Nothing was written before the read failed, so no headers went out; the socket was destroyed instead.
+              - B) `pipeline` attaches its own error handling and passes the error to the callback; the process stays up.
+              - D) `fetch` resolves on a 404 with `ok` set to `false`; a plain 404 route returned its body in the run.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              TypeError fetch failed | UND_ERR_SOCKET other side closed
+              plain 404 via fetch: 404 false file not found
+          - type: p
+            text: docker `node:26` (v26.10.0, Linux aarch64); the route above plus a `fetch` client in one script, then a route that only sends the 404, fetched the same way.
+  - op: lesson
+    id: nodejs-L2-01-stream-backpressure
+    base: daa60a0dc651d403a1ccc731601a69afda59a847fc8906c95cf13fcada254685
+    lesson:
+      id: nodejs-L2-01-stream-backpressure
+      track: nodejs
+      domain: streams-and-io
+      level: L2
+      title: Backpressure, pipeline and highWaterMark
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26

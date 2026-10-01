@@ -1,0 +1,59 @@
+id: cs-20261001-1238-nodejs-track
+author: abdelwahab
+reason: 'ADR-0018: add nodejs tool track (Node 26, held) and its 3 pilot lesson rows'
+created: '2026-10-01T12:38:26Z'
+entries:
+  - op: track
+    id: nodejs
+    base: new
+    track:
+      slug: nodejs
+      held: true
+      version_pin: Node 26
+      domain_weights:
+        async-and-event-loop: 20
+        streams-and-io: 18
+        modules-and-packages: 18
+        process-and-lifecycle: 14
+        http-and-networking: 12
+        diagnostics-and-performance: 10
+        runtime-tooling: 8
+  - op: lesson
+    id: nodejs-L1-01-event-loop-ordering
+    base: new
+    lesson:
+      id: nodejs-L1-01-event-loop-ordering
+      track: nodejs
+      domain: async-and-event-loop
+      level: L1
+      title: nextTick, microtasks, setImmediate and timers
+      status: planned
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: lesson
+    id: nodejs-L2-01-stream-backpressure
+    base: new
+    lesson:
+      id: nodejs-L2-01-stream-backpressure
+      track: nodejs
+      domain: streams-and-io
+      level: L2
+      title: Backpressure, pipeline and highWaterMark
+      status: planned
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: lesson
+    id: nodejs-L3-01-esm-cjs-interop
+    base: new
+    lesson:
+      id: nodejs-L3-01-esm-cjs-interop
+      track: nodejs
+      domain: modules-and-packages
+      level: L3
+      title: ESM, CommonJS, require(esm) and exports conditions
+      status: planned
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26

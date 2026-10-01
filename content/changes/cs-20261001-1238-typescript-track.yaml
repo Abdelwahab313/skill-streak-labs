@@ -1,0 +1,59 @@
+id: cs-20261001-1238-typescript-track
+author: abdelwahab
+reason: 'ADR-0018: add typescript tool track (TypeScript 7.0.2, held) and its 3 pilot lesson rows'
+created: '2026-10-01T12:38:26Z'
+entries:
+  - op: track
+    id: typescript
+    base: new
+    track:
+      slug: typescript
+      held: true
+      version_pin: TypeScript 7.0.2
+      domain_weights:
+        js-semantics: 20
+        type-fundamentals: 18
+        narrowing-and-control-flow: 15
+        generics: 15
+        type-level: 12
+        compiler-and-config: 12
+        interop-and-declarations: 8
+  - op: lesson
+    id: typescript-L1-01-coercion-equality-this
+    base: new
+    lesson:
+      id: typescript-L1-01-coercion-equality-this
+      track: typescript
+      domain: js-semantics
+      level: L1
+      title: Coercion, equality and this binding
+      status: planned
+      target_q: 12
+      schema_version: 1
+      version_pin: TypeScript 7.0.2
+  - op: lesson
+    id: typescript-L2-01-discriminated-unions
+    base: new
+    lesson:
+      id: typescript-L2-01-discriminated-unions
+      track: typescript
+      domain: narrowing-and-control-flow
+      level: L2
+      title: Discriminated unions and never exhaustiveness
+      status: planned
+      target_q: 12
+      schema_version: 1
+      version_pin: TypeScript 7.0.2
+  - op: lesson
+    id: typescript-L3-01-strict-module-config
+    base: new
+    lesson:
+      id: typescript-L3-01-strict-module-config
+      track: typescript
+      domain: compiler-and-config
+      level: L3
+      title: Strict flags, module and moduleResolution in TS 7
+      status: planned
+      target_q: 12
+      schema_version: 1
+      version_pin: TypeScript 7.0.2

@@ -1,0 +1,660 @@
+id: cs-20261001-1252-nodejs-l1-01
+author: abdelwahab
+reason: Author nodejs-L1-01-event-loop-ordering pilot (ADR-0018)
+created: '2026-10-01T12:52:19Z'
+entries:
+  - op: put
+    id: nodejs-L1-01-event-loop-ordering-q01
+    base: new
+    question:
+      id: nodejs-L1-01-event-loop-ordering-q01
+      lesson_id: nodejs-L1-01-event-loop-ordering
+      format: predict-output
+      status: verified
+      difficulty: 1
+      tags:
+        - process-nexttick
+        - microtask-order
+        - commonjs
+      source: https://nodejs.org/api/process.html#when-to-use-queuemicrotask-vs-processnexttick
+      last_verified: '2026-10-01'
+      stem: You are reviewing a teammate's `worker.cjs`, which schedules four startup log lines as below. In what order do they print on Node 26?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // worker.cjs
+              setImmediate(() => console.log('immediate'));
+              Promise.resolve().then(() => console.log('promise'));
+              process.nextTick(() => console.log('nextTick'));
+              console.log('sync');
+      choices:
+        options:
+          A: '`sync`, `promise`, `nextTick`, `immediate`'
+          B: '`sync`, `nextTick`, `promise`, `immediate`'
+          C: '`sync`, `immediate`, `nextTick`, `promise`'
+          D: '`nextTick`, `sync`, `promise`, `immediate`'
+      answer:
+        key: B
+      reveal:
+        why: In a CommonJS file the main script runs to completion first; then Node drains the next tick queue, and "every time the 'next tick queue' is drained, the microtask queue is drained immediately after", which is where the promise job waits. `setImmediate` callbacks belong to the check phase of the event loop, and the loop only continues once both queues are empty.
+        why_not:
+          - type: ul
+            items:
+              - A) Lets the promise job outrank the tick queue; in a CommonJS script the tick queue is drained first and the microtask queue right after it.
+              - C) Reads `setImmediate` as "run now"; its callback waits for the check phase, after both queues have drained.
+              - D) Treats `process.nextTick` as a synchronous call; it only queues the callback until the running script returns.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              sync
+              nextTick
+              promise
+              immediate
+          - type: p
+            text: docker node:26, `node --version` v26.10.0, `node worker.cjs`.
+  - op: put
+    id: nodejs-L1-01-event-loop-ordering-q02
+    base: new
+    question:
+      id: nodejs-L1-01-event-loop-ordering-q02
+      lesson_id: nodejs-L1-01-event-loop-ordering
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - esm
+        - process-nexttick
+        - microtask-order
+      trap: true
+      source: https://nodejs.org/en/learn/asynchronous-work/understanding-setimmediate
+      last_verified: '2026-10-01'
+      stem: Your team's `report.mjs` schedules four log lines at module top level as below. In what order do they print on Node 26?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // report.mjs
+              setImmediate(() => console.log('immediate'));
+              process.nextTick(() => console.log('nextTick'));
+              Promise.resolve().then(() => console.log('promise'));
+              console.log('sync');
+      choices:
+        options:
+          A: '`sync`, `nextTick`, `promise`, `immediate`'
+          B: '`sync`, `promise`, `immediate`, `nextTick`'
+          C: '`sync`, `promise`, `nextTick`, `immediate`'
+          D: '`promise`, `sync`, `nextTick`, `immediate`'
+      answer:
+        key: C
+      reveal:
+        why: An ES module "being loaded is wrapped as an asynchronous operation, and thus the entire script is actually already in the promises microtask queue". A promise job queued by the module body joins the queue Node is already draining, so it runs before Node turns to the next tick queue; the tick callback still runs before the event loop continues to the check phase, so `immediate` stays last.
+        why_not:
+          - type: ul
+            items:
+              - A) Puts the tick queue ahead of the promise job; that needs Node to be outside the microtask queue, and an ES module body runs inside it.
+              - B) Takes "next tick" to mean the next loop iteration; tick callbacks run before the loop moves on to the check phase.
+              - D) A queued promise job never interrupts running code, so the synchronous `sync` line prints before any callback.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              sync
+              promise
+              nextTick
+              immediate
+          - type: p
+            text: docker node:26, `node --version` v26.10.0, `node report.mjs`; the same four lines in a `.cjs` file print `nextTick` before `promise`.
+  - op: put
+    id: nodejs-L1-01-event-loop-ordering-q03
+    base: new
+    question:
+      id: nodejs-L1-01-event-loop-ordering-q03
+      lesson_id: nodejs-L1-01-event-loop-ordering
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - settimeout-vs-setimmediate
+        - nondeterministic-order
+        - flaky-test
+      source: https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick#setimmediate-vs-settimeout
+      last_verified: '2026-10-01'
+      stem: A unit test calls `setTimeout(cb, 0)` and `setImmediate(cb)` at the top of a CommonJS test file and asserts the timeout runs first. It passes on your laptop and fails intermittently in CI; what makes the order vary?
+      choices:
+        options:
+          A: The 0 ms delay is 1 ms, and whether it has elapsed by the loop's first timers check depends on process speed
+          B: libuv runs the timers and check queues on separate threads, and which reaches the JS thread first depends on load
+          C: Node clamps a 0 ms timeout to 4 ms as browsers do, and whether the clamp applies depends on how busy the process is
+          D: A 0 ms timeout is queued as a microtask, and whether it beats the immediate depends on what else the queue holds
+      answer:
+        key: A
+      reveal:
+        why: A `setTimeout` delay below 1 "will be set to 1", and a timer runs only once that threshold has passed. Called from the main module, the loop may reach its first timers check before or after that millisecond, so "the order in which the two timers are executed is non-deterministic, as it is bound by the performance of the process". The test should not assert this order.
+        why_not:
+          - type: ul
+            items:
+              - B) Both callbacks run on the single JavaScript thread, one loop phase after another; the timers and check queues are never processed in parallel.
+              - C) Node has no 4 ms clamp; a delay below 1 is set to 1 ms, and browsers apply theirs only once a timeout has been nested 5 times.
+              - D) A timeout is a timers-phase callback, not a microtask, so it never competes in the microtask queue; that queue drains before the loop reaches any phase.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ for i in $(seq 200); do node order.cjs; done | sort | uniq -c
+                  192 immediate,timeout
+                    8 timeout,immediate
+          - type: p
+            text: docker node:26, `node --version` v26.10.0; `order.cjs` records which callback ran first and prints the order after 20 ms.
+  - op: put
+    id: nodejs-L1-01-event-loop-ordering-q04
+    base: new
+    question:
+      id: nodejs-L1-01-event-loop-ordering-q04
+      lesson_id: nodejs-L1-01-event-loop-ordering
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - settimeout-vs-setimmediate
+        - io-callback
+        - check-phase
+      source: https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick#setimmediate-vs-settimeout
+      last_verified: '2026-10-01'
+      stem: A teammate asks which of the two follow-ups scheduled in this upload handler's `fs.readFile` callback prints first. What does it print on Node 26?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const fs = require('node:fs');
+              const uploadPath = './upload.bin';
+
+              fs.readFile(uploadPath, () => {
+                setTimeout(() => console.log('timeout'), 0);
+                setImmediate(() => console.log('immediate'));
+              });
+      choices:
+        options:
+          A: '`timeout` then `immediate`, on every run'
+          B: either order, changing from run to run
+          C: '`timeout` first only if the read took over 1 ms'
+          D: '`immediate` then `timeout`, on every run'
+      answer:
+        key: D
+      reveal:
+        why: The `readFile` callback runs in the poll phase, and the loop's next stop is the check phase, where `setImmediate` callbacks run; timers come after it. So "if you move the two calls within an I/O cycle, the immediate callback is always executed first", whatever the timer's state, which is the main advantage of `setImmediate` over a 0 ms timeout.
+        why_not:
+          - type: ul
+            items:
+              - A) Assumes timers lead every iteration; after a poll-phase callback the loop reaches the check phase before it checks timers again.
+              - B) Describes the same two calls made from the main module, before the loop has started; inside an I/O callback the order is fixed.
+              - C) The read's duration does not matter; even with the timer already due, the check phase comes first.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ for i in $(seq 200); do node upload.cjs | tr '\n' ,; echo; done | sort | uniq -c
+                  200 immediate,timeout,
+          - type: p
+            text: docker node:26, `node --version` v26.10.0; `upload.bin` a 1 MiB file next to the script.
+  - op: put
+    id: nodejs-L1-01-event-loop-ordering-q05
+    base: new
+    question:
+      id: nodejs-L1-01-event-loop-ordering-q05
+      lesson_id: nodejs-L1-01-event-loop-ordering
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - event-loop-starvation
+        - process-nexttick
+        - setimmediate
+      source: https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick#understanding-processnexttick
+      last_verified: '2026-10-01'
+      stem: During the nightly recompute of 30 million rows, `GET /health` gets no answer until the batch is done. Which change lets the health check answer mid-batch?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const http = require('node:http');
+              const SIZE = 1000;
+
+              function recompute(rows, done) {
+                let i = 0;
+                (function chunk() {
+                  const end = Math.min(i + SIZE, rows.length);
+                  for (; i < end; i++) rows[i] = Math.sqrt(rows[i]);
+                  if (i < rows.length) process.nextTick(chunk); // yield between chunks
+                  else done();
+                })();
+              }
+
+              http.createServer((req, res) => res.end('ok')).listen(3000);
+              recompute(new Float64Array(30_000_000).fill(2), () => console.log('batch done'));
+      choices:
+        options:
+          A: replace the marked call with `queueMicrotask(chunk)`
+          B: make `recompute` async and `await null` after each chunk
+          C: keep `process.nextTick(chunk)` and set `SIZE` to 100
+          D: replace the marked call with `setImmediate(chunk)`
+      answer:
+        key: D
+      reveal:
+        why: Every `process.nextTick` callback runs before the event loop continues, and a tick queued from a tick joins the same drain, so "recursive process.nextTick() calls" keep the loop from reaching the poll phase where the health request waits. `setImmediate` queues the next chunk for the check phase instead, so each loop iteration passes through poll and answers waiting requests between chunks.
+        why_not:
+          - type: ul
+            items:
+              - A) The microtask queue is drained right after the tick queue, before the loop continues, so the loop still never reaches poll.
+              - B) `await` resumes the function as a promise job, so each chunk starts from the microtask queue and the loop still never reaches poll.
+              - C) Smaller chunks only shorten each tick; the tick queue still drains to the end before the loop moves on.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              process.nextTick(chunk):
+               114 ms  batch done
+               117 ms  health 200
+              A, queueMicrotask(chunk):
+                74 ms  batch done
+                77 ms  health 200
+              B, async recompute with await null after each chunk:
+               293 ms  batch done
+               311 ms  health 200
+              C, process.nextTick(chunk) with SIZE 100:
+               137 ms  batch done
+               142 ms  health 200
+              D, setImmediate(chunk):
+                26 ms  health 200
+               110 ms  batch done
+          - type: p
+            text: docker node:26, `node --version` v26.10.0; the same `recompute` with the marked call swapped per run (for B rewritten as an `async` loop ending each chunk with `await null`), the server on an ephemeral port, and one `GET /health` sent from the same process just before the batch starts.
+  - op: put
+    id: nodejs-L1-01-event-loop-ordering-q06
+    base: new
+    question:
+      id: nodejs-L1-01-event-loop-ordering-q06
+      lesson_id: nodejs-L1-01-event-loop-ordering
+      format: order-steps
+      status: verified
+      difficulty: 2
+      tags:
+        - event-loop-phases
+        - libuv
+      source: https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick#phases-overview
+      last_verified: '2026-10-01'
+      stem: You are sketching the Node 26 event loop for a new teammate. Starting from the timers phase, put these five phases in the order the loop runs them before it returns to timers.
+      choices:
+        steps:
+          A: 'poll: retrieve new I/O events and run their callbacks'
+          B: "close callbacks: handlers such as `socket.on('close', ...)`"
+          C: 'timers: callbacks from `setTimeout` and `setInterval`'
+          D: 'check: callbacks from `setImmediate`'
+          E: 'pending callbacks: I/O callbacks deferred to the next iteration'
+      answer:
+        sequence: C, E, A, D, B
+        text: C, E, A, D, B
+      reveal:
+        why: "The docs' diagram runs timers, pending callbacks, idle/prepare (internal only), poll, check, close callbacks and back to timers. Since libuv 1.45.0 (Node.js 20) an iteration starts at pending callbacks and ends with timers, plus one timers pass before the loop starts, but the cycle is the same. Check sits right after poll by design: `setImmediate` exists to run \"once the current poll phase completes\"."
+  - op: put
+    id: nodejs-L1-01-event-loop-ordering-q07
+    base: new
+    question:
+      id: nodejs-L1-01-event-loop-ordering-q07
+      lesson_id: nodejs-L1-01-event-loop-ordering
+      format: what-breaks
+      status: verified
+      difficulty: 1
+      tags:
+        - eventemitter
+        - synchronous-emit
+        - constructor
+      source: https://nodejs.org/api/events.html#emitteremiteventname-args
+      last_verified: '2026-10-01'
+      stem: A teammate's `JobQueue` announces `ready` from its constructor, and the startup code subscribes right after creating it. What happens when this runs on Node 26?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const EventEmitter = require('node:events');
+
+              class JobQueue extends EventEmitter {
+                constructor() {
+                  super();
+                  this.emit('ready');
+                }
+              }
+
+              const queue = new JobQueue();
+              queue.on('ready', () => console.log('queue ready'));
+              setImmediate(() => console.log('startup done'));
+      choices:
+        options:
+          A: it prints `startup done` and nothing else
+          B: it prints `queue ready`, then `startup done`
+          C: it prints `startup done`, then `queue ready`
+          D: it throws at `new JobQueue()`, before any output
+      answer:
+        key: A
+      reveal:
+        why: "`emit()` \"synchronously calls each of the listeners registered for the event\" at the moment it is called, and inside the constructor no listener exists yet, so the event reaches nobody and `emit` returns `false`. The `on` call registers afterwards and nothing emits again. The Node docs' event-loop guide fixes this by deferring the emit until the constructor has returned and the caller has subscribed."
+        why_not:
+          - type: ul
+            items:
+              - B) Expects the emitter to hold the event until someone subscribes; an emitter keeps no backlog of past events.
+              - C) Expects `emit` to be queued for a later turn of the loop; it runs the registered listeners synchronously, here none.
+              - D) Only an `'error'` event with no listener throws; any other event with no listener just returns `false`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              startup done
+              --- separate check: new EventEmitter(), emit('ready') with no listener, then emit('error', new Error('boom')):
+              emit ready with no listener returned false
+              emit error with no listener threw: boom
+          - type: p
+            text: docker node:26, `node --version` v26.10.0.
+  - op: put
+    id: nodejs-L1-01-event-loop-ordering-q08
+    base: new
+    question:
+      id: nodejs-L1-01-event-loop-ordering-q08
+      lesson_id: nodejs-L1-01-event-loop-ordering
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - setimmediate
+        - process-nexttick
+        - check-phase
+      source: https://nodejs.org/en/blog/release/v11.0.0
+      last_verified: '2026-10-01'
+      stem: A logging library flushes its buffers with `setImmediate`, and the first flush schedules an acknowledgement with `process.nextTick`. When does `ack 1` print on Node 26?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              setImmediate(() => {
+                console.log('flush 1');
+                process.nextTick(() => console.log('ack 1'));
+                console.log('flush 1 done');
+              });
+              setImmediate(() => console.log('flush 2'));
+      choices:
+        options:
+          A: inside `flush 1`, between `flush 1` and `flush 1 done`
+          B: after `flush 1 done` and before `flush 2`
+          C: after `flush 2`, once the whole check queue has run
+          D: in the next loop iteration, after the timers phase
+      answer:
+        key: B
+      reveal:
+        why: The tick queue "is fully drained after the current operation on the JavaScript stack runs to completion and before the event loop is allowed to continue", and since Node.js 11.0.0 the "nextTick queue will be run after each immediate and timer". So `ack 1` runs as soon as the first immediate callback returns, before the check phase moves on to `flush 2`.
+        why_not:
+          - type: ul
+            items:
+              - A) Treats `process.nextTick` as a synchronous call; it queues the callback until the running function returns.
+              - C) Describes Node.js 10 and earlier, where ticks waited for the whole immediate queue; they now drain after each callback.
+              - D) Reads "next tick" as the next loop iteration; the tick queue drains before the loop is allowed to continue.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              flush 1
+              flush 1 done
+              ack 1
+              flush 2
+          - type: p
+            text: docker node:26, `node --version` v26.10.0, run as a `.cjs` file.
+  - op: put
+    id: nodejs-L1-01-event-loop-ordering-q09
+    base: new
+    question:
+      id: nodejs-L1-01-event-loop-ordering-q09
+      lesson_id: nodejs-L1-01-event-loop-ordering
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - setimmediate
+        - nested-immediate
+        - check-phase
+      source: https://nodejs.org/api/timers.html#setimmediatecallback-args
+      last_verified: '2026-10-01'
+      stem: A sender re-queues a busy send with `setImmediate` and starts a 0 ms metric timer; the next send burns 5 ms of CPU. In what order do the lines print on Node 26?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              setImmediate(() => {
+                console.log('send A: busy');
+                setImmediate(() => console.log('send A: retry'));
+                setTimeout(() => console.log('metric timer'), 0);
+              });
+              setImmediate(() => {
+                console.log('send B');
+                const end = Date.now() + 5;
+                while (Date.now() < end) {} // 5 ms of work
+              });
+      choices:
+        options:
+          A: '`send A: busy`, `send A: retry`, `send B`, `metric timer`'
+          B: '`send A: busy`, `send B`, `send A: retry`, `metric timer`'
+          C: '`send A: busy`, `send B`, `metric timer`, `send A: retry`'
+          D: '`send A: busy`, `metric timer`, `send B`, `send A: retry`'
+      answer:
+        key: C
+      reveal:
+        why: '"If an immediate timer is queued from inside an executing callback, that timer will not be triggered until the next event loop iteration": the check phase runs only the callbacks queued when it started. After `send B` the loop passes close callbacks and reaches the timers phase, where the 0 ms timer is due because `send B` took 5 ms, and only the next check phase runs the retry.'
+        why_not:
+          - type: ul
+            items:
+              - A) Runs the re-queued immediate at once, the way a tick would; an immediate queued during the check phase waits for the next iteration.
+              - B) Has the check phase run until its queue is empty, additions included; it stops at the callbacks it started with.
+              - D) Lets a due timer cut into the check phase; timer callbacks run only in the timers phase, after the check queue is done.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ for i in $(seq 100); do node sender.cjs | tr '\n' ,; echo; done | sort | uniq -c
+                  100 send A: busy,send B,metric timer,send A: retry,
+          - type: p
+            text: docker node:26, `node --version` v26.10.0.
+  - op: put
+    id: nodejs-L1-01-event-loop-ordering-q10
+    base: new
+    question:
+      id: nodejs-L1-01-event-loop-ordering-q10
+      lesson_id: nodejs-L1-01-event-loop-ordering
+      format: what-breaks
+      status: verified
+      difficulty: 1
+      tags:
+        - timer-threshold
+        - blocking-code
+        - timers
+      source: https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick#timers
+      last_verified: '2026-10-01'
+      stem: A teammate guards a synchronous parse of a 40 MB JSON body with a 100 ms timer that should cut it short, and the parse takes 300 ms. What happens on Node 26?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const t0 = Date.now();
+              setTimeout(() => console.log(`guard fired at ${Date.now() - t0} ms`), 100);
+              const end = Date.now() + 300;
+              while (Date.now() < end) {} // stands in for JSON.parse of the 40 MB body
+              console.log(`parse finished at ${Date.now() - t0} ms`);
+      choices:
+        options:
+          A: the guard fires at about 100 ms and stops the parse
+          B: the guard fires at about 300 ms, after the parse ends
+          C: the guard is skipped, since its deadline has passed
+          D: the guard fires at about 400 ms, after a new countdown
+      answer:
+        key: B
+      reveal:
+        why: A timer "specifies the threshold after which a provided callback may be executed rather than the exact time", and its callback can only run when the loop reaches the timers phase, which needs the synchronous parse to return first. The timer is overdue from 100 ms on and runs as soon as the parse ends (302 ms in the run); a timer cannot interrupt code that is already running.
+        why_not:
+          - type: ul
+            items:
+              - A) Timers do not preempt running JavaScript; the callback waits until the call stack is empty.
+              - C) An overdue timer is not dropped; it runs at the first timers phase after its threshold has passed.
+              - D) Blocking neither pauses nor restarts the countdown; the threshold is measured from when the timer was set.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              parse finished at 300 ms
+              guard fired at 302 ms
+          - type: p
+            text: docker node:26, `node --version` v26.10.0; two further runs printed `guard fired at` 303 and 307 ms.
+  - op: put
+    id: nodejs-L1-01-event-loop-ordering-q11
+    base: new
+    question:
+      id: nodejs-L1-01-event-loop-ordering-q11
+      lesson_id: nodejs-L1-01-event-loop-ordering
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - process-nexttick
+        - microtask-order
+        - commonjs
+      trap: true
+      source: https://nodejs.org/en/learn/asynchronous-work/understanding-setimmediate
+      last_verified: '2026-10-01'
+      stem: An order handler's promise chain schedules an audit write with `process.nextTick` and a notification with a promise. In what order do the four lines print in this CommonJS file on Node 26?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              Promise.resolve().then(() => {
+                console.log('save');
+                process.nextTick(() => console.log('audit'));
+                Promise.resolve().then(() => console.log('notify'));
+              });
+              Promise.resolve().then(() => console.log('reply'));
+      choices:
+        options:
+          A: '`save`, `reply`, `notify`, `audit`'
+          B: '`save`, `audit`, `reply`, `notify`'
+          C: '`save`, `reply`, `audit`, `notify`'
+          D: '`save`, `notify`, `reply`, `audit`'
+      answer:
+        key: A
+      reveal:
+        why: Once Node is draining the promise microtask queue, it "will attempt to clear the queue until moving to any other queue", and jobs queued during the drain are part of it. `audit` went onto the tick queue from inside a promise job, so it waits until `reply` and then `notify` have run; Node checks the tick queue again only once the microtask queue is empty.
+        why_not:
+          - type: ul
+            items:
+              - B) Lets the tick jump ahead of pending promise jobs; Node finishes the microtask queue before it returns to the tick queue.
+              - C) Runs the tick before promise jobs queued after it; the microtask queue drains completely, new jobs included, first.
+              - D) Runs the nested promise job before `reply`, which was queued earlier; promise jobs run in the order they were queued.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              save
+              reply
+              notify
+              audit
+          - type: p
+            text: docker node:26, `node --version` v26.10.0, run as a `.cjs` file.
+  - op: put
+    id: nodejs-L1-01-event-loop-ordering-q12
+    base: new
+    question:
+      id: nodejs-L1-01-event-loop-ordering-q12
+      lesson_id: nodejs-L1-01-event-loop-ordering
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - sync-or-async-callback
+        - process-nexttick
+        - api-design
+      source: https://nodejs.org/api/process.html#processnexttickcallback-args
+      last_verified: '2026-10-01'
+      stem: Logs show `user 7 for undefined` whenever `getUser` answers from its cache, and `user 7 for req-7` otherwise. Which change makes both paths log `req-7`?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const cache = new Map();
+
+              function getUser(id, cb) {
+                if (cache.has(id)) return cb(null, cache.get(id)); // cache hit
+                setTimeout(() => {
+                  const user = { id };
+                  cache.set(id, user);
+                  cb(null, user);
+                }, 10);
+              }
+
+              function handle(id) {
+                const req = {};
+                getUser(id, (err, user) => console.log(`user ${user.id} for ${req.label}`));
+                req.label = `req-${id}`;
+              }
+
+              handle(7);
+              setTimeout(() => handle(7), 50);
+      choices:
+        options:
+          A: '`return process.nextTick(cb(null, cache.get(id)));`'
+          B: '`return new Promise(() => cb(null, cache.get(id)));`'
+          C: '`return process.nextTick(cb, null, cache.get(id));`'
+          D: declare `async function getUser`, keeping the line
+      answer:
+        key: C
+      reveal:
+        why: On a hit the callback runs synchronously, before `handle` reaches `req.label = ...`; on a miss it runs from the timer, after the label is set. The `process` docs call such an API hazardous because "it is not clear whether foo() or bar() will be called first", and make it "100% asynchronous" by passing the synchronous path through `nextTick`. Node 26 marks `process.nextTick` Legacy in favour of `queueMicrotask`, which defers this path the same way (`queueMicrotask(() => cb(null, cache.get(id)))` also logged `req-7` twice).
+        why_not:
+          - type: ul
+            items:
+              - A) `cb(...)` is evaluated as the argument, so the callback still fires synchronously, and `nextTick` then throws `ERR_INVALID_ARG_TYPE` on the `undefined` it returns.
+              - B) A promise executor runs synchronously inside the constructor, so the callback still fires before the label is set.
+              - D) An `async` function runs synchronously up to its first `await`, and this path has none, so `cb` still fires at once.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              original, then B and D (each the same):
+              user 7 for req-7
+              user 7 for undefined
+              A:
+              user 7 for req-7
+              user 7 for undefined
+              TypeError [ERR_INVALID_ARG_TYPE]: The "callback" argument must be of type function. Received undefined
+                  at process.nextTick (node:internal/process/task_queues:114:3)
+              C:
+              user 7 for req-7
+              user 7 for req-7
+          - type: p
+            text: docker node:26, `node --version` v26.10.0, run as a `.cjs` file with the cache-hit line swapped per run.
+  - op: lesson
+    id: nodejs-L1-01-event-loop-ordering
+    base: cefe673feba0f1af3540f5d6eda7605b71aa53e6d5725bfe5d08f1aafbdea1ad
+    lesson:
+      id: nodejs-L1-01-event-loop-ordering
+      track: nodejs
+      domain: async-and-event-loop
+      level: L1
+      title: nextTick, microtasks, setImmediate and timers
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26

@@ -2,7 +2,7 @@
 title: SkillStreak content schema
 status: canonical
 created: 2026-09-18
-updated: 2026-09-29
+updated: 2026-10-01
 ---
 
 # Content schema
@@ -24,11 +24,13 @@ Companion docs:
 Skill slugs (fixed set): `go`, `kubernetes`, `postgres`, `system-design`,
 `algorithms`, `aws-cloud`, `linux`, `rust`, `nestjs`, `data-intensive`,
 `agentic-engineering`, `ai-fundamentals`, `backend-engineering`,
-`frontend-engineering`, `sre`, `sql`, `appsec`. Each is a track row in the
-bank (`bank.py track`: `slug`, `held`, `version_pin`, `domain_weights`).
+`frontend-engineering`, `sre`, `sql`, `appsec`, `nodejs`, `typescript`. Each
+is a track row in the bank (`bank.py track`: `slug`, `held`, `version_pin`,
+`domain_weights`).
 
-The three scenario tracks, `sql` and `appsec` are held out of the launch
-bundle until the MVP checkpoint (ADR-0003, ADR-0009).
+The three scenario tracks, `sql`, `appsec`, `nodejs` and `typescript` are held
+out of the launch bundle until the MVP checkpoint (ADR-0003, ADR-0009,
+ADR-0018).
 
 | Level | Name | Who passes it comfortably | Difficulty band |
 | --- | --- | --- | :---: |

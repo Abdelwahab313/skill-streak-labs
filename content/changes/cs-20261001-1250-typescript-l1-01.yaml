@@ -1,0 +1,691 @@
+id: cs-20261001-1250-typescript-l1-01
+author: abdelwahab
+reason: Author typescript-L1-01-coercion-equality-this pilot (ADR-0018)
+created: '2026-10-01T12:50:36Z'
+entries:
+  - op: put
+    id: typescript-L1-01-coercion-equality-this-q01
+    base: new
+    question:
+      id: typescript-L1-01-coercion-equality-this-q01
+      lesson_id: typescript-L1-01-coercion-equality-this
+      format: predict-output
+      status: verified
+      difficulty: 1
+      tags:
+        - plus-operator
+        - string-concatenation
+        - type-coercion
+      source: https://tc39.es/ecma262/#sec-applystringornumericbinaryoperator
+      last_verified: '2026-10-01'
+      stem: A cart's quantity stepper reads the input's value, `'2'`, and adds 1 when the plus button is pressed. What does the log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const input = { value: '2' }; // stands in for the quantity <input>
+              const next = input.value + 1;
+              console.log(next, typeof next);
+      choices:
+        options:
+          A: '`3`, a number'
+          B: '`21`, a string'
+          C: '`NaN`, a number'
+          D: a `TypeError`
+      answer:
+        key: B
+      reveal:
+        why: "`+` first turns both operands into primitives, and if either one is a string it converts the other to a string and concatenates; only when neither is a string does it add numbers. `input.value` is always a string, so `'2' + 1` is `'21'`, and tsc 7.0.2 accepts the line because `string + number` is a legal concatenation. Convert first: `Number(input.value) + 1`."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `+` to convert the numeric string the way `-` and `*` do; `+` is the one arithmetic operator that concatenates when a string is involved.
+              - C) Expects a string and a number to fail as arithmetic; `+` never reaches arithmetic here, it concatenates.
+              - D) Python habit, where `'2' + 1` raises `TypeError`; JavaScript converts the number to `'1'` instead.
+        verified_output:
+          - type: code
+            lang:
+            text: 21 string
+          - type: p
+            text: node:26, v26.10.0; the same lines as TypeScript pass `tsc --noEmit --strict` (tsc Version 7.0.2, exit 0).
+  - op: put
+    id: typescript-L1-01-coercion-equality-this-q02
+    base: new
+    question:
+      id: typescript-L1-01-coercion-equality-this-q02
+      lesson_id: typescript-L1-01-coercion-equality-this
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - number-conversion
+        - empty-string
+        - input-validation
+      source: https://tc39.es/ecma262/#sec-tonumber-applied-to-the-string-type
+      last_verified: '2026-10-01'
+      stem: The checkout's discount field is required, and the validator below is its only check. What happens when QA submits the field empty?
+      body:
+        scenario:
+          - type: code
+            lang: ts
+            text: |-
+              function discountPct(raw: string): number {
+                const pct = Number(raw);
+                if (Number.isNaN(pct)) throw new Error('enter a number');
+                return pct;
+              }
+      choices:
+        options:
+          A: It throws `enter a number`, since `Number('')` is `NaN` like `parseFloat('')`
+          B: It throws a `SyntaxError` from `Number`, which parses text the way `JSON.parse` does
+          C: It returns `0`, so the empty required field passes as a valid 0% discount
+          D: It returns `NaN`, since `Number.isNaN` does not flag a NaN made from a string
+      answer:
+        key: C
+      reveal:
+        why: "`Number()` converts a string with the spec's StringToNumber grammar, under which \"a StringNumericLiteral that is empty or contains only white space is converted to +0\", so `Number('')` and `Number('   ')` are `0`, not `NaN`. The `Number.isNaN` guard never fires for an empty field. Check `raw.trim() === ''` first, or parse with `Number.parseFloat`, which returns `NaN` for `''`."
+        why_not:
+          - type: ul
+            items:
+              - A) Carries over `parseFloat`, which needs at least one digit and returns `NaN` for `''`; `Number()` maps an empty string to `0`.
+              - B) `JSON.parse('')` throws a `SyntaxError`, but `Number()` never throws on a string; text it cannot parse becomes `NaN`.
+              - D) `Number.isNaN` does not coerce non-numbers, but `pct` is already a number here, and a NaN number is flagged.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              discountPct(''):
+              0
+              Number(''), Number('   '), Number.parseFloat(''):
+              0 0 NaN
+              JSON.parse(''):
+              SyntaxError: Unexpected end of JSON input
+          - type: p
+            text: node:26, v26.10.0 (the `.ts` file run directly); `tsc --noEmit --strict` passes the validator (tsc Version 7.0.2, exit 0).
+  - op: put
+    id: typescript-L1-01-coercion-equality-this-q03
+    base: new
+    question:
+      id: typescript-L1-01-coercion-equality-this-q03
+      lesson_id: typescript-L1-01-coercion-equality-this
+      format: debug-snippet
+      status: verified
+      difficulty: 1
+      tags:
+        - truthiness
+        - empty-array
+        - empty-state
+      source: https://tc39.es/ecma262/#sec-toboolean
+      last_verified: '2026-10-01'
+      stem: Searching for `zzz` shows "0 matches" instead of the empty-state message. Which guard fixes `renderResults`?
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              function renderResults(results: string[]): string {
+                if (!results) return 'No matches';
+                return `${results.length} matches`;
+              }
+
+              console.log(renderResults([])); // prints "0 matches"
+      choices:
+        options:
+          A: '`if (results === [])`'
+          B: '`if (!Boolean(results))`'
+          C: '`if (results == undefined)`'
+          D: '`if (results.length === 0)`'
+      answer:
+        key: D
+      reveal:
+        why: ToBoolean returns false only for `undefined`, `null`, `+0`, `-0`, `NaN`, `0n`, the empty string and `false`; every object is truthy, and an array is an object, so `[]` is truthy. `!results` is therefore false for an empty result list and the function falls through to "0 matches". Emptiness lives in `length`.
+        why_not:
+          - type: ul
+            items:
+              - A) `===` on objects compares references, and a fresh `[]` literal is never the same object; tsc 7.0.2 rejects the line with TS2839.
+              - B) `Boolean(results)` runs the same ToBoolean test as `!results`, so `[]` is still true.
+              - C) Loose equality with `undefined` matches only `null` and `undefined`; an empty array is neither.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              original guard:
+              0 matches
+              D, results.length === 0:
+              No matches
+              each guard's condition for results = []:
+              B !Boolean(results): false
+              C results == undefined: false
+              D results.length === 0: true
+              tsc on A:
+              q03b.ts(2,7): error TS2839: This condition will always return 'false' since JavaScript compares objects by reference, not value.
+          - type: p
+            text: node:26, v26.10.0; tsc Version 7.0.2 with `--noEmit --strict` (the original, B, C and D exit 0).
+  - op: put
+    id: typescript-L1-01-coercion-equality-this-q04
+    base: new
+    question:
+      id: typescript-L1-01-coercion-equality-this-q04
+      lesson_id: typescript-L1-01-coercion-equality-this
+      format: what-breaks
+      status: verified
+      difficulty: 1
+      tags:
+        - truthiness
+        - string-zero
+        - url-params
+      source: https://tc39.es/ecma262/#sec-toboolean
+      last_verified: '2026-10-01'
+      stem: Marketing links add `?beta=1` to opt a visitor into the new checkout and `?beta=0` to opt out, and the PR gates it with the lines below. What breaks?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const beta = new URL(location.href).searchParams.get('beta');
+              const checkout = beta ? 'beta checkout' : 'classic checkout';
+      choices:
+        options:
+          A: "`?beta=0` visitors get the beta checkout, since `'0'` is a non-empty string and truthy"
+          B: "`?beta=1` visitors get the classic checkout, since `'1'` is a string and only `true` passes"
+          C: '`?beta=` visitors get the beta checkout, since a key that is present counts as truthy'
+          D: Visitors with no `beta` parameter hit an error, since `get` throws for a missing key
+      answer:
+        key: A
+      reveal:
+        why: "`get` returns the value as a string, or `null` when the key is absent, and a condition runs ToBoolean, which is false for a string only when it is empty. `'0'` has one character, so it is truthy and opt-out visitors land in the beta. Compare the value instead: `beta === '1'`."
+        why_not:
+          - type: ul
+            items:
+              - B) Mixes up truthiness with `=== true`; `?:` and `if` test ToBoolean, and `'1'` is truthy.
+              - C) A key with no value yields `''`, the one falsy string, so these visitors get the classic checkout.
+              - D) Python habit, where `params['beta']` raises `KeyError`; `get` returns `null` for a missing key, which is falsy, so these visitors get the classic checkout.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              https://shop.example/?beta=1 "1" beta checkout
+              https://shop.example/?beta=0 "0" beta checkout
+              https://shop.example/?beta= "" classic checkout
+              https://shop.example/ null classic checkout
+          - type: p
+            text: node:26, v26.10.0; each URL stands in for `location.href`, and the middle column is `JSON.stringify` of the `get` result.
+  - op: put
+    id: typescript-L1-01-coercion-equality-this-q05
+    base: new
+    question:
+      id: typescript-L1-01-coercion-equality-this-q05
+      lesson_id: typescript-L1-01-coercion-equality-this
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - loose-equality
+        - null-undefined
+        - narrowing
+      source: https://www.typescriptlang.org/docs/handbook/2/narrowing.html#equality-narrowing
+      last_verified: '2026-10-01'
+      stem: 'The profile API sends `middleName: null` for some users and leaves the key out for others, and both must print `Ada Lovelace`. Fill the operator so one comparison catches both.'
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              type Profile = { middleName?: string | null };
+
+              function fullName(first: string, last: string, p: Profile): string {
+                if (p.middleName ____ null) return `${first} ${last}`;
+                return `${first} ${p.middleName} ${last}`;
+              }
+
+              console.log(fullName('Ada', 'Lovelace', { middleName: null }));
+              console.log(fullName('Ada', 'Lovelace', {}));
+      answer:
+        accepted:
+          - ==
+        text: '`==`'
+      reveal:
+        why: "`==` is true when one side is `null` and the other `undefined`, and `null` is loosely equal to nothing else, so `x == null` covers a null value and a missing key while `0` and `''` fail it. TypeScript narrows on it as well: after the check, `p.middleName` is `string`. With `===` the missing key slips through and prints `Ada undefined Lovelace`."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              with ==:
+              Ada Lovelace
+              Ada Lovelace
+              with ===, called with {}:
+              Ada undefined Lovelace
+              0 == null, '' == null, undefined == null, null == null:
+              false false true true
+          - type: p
+            text: node:26, v26.10.0; both versions pass `tsc --noEmit --strict` (tsc Version 7.0.2, exit 0).
+  - op: put
+    id: typescript-L1-01-coercion-equality-this-q06
+    base: new
+    question:
+      id: typescript-L1-01-coercion-equality-this-q06
+      lesson_id: typescript-L1-01-coercion-equality-this
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - nan
+        - strict-equality
+        - number-isnan
+      source: https://tc39.es/ecma262/#sec-numeric-types-number-equal
+      last_verified: '2026-10-01'
+      stem: The test suite runs on Node 26, which strips the types without type-checking, and the test for `parsePrice('abc')` expects a throw but gets `NaN` back. Which check should replace `price === NaN`?
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              function parsePrice(raw: string): number {
+                const price = Number.parseFloat(raw);
+                if (price === NaN) throw new Error(`bad price: ${raw}`);
+                return price;
+              }
+      choices:
+        options:
+          A: '`[NaN].indexOf(price) >= 0`'
+          B: '`Number.isNaN(price)`'
+          C: '`price === Number.NaN`'
+          D: "`typeof price === 'NaN'`"
+      answer:
+        key: B
+      reveal:
+        why: "NaN is the one value not equal to itself: Number::equal returns false whenever either side is NaN, so `price === NaN` is false for every price and the guard never fires. `Number.isNaN` tests for the value directly. tsc 7.0.2 `--strict` reports the original line as TS2845, \"This condition will always return 'false'\"."
+        why_not:
+          - type: ul
+            items:
+              - A) `indexOf` compares with `===`, so it cannot find NaN either; `[NaN].includes(price)` would, because `includes` uses SameValueZero.
+              - C) `Number.NaN` is the same NaN under another name, and `===` is still false.
+              - D) `typeof NaN` is `'number'`; tsc 7.0.2 rejects the comparison with TS2367 because `'NaN'` is not a `typeof` result.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              original, parsePrice('abc'):
+              NaN
+              A, then [NaN].includes(NaN):
+              NaN true
+              B:
+              bad price: abc
+              Number.isNaN(p), p == NaN, p === Number.NaN, typeof p === 'NaN', typeof p (p = parseFloat('abc')):
+              true false false false number
+              tsc on the original:
+              q06.ts(3,7): error TS2845: This condition will always return 'false'.
+              tsc on D:
+              q06b.ts(3,36): error TS2367: This comparison appears to be unintentional because the types '"bigint" | "boolean" | "function" | "number" | "object" | "string" | "symbol" | "undefined"' and '"NaN"' have no overlap.
+          - type: p
+            text: node:26, v26.10.0, running the `.ts` files directly (type stripping, no type check); tsc Version 7.0.2 with `--noEmit --strict` (A, B and C exit 0).
+  - op: put
+    id: typescript-L1-01-coercion-equality-this-q07
+    base: new
+    question:
+      id: typescript-L1-01-coercion-equality-this-q07
+      lesson_id: typescript-L1-01-coercion-equality-this
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - object-is
+        - negative-zero
+        - same-value
+      source: https://tc39.es/ecma262/#sec-samevalue
+      last_verified: '2026-10-01'
+      stem: A weather widget rounds a reading of -0.4 °C, and a teammate proposes swapping its `t === 0` check for `Object.is(t, 0)`. What do the two comparisons print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const t = Math.round(-0.4); // the rounded reading
+              console.log(t === 0, Object.is(t, 0));
+      choices:
+        options:
+          A: '`true true`'
+          B: '`true false`'
+          C: '`false false`'
+          D: '`false true`'
+      answer:
+        key: B
+      reveal:
+        why: '`Math.round(-0.4)` is `-0`. `===` uses Number::equal, which treats `+0` and `-0` as equal, while `Object.is` uses SameValue, which tells them apart and, unlike `===`, also counts NaN as equal to NaN. The swap therefore changes the check for every reading that rounds to `-0`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `Object.is` to agree with `===` on numbers; it differs exactly on signed zeros and NaN.
+              - C) Expects `===` to see the sign; Number::equal treats `+0` and `-0` as equal.
+              - D) Swaps the two algorithms; `===` equates the zeros and `Object.is` separates them.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              true false
+              Math.round(-0.4), Object.is(Math.round(-0.4), -0), Object.is(Math.round(-0.5), -0):
+              -0 true true
+          - type: p
+            text: node:26, v26.10.0
+  - op: put
+    id: typescript-L1-01-coercion-equality-this-q08
+    base: new
+    question:
+      id: typescript-L1-01-coercion-equality-this-q08
+      lesson_id: typescript-L1-01-coercion-equality-this
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - loose-equality
+        - string-to-number
+        - route-params
+      source: https://tc39.es/ecma262/#sec-islooselyequal
+      last_verified: '2026-10-01'
+      stem: An ownership check compares the order's numeric `ownerId` with the user-id segment of the URL using `==`. Which segments does it accept as user 42?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const ownerId = 42; // number from the database
+              for (const seg of ['42', '042', '42.0', '0x2a']) {
+                console.log(seg, ownerId == seg);
+              }
+      choices:
+        options:
+          A: "`'42'` and no other segment"
+          B: "`'42'` and `'042'`, no others"
+          C: every segment except `'0x2a'`
+          D: every segment, `'0x2a'` too
+      answer:
+        key: D
+      reveal:
+        why: With a number on one side and a string on the other, `==` converts the string with ToNumber and compares numbers. The string grammar accepts any number of leading zeros, a decimal fraction, and hex literals with a `0x` prefix, so `'042'`, `'42.0'` and `'0x2a'` all become 42. Compare strings (`String(ownerId) === seg`) or parse the segment strictly first.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `==` to compare the text; it converts the string to a number first.
+              - B) Accepts leading zeros but treats `.0` as a different value; `'42.0'` parses to exactly 42.
+              - C) Expects decimal-only parsing as in `parseInt(seg, 10)`; ToNumber also reads `0x` hex literals.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              42 true
+              042 true
+              42.0 true
+              0x2a true
+          - type: p
+            text: node:26, v26.10.0
+  - op: put
+    id: typescript-L1-01-coercion-equality-this-q09
+    base: new
+    question:
+      id: typescript-L1-01-coercion-equality-this-q09
+      lesson_id: typescript-L1-01-coercion-equality-this
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - this-binding
+        - method-extraction
+        - callbacks
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this
+      last_verified: '2026-10-01'
+      stem: A refactor passes `cart.add` straight to `forEach`. What happens when the file is checked with `tsc --strict` and then run?
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              class Cart {
+                items: string[] = [];
+                add(item: string) {
+                  this.items.push(item);
+                }
+              }
+
+              const cart = new Cart();
+              ['pen', 'ink'].forEach(cart.add);
+              console.log(cart.items);
+      choices:
+        options:
+          A: It logs `[ 'pen', 'ink' ]`, since `cart.add` stays bound to `cart`
+          B: tsc `--strict` rejects the call, since `add` would lose its `this`
+          C: It throws reading `items`, since `add` runs with `this` as `undefined`
+          D: It throws reading `push`, since `add` runs with `this` as `globalThis`
+      answer:
+        key: C
+      reveal:
+        why: Reading `cart.add` yields the plain function, and `this` is decided by the call; `forEach` calls its callback with `this` undefined. A class body always runs in strict mode, so `this` stays `undefined` instead of falling back to `globalThis`, and `this.items` throws. tsc does not track `this` for an extracted method, so the file compiles; pass `(item) => cart.add(item)` instead.
+        why_not:
+          - type: ul
+            items:
+              - A) Python habit, where `cart.add` is a bound method; a JavaScript method reference carries no receiver.
+              - B) tsc checks the argument types `add` receives, not its `this`; the check passed with exit 0.
+              - D) That is sloppy-mode behaviour for a plain function; class bodies are strict, where a missing `this` stays `undefined`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc --noEmit --strict q09.ts; echo $?
+              0
+              $ node q09.ts
+              file:///w/q09.ts:4
+                  this.items.push(item);
+                       ^
+
+              TypeError: Cannot read properties of undefined (reading 'items')
+                  at add (file:///w/q09.ts:4:10)
+                  at Array.forEach (<anonymous>)
+                  at Object.<anonymous> (file:///w/q09.ts:9:16)
+                  at Module._compile (node:internal/modules/cjs/loader:1956:14)
+                  at Object..js (node:internal/modules/cjs/loader:2096:10)
+                  at Module.load (node:internal/modules/cjs/loader:1678:32)
+                  at Module._load (node:internal/modules/cjs/loader:1470:12)
+                  at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+                  at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+                  at node:internal/main/run_main_module:33:47
+
+              Node.js v26.10.0
+              the same push in a sloppy-mode plain function passed to forEach:
+              sloppy function: Cannot read properties of undefined (reading 'push')
+          - type: p
+            text: tsc Version 7.0.2; node:26, v26.10.0 (the `.ts` file run directly).
+  - op: put
+    id: typescript-L1-01-coercion-equality-this-q10
+    base: new
+    question:
+      id: typescript-L1-01-coercion-equality-this-q10
+      lesson_id: typescript-L1-01-coercion-equality-this
+      format: fill-blank
+      status: verified
+      difficulty: 1
+      tags:
+        - bind
+        - event-listeners
+        - this-binding
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind
+      last_verified: '2026-10-01'
+      stem: With a bare `menu.toggle` as the listener, the menu never opens when its button is clicked. Fill the blank so the listener runs `toggle` on `menu` and the two logs print `false`, then `true`.
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              class Menu {
+                open = false;
+                toggle() {
+                  this.open = !this.open;
+                }
+              }
+
+              const menu = new Menu();
+              const button = new EventTarget(); // the menu's <button> in the browser
+              button.addEventListener('click', menu.toggle.____(menu));
+              console.log(menu.open); // false
+              button.dispatchEvent(new Event('click'));
+              console.log(menu.open); // true
+      answer:
+        accepted:
+          - bind
+        text: '`bind`'
+      reveal:
+        why: '`bind` returns a new function whose `this` is fixed to `menu`, whoever calls it. Without it the event target invokes `toggle` with `this` set to the button, the same object as `event.currentTarget`, so `open` flips on the button and `menu.open` stays `false`. `call` and `apply` would run `toggle` once, right away at registration, so the first log already prints `true`, and they hand its `undefined` result to `addEventListener`, which tsc 7.0.2 rejects with TS2345.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              with bind:
+              false
+              true
+              with call(menu):
+              true
+              true
+              (node:1) AddEventListenerArgumentTypeWarning: addEventListener called with undefined which has no effect.
+              (Use `node --trace-warnings ...` to show where the warning was created)
+              with apply(menu):
+              (node:1) AddEventListenerArgumentTypeWarning: addEventListener called with undefined which has no effect.
+              (Use `node --trace-warnings ...` to show where the warning was created)
+              true
+              true
+              without bind (menu.toggle passed as is), then the second log extended with the button's open:
+              false
+              false true
+              tsc with call(menu), and again with apply(menu):
+              q10v-call.ts(10,34): error TS2345: Argument of type 'void' is not assignable to parameter of type 'EventListenerOrEventListenerObject | null'.
+              q10v-apply.ts(10,34): error TS2345: Argument of type 'void' is not assignable to parameter of type 'EventListenerOrEventListenerObject | null'.
+          - type: p
+            text: node:26, v26.10.0 (Node's `EventTarget` stands in for the button); tsc Version 7.0.2 with `--noEmit --strict --lib es2024,dom`; the bind and no-bind versions exit 0; stderr and stdout interleave as captured.
+  - op: put
+    id: typescript-L1-01-coercion-equality-this-q11
+    base: new
+    question:
+      id: typescript-L1-01-coercion-equality-this-q11
+      lesson_id: typescript-L1-01-coercion-equality-this
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - arrow-functions
+        - lexical-this
+        - object-methods
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions
+      last_verified: '2026-10-01'
+      stem: "In this ES module, `timer.tick()` throws `TypeError: Cannot read properties of undefined (reading 'seconds')`. Which change makes the timer count?"
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              const timer = {
+                seconds: 0,
+                tick: () => {
+                  this.seconds += 1;
+                },
+              };
+
+              timer.tick();
+              console.log(timer.seconds);
+      choices:
+        options:
+          A: 'Write `tick` as a method: `tick() { this.seconds += 1; }`'
+          B: Call it as `timer.tick.call(timer)` so `this` is `timer`
+          C: 'Add a `this: typeof timer` parameter to the arrow'
+          D: Start the arrow body with `const self = this;` and use `self`
+      answer:
+        key: A
+      reveal:
+        why: An arrow function has no `this` of its own; it closes over the `this` of the scope it is written in, and an object literal does not create one. Here that scope is the module's top level, where `this` is `undefined`, so `this.seconds` throws however `tick` is called. A method definition takes its `this` from the call `timer.tick()` and counts.
+        why_not:
+          - type: ul
+            items:
+              - B) `call`, `apply` and `bind` cannot set an arrow function's `this`; the run throws the same error.
+              - C) An arrow function cannot declare a `this` parameter; tsc 7.0.2 rejects it with TS2730.
+              - D) `self` copies the same module-level `this`, which is `undefined`, so the run throws again.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              original (node q11.mts):
+              TypeError: Cannot read properties of undefined (reading 'seconds')
+              A:
+              1
+              B, timer.tick.call(timer):
+              Cannot read properties of undefined (reading 'seconds')
+              D, const self = this:
+              Cannot read properties of undefined (reading 'seconds')
+              tsc on the original:
+              q11.mts(4,5): error TS2532: Object is possibly 'undefined'.
+              tsc on C:
+              q11c.mts(3,10): error TS2730: An arrow function cannot have a 'this' parameter.
+              q11c.mts(4,5): error TS2532: Object is possibly 'undefined'.
+          - type: p
+            text: node:26, v26.10.0 (stack traces trimmed to the error line); tsc Version 7.0.2 with `--noEmit --strict --module nodenext`; A exits 0.
+  - op: put
+    id: typescript-L1-01-coercion-equality-this-q12
+    base: new
+    question:
+      id: typescript-L1-01-coercion-equality-this-q12
+      lesson_id: typescript-L1-01-coercion-equality-this
+      format: mcq
+      status: verified
+      difficulty: 1
+      tags:
+        - strict-equality
+        - no-overlap
+        - response-status
+      source: https://tc39.es/ecma262/#sec-isstrictlyequal
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: tsc 7.0.2 stops the build on the 404 check below. Had the line shipped as plain JavaScript, what would it do for a 404 response?
+        - type: code
+          lang: ts
+          text: |-
+            async function load(url: string) {
+              const res = await fetch(url);
+              if (res.status === '404') return null;
+              return res.json();
+            }
+      choices:
+        options:
+          A: Evaluate to `false`, so a 404 response skips the `return null` branch
+          B: Evaluate to `true`, since `===` converts `'404'` to a number first
+          C: Throw a `TypeError`, since `===` refuses operands of two types
+          D: Evaluate to `true`, since `res.status` holds the code as a string
+      answer:
+        key: A
+      reveal:
+        why: "`===` returns false as soon as its operands differ in type, with no conversion, and `Response.status` is a number, so a 404 compares `404 === '404'` and falls through to `res.json()`. That is what TS2367 reports: \"the types 'number' and 'string' have no overlap\". Compare with the number: `res.status === 404`."
+        why_not:
+          - type: ul
+            items:
+              - B) Expects a conversion that only `==` performs; `===` checks the type first and returns false.
+              - C) `===` accepts any two values and never throws; a type mismatch only makes it false.
+              - D) Confuses `status` with the text of the status line; `status` is a number, as `typeof` shows in the run.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              tsc:
+              q12.ts(3,7): error TS2367: This comparison appears to be unintentional because the types 'number' and 'string' have no overlap.
+              node, new Response(null, { status: 404 }): res.status === '404', typeof res.status, res.status == '404':
+              false number true
+          - type: p
+            text: tsc Version 7.0.2 with `--noEmit --strict --lib es2024,dom`; node:26, v26.10.0.
+  - op: lesson
+    id: typescript-L1-01-coercion-equality-this
+    base: 5e06a718d4e5bb17d04026def5e429a6c19aade2be2f6f0b1382290acc22be5b
+    lesson:
+      id: typescript-L1-01-coercion-equality-this
+      track: typescript
+      domain: js-semantics
+      level: L1
+      title: Coercion, equality and this binding
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: TypeScript 7.0.2

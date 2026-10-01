@@ -1,0 +1,730 @@
+id: cs-20261001-1242-typescript-l2-01
+author: abdelwahab
+reason: Author typescript-L2-01-discriminated-unions pilot (ADR-0018)
+created: '2026-10-01T12:42:05Z'
+entries:
+  - op: put
+    id: typescript-L2-01-discriminated-unions-q01
+    base: new
+    question:
+      id: typescript-L2-01-discriminated-unions-q01
+      lesson_id: typescript-L2-01-discriminated-unions
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - exhaustiveness-check
+        - never-type
+        - discriminated-union
+      source: https://www.typescriptlang.org/docs/handbook/2/narrowing.html#exhaustiveness-checking
+      last_verified: '2026-10-01'
+      stem: A PR adds the `refund` member to `PaymentEvent` and changes nothing else, and CI runs `tsc --noEmit --strict` on the file below. What does tsc report?
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              type PaymentEvent =
+                | { kind: "charge"; amountCents: number }
+                | { kind: "payout"; amountCents: number; bankId: string }
+                | { kind: "refund"; amountCents: number; chargeId: string }; // added in this PR
+
+              export function record(event: PaymentEvent): void {
+                switch (event.kind) {
+                  case "charge":
+                    console.log("+", event.amountCents);
+                    break;
+                  case "payout":
+                    console.log("-", event.amountCents, event.bankId);
+                    break;
+                  default: {
+                    const unhandled: never = event;
+                    throw new Error(`unhandled event ${JSON.stringify(unhandled)}`);
+                  }
+                }
+              }
+      choices:
+        options:
+          A: 'Nothing: the `default` branch takes refund events, and its `throw` reports them at runtime'
+          B: An error at `switch (event.kind)`, because no `case` in the switch lists `"refund"`
+          C: 'An error at `const unhandled: never = event`, as the refund member is not assignable to `never`'
+          D: An error at `JSON.stringify(unhandled)`, as a value typed `never` cannot be passed as an argument
+      answer:
+        key: C
+      reveal:
+        why: Inside `default`, `event` is narrowed to the members no `case` handled. Before the PR that was none, so `event` was `never` there and the assignment compiled; now the refund member reaches `default`, and no type except `never` is assignable to `never`, so tsc fails with TS2322 on that line and names the member that lacks a `case`.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects the guard to act only at runtime; the `never` annotation is checked at compile time, so the build fails before any `throw` can run.
+              - B) tsc does not require a `switch` to list every union member; the error comes from the `never` assignment, not from the `switch` statement.
+              - D) `never` is assignable to every type, so passing it to `JSON.stringify` compiles; the run reports nothing on that line.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc --noEmit --strict q01.ts
+              q01.ts(15,13): error TS2322: Type '{ kind: "refund"; amountCents: number; chargeId: string; }' is not assignable to type 'never'.
+          - type: p
+            text: tsc Version 7.0.2; the same file without the `refund` member compiles with no output.
+  - op: put
+    id: typescript-L2-01-discriminated-unions-q02
+    base: new
+    question:
+      id: typescript-L2-01-discriminated-unions-q02
+      lesson_id: typescript-L2-01-discriminated-unions
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - exhaustiveness-check
+        - default-branch
+        - switch-narrowing
+      source: https://www.typescriptlang.org/docs/handbook/2/narrowing.html#exhaustiveness-checking
+      last_verified: '2026-10-01'
+      stem: A PR adds the `push` member to `OutboundMessage` and nothing else; CI runs `tsc --noEmit --strict --noFallthroughCasesInSwitch`, then a test sends one push message. What breaks?
+      body:
+        scenario:
+          - type: code
+            lang: ts
+            text: |-
+              type OutboundMessage =
+                | { channel: "email"; address: string }
+                | { channel: "sms"; phone: string }
+                | { channel: "push"; deviceToken: string }; // added in this PR
+
+              function retryLimit(n: OutboundMessage): number {
+                switch (n.channel) {
+                  case "email":
+                    return 5;
+                  case "sms":
+                    return 3;
+                  default:
+                    throw new Error("unknown channel");
+                }
+              }
+
+              console.log(retryLimit({ channel: "push", deviceToken: "tok_1" }));
+      choices:
+        options:
+          A: tsc passes, and sending the push message throws `unknown channel` from `default` at runtime
+          B: tsc passes, and `retryLimit` returns `undefined` for the push message, so the test prints `undefined`
+          C: tsc fails at the `throw`, because a `default` that throws is checked as the exhaustiveness guard
+          D: 'tsc fails: `--noFallthroughCasesInSwitch` reports a union member that has no `case` of its own'
+      answer:
+        key: A
+      reveal:
+        why: 'A `default` branch accepts whatever the cases did not handle, so the push member type-checks there and nothing ties the `throw` to the union: tsc passes with all three flags. The gap surfaces only when a push message arrives at runtime. A compile-time guard has to make the unhandled member a type error, which a `throw` statement does not do.'
+        why_not:
+          - type: ul
+            items:
+              - B) Expects an unmatched `switch` to fall off the end and return `undefined`; the `default` branch takes every value no `case` matched, so the push message reaches the `throw`, as the run shows.
+              - C) A `throw` is a runtime statement; tsc checks the thrown expression and nothing else, so a throwing `default` accepts any member.
+              - D) `--noFallthroughCasesInSwitch` reports a non-empty `case` that runs into the next one; it ignores members without a `case`, and the run passes with it on.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc --noEmit --strict --noFallthroughCasesInSwitch q02.ts
+              $ node q02.ts
+              file:///w/q02.ts:13
+                    throw new Error("unknown channel");
+                    ^
+
+              Error: unknown channel
+          - type: p
+            text: 'tsc Version 7.0.2 (no diagnostics); node:26, v26.10.0 running the `.ts` file with built-in type stripping. Sources: handbook Narrowing (exhaustiveness checking) and tsconfig reference `noFallthroughCasesInSwitch`.'
+  - op: put
+    id: typescript-L2-01-discriminated-unions-q03
+    base: new
+    question:
+      id: typescript-L2-01-discriminated-unions-q03
+      lesson_id: typescript-L2-01-discriminated-unions
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - exhaustiveness-check
+        - return-type
+        - strict-null-checks
+      source: https://www.typescriptlang.org/docs/handbook/unions-and-intersections.html#union-exhaustiveness-checking
+      last_verified: '2026-10-01'
+      stem: A PR adds `triangle` to `Shape` and leaves `area` untouched. What does `tsc --noEmit --strict` report?
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              type Shape =
+                | { kind: "circle"; radius: number }
+                | { kind: "square"; side: number }
+                | { kind: "triangle"; base: number; height: number }; // added in this PR
+
+              export function area(shape: Shape): number {
+                switch (shape.kind) {
+                  case "circle":
+                    return Math.PI * shape.radius ** 2;
+                  case "square":
+                    return shape.side ** 2;
+                }
+              }
+      choices:
+        options:
+          A: 'Nothing: `area` returns `undefined` for a triangle at runtime, and its declared type stays `number`'
+          B: An error at `shape.side`, because a third member stops `case "square"` from narrowing `shape`
+          C: 'TS7030 on `area`: not all code paths return a value, a check that `--strict` turns on'
+          D: 'TS2366 on `area`: it can end without a `return`, and `number` does not include `undefined`'
+      answer:
+        key: D
+      reveal:
+        why: Under `strictNullChecks` (part of `--strict`), running off the end of a function returns `undefined`. Before the PR the two cases covered every member, so tsc saw no path to the end; the triangle opens one, and a declared return type of `number` cannot hold `undefined`, so tsc reports TS2366 on the signature. The handbook lists this, strict null checks plus an explicit return type, as one way to get exhaustiveness checking.
+        why_not:
+          - type: ul
+            items:
+              - A) The declared return type is what turns the new path into an error; tsc does not let a function typed `number` fall through to `undefined`.
+              - "B) Each `case` narrows by its own literal, whatever the union's size: inside `case \"square\"`, `shape` is still the square member, and the run reports nothing at `shape.side`."
+              - C) TS7030 comes from `noImplicitReturns`, which `--strict` does not enable; with it added, the run still reports TS2366 for this function.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc --noEmit --strict q03.ts
+              q03.ts(6,37): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.
+          - type: p
+            text: 'tsc Version 7.0.2; without the `triangle` member the file compiles with no output; adding `--noImplicitReturns` gives the same single TS2366; a probe inside `case "square"` of the three-member union reports `shape` as `{ kind: "square"; side: number; }`.'
+  - op: put
+    id: typescript-L2-01-discriminated-unions-q04
+    base: new
+    question:
+      id: typescript-L2-01-discriminated-unions-q04
+      lesson_id: typescript-L2-01-discriminated-unions
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - in-operator
+        - optional-property
+        - narrowing
+      source: https://www.typescriptlang.org/docs/handbook/2/narrowing.html#the-in-operator-narrowing
+      last_verified: '2026-10-01'
+      stem: A teammate's PR uses `"retryAfterSec" in failure` to pick out socket failures. What does `tsc --noEmit --strict` report?
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              type HttpFailure = { status: number; retryAfterSec?: number };
+              type SocketFailure = { code: string; retryAfterSec: number };
+
+              function describe(failure: HttpFailure | SocketFailure): string {
+                if ("retryAfterSec" in failure) {
+                  return `${failure.code} retry in ${failure.retryAfterSec}s`;
+                }
+                return `HTTP ${failure.status}`;
+              }
+      choices:
+        options:
+          A: 'Nothing: `in` narrows `failure` to `SocketFailure`, the only type that requires `retryAfterSec`'
+          B: '`code` does not exist on `HttpFailure | SocketFailure`, at `failure.code` inside the `if`'
+          C: '`status` does not exist on `SocketFailure`, at `failure.status` after the `if` returns'
+          D: '`code` does not exist on `HttpFailure & Record<"retryAfterSec", unknown>` inside the `if`'
+      answer:
+        key: B
+      reveal:
+        why: The true branch of an `in` check keeps every member that declares the property, required or optional, so `HttpFailure` with its optional `retryAfterSec` stays beside `SocketFailure`, and `code` is not on both. The false branch keeps members where the property is optional or missing, here `HttpFailure` alone, so `failure.status` compiles. Testing a property only one member declares, such as `"code" in failure`, splits the two.
+        why_not:
+          - type: ul
+            items:
+              - A) Treats `in` as proof that the property is required; the handbook states that optional properties "will exist in both sides" of the check.
+              - C) Assumes the false branch is not narrowed; it narrows to the members whose `retryAfterSec` is optional or missing, which is `HttpFailure` only.
+              - D) The `Record<..., unknown>` intersection is TypeScript 4.9's rule for a member that does not declare the property at all; `HttpFailure` declares it, so it stays as written.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc --noEmit --strict q04.ts
+              q04.ts(6,23): error TS2339: Property 'code' does not exist on type 'HttpFailure | SocketFailure'.
+                Property 'code' does not exist on type 'HttpFailure'.
+          - type: p
+            text: tsc Version 7.0.2; the same function testing `"code" in failure` compiles with no output.
+  - op: put
+    id: typescript-L2-01-discriminated-unions-q05
+    base: new
+    question:
+      id: typescript-L2-01-discriminated-unions-q05
+      lesson_id: typescript-L2-01-discriminated-unions
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - typeof-guard
+        - null-check
+        - narrowing
+      source: https://www.typescriptlang.org/docs/handbook/2/narrowing.html#typeof-type-guards
+      last_verified: '2026-10-01'
+      stem: A review comment says `typeof input === "object"` leaves only the array inside the `if`. What does `tsc --noEmit --strict` report for this function?
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              function normalizeTags(input: string | string[] | null): string[] {
+                if (typeof input === "object") {
+                  return input.map((t) => t.trim());
+                }
+                return input === null ? [] : [input.trim()];
+              }
+      choices:
+        options:
+          A: '`input` is possibly `null` at `input.map`, because `typeof null` is `"object"`'
+          B: 'Nothing: the `typeof` check narrows `input` to `string[]` inside the `if`'
+          C: '`map` does not exist on type `object`, the type `typeof` narrows `input` to'
+          D: No overlap at `input === null`, since `input` can only be `string` on that line
+      answer:
+        key: A
+      reveal:
+        why: 'In JavaScript `typeof null` is `"object"`, and TypeScript models it: the `"object"` branch of `string | string[] | null` keeps both `string[]` and `null`, so `input.map` fails with TS18047. `Array.isArray(input)` or a truthiness check before the `typeof` takes `null` out of that branch.'
+        why_not:
+          - type: ul
+            items:
+              - B) Forgets that `typeof null` is `"object"`; the handbook's `printAll` example fails with the same error for the same reason.
+              - C) `typeof` narrows the declared union to its members whose runtime type is an object, not to the type `object`, so the branch holds `string[] | null`.
+              - D) After the `if`, `input` is `string`, but tsc does not report a comparison with `null` as non-overlapping; the run shows nothing on that line.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc --noEmit --strict q05.ts
+              q05.ts(3,12): error TS18047: 'input' is possibly 'null'.
+          - type: p
+            text: tsc Version 7.0.2
+  - op: put
+    id: typescript-L2-01-discriminated-unions-q06
+    base: new
+    question:
+      id: typescript-L2-01-discriminated-unions-q06
+      lesson_id: typescript-L2-01-discriminated-unions
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - instanceof-narrowing
+        - type-assertion
+        - json-parse
+      source: https://www.typescriptlang.org/docs/handbook/2/narrowing.html#instanceof-narrowing
+      last_verified: '2026-10-01'
+      stem: The nightly ledger job below logs `refunded 0` although the feed holds one 500-cent refund, and `tsc --noEmit --strict` passes. What is the defect?
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              class Refund {
+                chargeId: string;
+                amountCents: number;
+                constructor(chargeId: string, amountCents: number) {
+                  this.chargeId = chargeId;
+                  this.amountCents = amountCents;
+                }
+              }
+              class Charge {
+                amountCents: number;
+                constructor(amountCents: number) {
+                  this.amountCents = amountCents;
+                }
+              }
+
+              const body = '[{"chargeId":"ch_1","amountCents":500},{"amountCents":900}]';
+              const events = JSON.parse(body) as (Refund | Charge)[];
+
+              let refundedCents = 0;
+              for (const e of events) {
+                if (e instanceof Refund) refundedCents += e.amountCents;
+              }
+              console.log("refunded", refundedCents);
+      choices:
+        options:
+          A: "`for...of` over the parsed array yields each element's index as a string, so no `e` passes the `Refund` check"
+          B: '`instanceof` compares shapes, and a `Refund` also fits `Charge`, so the refund is classed as a `Charge`'
+          C: '`instanceof` needs a literal `kind` discriminant on `Refund`; without one it is false for the parsed refund'
+          D: '`JSON.parse` returns plain objects whose prototype is `Object.prototype`, so `instanceof Refund` is false'
+      answer:
+        key: D
+      reveal:
+        why: '`x instanceof Foo` checks whether `Foo.prototype` is on the prototype chain of `x`, and `JSON.parse` builds plain objects that inherit from `Object.prototype` only. The `as` cast told tsc the elements were class instances, so it narrowed `e` to `Refund` without complaint, but at runtime the check is false for both elements. Construct instances from the parsed data, or give the types a `kind` discriminant and test that.'
+        why_not:
+          - type: ul
+            items:
+              - "A) Confuses `for...of` with `for...in`: `for...in` yields index strings, while `for...of` yields the array's values, here the parsed objects (`typeof e` is `\"object\"` in the run)."
+              - B) Runtime `instanceof` ignores shape and walks the prototype chain; an object built with `new Refund(...)` matches `Refund` whatever else it fits.
+              - C) `instanceof` works for any class through its prototype; discriminants are a compile-time narrowing technique and play no part in the runtime check.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc --noEmit --strict q06.ts
+              $ node q06.ts
+              refunded 0
+          - type: p
+            text: tsc Version 7.0.2 (no diagnostics); node:26, v26.10.0 running the `.ts` file with built-in type stripping; a probe logging each `e` of the same parsed array printed `object true` twice for `typeof e` and `Object.getPrototypeOf(e) === Object.prototype`.
+  - op: put
+    id: typescript-L2-01-discriminated-unions-q07
+    base: new
+    question:
+      id: typescript-L2-01-discriminated-unions-q07
+      lesson_id: typescript-L2-01-discriminated-unions
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - closure-narrowing
+        - let-reassignment
+        - control-flow
+      min_version: TypeScript 5.4
+      source: https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-4.html#preserved-narrowing-in-closures-following-last-assignments
+      last_verified: '2026-10-01'
+      stem: '`scheduleReminder` compiled cleanly until a PR appended its last line, `to = to.trim();`. What does `tsc --noEmit --strict` report now?'
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              function scheduleReminder(email: string | undefined, delayMs: number): void {
+                let to = email;
+                if (!to) return;
+                setTimeout(() => {
+                  console.log("sending to", to.toLowerCase());
+                }, delayMs);
+                to = to.trim();
+              }
+      choices:
+        options:
+          A: 'Nothing: the early `return` proves `to` is a `string` for the rest of the function'
+          B: '`to` is possibly `undefined` inside the callback, at `to.toLowerCase()`'
+          C: '`to` is possibly `undefined` at the new line, as the callback was created above it'
+          D: 'An error at the new line: a `let` that a closure captures cannot be reassigned later'
+      answer:
+        key: B
+      reveal:
+        why: Since TypeScript 5.4, a closure keeps the narrowing of a `let` or parameter only when the closure is created after the variable's last assignment. The new line puts an assignment after the `setTimeout` callback, which may run after it, so tsc drops the narrowing inside the callback and `to` is `string | undefined` there again. Assigning before `setTimeout`, or copying into a `const`, restores it.
+        why_not:
+          - type: ul
+            items:
+              - A) The early `return` narrows `to` in the function body, but inside a closure created before the last assignment tsc falls back to the declared type.
+              - C) At the new line `to` is still narrowed to `string`; creating a closure does not reset narrowing in the enclosing function.
+              - D) JavaScript closures capture the variable itself, and reassigning a captured `let` is legal; tsc only changes what it assumes inside the closure.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc --noEmit --strict q07.ts
+              q07.ts(5,31): error TS18048: 'to' is possibly 'undefined'.
+          - type: p
+            text: tsc Version 7.0.2; without the last line the file compiles with no output on 7.0.2 and 5.4.5, while TypeScript 5.3.3 reports the same TS18048 even without it.
+  - op: put
+    id: typescript-L2-01-discriminated-unions-q08
+    base: new
+    question:
+      id: typescript-L2-01-discriminated-unions-q08
+      lesson_id: typescript-L2-01-discriminated-unions
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - destructured-discriminant
+        - const-declaration
+        - discriminated-union
+      min_version: TypeScript 4.6
+      source: https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-6.html#control-flow-analysis-for-destructured-discriminated-unions
+      last_verified: '2026-10-01'
+      stem: A refactor destructures the cart action before branching on `type`, and CI runs `tsc --noEmit --strict`. Fill the blank with the declaration keyword that lets the `type === "add"` check narrow `payload`.
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              type CartAction =
+                | { type: "add"; payload: { sku: string; qty: number } }
+                | { type: "clear"; payload: undefined };
+
+              export function applyAction(cart: Map<string, number>, action: CartAction): void {
+                ____ { type, payload } = action;
+                if (type === "add") {
+                  cart.set(payload.sku, (cart.get(payload.sku) ?? 0) + payload.qty);
+                } else {
+                  cart.clear();
+                }
+              }
+      answer:
+        accepted:
+          - const
+        text: '`const`'
+      reveal:
+        why: Since TypeScript 4.6, tsc treats destructured variables as linked members of a discriminated union when they come from a `const` declaration, or from a parameter that is never reassigned. With `let` or `var` either variable could be reassigned between the check and the use, so tsc keeps `payload` independent of `type` and reports it as possibly `undefined`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- blank = const
+              --- blank = let
+              q08_let.ts(8,14): error TS18048: 'payload' is possibly 'undefined'.
+              q08_let.ts(8,37): error TS18048: 'payload' is possibly 'undefined'.
+              q08_let.ts(8,58): error TS18048: 'payload' is possibly 'undefined'.
+              --- blank = var
+              q08_var.ts(8,14): error TS18048: 'payload' is possibly 'undefined'.
+              q08_var.ts(8,37): error TS18048: 'payload' is possibly 'undefined'.
+              q08_var.ts(8,58): error TS18048: 'payload' is possibly 'undefined'.
+          - type: p
+            text: tsc Version 7.0.2 with `--noEmit --strict`, the blank filled with each keyword; `const` compiles with no output.
+  - op: put
+    id: typescript-L2-01-discriminated-unions-q09
+    base: new
+    question:
+      id: typescript-L2-01-discriminated-unions-q09
+      lesson_id: typescript-L2-01-discriminated-unions
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - assertion-function
+        - type-predicate
+        - narrowing
+      source: https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-7.html#assertion-functions
+      last_verified: '2026-10-01'
+      stem: A reviewer wants the bare call `assertCard(p);` to narrow `p` for the rest of `receiptLine` and to throw on cash. Fill the blank in the return type.
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              type Card = { kind: "card"; last4: string };
+              type Cash = { kind: "cash"; tenderedCents: number };
+              type Payment = Card | Cash;
+
+              function assertCard(p: Payment): ____ p is Card {
+                if (p.kind !== "card") throw new Error(`expected card, got ${p.kind}`);
+              }
+
+              export function receiptLine(p: Payment): string {
+                assertCard(p);
+                return `card ending ${p.last4}`;
+              }
+      answer:
+        accepted:
+          - asserts
+        text: '`asserts`'
+      reveal:
+        why: '`asserts p is Card` is an assertion signature: if the call returns at all, tsc treats `p` as `Card` for the code after it, so `p.last4` compiles. A plain type predicate, `p is Card`, narrows only inside a condition such as `if (isCard(p))` and needs the function to return a boolean; without the keyword the run fails with TS2355 on the signature and TS2339 at `p.last4`.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- blank = asserts
+              --- blank = none
+              q09_none.ts(5,35): error TS2355: A function whose declared type is neither 'undefined', 'void', nor 'any' must return a value.
+              q09_none.ts(11,27): error TS2339: Property 'last4' does not exist on type 'Payment'.
+                Property 'last4' does not exist on type 'Cash'.
+          - type: p
+            text: tsc Version 7.0.2 with `--noEmit --strict`; `asserts` compiles with no output, an empty blank leaves the predicate `p is Card`.
+  - op: put
+    id: typescript-L2-01-discriminated-unions-q10
+    base: new
+    question:
+      id: typescript-L2-01-discriminated-unions-q10
+      lesson_id: typescript-L2-01-discriminated-unions
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - literal-discriminant
+        - discriminated-union
+        - catch-all-member
+      source: https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-2.html#non-unit-types-as-union-discriminants
+      last_verified: '2026-10-01'
+      stem: To accept event kinds added later, a PR adds the catch-all `OtherEvent` to the union below. What does `tsc --noEmit --strict` report?
+      body:
+        code:
+          - type: code
+            lang: ts
+            text: |-
+              type CardEvent = { kind: "card"; last4: string };
+              type CashEvent = { kind: "cash"; tenderedCents: number };
+              type OtherEvent = { kind: string; raw: unknown }; // added in this PR
+              type LedgerEvent = CardEvent | CashEvent | OtherEvent;
+
+              export function describe(event: LedgerEvent): string {
+                if (event.kind === "card") return `card ending ${event.last4}`;
+                return event.kind;
+              }
+      choices:
+        options:
+          A: 'Nothing: `"card"` still selects `CardEvent`, and `OtherEvent` takes only kinds no member declares'
+          B: 'An error on `OtherEvent`: a member of a discriminated union cannot widen `kind` to `string`'
+          C: '`last4` does not exist on `CardEvent | OtherEvent`, as a `string` kind also admits `"card"`'
+          D: '`last4` does not exist on `LedgerEvent`, since one non-literal `kind` turns off narrowing on `kind`'
+      answer:
+        key: C
+      reveal:
+        why: '`kind` stays a discriminant because the union still has literal kinds (since TypeScript 3.2 a property counts as one when it contains some singleton type), so `=== "card"` removes `CashEvent`. It cannot remove `OtherEvent`: its `kind` is `string`, and `"card"` is a string, so the true branch is `CardEvent | OtherEvent` and `last4` is missing on one member (TS2339).'
+        why_not:
+          - type: ul
+            items:
+              - A) Reads `string` as "every kind not declared elsewhere"; TypeScript has no such negated type, so `OtherEvent` matches `"card"` too.
+              - B) tsc accepts a union whose members mix literal and `string` kinds; the declarations compile and only the property access fails.
+              - 'D) The check still narrows: `CashEvent` drops out, and the error names `CardEvent | OtherEvent`, not the whole union.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc --noEmit --strict q10.ts
+              q10.ts(7,58): error TS2339: Property 'last4' does not exist on type 'CardEvent | OtherEvent'.
+                Property 'last4' does not exist on type 'OtherEvent'.
+          - type: p
+            text: tsc Version 7.0.2; without `OtherEvent` the file compiles with no output.
+  - op: put
+    id: typescript-L2-01-discriminated-unions-q11
+    base: new
+    question:
+      id: typescript-L2-01-discriminated-unions-q11
+      lesson_id: typescript-L2-01-discriminated-unions
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - inferred-type-predicate
+        - array-filter
+        - type-predicate
+      min_version: TypeScript 5.5
+      source: https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html#inferred-type-predicates
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: After an upgrade to TypeScript 7, a teammate deletes an `as string[]` cast and tries four callbacks in the `filter` below. Which callback lets the line type-check under `--strict`?
+        - type: code
+          lang: ts
+          text: |-
+            type Row = { id: number; externalId?: string };
+            declare const rows: Row[];
+
+            export const externalIds: string[] = rows
+              .map((r) => r.externalId)
+              .filter(/* callback */);
+      choices:
+        options:
+          A: '`(id) => Boolean(id)`'
+          B: '`(id) => !!id`'
+          C: '`(id) => id !== undefined`'
+          D: '`(id) => id !== undefined && id !== ""`'
+      answer:
+        key: C
+      reveal:
+        why: 'Since TypeScript 5.5, tsc infers a type predicate for a callback when its check is true if and only if the value has the narrower type: `id !== undefined` is true exactly for strings, so the callback becomes `(id) => id is string` and `filter` returns `string[]`. The other three are false for `""` as well, so a false result does not prove `undefined`, no predicate is inferred, and the result stays `(string | undefined)[]`.'
+        why_not:
+          - type: ul
+            items:
+              - A) tsc does not narrow through a `Boolean(...)` call, and `Boolean("")` is false anyway, so the callback stays a plain boolean function.
+              - B) `!!id` is false for `""` as well as `undefined`; the 5.5 notes show the same case, `score => !!score`, getting no predicate.
+              - D) Rejecting `""` keeps the true side `string` but puts strings on the false side too, which breaks the "if and only if" rule.
+        verified_output:
+          - type: code
+            lang: ts
+            text: |-
+              type Row = { id: number; externalId?: string };
+              declare const rows: Row[];
+              const ids = rows.map((r) => r.externalId);
+
+              const a: number = ids.filter((id) => Boolean(id));
+              const b: number = ids.filter((id) => !!id);
+              const c: number = ids.filter((id) => id !== undefined);
+              const d: number = ids.filter((id) => id !== undefined && id !== "");
+          - type: code
+            lang:
+            text: |-
+              $ tsc --noEmit --strict q11.ts
+              q11.ts(5,7): error TS2322: Type '(string | undefined)[]' is not assignable to type 'number'.
+              q11.ts(6,7): error TS2322: Type '(string | undefined)[]' is not assignable to type 'number'.
+              q11.ts(7,7): error TS2322: Type 'string[]' is not assignable to type 'number'.
+              q11.ts(8,7): error TS2322: Type '(string | undefined)[]' is not assignable to type 'number'.
+              $ tsc --noEmit --strict q11_stem.ts
+          - type: p
+            text: tsc Version 7.0.2; the probe assigns each option's result (lines 5 to 8 are A to D) to a `number` so tsc prints its type; the stem's line with option C compiles with no output, and on TypeScript 5.4.5 it fails with TS2322 (`(string | undefined)[]`).
+  - op: put
+    id: typescript-L2-01-discriminated-unions-q12
+    base: new
+    question:
+      id: typescript-L2-01-discriminated-unions-q12
+      lesson_id: typescript-L2-01-discriminated-unions
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - type-predicate
+        - unchecked-predicate
+        - discriminated-union
+      source: https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates
+      last_verified: '2026-10-01'
+      stem: A PR adds the `Wallet` member to `Payment`; `isCard` was written when cash and card were the only kinds. What breaks?
+      body:
+        scenario:
+          - type: code
+            lang: ts
+            text: |-
+              type Card = { kind: "card"; last4: string };
+              type Cash = { kind: "cash"; tenderedCents: number };
+              type Wallet = { kind: "wallet"; provider: string }; // added in this PR
+              type Payment = Card | Cash | Wallet;
+
+              function isCard(p: Payment): p is Card {
+                return p.kind !== "cash";
+              }
+
+              function receiptLine(p: Payment): string {
+                return isCard(p) ? `card ending ${p.last4.slice(-4)}` : "paid in cash";
+              }
+
+              console.log(receiptLine({ kind: "card", last4: "4242" }));
+              console.log(receiptLine({ kind: "wallet", provider: "applepay" }));
+      choices:
+        options:
+          A: 'tsc fails in `isCard`: `p.kind !== "cash"` no longer proves `p is Card` once `Wallet` joins'
+          B: tsc passes; for the wallet payment `isCard` returns true and `p.last4.slice` throws a `TypeError`
+          C: 'tsc fails at `p.last4`: the true branch narrows to `Card | Wallet`, the members the body lets through'
+          D: tsc passes; the wallet payment prints `paid in cash`, as `p is Card` rejects non-card shapes at runtime
+      answer:
+        key: B
+      reveal:
+        why: "tsc does not check a type predicate's body against its claim: the body only has to return a boolean, and every caller trusts `p is Card`. The body still returns true for anything that is not cash, so the wallet payment enters the card branch, `p.last4` is `undefined`, and `.slice` throws. Writing the check positively, `p.kind === \"card\"`, keeps new members out."
+        why_not:
+          - type: ul
+            items:
+              - A) tsc type-checks the body only as a boolean expression; it never proves that `true` implies `Card`, so the predicate compiles.
+              - C) At the call site, narrowing follows the declared predicate `p is Card`, not the body's logic, so `p.last4` compiles.
+              - D) `p is Card` exists only at compile time; the emitted function runs its body, which returns true for the wallet payment.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ tsc --noEmit --strict q12.ts
+              $ node q12.ts
+              card ending 4242
+              file:///w/q12.ts:11
+                return isCard(p) ? `card ending ${p.last4.slice(-4)}` : "paid in cash";
+                                                          ^
+
+              TypeError: Cannot read properties of undefined (reading 'slice')
+                  at receiptLine (file:///w/q12.ts:11:45)
+          - type: p
+            text: tsc Version 7.0.2 (no diagnostics); node:26, v26.10.0 running the `.ts` file with built-in type stripping.
+  - op: lesson
+    id: typescript-L2-01-discriminated-unions
+    base: 14f026f7362d0065bf3c7c242dce3d69c7cbbab4490819b232c7bc7e025971af
+    lesson:
+      id: typescript-L2-01-discriminated-unions
+      track: typescript
+      domain: narrowing-and-control-flow
+      level: L2
+      title: Discriminated unions and never exhaustiveness
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: TypeScript 7.0.2

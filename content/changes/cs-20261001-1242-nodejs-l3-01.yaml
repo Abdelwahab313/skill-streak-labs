@@ -1,0 +1,758 @@
+id: cs-20261001-1242-nodejs-l3-01
+author: abdelwahab
+reason: Author nodejs-L3-01-esm-cjs-interop pilot (ADR-0018)
+created: '2026-10-01T12:42:11Z'
+entries:
+  - op: put
+    id: nodejs-L3-01-esm-cjs-interop-q01
+    base: new
+    question:
+      id: nodejs-L3-01-esm-cjs-interop-q01
+      lesson_id: nodejs-L3-01-esm-cjs-interop
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - require-esm
+        - top-level-await
+        - err-require-async-module
+      min_version: Node 22.12
+      source: https://nodejs.org/api/modules.html#loading-ecmascript-modules-using-require
+      last_verified: '2026-10-01'
+      stem: Renovate bumps the ESM-only `flagcfg` from 3.4.0 to 4.0.0, whose only change is the diff below, and your CommonJS `server.js` loads it with `const { flags } = require('flagcfg')`. What breaks on Node 26?
+      body:
+        scenario:
+          - type: code
+            lang: diff
+            text: |-
+              // node_modules/flagcfg/index.js  (package.json: "type": "module", "exports": "./index.js")
+              -import { readFileSync } from 'node:fs';
+              -export const flags = JSON.parse(readFileSync(new URL('./defaults.json', import.meta.url), 'utf8'));
+              +import { readFile } from 'node:fs/promises';
+              +const raw = await readFile(new URL('./defaults.json', import.meta.url), 'utf8');
+              +export const flags = JSON.parse(raw);
+      choices:
+        options:
+          A: '`require()` waits for the `await` to settle, then returns `flags` as before'
+          B: '`require()` returns a Promise of the namespace, so `flags` is `undefined`'
+          C: '`require()` throws `ERR_REQUIRE_ASYNC_MODULE` as `server.js` starts up'
+          D: '`require()` returns early, and reading `flags` throws a TDZ `ReferenceError`'
+      answer:
+        key: C
+      reveal:
+        why: '`require()` loads an ES module only when it is "fully synchronous (contains no top-level await)"; if the required module or anything it imports has one, "`ERR_REQUIRE_ASYNC_MODULE` will be thrown" and the docs send you to `import()`. `require()` is synchronous, so it can neither wait for the `await` nor return a module that has not finished evaluating. Version 3.4.0, reading the file with `readFileSync`, loaded and printed `beta: true`.'
+        why_not:
+          - type: ul
+            items:
+              - A) `require()` cannot pause on a promise; Node rejects the async graph rather than blocking until it settles.
+              - B) That is the contract of `import()`; `require()` of an ES module returns the namespace object directly or throws.
+              - D) Node throws instead of handing back a namespace, so `server.js` gets no `flags` binding to read.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node --version
+              v26.10.0
+              $ node server.js
+              node:internal/modules/esm/module_job:314
+                  throw new ERR_REQUIRE_ASYNC_MODULE(filename, parent, locations);
+                  ^
+
+              Error [ERR_REQUIRE_ASYNC_MODULE]: require() cannot be used on an ESM graph with top-level await. Use import() instead. To see where the top-level await comes from, use --experimental-print-required-tla.
+              Required module: /w/node_modules/flagcfg/index.js
+              Require stack:
+              - /w/server.js
+                code: 'ERR_REQUIRE_ASYNC_MODULE'
+              }
+
+              Node.js v26.10.0
+              --- same service with flagcfg 3.4.0 (readFileSync):
+              beta: true
+          - type: p
+            text: docker `node:26` (v26.10.0), stack frames trimmed. On `node:22.11.0-alpine` both versions fail with `ERR_REQUIRE_ESM`; from `node:22.12.0-alpine` on, 4.0.0 throws `ERR_REQUIRE_ASYNC_MODULE` and 3.4.0 loads.
+  - op: put
+    id: nodejs-L3-01-esm-cjs-interop-q02
+    base: new
+    question:
+      id: nodejs-L3-01-esm-cjs-interop-q02
+      lesson_id: nodejs-L3-01-esm-cjs-interop
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - require-esm
+        - module-namespace
+        - default-export
+      trap: true
+      min_version: Node 22.12
+      source: https://nodejs.org/api/modules.html#loading-ecmascript-modules-using-require
+      last_verified: '2026-10-01'
+      stem: '`tidylog` 5.0 went ESM-only with `export default class Logger`, and a teammate says your CommonJS worker needs no change because Node 26 can `require()` ES modules. What does `node worker.js` print?'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // node_modules/tidylog/index.js  (package.json: "type": "module", "exports": "./index.js")
+              export default class Logger {
+                constructor(scope) { this.scope = scope; }
+                info(msg) { console.log(`[${this.scope}] ${msg}`); }
+              }
+
+              // worker.js (CommonJS)
+              const Logger = require('tidylog');
+              const log = new Logger('jobs');
+              log.info('ready');
+      choices:
+        options:
+          A: '`[jobs] ready`, since `require()` hands back the default export'
+          B: '`[jobs] ready`, after an `ExperimentalWarning` about `require()` of ESM'
+          C: '`Error [ERR_REQUIRE_ESM]`, as `require()` cannot load an ES module'
+          D: "`TypeError: Logger is not a constructor`, from `new Logger('jobs')`"
+      answer:
+        key: D
+      reveal:
+        why: "`require()` of an ES module returns \"the module namespace object, which places the default export in the `.default` property\", so `Logger` is `{ __esModule: true, default: [class Logger] }` and `new` on it throws. Use `require('tidylog').default`, or the package can export the class under the string name `'module.exports'` so that `require()` returns the class itself."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects a transpiler-style default interop; Node returns the namespace, and the class sits on its `.default` property.
+              - B) The warning has been off by default since Node 22.13 and 23.5, and with it or without it the namespace object still fails `new`.
+              - C) `require()` has loaded synchronous ES modules without a flag since Node 22.12 and 23.0; `ERR_REQUIRE_ESM` is now deprecated.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node --version
+              v26.10.0
+              $ node worker.js
+              /w/worker.js:2
+              const log = new Logger('jobs');
+                          ^
+
+              TypeError: Logger is not a constructor
+
+              Node.js v26.10.0
+              $ node inspect.js   # console.log(m); console.log(typeof m, typeof m.default) with m = require('tidylog')
+              [Module: null prototype] { __esModule: true, default: [class Logger] }
+              object function
+          - type: p
+            text: docker `node:26` (v26.10.0), stack frames trimmed. `node:22.11.0-alpine` throws `ERR_REQUIRE_ESM`; `node:22.12.0-alpine` and `node:22.13.0-alpine` throw the same `TypeError`.
+  - op: put
+    id: nodejs-L3-01-esm-cjs-interop-q03
+    base: new
+    question:
+      id: nodejs-L3-01-esm-cjs-interop-q03
+      lesson_id: nodejs-L3-01-esm-cjs-interop
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - syntax-detection
+        - package-type
+        - module-system
+      min_version: Node 22.7
+      source: https://nodejs.org/api/packages.html#syntax-detection
+      last_verified: '2026-10-01'
+      stem: A teammate adds `scripts/seed.js`, written with `import` statements, to the API repo, whose package.json has no `"type"` field. What happens when CI runs `node scripts/seed.js` on Node 26?
+      choices:
+        options:
+          A: 'It fails with `SyntaxError: Cannot use import statement outside a module`'
+          B: It runs as an ES module and prints a `MODULE_TYPELESS_PACKAGE_JSON` warning
+          C: It runs as an ES module silently, since a typeless `.js` file is ESM by default
+          D: It stops with a `MODULE_TYPELESS_PACKAGE_JSON` error that asks for `"type"`
+      answer:
+        key: B
+      reveal:
+        why: 'A `.js` file under a package.json with no `"type"` field is ambiguous: Node tries it as CommonJS, and when the parser finds ES module syntax it reparses the file as an ES module (syntax detection, on by default since Node 22.7). Because a package.json exists but lacks the field, Node warns that the reparse "incurs a performance overhead" and suggests adding `"type": "module"`; the script then runs.'
+        why_not:
+          - type: ul
+            items:
+              - A) That was the result before syntax detection was enabled by default in Node 22.7; the same script fails this way on 22.6.
+              - C) A typeless `.js` file is still tried as CommonJS first; ESM is the retry, and with a package.json present Node announces it.
+              - D) The message is a process warning, not an error; the script runs to the end after it.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node --version
+              v26.10.0
+              $ node scripts/seed.js
+              (node:7) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///w/scripts/seed.js is not specified and it doesn't parse as CommonJS.
+              Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+              To eliminate this warning, add "type": "module" to /w/package.json.
+              (Use `node --trace-warnings ...` to show where the warning was created)
+              seeding 2
+          - type: p
+            text: "docker `node:26` (v26.10.0); `seed.js` is `import { argv } from 'node:process'; console.log('seeding', argv.length);` under a package.json without `\"type\"`. `node:22.6.0-alpine` prints `SyntaxError: Cannot use import statement outside a module`; `node:22.7.0-alpine` prints the warning and runs."
+  - op: put
+    id: nodejs-L3-01-esm-cjs-interop-q04
+    base: new
+    question:
+      id: nodejs-L3-01-esm-cjs-interop-q04
+      lesson_id: nodejs-L3-01-esm-cjs-interop
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - exports-conditions
+        - condition-order
+        - package-exports
+      trap: true
+      source: https://nodejs.org/api/packages.html#conditional-exports
+      last_verified: '2026-10-01'
+      stem: A reviewer on the `qrkit` 2.1.0 release PR asks which build an ESM app gets from this `"exports"` map. What does `node app.js` print on Node 26?
+      body:
+        code:
+          - type: code
+            lang: json
+            text: |-
+              {
+                "name": "qrkit",
+                "version": "2.1.0",
+                "exports": {
+                  ".": {
+                    "default": "./dist/index.cjs",
+                    "import": "./dist/index.mjs"
+                  }
+                }
+              }
+          - type: code
+            lang: js
+            text: |-
+              // dist/index.cjs
+              console.log('qrkit: cjs build'); exports.encode = (s) => 'qr:' + s;
+              // dist/index.mjs
+              console.log('qrkit: esm build'); export const encode = (s) => 'qr:' + s;
+
+              // app.js in the consumer ("type": "module")
+              import { encode } from 'qrkit';
+              console.log(encode('T-1042'));
+      choices:
+        options:
+          A: '`qrkit: cjs build`, `qr:T-1042`: the first matching condition wins'
+          B: '`qrkit: esm build`, `qr:T-1042`: the specific `"import"` beats `"default"`'
+          C: '`ERR_INVALID_PACKAGE_CONFIG`: `"default"` must be the last condition'
+          D: '`SyntaxError`: named export `encode` not found in the CJS build'
+      answer:
+        key: A
+      reveal:
+        why: '"Within the `"exports"` object, key order is significant. During condition matching, earlier entries have higher priority": `"default"` is "the generic fallback that always matches", so it is taken before `"import"` is looked at, for `import` and `require()` alike. Node does not reject the order; the docs say `"default"` "should always come last", which is the fix.'
+        why_not:
+          - type: ul
+            items:
+              - B) Node does not rank conditions by specificity; it walks the keys in object order and stops at the first one that matches.
+              - C) The ordering rule is a convention Node does not validate; the map loads without any error.
+              - D) `exports.encode = ...` is a pattern Node's static analysis detects, so the named import from the CommonJS build works.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node --version
+              v26.10.0
+              $ node app.js
+              qrkit: cjs build
+              qr:T-1042
+              --- same app, "import" listed before "default":
+              qrkit: esm build
+              qr:T-1042
+          - type: p
+            text: docker `node:26` (v26.10.0).
+  - op: put
+    id: nodejs-L3-01-esm-cjs-interop-q05
+    base: new
+    question:
+      id: nodejs-L3-01-esm-cjs-interop-q05
+      lesson_id: nodejs-L3-01-esm-cjs-interop
+      format: cloze-config
+      status: verified
+      difficulty: 4
+      tags:
+        - exports-conditions
+        - module-sync
+        - require-esm
+      min_version: Node 22.12
+      source: https://nodejs.org/api/packages.html#conditional-exports
+      last_verified: '2026-10-01'
+      stem: For `idgen-x` 2.0 you want every Node version that can `require()` ES modules without a flag to load the ESM build through both `require()` and `import`, while older versions keep the CommonJS build. Fill the condition.
+      body:
+        config:
+          - type: code
+            lang: json
+            text: |-
+              {
+                "name": "idgen-x",
+                "version": "2.0.0",
+                "exports": {
+                  ".": {
+                    "____": "./esm/index.mjs",
+                    "default": "./cjs/index.cjs"
+                  }
+                }
+              }
+      answer:
+        accepted:
+          - module-sync
+        text: '`module-sync`'
+      reveal:
+        why: '`"module-sync"` "matches no matter the package is loaded via `import`, `import()` or `require()`", and Node adds it to the condition list only while `require(esm)` is on, so on Node 26 both loaders resolved to `esm/index.mjs`, and with `--no-require-module` both fell back to the CommonJS file. `"node"` would also hand the ESM file to `require()` on Node versions that cannot load it, and `"import"` leaves `require()` on the CommonJS copy.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node --version
+              v26.10.0
+              $ node which.mjs   # createRequire(...).resolve('idgen-x') and import.meta.resolve('idgen-x')
+              require -> /w/node_modules/idgen-x/esm/index.mjs
+              import  -> file:///w/node_modules/idgen-x/esm/index.mjs
+              $ node --no-require-module which.mjs
+              require -> /w/node_modules/idgen-x/cjs/index.cjs
+              import  -> file:///w/node_modules/idgen-x/cjs/index.cjs
+          - type: p
+            text: docker `node:26` (v26.10.0). The same `which.mjs` on `node:22.11.0-alpine` resolves both to `cjs/index.cjs`; on `node:22.12.0-alpine` and `node:22.13.0-alpine` both resolve to `esm/index.mjs`.
+  - op: put
+    id: nodejs-L3-01-esm-cjs-interop-q06
+    base: new
+    question:
+      id: nodejs-L3-01-esm-cjs-interop-q06
+      lesson_id: nodejs-L3-01-esm-cjs-interop
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - package-exports
+        - subpath-exports
+        - err-package-path-not-exported
+      source: https://nodejs.org/api/packages.html#package-entry-points
+      last_verified: '2026-10-01'
+      stem: '`tinyqueue-x` 3.1.0, a minor release whose changelog says "no API changes", replaces `"main"` with `"exports"`. What breaks in your CommonJS `about.js` CLI?'
+      body:
+        scenario:
+          - type: code
+            lang: diff
+            text: |-
+              // node_modules/tinyqueue-x/package.json
+               {
+                 "name": "tinyqueue-x",
+              -  "version": "3.0.4",
+              -  "main": "./index.js"
+              +  "version": "3.1.0",
+              +  "exports": "./index.js"
+               }
+          - type: code
+            lang: js
+            text: |-
+              // about.js
+              const { version } = require('tinyqueue-x/package.json');
+              console.log(`tinyqueue-x ${version}`);
+      choices:
+        options:
+          A: 'It prints the version: Node exempts `package.json` from `"exports"`'
+          B: 'It throws `ERR_PACKAGE_PATH_NOT_EXPORTED`: only listed subpaths resolve'
+          C: 'It throws `ERR_REQUIRE_ESM`: a package with `"exports"` loads as ESM'
+          D: 'It prints the version: `"exports"` limits `import`, not `require()`'
+      answer:
+        key: B
+      reveal:
+        why: "Once `\"exports\"` is defined, \"all subpaths of the package are encapsulated\" and a subpath it does not list throws `ERR_PACKAGE_PATH_NOT_EXPORTED`. The docs name `require('your-package/package.json')` among the entry points that adding `\"exports\"` takes away, and warn that doing so \"will likely be a breaking change\"; the package restores it by also exporting `\"./package.json\": \"./package.json\"`. With 3.0.4 the same CLI printed `tinyqueue-x 3.0.4`."
+        why_not:
+          - type: ul
+            items:
+              - A) `package.json` gets no exemption; it resolves like any other subpath and has to be listed in `"exports"`.
+              - C) `"exports"` maps entry points and says nothing about format; `index.js` stays CommonJS because the package has no `"type"`.
+              - D) `"exports"` applies to `require()` as much as to `import`; the CommonJS resolver reads the same map.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node --version
+              v26.10.0
+              $ node about.js
+              node:internal/modules/cjs/loader:772
+                    throw e;
+                    ^
+
+              Error [ERR_PACKAGE_PATH_NOT_EXPORTED]: Package subpath './package.json' is not defined by "exports" in /w/node_modules/tinyqueue-x/package.json
+                code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'
+              }
+
+              Node.js v26.10.0
+              --- same CLI with tinyqueue-x 3.0.4 ("main"):
+              tinyqueue-x 3.0.4
+          - type: p
+            text: docker `node:26` (v26.10.0), stack frames trimmed.
+  - op: put
+    id: nodejs-L3-01-esm-cjs-interop-q07
+    base: new
+    question:
+      id: nodejs-L3-01-esm-cjs-interop-q07
+      lesson_id: nodejs-L3-01-esm-cjs-interop
+      format: fill-blank
+      status: verified
+      difficulty: 3
+      tags:
+        - import-meta
+        - esm-migration
+        - dirname
+      source: https://nodejs.org/api/esm.html#importmetadirname
+      last_verified: '2026-10-01'
+      stem: 'After `"type": "module"` lands, CI fails on the `readFileSync` line of `db/migrate.js` with a `ReferenceError` ending `is not defined in ES module scope`. Fill the blank so the script reads `schema.sql` from its own folder, whatever directory CI starts it in.'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // db/migrate.js
+              import { readFileSync } from 'node:fs';
+              import { join } from 'node:path';
+
+              const sql = readFileSync(join(import.meta.____, 'schema.sql'), 'utf8');
+              console.log(sql.trim());
+      answer:
+        accepted:
+          - dirname
+        text: '`dirname` (`import.meta.dirname`)'
+      reveal:
+        why: "`__filename` and `__dirname` \"are not available in ES modules\"; their replacement is `import.meta.dirname`, \"the same as the `path.dirname()` of the `import.meta.filename`\", stable since Node 24.0 and 22.16. `import.meta.url` is a `file:` URL rather than a path, so `join()` on it yields `file:/w/db/migrate.js/schema.sql`, and `process.cwd()` follows the directory CI starts in, not the module's folder."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node --version
+              v26.10.0
+              $ node db/migrate.js   # before, with __dirname
+              file:///w/db/migrate.js:4
+              const sql = readFileSync(join(__dirname, 'schema.sql'), 'utf8');
+                                            ^
+
+              ReferenceError: __dirname is not defined in ES module scope
+              $ cd / && node /w/db/migrate.js   # blank filled with dirname
+              CREATE TABLE orders (id int);
+              $ node -e "console.log(require('node:path').join('file:///w/db/migrate.js', 'schema.sql'))"
+              file:/w/db/migrate.js/schema.sql
+          - type: p
+            text: docker `node:26` (v26.10.0), stack frames and the hint line after the `ReferenceError` trimmed; the stem quotes the end of that `ReferenceError` line. The filled script also ran on `node:22.0.0-alpine`.
+  - op: put
+    id: nodejs-L3-01-esm-cjs-interop-q08
+    base: new
+    question:
+      id: nodejs-L3-01-esm-cjs-interop-q08
+      lesson_id: nodejs-L3-01-esm-cjs-interop
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - import-attributes
+        - json-modules
+        - esm-migration
+      source: https://nodejs.org/api/esm.html#json-modules
+      last_verified: '2026-10-01'
+      stem: The status-page build now runs as ESM and stops on line 1 with the error below. Which change makes it print `status-page 2.8.1` on Node 26?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // build.js  (package.json: "version": "2.8.1", "type": "module")
+              import pkg from './package.json';
+              console.log('status-page', pkg.version);
+          - type: code
+            lang:
+            text: 'TypeError [ERR_IMPORT_ATTRIBUTE_MISSING]: Module "file:///w/package.json" needs an import attribute of "type: json"'
+      choices:
+        options:
+          A: "Change line 1 to `import pkg from './package.json' with { type: 'json' };`"
+          B: Keep line 1 and run the build as `node --experimental-json-modules build.js`
+          C: "Change line 1 to `import pkg from './package.json' assert { type: 'json' };`"
+          D: "Change line 1 to `import * as pkg from './package.json' with { type: 'json' };`"
+      answer:
+        key: A
+      reveal:
+        why: "JSON files are imported with an import attribute, `import packageConfig from './package.json' with { type: 'json' };`, and the attribute \"is mandatory\". A JSON module \"only exposes a default export\", so the parsed object arrives as the default import and `pkg.version` reads `2.8.1`."
+        why_not:
+          - type: ul
+            items:
+              - B) The old JSON-modules flag is still accepted, but it does not supply the attribute; the run fails with the same `ERR_IMPORT_ATTRIBUTE_MISSING`.
+              - C) `assert` is the import-assertions syntax that Node replaced with `with` attributes in 21.0, 20.10 and 18.20; Node 26 rejects it as a `SyntaxError`.
+              - D) A namespace import gives the module namespace, whose only member is `default`, so `pkg.version` is `undefined`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node --version
+              v26.10.0
+              --- line 1: import pkg from './package.json';
+              TypeError [ERR_IMPORT_ATTRIBUTE_MISSING]: Module "file:///w/package.json" needs an import attribute of "type: json"
+              --- same line, node --experimental-json-modules build.js
+              TypeError [ERR_IMPORT_ATTRIBUTE_MISSING]: Module "file:///w/package.json" needs an import attribute of "type: json"
+              --- line 1: import pkg from './package.json' with { type: 'json' };
+              status-page 2.8.1
+              --- line 1: import pkg from './package.json' assert { type: 'json' };
+              SyntaxError: Unexpected identifier 'assert'
+              --- line 1: import * as pkg from './package.json' with { type: 'json' };
+              status-page undefined
+          - type: p
+            text: docker `node:26` (v26.10.0), only the error and output lines kept. On `node:22.0.0-alpine` the four line-1 variants gave the same results, plus an `ExperimentalWarning` for JSON modules.
+  - op: put
+    id: nodejs-L3-01-esm-cjs-interop-q09
+    base: new
+    question:
+      id: nodejs-L3-01-esm-cjs-interop-q09
+      lesson_id: nodejs-L3-01-esm-cjs-interop
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - cjs-named-exports
+        - static-analysis
+        - esm-migration
+      trap: true
+      source: https://nodejs.org/api/esm.html#commonjs-namespaces
+      last_verified: '2026-10-01'
+      stem: Moving the pricing service to ESM, you import a helper by name from the untouched CommonJS file below. What does `node app.mjs` print on Node 26?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // legacy/money.cjs
+              function createMoney({ currency }) {
+                return { currency, toCents: (n) => Math.round(n * 100) };
+              }
+              module.exports = createMoney({ currency: 'EUR' });
+
+              // app.mjs
+              import { toCents } from './legacy/money.cjs';
+              console.log('pricing up');
+              console.log(toCents(19.99));
+      choices:
+        options:
+          A: '`pricing up` and then `1999`, the result of `toCents(19.99)`'
+          B: '`pricing up`, then `TypeError: toCents is not a function` on line 3'
+          C: "`pricing up`, then `SyntaxError: Named export 'toCents' not found`"
+          D: "Just `SyntaxError: Named export 'toCents' not found`; no `pricing up`"
+      answer:
+        key: D
+      reveal:
+        why: To offer a CommonJS module's named exports, Node builds the namespace "prior to the evaluation of the CJS module" from "a heuristic static analysis" of its source, and `module.exports = createMoney(...)` hides the keys behind a call, so the namespace has only `default`. A missing named export is a link error, raised before any line of `app.mjs` runs; `import money from './legacy/money.cjs'` with `money.toCents(19.99)` printed `pricing up` and `1999`.
+        why_not:
+          - type: ul
+            items:
+              - A) Node does not run `money.cjs` first and read its keys; the names come from a scan of the source text, which cannot see through a function call.
+              - B) An unresolved named import is not bound to `undefined`; ESM linking rejects the whole module graph instead.
+              - C) Linking happens before evaluation, so the error fires before `console.log('pricing up')` gets a chance to run.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node --version
+              v26.10.0
+              $ node app.mjs
+              file:///w/app.mjs:1
+              import { toCents } from './legacy/money.cjs';
+                       ^^^^^^^
+              SyntaxError: Named export 'toCents' not found. The requested module './legacy/money.cjs' is a CommonJS module, which may not support all module.exports as named exports.
+              CommonJS modules can always be imported via the default export, for example using:
+
+              import pkg from './legacy/money.cjs';
+              const { toCents } = pkg;
+
+              Node.js v26.10.0
+              $ node fix.mjs   # default import, money.toCents(19.99)
+              pricing up
+              1999
+          - type: p
+            text: docker `node:26` (v26.10.0), stack frames trimmed.
+  - op: put
+    id: nodejs-L3-01-esm-cjs-interop-q10
+    base: new
+    question:
+      id: nodejs-L3-01-esm-cjs-interop-q10
+      lesson_id: nodejs-L3-01-esm-cjs-interop
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - dual-package-hazard
+        - exports-conditions
+        - instanceof
+      trap: true
+      source: https://nodejs.org/learn/modules/publishing-a-package#the-dual-package-hazard
+      last_verified: '2026-10-01'
+      stem: Your ESM gateway maps `HttpError` to its status code, and `notfound-mw`, a CommonJS dependency, throws `new HttpError(404)`. What breaks when the handler below catches it on Node 26?
+      body:
+        scenario:
+          - type: code
+            lang: jsonc
+            text: |-
+              // node_modules/httperr/package.json (3.2.0, no "type")
+              { "exports": { ".": { "import": "./esm/index.mjs", "require": "./cjs/index.cjs" } } }
+          - type: code
+            lang: js
+            text: |-
+              // node_modules/notfound-mw/index.js
+              const { HttpError } = require('httperr');
+              module.exports = function notFound() { throw new HttpError(404); };
+
+              // app.js in the gateway ("type": "module")
+              import { HttpError } from 'httperr';
+              import notFound from 'notfound-mw';
+
+              try {
+                notFound();
+              } catch (err) {
+                console.log(err instanceof HttpError ? err.status : 500);
+              }
+      choices:
+        options:
+          A: 'Nothing: Node loads `httperr` once per name, so `instanceof` is `true`'
+          B: 'Nothing: `instanceof` accepts classes that share a name and a shape'
+          C: 'It logs `500`: `require` and `import` loaded two `HttpError` classes'
+          D: 'It logs `500`: `instanceof` fails for `Error` subclasses across loaders'
+      answer:
+        key: C
+      reveal:
+        why: 'The `"import"` and `"require"` conditions send the two loaders to two files, so the process holds two `HttpError` classes, and "an `instanceof` comparison of instances created by the two copies returns false". This is the dual-package hazard: your app does not mix loaders itself, but "a dependency of the application loads the other copy".'
+        why_not:
+          - type: ul
+            items:
+              - A) Both module caches are keyed by the resolved file, not by package name; `esm/index.mjs` and `cjs/index.cjs` are two modules.
+              - B) `instanceof` checks the prototype chain for one specific `prototype` object; a matching name and matching fields do not count.
+              - D) `instanceof` across CommonJS and ESM code works when both sides load the same file; the control run with a CommonJS-only `httperr` logged `404`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node --version
+              v26.10.0
+              $ node app.js
+              500
+              --- control: httperr "exports": "./cjs/index.cjs" (one build for both loaders)
+              $ node app.js
+              404
+          - type: p
+            text: docker `node:26` (v26.10.0); `esm/index.mjs` and `cjs/index.cjs` hold the same `class HttpError extends Error` with a `status` field.
+  - op: put
+    id: nodejs-L3-01-esm-cjs-interop-q11
+    base: new
+    question:
+      id: nodejs-L3-01-esm-cjs-interop-q11
+      lesson_id: nodejs-L3-01-esm-cjs-interop
+      format: command-recall
+      status: verified
+      difficulty: 3
+      tags:
+        - user-conditions
+        - exports-conditions
+        - cli-flags
+      source: https://nodejs.org/api/packages.html#resolving-user-conditions
+      last_verified: '2026-10-01'
+      stem: The `ui-tokens` design package exports a `"development"` build with extra checks next to its `"default"` build, and your local `server.js` keeps getting the default one. Write the command that starts `server.js` so Node resolves the development build.
+      answer:
+        text: "`node --conditions=development server.js` (accepted: `node --conditions development server.js`, `node -C development server.js`, `NODE_OPTIONS=--conditions=development node server.js`, `NODE_OPTIONS='-C development' node server.js`)"
+      reveal:
+        why: Condition strings other than the ones Node implements "are ignored by default", and "user conditions can be enabled in Node.js via the `--conditions` / `-C` flag"; Node then matches `development` in `"exports"` and `"imports"` in key order along with its own conditions. `NODE_ENV=development` is not a resolution condition, so the run with it still loaded the default build.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node --version
+              v26.10.0
+              $ node server.js
+              ui-tokens production
+              $ node --conditions=development server.js
+              ui-tokens development
+              $ node -C development server.js
+              ui-tokens development
+              $ node --conditions development server.js
+              ui-tokens development
+              $ NODE_ENV=development node server.js
+              ui-tokens production
+              $ NODE_OPTIONS=--conditions=development node server.js
+              ui-tokens development
+              $ NODE_OPTIONS="-C development" node server.js
+              ui-tokens development
+          - type: p
+            text: 'docker `node:26` (v26.10.0); `ui-tokens` exports `{ ".": { "development": "./dev.js", "default": "./prod.js" } }`. cli.html lists `--conditions, -C` among the flags `NODE_OPTIONS` accepts.'
+  - op: put
+    id: nodejs-L3-01-esm-cjs-interop-q12
+    base: new
+    question:
+      id: nodejs-L3-01-esm-cjs-interop-q12
+      lesson_id: nodejs-L3-01-esm-cjs-interop
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - package-type
+        - cjs-extension
+        - esm-migration
+      source: https://nodejs.org/api/packages.html#determining-module-system
+      last_verified: '2026-10-01'
+      stem: 'After `"type": "module"` is added to the root package.json, `node scripts/report.js`, an untouched CommonJS script, fails with the error below. Which change gets it running again without editing its code?'
+      body:
+        code:
+          - type: code
+            lang: jsonc
+            text: |-
+              // package.json
+              { "name": "shop-api", "private": true, "type": "module" }
+          - type: code
+            lang: js
+            text: |-
+              // scripts/report.js
+              const os = require('node:os');
+              module.exports = { host: os.hostname() };
+              console.log('report ok');
+          - type: code
+            lang:
+            text: 'ReferenceError: require is not defined in ES module scope, you can use import instead'
+      choices:
+        options:
+          A: Rename it to `scripts/report.cjs` and run `node scripts/report.cjs`
+          B: Run it as `node --input-type=commonjs scripts/report.js` instead
+          C: Run it as `node --experimental-detect-module scripts/report.js`
+          D: Start it from an ESM wrapper whose only line is `import './report.js'`
+      answer:
+        key: A
+      reveal:
+        why: '"Files ending with `.cjs` are always loaded as CommonJS regardless of the nearest parent package.json", while a `.js` file now takes `"type": "module"` from it and runs as ESM, where `require` and `module` do not exist. A nested `scripts/package.json` with `"type": "commonjs"` also works; the rename is the per-file switch.'
+        why_not:
+          - type: ul
+            items:
+              - B) `--input-type` applies only to `--eval`, `--print` and STDIN; with a file argument it throws `ERR_INPUT_TYPE_NOT_ALLOWED`.
+              - 'C) Syntax detection covers only ambiguous files; a `.js` file under `"type": "module"` has an explicit marker, so the flag changes nothing.'
+              - D) The importer does not choose the format of what it loads; `report.js` is still ESM by `"type"` and fails the same way.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node --version
+              v26.10.0
+              $ node scripts/report.js
+              ReferenceError: require is not defined in ES module scope, you can use import instead
+              This file is being treated as an ES module because it has a '.js' file extension and '/w/package.json' contains "type": "module". To treat it as a CommonJS script, rename it to use the '.cjs' file extension.
+              $ node --input-type=commonjs scripts/report.js
+              Error [ERR_INPUT_TYPE_NOT_ALLOWED]: --input-type can only be used with string input via --eval, --print, or STDIN
+              $ node --experimental-detect-module scripts/report.js
+              ReferenceError: require is not defined in ES module scope, you can use import instead
+              This file is being treated as an ES module because it has a '.js' file extension and '/w/package.json' contains "type": "module". To treat it as a CommonJS script, rename it to use the '.cjs' file extension.
+              $ node scripts/run.mjs   # import './report.js';
+              ReferenceError: require is not defined in ES module scope, you can use import instead
+              $ node scripts/report.cjs
+              report ok
+          - type: p
+            text: 'docker `node:26` (v26.10.0), only the error and output lines kept; the stem shows the first `ReferenceError` line without the rename hint that follows it. A nested `scripts/package.json` with `"type": "commonjs"` also printed `report ok`.'
+  - op: lesson
+    id: nodejs-L3-01-esm-cjs-interop
+    base: 160600f44f2c04c103b67ad37602ac88701829e52eb69c484426f1a56b263492
+    lesson:
+      id: nodejs-L3-01-esm-cjs-interop
+      track: nodejs
+      domain: modules-and-packages
+      level: L3
+      title: ESM, CommonJS, require(esm) and exports conditions
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26

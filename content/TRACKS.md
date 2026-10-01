@@ -2,7 +2,7 @@
 title: SkillStreak skill map & tracking backbone
 status: canonical
 created: 2026-09-18
-updated: 2026-09-29
+updated: 2026-10-01
 ---
 
 # Tracks
@@ -469,6 +469,67 @@ Express 5, Python 3.12) and name it in `### Verified-output`.
 
 ---
 
+## nodejs
+
+The Node.js runtime as it behaves under your code: the event loop phases,
+`process.nextTick` and `setImmediate`, libuv, streams and backpressure, the
+ESM/CommonJS module systems and package resolution, process lifecycle and
+signals, `http`/`net`, diagnostics, and the runtime's own tooling (`node
+--test`, `--watch`, npm mechanics). A fact's home is where its mechanism lives
+(ADR-0018): Promise and microtask ordering belong to `typescript`
+(`js-semantics`); supply-chain attacks to `appsec`; scaling strategy (cluster
+vs workers vs processes) to `backend-engineering`; Nest usage to `nestjs`.
+Others reach a fact here by `also`, never by restating it. Existing event-loop
+items in other tracks are cross-listed into this track, not rewritten, and do
+not count toward its progress.
+
+Tool track: plain `### Why not`, schema 1, held out (ADR-0003, ADR-0018).
+Launch formats only. Every code item carries `reveal.verified_output` from a real
+run in `node:26` with the `node --version` line. 30 lessons: L1 6 · L2 8 · L3
+8 · L4 4 · BR 4. No certification blueprint exists; weights are editorial
+(**assumed**).
+
+Tracks: `async-and-event-loop` 20% · `streams-and-io` 18% ·
+`modules-and-packages` 18% · `process-and-lifecycle` 14% ·
+`http-and-networking` 12% · `diagnostics-and-performance` 10% ·
+`runtime-tooling` 8%.
+
+**Version pin.** Node 26 (see AUTHORING.md → "Version pins"). Items using a
+feature newer than Node 22 carry `min_version`; pilots are re-run on the Node
+26 LTS build after 2026-10-28. Repin each October with the LTS cadence. Facts
+cite nodejs.org/api and nodejs.org/learn.
+
+---
+
+## typescript
+
+The TypeScript type system and compiler, plus the JavaScript semantics
+underneath it (`js-semantics`), so plain-JS learners are served too:
+coercion and equality, `this` binding, Promise and microtask ordering,
+types and narrowing, generics, type-level programming, `tsconfig` and the
+compiler, declaration files and interop. Runtime scheduling (`nextTick`,
+`setImmediate`, libuv), streams and modules as Node loads them belong to
+`nodejs`; framework usage to `nestjs` and `frontend-engineering`. Others
+reach a fact here by `also`, never by restating it (ADR-0018).
+
+Tool track: plain `### Why not`, schema 1, held out (ADR-0003, ADR-0018).
+Launch formats only. Every code item carries `reveal.verified_output` from a real
+`tsc` or `node` run naming the version. 30 lessons: L1 6 · L2 8 · L3 8 · L4 4
+· BR 4. No certification blueprint exists; weights are editorial
+(**assumed**).
+
+Tracks: `js-semantics` 20% · `type-fundamentals` 18% ·
+`narrowing-and-control-flow` 15% · `generics` 15% · `type-level` 12% ·
+`compiler-and-config` 12% · `interop-and-declarations` 8%.
+
+**Version pin.** TypeScript 7.0.2, the Go-native compiler (see AUTHORING.md →
+"Version pins"). Config items follow 7.0: options removed in 7.0 are wrong
+answers, not alternatives. Facts cite the typescriptlang.org handbook, the
+tsconfig reference and the TS 7 release notes; JS semantics cite
+tc39.es/ecma262 and MDN.
+
+---
+
 ## Blueprint sources
 
 - CKA curriculum v1.35 domains & weights: CNCF/Linux Foundation curriculum
@@ -487,5 +548,6 @@ Express 5, Python 3.12) and name it in `### Verified-output`.
   published weights; postgres weights above are editorial.
 - Go, system-design, algorithms, linux, rust, nestjs, data-intensive,
   agentic-engineering, ai-fundamentals, backend-engineering,
-  frontend-engineering, sre, sql and appsec have no certification blueprint;
+  frontend-engineering, sre, sql, appsec, nodejs and typescript have no
+  certification blueprint;
   weights are editorial and marked **assumed** in each section.
