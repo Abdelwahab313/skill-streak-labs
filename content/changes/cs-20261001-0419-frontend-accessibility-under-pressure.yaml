@@ -1,0 +1,538 @@
+id: cs-20261001-0419-frontend-accessibility-under-pressure
+author: abdelwahab
+reason: 'Author frontend-engineering-BR-04: defending accessibility under delivery pressure (owner-approved 2026-10-01)'
+created: '2026-10-01T04:19:59Z'
+entries:
+  - op: lesson
+    id: frontend-engineering-BR-04-accessibility-under-pressure
+    base: new
+    lesson:
+      id: frontend-engineering-BR-04-accessibility-under-pressure
+      track: frontend-engineering
+      domain: accessibility
+      level: BR
+      title: Accessibility under delivery pressure
+      status: verified
+      target_q: 10
+      schema_version: 1
+      version_pin: WCAG 2.2 (W3C Recommendation, 12 December 2024 edition); axe-core 4.13.0, Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3 (code items); concepts unpinned
+  - op: put
+    id: frontend-engineering-BR-04-accessibility-under-pressure-q01
+    base: new
+    question:
+      id: frontend-engineering-BR-04-accessibility-under-pressure-q01
+      lesson_id: frontend-engineering-BR-04-accessibility-under-pressure
+      format: mcq
+      status: verified
+      difficulty: 5
+      tags:
+        - native-select
+        - bad-aria
+        - custom-dropdown
+      source: https://www.w3.org/WAI/ARIA/apg/practices/read-me-first/
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Design wants the component kit's dropdown for the search page's "Sort by" control, shipping Friday; the dropdown is a `<div>` list that opens on click and has no keyboard handling yet. Pick the variant you defend.
+        - type: p
+          text: "Constraints: 3 days to launch; 8 sort orders; the results header has room for one compact control at 375 px wide; design accepts the platform's open list for one release; no screen-reader test session can be booked before Friday."
+      choices:
+        options:
+          A: The kit's dropdown with `role="listbox"` and `role="option"` added now, and its keyboard handling shipped next quarter
+          B: A native `<select>` styled in its closed state, replaced by the kit's dropdown once that meets the APG pattern
+          C: The kit's dropdown rebuilt this week as the APG select-only combobox, with arrow keys, type-ahead and Escape
+          D: A native radio group holding the eight sort orders, laid out as a segmented row above the search results
+      answer:
+        key: B
+      reveal:
+        why: "The APG's first principle is \"A role is a promise\": `role=\"listbox\"` tells assistive technology to expect a listbox's keyboard behavior, and \"ARIA roles do not cause browsers to provide keyboard behaviors or styling\", so the role without the handling misrepresents the control, which is why the APG opens with \"No ARIA is better than Bad ARIA\". A native `<select>` brings its own keyboard support, and the APG's select-only combobox is described as \"functionally similar to an HTML select element\". Probe: before the kit's dropdown replaces it, it must deliver the APG select-only example's keyboard interface (8 keys on the closed combobox and 12 in the open listbox, with DOM focus kept on the combobox) and pass testing with the assistive technologies your users run, which the APG calls \"essential before using code from this guide in production\"."
+        tradeoffs:
+          A:
+            verdict: breaks at
+            text: breaks at the first arrow key — assistive technology announces a listbox, the user presses Down Arrow as that role promises, and nothing moves, because a role adds no keyboard behavior.
+          B:
+            verdict: fits
+            text: "fits — accept: one release with the platform's open list instead of the kit's styling, and a second change when the kit's dropdown is ready."
+          C:
+            verdict: wins when
+            text: wins when there is time to build and test it — the APG example defines 20 key behaviors across the closed and open states and calls assistive-technology testing essential; here there are 3 days and no test session.
+          D:
+            verdict: wins when
+            text: wins when the header has room for all eight options at once — radios are native and keyboard operable, but here one compact control fits at 375 px.
+        probe: Design wants the kit's dropdown next release. What must it deliver before it replaces the `<select>`?
+  - op: put
+    id: frontend-engineering-BR-04-accessibility-under-pressure-q02
+    base: new
+    question:
+      id: frontend-engineering-BR-04-accessibility-under-pressure-q02
+      lesson_id: frontend-engineering-BR-04-accessibility-under-pressure
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - menubar-role
+        - site-navigation
+        - disclosure-pattern
+      source: https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: To clear an audit finding before launch, a teammate added `role="menubar"` to the header's list of section links and `role="menuitem"` to each link, with no new key handling. Pick the change.
+        - type: p
+          text: "Constraints: 5 sections, each with a dropdown of 4 to 8 links; the fix ships in this week's release; design keeps the dropdowns; most keyboard users move through the header with Tab."
+      body:
+        scenario: The accessibility snapshot now lists `menuitem "Products"` where it listed `link "Products"`, and Right Arrow on Products leaves focus where it was.
+      choices:
+        options:
+          A: 'Implement the APG menubar keyboard model: one Tab stop for the bar, arrow keys between items, Escape to close'
+          B: Drop the dropdowns, so each section link opens a landing page that lists all of that section's links
+          C: Replace the menu roles with `role="navigation"` on the `<ul>` itself, so screen readers announce the list as navigation
+          D: Remove the menu roles; keep `<nav>` with nested link lists, and open each dropdown from a `<button aria-expanded>`
+      answer:
+        key: D
+      reveal:
+        why: "The APG's disclosure navigation example \"does not use the menu role because it does not provide the complex functionality that assistive technologies expect in a widget that has the menu role\", and `role=\"menuitem\"` on a link is the APG's own example of ARIA as a cloak: users \"perceive this element as an item in a menu, not a link\". Disclosure buttons with `aria-expanded` over plain lists of links keep the link semantics and the Tab sequence users already rely on. Probe: the example's optional arrow keys are \"primarily for the benefit of keyboard users who are not running a screen reader\" and \"supplement, but do not replace, tabbing\", because screen readers in reading mode \"intercept these navigation keys\"; they can be added for sighted keyboard users without changing anything for screen-reader users."
+        tradeoffs:
+          A:
+            verdict: wins when
+            text: wins when the header acts as an application menu bar and there is time to build and test the full model — the APG has a navigation menubar example, but notes typical site navigation does not need those interactions; here the fix ships this week.
+          B:
+            verdict: wins when
+            text: wins when every section already has a landing page and design gives up the dropdowns — here design keeps them.
+          C:
+            verdict: breaks at
+            text: breaks at the list — the APG's example of overridden semantics is exactly `<ul role="navigation">`, "a navigation region, not a list", so the items lose their list (reproduced below).
+          D:
+            verdict: fits
+            text: 'fits — accept: Tab walks through every link of an open dropdown, and closing on Escape and on focus leaving the nav is yours to script (the APG ties Escape to SC 1.4.13).'
+        probe: A sighted keyboard user asks for arrow keys between sections. Do you add them, and what do screen-reader users get from them?
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- before
+              - navigation "Main":
+                - list:
+                  - listitem:
+                    - link "Products":
+                      - /url: /products
+              --- after role="menubar" + role="menuitem"
+              - navigation "Main":
+                - menubar:
+                  - menuitem "Products"
+                  - menuitem "Pricing"
+                  - menuitem "Docs"
+              --- ul role="navigation"
+              - navigation "Main":
+                - navigation:
+                  - listitem:
+                    - link "Products":
+                      - /url: /products
+              --- Tab -> Products, ArrowRight -> Products
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, `locator.ariaSnapshot()` on a three-link `<nav>` (output trimmed to the first link where the three repeat); Node v22.22.3.
+  - op: put
+    id: frontend-engineering-BR-04-accessibility-under-pressure-q03
+    base: new
+    question:
+      id: frontend-engineering-BR-04-accessibility-under-pressure-q03
+      lesson_id: frontend-engineering-BR-04-accessibility-under-pressure
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - label-in-name
+        - aria-label
+        - voice-control
+        - axe-core
+      source: https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html
+      last_verified: '2026-10-01'
+      stem: Voice-control users report that saying "click Place order" does nothing at checkout, yet the CI's axe-core 4.13.0 scan reports no violations. The button and the scan result are below; what is the defect?
+      body:
+        code:
+          - type: code
+            lang: html
+            text: <button class="cta" aria-label="Submit">Place order <span aria-hidden="true">→</span></button>
+          - type: code
+            lang:
+            text: 'axe.run() default rules: violations []'
+      choices:
+        options:
+          A: '`aria-label` replaces the visible text as the name, so the name is "Submit"; drop it or begin it with "Place order"'
+          B: The arrow `<span>` splits the text, so speech input cannot match the label; draw the arrow in CSS instead
+          C: The name "Submit" is an accepted synonym under 2.5.3, so add "Place order" as a custom command in the speech software
+          D: Speech input finds controls by role and the element lacks `role="button"`; add it so "click" can target the control
+      answer:
+        key: A
+      reveal:
+        why: "WCAG 2.2 SC 2.5.3 requires that \"the name contains the text that is presented visually\", and the Understanding document warns that `aria-label` and `aria-labelledby` \"take precedence in the name calculation, overriding the visible text as the accessible name\"; speech-input users say what they see, so the command matches nothing and \"Submit\" becomes a hidden command. axe-core has the check as `label-content-name-mismatch`, but it is an experimental rule, and experimental rules are \"disabled by default in axe-core\", which is why CI passed; enabled, it reports the violation. Probe: a name of \"Place order for $240\" passes because it contains the visible label, and the criterion's note calls putting the label text \"at the start of the name\" a best practice."
+        why_not:
+          - type: ul
+            items:
+              - B) The hidden arrow is left out of the name either way, and the content is not used at all while `aria-label` supplies the name.
+              - C) The criterion requires that "the name contains the text that is presented visually"; a synonym fails it, and the fix belongs in the page, not in each user's software.
+              - D) A `<button>` already has the implicit role `button` (the snapshot below shows `button "Submit"`); the command fails on the name, not the role.
+        probe: Marketing wants the name to read "Place order for $240". Does that pass, and where should the visible words sit?
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              q03 axe default: {"version":"4.13.0","violations":[],"incomplete":["color-contrast"]}
+              q03 axe +label-content-name-mismatch: {"version":"4.13.0","violations":["label-content-name-mismatch"],"incomplete":["color-contrast"]}
+              - main:
+                - heading "Checkout" [level=1]
+                - button "Submit": Place order
+          - type: p
+            text: "axe-core 4.13.0 injected into Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3; second run with `rules: { 'label-content-name-mismatch': { enabled: true } }`; snapshot from `locator('main').ariaSnapshot()`."
+  - op: put
+    id: frontend-engineering-BR-04-accessibility-under-pressure-q04
+    base: new
+    question:
+      id: frontend-engineering-BR-04-accessibility-under-pressure-q04
+      lesson_id: frontend-engineering-BR-04-accessibility-under-pressure
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - automated-testing
+        - axe-core
+        - pointer-events
+        - keyboard-operability
+      source: https://developer.mozilla.org/en-US/docs/Web/API/Element/click_event
+      last_verified: '2026-10-01'
+      stem: A PR binds the "Apply filters" button to `pointerdown` because it "feels faster than click", and the author answers the review with "axe is green". The test runs axe-core 4.13.0, then presses Enter, Space and a mouse click on the button; what does it print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              await page.setContent(`<!doctype html><html lang="en"><title>Results</title>
+                <main><h1>Results</h1><button type="button" id="apply">Apply filters</button></main>
+                <script>
+                  window.runs = 0
+                  apply.addEventListener('pointerdown', () => { window.runs++ })   // "feels faster than click"
+                </script>`)
+              await page.addScriptTag({ content: axeSource })
+              const { violations, incomplete } = await page.evaluate(() => axe.run())
+              console.log('axe', 'violations:', violations.length, 'needs review:', incomplete.length)
+              await page.focus('#apply')
+              for (const key of ['Enter', 'Space']) {
+                await page.keyboard.press(key)
+                console.log(`${key} -> runs`, await page.evaluate(() => window.runs))
+              }
+              await page.click('#apply')
+              console.log('mouse -> runs', await page.evaluate(() => window.runs))
+      choices:
+        options:
+          A: 'axe: 0 violations, 0 needs review; Enter and Space each run the handler (1, then 2) and the mouse makes it 3'
+          B: 'axe: 1 violation for an activation bound to a pointer event; Enter and Space stay at 0; the mouse makes it 1'
+          C: 'axe: 0 violations, 0 needs review; Enter and Space leave the count at 0, and only the mouse press makes it 1'
+          D: 'axe: 0 violations, 1 needs review asking for a keyboard check; Enter and Space stay at 0; the mouse makes it 1'
+      answer:
+        key: C
+      reveal:
+        why: "`click` is \"a device-independent event\", fired for \"pressing the Space key or Enter key while the element is focused\" on elements with a default key handler, while `pointerdown` belongs to the pointer alone, so keyboard activation of the native button does not reach the handler (MDN). The scan passed because the markup is a named native button; W3C's guidance is that evaluation tools \"can not determine accessibility, they can only assist in doing so\", and which event a script listens to is behavior a markup scan does not exercise. Probe: listening to `click` also satisfies SC 2.5.2 Pointer Cancellation, whose first option reads \"The down-event of the pointer is not used to execute any part of the function\", so the same one-line change fixes keyboard users and pointer users who slide off a button to cancel."
+        why_not:
+          - type: ul
+            items:
+              - A) Keyboard activation of a button dispatches `click`, not a pointer sequence; no `pointerdown` fires for Enter or Space.
+              - B) axe-core reads the DOM and the accessibility tree, and the DOM offers no way to list which events a script listens to; the named native button passed every rule.
+              - D) The run returned no needs-review items either; a native button with a name gives the rules nothing to question.
+        probe: Moving the handler to `click` fixes keyboard users. Which other WCAG 2.2 criterion does the same change satisfy, and for whom?
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              axe violations: 0 needs review: 0
+              Enter -> runs 0
+              Space -> runs 0
+              mouse -> runs 1
+          - type: p
+            text: axe-core 4.13.0 (from `node_modules/axe-core/axe.min.js` as `axeSource`), Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3.
+  - op: put
+    id: frontend-engineering-BR-04-accessibility-under-pressure-q05
+    base: new
+    question:
+      id: frontend-engineering-BR-04-accessibility-under-pressure-q05
+      lesson_id: frontend-engineering-BR-04-accessibility-under-pressure
+      format: what-breaks
+      status: verified
+      difficulty: 5
+      tags:
+        - dragging-movements
+        - wcag-2-5-7
+        - single-pointer
+        - task-board
+      source: https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: You chose drag-and-drop to move cards across the 5 columns of the task board shipping Friday, and the audit fails it under WCAG 2.2 SC 2.5.7 Dragging Movements. Pick the change.
+        - type: p
+          text: 'Constraints: the contract names WCAG 2.2 AA; the board already moves a focused card with Space and the arrow keys; tapping a card opens its detail panel; 2 days; a third of sessions come from tablets with no keyboard.'
+      body:
+        scenario: A tablet user with a tremor cannot keep a finger on a card while moving it across three columns, and the keyboard model needs a keyboard the tablet does not have.
+      choices:
+        options:
+          A: Document the Space-and-arrows keyboard model in a help tooltip, since SC 2.1.1 already covers dragging features
+          B: Let touch users swipe a card left or right to move it by one column per swipe, with no drag needed
+          C: Add a "Move to…" button on each card that opens a menu listing the other four columns as choices
+          D: "Add a pick-up mode: tap a card to select it, then tap a column's header to drop the card there"
+      answer:
+        key: C
+      reveal:
+        why: "SC 2.5.7 requires that dragging functionality \"can be achieved by a single pointer without dragging\", and the requirement \"is separate from keyboard accessibility because people using a touchscreen device may not use a physical keyboard\". A per-card menu of columns is the Understanding document's own task-board example (\"an additional pop-up menu after tapping or clicking on items\"), and it leaves tap-to-open untouched. Probe: the \"Move to…\" button and its menu are operable from the keyboard as well, so moving a card already meets SC 2.1.1 through them; the Space-and-arrows model can go without a WCAG loss, as long as it moved nothing the menu cannot (such as order within a column)."
+        tradeoffs:
+          A:
+            verdict: wins when
+            text: wins when the contract names WCAG 2.1 AA, which has no 2.5.7 — under 2.2, keyboard equivalence "does not automatically meet this success criterion" unless it also offers controls a pointer can click or tap.
+          B:
+            verdict: breaks at
+            text: breaks at SC 2.5.1 — a swipe is a path-based gesture, and the single-pointer alternative "can't exclusively rely on a path-based gesture, such as swiping".
+          C:
+            verdict: fits
+            text: 'fits — accept: one more control on every card and two taps per move instead of one drag.'
+          D:
+            verdict: wins when
+            text: wins when a tap on a card does nothing else — here a tap opens the detail panel, so a pick-up mode needs its own mode switch and selected state.
+        probe: Engineering wants to delete the Space-and-arrows model once the menu ships. Is anything lost for WCAG?
+  - op: put
+    id: frontend-engineering-BR-04-accessibility-under-pressure-q06
+    base: new
+    question:
+      id: frontend-engineering-BR-04-accessibility-under-pressure-q06
+      lesson_id: frontend-engineering-BR-04-accessibility-under-pressure
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - accessible-authentication
+        - wcag-3-3-8
+        - one-time-code
+        - paste
+      source: https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html
+      last_verified: '2026-10-01'
+      stem: Design's two-factor step splits the SMS code into six one-digit boxes with auto-advance, and the designer says pasting "just works, each box passes the rest along". The test pastes `482913` into the first box; what does it print?
+      body:
+        code:
+          - type: code
+            lang: html
+            text: |-
+              <fieldset id="otp"><legend>Enter the 6-digit code we sent by SMS</legend>
+                <input inputmode="numeric" maxlength="1" aria-label="Digit 1">
+                <input inputmode="numeric" maxlength="1" aria-label="Digit 2">
+                <input inputmode="numeric" maxlength="1" aria-label="Digit 3">
+                <input inputmode="numeric" maxlength="1" aria-label="Digit 4">
+                <input inputmode="numeric" maxlength="1" aria-label="Digit 5">
+                <input inputmode="numeric" maxlength="1" aria-label="Digit 6">
+              </fieldset>
+              <script>
+                const boxes = [...document.querySelectorAll('#otp input')]
+                boxes.forEach((box, i) => box.addEventListener('input', () => {
+                  if (box.value && boxes[i + 1]) boxes[i + 1].focus()   // auto-advance
+                }))
+              </script>
+          - type: code
+            lang: js
+            text: |-
+              // page served from http://localhost (a secure context), clipboard permission granted
+              await page.evaluate(() => navigator.clipboard.writeText('482913'))
+              await page.locator('#otp input').first().focus()
+              await page.keyboard.press('ControlOrMeta+V')
+              const values = await page.evaluate(() => [...document.querySelectorAll('#otp input')].map((i) => i.value))
+              console.log('values:', JSON.stringify(values))
+              console.log('focused:', await page.evaluate(() => document.activeElement.getAttribute('aria-label')))
+      choices:
+        options:
+          A: '`values: ["4","","","","",""]` and `focused: Digit 2`; the paste is cut down to what the first box holds'
+          B: '`values: ["4","8","2","9","1","3"]` and `focused: Digit 6`; auto-advance carries each pasted digit on to the next box'
+          C: '`values: ["482913","","","","",""]` and `focused: Digit 2`; `maxlength` limits typing, not pasting'
+          D: '`values: ["","","","","",""]` and `focused: Digit 1`; a paste longer than `maxlength` is refused whole'
+      answer:
+        key: A
+      reveal:
+        why: "The browser cuts the pasted text to the box's `maxlength` and inserts `4`; one `input` event fires, so auto-advance moves focus once and the other five digits must be typed. The Understanding document for WCAG 2.2 SC 3.3.8 shows this exact field as a failure (\"trying to paste the entire code only fills in one digit in the first input\"), because \"it must be possible for a user to at least paste the code\"; a single input with `inputmode=\"numeric\"` and `autocomplete=\"one-time-code\"` took all of `482913` in the same run. Probe: keeping the boxes means a `paste` handler that spreads the clipboard text across all six, tested in every supported browser, and fields that still let the browser fill the code, which the Understanding document asks for alongside paste."
+        why_not:
+          - type: ul
+            items:
+              - B) Auto-advance runs on one box's `input` event; the paste produced one event with one character, so focus moved once and nothing was carried.
+              - C) `maxlength` constrains pasted text as well as typed text; the box ends up holding one character.
+              - D) The browser truncates the paste to fit instead of refusing it; the first digit lands in the box.
+        probe: Design keeps the six boxes. What must the code do for the step to pass SC 3.3.8?
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              values: ["4","","","","",""]
+              focused: Digit 2
+          - type: p
+            text: 'Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3; page served from `http://localhost`, where the run logged `isSecureContext: true`, with clipboard read and write permissions granted; a single `<input inputmode="numeric" autocomplete="one-time-code">` given the same paste held `482913`.'
+  - op: put
+    id: frontend-engineering-BR-04-accessibility-under-pressure-q07
+    base: new
+    question:
+      id: frontend-engineering-BR-04-accessibility-under-pressure-q07
+      lesson_id: frontend-engineering-BR-04-accessibility-under-pressure
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - redundant-entry
+        - wcag-3-3-7
+        - checkout
+        - autofill
+      source: https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your three-step checkout asks for the shipping address in step 1 and the billing address in step 3, and two days before launch the audit fails it under WCAG 2.2 SC 3.3.7 Redundant Entry. Pick the change.
+        - type: p
+          text: 'Constraints: the billing fields are your own inputs and already carry the right `autocomplete` tokens; step 1 is a shared address form that another team has frozen for launch; most orders bill to the shipping address; most checkouts happen on phones.'
+      body:
+        scenario: A customer with a memory impairment has to recall and retype the five address fields from step 1, and gets the postcode wrong.
+      choices:
+        options:
+          A: Rely on the billing fields' `autocomplete` tokens, so the browser fills them from the address typed in step 1
+          B: Add a "Billing address same as shipping" checkbox to step 3, checked by default, that fills the billing fields
+          C: Add a link on step 3 back to step 1, so users can look up the shipping address they typed there
+          D: Move the billing question into step 1 as a "Different billing address?" disclosure under the shipping fields
+      answer:
+        key: B
+      reveal:
+        why: 'SC 3.3.7 requires that information "previously entered by or provided to the user that is required to be entered again in the same process" is "auto-populated, or available for the user to select", and the Understanding document names "tick a checkbox to populate inputs with the same values as previously entered (e.g., my billing address is the same as my shipping address)" as one way. The site, not the browser, has to supply the stored values, and the checkbox does that inside the step you own. Probe: a process "can run across different domains", so a hosted payment page that asks for the billing address again is in scope; it needs the address passed to it, or shown on its page for the user to select.'
+        tradeoffs:
+          A:
+            verdict: wins when
+            text: wins when the billing address is asked in a later session, not the same checkout — the criterion "does not add a requirement to store information between sessions"; within one process, "The autocomplete feature of browsers is not considered sufficient".
+          B:
+            verdict: fits
+            text: "fits — accept: the checkbox's values must be refreshed when the user goes back and edits the shipping address."
+          C:
+            verdict: breaks at
+            text: breaks at the page boundary — data that is "available to select" "would need to be on the same page", so a link to step 1 still leaves the user to remember and retype five fields.
+          D:
+            verdict: wins when
+            text: wins when step 1 can change — asking once removes the repeat entirely, but here step 1 is frozen for launch.
+        probe: Payment moves to the provider's hosted page on another domain, which asks for the billing address again. Is that still your problem?
+  - op: put
+    id: frontend-engineering-BR-04-accessibility-under-pressure-q08
+    base: new
+    question:
+      id: frontend-engineering-BR-04-accessibility-under-pressure-q08
+      lesson_id: frontend-engineering-BR-04-accessibility-under-pressure
+      format: order-steps
+      status: verified
+      difficulty: 4
+      tags:
+        - target-size
+        - wcag-2-5-8
+        - spacing-exception
+        - pagination
+      source: https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html
+      last_verified: '2026-10-01'
+      stem: Design shrank the pagination links to 18 × 18 CSS px with 4 px gaps for Friday, and you are checking them against WCAG 2.2 SC 2.5.8 Target Size (Minimum) before sign-off. Order the evaluation the Understanding document describes, first to last.
+      choices:
+        steps:
+          A: Try to fit a 24 × 24 CSS px square inside each link; at 18 × 18 none fits, so every link is undersized
+          B: Find each undersized link's bounding box and its centre
+          C: Centre a 24 CSS px diameter circle on that bounding box
+          D: Repeat the box-and-circle step for every adjacent undersized link
+          E: "With every link's circle drawn, check each circle against the other links and their circles: centres sit 22 px apart, so neighbouring circles intersect and the row fails"
+      answer:
+        sequence: A, B, C, D, E
+        text: A, B, C, D, E
+      reveal:
+        why: "The Understanding document first applies the size requirement (\"it must be conceptually possible to draw a solid 24 by 24 CSS pixel square\" within the target); an undersized target then gets \"an imaginary 24 CSS pixel diameter circle\" centred on its bounding box, the process is repeated \"for all adjacent undersized targets\", and each circle must not \"intersect another target or the circle of any other adjacent undersized targets\". At 18 px with 4 px gaps the centres are 22 px apart, under the 24 px two 12 px radii need, which is why the W3C's passing example with 4 px gaps uses 20 px targets. Probe: technique C42 keeps the 18 px links and gives each link's list item a `min-width` and `min-height` of 24 px with the link centred, so each circle stays inside its own item."
+        probe: Design refuses to grow the 18 px links. What CSS keeps them and passes?
+  - op: put
+    id: frontend-engineering-BR-04-accessibility-under-pressure-q09
+    base: new
+    question:
+      id: frontend-engineering-BR-04-accessibility-under-pressure-q09
+      lesson_id: frontend-engineering-BR-04-accessibility-under-pressure
+      format: mcq
+      status: verified
+      difficulty: 5
+      tags:
+        - non-interference
+        - keyboard-trap
+        - third-party-widget
+        - conformance
+      source: https://www.w3.org/TR/WCAG22/#cc5
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: The contract requires full WCAG 2.2 AA conformance for checkout by Friday's launch, and you have fixed 59 of the 60 audit findings; the last is the vendor's chat widget on the payment page, which traps keyboard focus. Pick the plan.
+        - type: p
+          text: "Constraints: the vendor's fix ships in 6 weeks; the contract fixes the launch date; support is reachable by phone and email from every checkout page; product calls chat on checkout a nice-to-have."
+      choices:
+        options:
+          A: Ship with the widget and publish a statement of partial conformance naming the vendor's chat as third-party content
+          B: Ship with the widget and link a conforming alternate version of the payment page, without chat, from its top
+          C: Move the launch back 6 weeks so that the vendor's fix lands first and the payment page ships with a working chat
+          D: Ship without the widget on the checkout pages until the vendor's fix lands, and keep it on the rest of the site
+      answer:
+        key: D
+      reveal:
+        why: "WCAG 2.2's Non-Interference requirement says non-conforming content must \"not block the ability of users to access the rest of the page\", and names 2.1.2 No Keyboard Trap among four criteria that \"apply to all content on the page, including content that is not otherwise relied upon to meet conformance\". A trap therefore fails the payment page whatever statement or alternate version sits beside it, and since \"all web pages in the process\" must conform, it fails the checkout claim; taking the widget out of the process is the plan that conforms on the contract's date. Probe: before chat returns, the fixed widget needs its own keyboard re-test, and the Understanding document asks you to \"monitor any content that can change without approval from the web page author\", since a page that once conformed \"may suddenly fail to conform\"."
+        tradeoffs:
+          A:
+            verdict: wins when
+            text: wins when the contract accepts a statement of partial conformance for third-party content — here it requires conformance, such a statement "is a statement of non-conformance" (Understanding Conformance, w3.org/WAI/WCAG22/Understanding/conformance), and the trap still stops keyboard users short of the pay button.
+          B:
+            verdict: breaks at
+            text: breaks at the definition — a conforming alternate version must provide "all of the same information and functionality" (WCAG 2.2 glossary), and this one drops chat; 2.1.2 also applies to all content on the original page, so the trap still fails it.
+          C:
+            verdict: wins when
+            text: wins when the launch date can move — here the contract fixes it, and 6 weeks of slip buys back a feature product calls a nice-to-have.
+          D:
+            verdict: fits
+            text: 'fits — accept: no chat on checkout for 6 weeks for every user, with phone and email as the support path.'
+        probe: The vendor ships the fix in week 6. What has to happen before chat returns to checkout?
+  - op: put
+    id: frontend-engineering-BR-04-accessibility-under-pressure-q10
+    base: new
+    question:
+      id: frontend-engineering-BR-04-accessibility-under-pressure-q10
+      lesson_id: frontend-engineering-BR-04-accessibility-under-pressure
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - timing-adjustable
+        - wcag-2-2-1
+        - toast
+        - undo
+      source: https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Deleting a message in your mail app shows a toast with an Undo button that disappears after 5 s, and two days before launch the audit fails it under WCAG 2.2 SC 2.2.1 Timing Adjustable. Pick the change.
+        - type: p
+          text: 'Constraints: deleted messages are purged at once, with no Trash to restore from; the app has no user preferences screen yet; the toast sits in an empty bottom-right corner of the layout; 2 days.'
+      body:
+        scenario: A switch user who needs about 30 s to move from the message list to the toast reaches it after it has gone, and the deleted message cannot be recovered.
+      choices:
+        options:
+          A: Keep the Undo toast on screen until the user dismisses it, in place of the 5 s auto-dismiss timer
+          B: Keep the 5 s toast and add a Trash folder that holds deleted messages for 30 days with a Restore action
+          C: Lengthen the toast to 20 s, the time the criterion gives users to extend a time limit before it runs out
+          D: Add a toast duration preference, from 5 s up to "until dismissed", on a new user settings screen
+      answer:
+        key: A
+      reveal:
+        why: "SC 2.2.1 says \"For each time limit that is set by the content\", users can turn it off, adjust it or extend it, unless an exception applies, and the Understanding document's toast example adds that \"Content that operates on a timer does not need to be time adjustable if there is an alternative that does not rely on a timer\". With purging at once the toast is the only way to undo, so its timer is a time limit, and removing it is the change that fits in 2 days. Probe: once a Trash restores the same message, the toast is no longer the only means of \"performing the same function\", so the 5 s timer can come back."
+        tradeoffs:
+          A:
+            verdict: fits
+            text: 'fits — accept: toasts that stay until dismissed, which must keep to the empty corner so they do not hide focused controls under SC 2.4.11.'
+          B:
+            verdict: wins when
+            text: wins when deleted messages can be kept — an untimed path to the same function exempts the toast, but here messages are purged at once and a Trash needs server-side retention built in 2 days.
+          C:
+            verdict: breaks at
+            text: breaks at second 21 — 20 s is how long a warning must give users to extend a limit, not a duration; a fixed 20 s timer offers no turn off, adjust or extend, and the 30 s switch user still misses it.
+          D:
+            verdict: wins when
+            text: wins when a preferences screen exists — Adjust passes with a range "at least ten times the length of the default setting", but here the screen itself would be new work.
+        probe: Next quarter a Trash keeps deleted messages for 30 days. Can the 5 s timer come back?

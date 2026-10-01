@@ -1,0 +1,1026 @@
+id: cs-20261001-0407-frontend-topups
+author: abdelwahab
+reason: 'Top up the thin frontend-engineering domains (data-fetching, accessibility, delivery): 2-3 new questions per existing verified lesson, owner-approved 2026-10-01'
+created: '2026-10-01T04:07:38Z'
+entries:
+  - op: put
+    id: frontend-engineering-L1-03-semantic-html-a11y-q13
+    base: new
+    question:
+      id: frontend-engineering-L1-03-semantic-html-a11y-q13
+      lesson_id: frontend-engineering-L1-03-semantic-html-a11y
+      format: cloze-config
+      status: verified
+      difficulty: 1
+      tags:
+        - page-language
+        - wcag-3-1-1
+        - pronunciation
+      source: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/lang
+      last_verified: '2026-10-01'
+      stem: Screen-reader users of your German storefront report that product descriptions are read aloud with English pronunciation, and the audit fails the template under Language of Page. Fill in the attribute on the root element.
+      body:
+        config:
+          - type: code
+            lang: html
+            text: |-
+              <!doctype html>
+              <html ____="de">
+                <head><meta charset="utf-8"><title>Wanderschuhe | Acme</title></head>
+                <body>…</body>
+              </html>
+      answer:
+        accepted:
+          - lang
+        text: '`lang`'
+      reveal:
+        why: WCAG 2.2 SC 3.1.1 requires that "the default human language of each web page can be programmatically determined", and MDN names the `lang` attribute as the mechanism; its purpose "is primarily to allow assistive technologies such as screen readers to invoke the correct pronunciation". Set on `<html>`, it is inherited by every element that does not set its own, so one attribute covers the page; without any language cue the language is "unknown" and the reader falls back to its own default voice.
+  - op: put
+    id: frontend-engineering-L1-03-semantic-html-a11y-q14
+    base: new
+    question:
+      id: frontend-engineering-L1-03-semantic-html-a11y-q14
+      lesson_id: frontend-engineering-L1-03-semantic-html-a11y
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - fieldset-legend
+        - radio-group
+        - accessible-name
+      source: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/fieldset
+      last_verified: '2026-10-01'
+      stem: A screen-reader user on checkout hears "Standard, radio button, 1 of 2" with no question, and a teammate says the "Delivery speed" paragraph above the radios already covers it. The script prints the role and accessible name of each version's container and first radio; what does it print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              import { JSDOM } from 'jsdom'
+              import { computeAccessibleName, getRole } from 'dom-accessibility-api'
+
+              const dom = new JSDOM(`
+              <form>
+                <div id="speed-div">
+                  <p>Delivery speed</p>
+                  <label><input type="radio" name="a" id="std-a"> Standard</label>
+                  <label><input type="radio" name="a" id="exp-a"> Express</label>
+                </div>
+                <fieldset id="speed-fs">
+                  <legend>Delivery speed</legend>
+                  <label><input type="radio" name="b" id="std-b"> Standard</label>
+                  <label><input type="radio" name="b" id="exp-b"> Express</label>
+                </fieldset>
+              </form>`)
+              const { document } = dom.window
+              for (const sel of ['#speed-div', '#std-a', '#speed-fs', '#std-b']) {
+                const el = document.querySelector(sel)
+                console.log(`${sel.padEnd(11)} role=${String(getRole(el)).padEnd(8)} name=${JSON.stringify(computeAccessibleName(el))}`)
+              }
+      choices:
+        options:
+          A: Both containers print `role=group name="Delivery speed"`, since the first text inside each one names it
+          B: '`#speed-fs` prints `role=group name=""`, and `#std-b` prints `name="Delivery speed Standard"`'
+          C: Both containers print an empty name, and both radios print `name="Standard"` from their labels
+          D: '`#speed-div` prints `role=null name=""`; `#speed-fs` prints `role=group name="Delivery speed"`'
+      answer:
+        key: D
+      reveal:
+        why: "MDN: the `<fieldset>` element \"provides a grouping for a part of an HTML form, with a nested `<legend>` element providing a caption\", and its implicit ARIA role is `group`, so the legend becomes the group's name and a screen reader announces it on entering the group. A `<div>` has no role that takes a name from its content, and a paragraph next to the radios is just text; each radio is named by its own label either way, so only the fieldset version carries the question."
+        why_not:
+          - type: ul
+            items:
+              - A) A `<div>` is not a group and does not take a name from its first paragraph; nothing associates the text with it.
+              - B) The legend names the group, not each radio; the radios keep their own label text, `"Standard"`.
+              - C) The legend is exactly what names the fieldset; only the `<div>` version stays unnamed.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              #speed-div  role=null     name=""
+              #std-a      role=radio    name="Standard"
+              #speed-fs   role=group    name="Delivery speed"
+              #std-b      role=radio    name="Standard"
+          - type: p
+            text: Node v22.22.3, jsdom 30.1.1, dom-accessibility-api 0.7.1.
+  - op: put
+    id: frontend-engineering-L1-03-semantic-html-a11y-q15
+    base: new
+    question:
+      id: frontend-engineering-L1-03-semantic-html-a11y-q15
+      lesson_id: frontend-engineering-L1-03-semantic-html-a11y
+      format: cloze-config
+      status: verified
+      difficulty: 2
+      tags:
+        - autocomplete
+        - wcag-1-3-5
+        - form-fields
+      source: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete
+      last_verified: '2026-10-01'
+      stem: The checkout's email field ships with `autocomplete="off"`, users with motor impairments complain they must type their address every time, and the audit fails it under Identify Input Purpose. Fill in the single token that declares the field's purpose.
+      body:
+        config:
+          - type: code
+            lang: html
+            text: |-
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" autocomplete="____">
+      answer:
+        accepted:
+          - email
+        text: '`email`'
+      reveal:
+        why: "MDN: \"Providing valid autocomplete tokens also satisfies WCAG 2.2 Success Criterion 1.3.5: Identify Input Purpose (Level AA), which requires that the purpose of input fields collecting user information can be programmatically determined\"; the token for this field is `email`, \"An email address\". `type=\"email\"` governs the value's format (MDN, input type email: \"The input value is automatically validated to ensure that it's either empty or a properly-formatted email address (or list of addresses) before the form can be submitted.\"), and `off` asks the browser not to fill it, so neither tells the browser which stored datum belongs here."
+  - op: put
+    id: frontend-engineering-L2-05-keyboard-focus-q13
+    base: new
+    question:
+      id: frontend-engineering-L2-05-keyboard-focus-q13
+      lesson_id: frontend-engineering-L2-05-keyboard-focus
+      format: cloze-config
+      status: verified
+      difficulty: 3
+      tags:
+        - focus-not-obscured
+        - wcag-2-4-11
+        - scroll-padding
+      source: https://www.w3.org/WAI/WCAG22/Techniques/css/C43
+      last_verified: '2026-10-01'
+      stem: The site's fixed 80 px header hides links that keyboard users reach with Shift+Tab, and the audit fails the page under Focus Not Obscured (Minimum). Fill in the property that makes the browser scroll focused elements clear of the header's top band only.
+      body:
+        config:
+          - type: code
+            lang: css
+            text: |-
+              header { position: fixed; top: 0; left: 0; right: 0; height: 80px; }
+
+              html {
+                ____: 80px;
+              }
+      answer:
+        accepted:
+          - scroll-padding-top
+          - scroll-padding-block-start
+        text: '`scroll-padding-top` (accepted: `scroll-padding-block-start`)'
+      reveal:
+        why: SC 2.4.11 requires that a component receiving keyboard focus "is not entirely hidden due to author-created content", and technique C43 meets it with CSS scroll padding, which MDN describes as offsets that "define the optimal viewing region of a scrollport". With the padding on the root scroller, the browser keeps the top 80 px out of the region it scrolls a focused element into; in the run below 8 of 40 Shift+Tab stops landed entirely under the header without it, and none with it.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              no scroll-padding: 8/40 Shift+Tab stops entirely under the header, first #l46 top=40 bottom=80
+              scroll-padding-top: 80px: 0/40 Shift+Tab stops entirely under the header
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, 800 x 600 viewport; 60 links of 40 px under a fixed 80 px header, scrolled to the bottom, then Shift+Tab 40 times from the last link, checking `getBoundingClientRect().bottom <= 80`.
+  - op: put
+    id: frontend-engineering-L2-05-keyboard-focus-q14
+    base: new
+    question:
+      id: frontend-engineering-L2-05-keyboard-focus-q14
+      lesson_id: frontend-engineering-L2-05-keyboard-focus
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - combobox
+        - aria-activedescendant
+        - composite-focus
+      source: https://www.w3.org/WAI/ARIA/apg/patterns/combobox/
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: The city search box shows suggestions as you type and Down Arrow highlights them, but screen-reader users hear nothing while they arrow through the list. Pick how the highlighted suggestion is exposed.
+        - type: p
+          text: 'Constraints: the input has `role="combobox"` and the suggestions are its `role="listbox"` popup; users type, arrow, then type again without leaving the field.'
+      choices:
+        options:
+          A: Keep DOM focus in the input and set its `aria-activedescendant` to the `id` of the highlighted option
+          B: Move DOM focus onto each option with a roving `tabindex`, and forward typed characters back to the input
+          C: Leave focus as it is and speak each highlighted option's text through an `aria-live="polite"` region
+          D: Leave focus as it is and set `aria-selected="true"` on the highlighted option as the arrows move
+      answer:
+        key: A
+      reveal:
+        why: 'The APG combobox pattern: "When a descendant of a listbox, grid, or tree popup is focused, DOM focus remains on the combobox and the combobox has `aria-activedescendant` set to a value that refers to the focused element within the popup." Typing keeps going into the input because DOM focus never left it, while assistive technology treats the referenced option as focused and announces it with its role and position.'
+        tradeoffs:
+          A:
+            verdict: fits
+            text: 'fits — accept: the browser does not scroll a referenced option into view, so the script must scroll the list, and every option needs a stable `id`.'
+          B:
+            verdict: wins when
+            text: wins when the popup is a dialog with its own controls — the APG notes dialogs do not support `aria-activedescendant`, so focus moves in; here it is a listbox, and the user keeps typing in the field.
+          C:
+            verdict: breaks at
+            text: breaks at the listbox semantics — a live region speaks plain text, so the option's role, selected state and position in the list are never exposed.
+          D:
+            verdict: breaks at
+            text: breaks at the arrow key — APG keeps DOM focus on the combobox and conveys the focused option only through `aria-activedescendant`; `aria-selected` marks selection, not focus, so nothing tells the screen reader focus moved.
+  - op: put
+    id: frontend-engineering-L3-05-accessible-dialogs-q13
+    base: new
+    question:
+      id: frontend-engineering-L3-05-accessible-dialogs-q13
+      lesson_id: frontend-engineering-L3-05-accessible-dialogs
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - return-value
+        - form-method-dialog
+        - native-dialog
+      trap: true
+      source: https://html.spec.whatwg.org/multipage/interactive-elements.html
+      last_verified: '2026-10-01'
+      stem: One native confirmation serves every Delete button in your projects list, and its `close` handler deletes when `returnValue` is `"delete"`. The test confirms deleting alpha, then opens the dialog for beta, and the app closes it on session expiry; what does the console show?
+      body:
+        code:
+          - type: code
+            lang: html
+            text: |-
+              <ul><li>alpha <button class="del" data-id="alpha">Delete</button></li>
+                  <li>beta <button class="del" data-id="beta">Delete</button></li></ul>
+              <dialog id="confirm-delete">
+                <form method="dialog">
+                  <button value="cancel">Cancel</button>
+                  <button value="delete">Delete</button>
+                </form>
+              </dialog>
+              <script>
+                const dialog = document.getElementById('confirm-delete')
+                let target = null
+                for (const b of document.querySelectorAll('.del')) b.addEventListener('click', () => { target = b.dataset.id; dialog.showModal() })
+                dialog.addEventListener('close', () => {
+                  console.log('close: target=' + target + ' returnValue=' + JSON.stringify(dialog.returnValue))
+                  if (dialog.returnValue === 'delete') console.log('  DELETE /projects/' + target)
+                })
+                window.sessionExpired = () => dialog.close()   // the app closes any open dialog on session expiry
+              </script>
+          - type: code
+            lang: js
+            text: |-
+              await page.click('.del[data-id=alpha]'); await page.click('dialog button[value=delete]')
+              await page.click('.del[data-id=beta]');  await page.evaluate(() => sessionExpired())
+      choices:
+        options:
+          A: 'alpha: `"delete"` and its DELETE; beta: `returnValue=""` and no DELETE, because `showModal()` clears the value'
+          B: 'alpha: `"delete"` and its DELETE; beta: `returnValue=null` and no DELETE, because `close()` passed no value'
+          C: 'alpha: `"delete"` and its DELETE; beta: `returnValue="delete"` and `DELETE /projects/beta` as well'
+          D: 'alpha: `"delete"` and its DELETE; beta: no `close` line, since a scripted `close()` fires no event'
+      answer:
+        key: C
+      reveal:
+        why: The spec's close steps say "If result is not null, then set subject's `returnValue` attribute to result", and `close()` with no argument passes null, so the value from the previous closing survives; nothing in `showModal()` resets it. The beta dialog therefore closes still holding alpha's `"delete"`, and the handler deletes a project nobody confirmed. The fix is to reset `returnValue = ""` before each `showModal()`; passing a value on every scripted `close()` is not enough, because under the spec an Esc close request also closes with a null result and leaves the old value in place.
+        why_not:
+          - type: ul
+            items:
+              - A) `showModal()` does not touch `returnValue`; MDN's empty-string default applies only to a dialog that has never been given a value.
+              - B) Null means "leave it", not "store null"; `returnValue` is a string, and the spec skips the assignment for a null result.
+              - D) Every way of closing an open dialog fires `close`, `close()` included; only the `cancel` event is specific to close requests.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              close: target=alpha returnValue="delete"
+                DELETE /projects/alpha
+              close: target=beta returnValue="delete"
+                DELETE /projects/beta
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, the page above loaded with `setContent`. In the same browser `close()` after a "delete" closing left `returnValue` at "delete", and `showModal()` did not change it; an Esc close request there set it to `""`, unlike the spec's null-result close, so the reset before `showModal()` is the fix that holds on every path.
+  - op: put
+    id: frontend-engineering-L3-05-accessible-dialogs-q14
+    base: new
+    question:
+      id: frontend-engineering-L3-05-accessible-dialogs-q14
+      lesson_id: frontend-engineering-L3-05-accessible-dialogs
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - request-close
+        - cancel-event
+        - unsaved-changes
+      source: https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/requestClose
+      last_verified: '2026-10-01'
+      stem: Your settings dialog asks before discarding unsaved edits when the user presses Esc, but its Close button throws the edits away without asking; the supported browsers are those from mid-2025 on. The code and a Playwright log of both paths are below; what is the fix?
+      body:
+        code:
+          - type: code
+            lang: html
+            text: |-
+              <dialog id="settings">
+                <input id="name" value="Ana">
+                <button id="close-btn" type="button">Close</button>
+              </dialog>
+              <script>
+                const dialog = document.getElementById('settings')
+                let dirty = false
+                document.getElementById('name').addEventListener('input', () => { dirty = true })
+                dialog.addEventListener('cancel', (e) => { if (dirty) { e.preventDefault(); console.log('cancel: unsaved changes, kept open') } })
+                document.getElementById('close-btn').addEventListener('click', () => dialog.close())
+              </script>
+          - type: code
+            lang:
+            text: |-
+              cancel: unsaved changes, kept open
+              after Escape: open=true
+              after Close button: open=false
+      choices:
+        options:
+          A: Move the guard to the `close` event and call `preventDefault()` there, since every closing path fires `close`
+          B: Make Close a `type="submit"` button in a `<form method="dialog">`, which routes it through the `cancel` event
+          C: Add `closedby="closerequest"` to the dialog so every way of closing it runs the `cancel` handler first
+          D: Call `dialog.requestClose()` from the Close button so it fires `cancel` first, as Esc does
+      answer:
+        key: D
+      reveal:
+        why: "MDN: `requestClose()` \"differs from `close()` in that it fires a `cancel` event before firing the `close` event\", and authors \"can call `Event.preventDefault()` in the handler for the `cancel` event to prevent the dialog from closing\"; it \"exposes the same behavior as the dialog's internal close watcher\", the one Esc goes through. `close()` skips `cancel` entirely, which is why the guard never ran for the button. It is Baseline 2025, inside the stated browser range; in the rerun the button kept the dialog open."
+        why_not:
+          - type: ul
+            items:
+              - A) `close` fires after the dialog has already closed, so there is nothing left to prevent; the guard belongs on `cancel`.
+              - B) A `method="dialog"` submission closes the dialog with the button's value directly, without a `cancel` event.
+              - C) `closedby` selects which user actions may close the dialog; a scripted `close()` ignores it and fires no `cancel`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- Close button calls dialog.close()
+                cancel: unsaved changes, kept open
+                after Escape: open=true
+                after Close button: open=false
+              --- Close button calls dialog.requestClose()
+                cancel: unsaved changes, kept open
+                after Escape: open=true
+                cancel: unsaved changes, kept open
+                after Close button: open=true
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0; dialog opened with `showModal()`, the input edited with `page.fill`, then Escape and a click on Close.
+  - op: put
+    id: frontend-engineering-L2-02-data-fetching-caching-q13
+    base: new
+    question:
+      id: frontend-engineering-L2-02-data-fetching-caching-q13
+      lesson_id: frontend-engineering-L2-02-data-fetching-caching
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - fetch-http-errors
+        - query-error-state
+        - tanstack-query
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch
+      last_verified: '2026-10-01'
+      stem: During a database incident the orders page rendered an empty table instead of its error banner, and the API logs show `500` for every request. The query function and a test against a server that always answers 500 (retries off) are below; what is the defect?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const obs = new QueryObserver(client, {
+                queryKey: ['orders'],
+                queryFn: () => fetch('/api/orders').then((r) => r.json()),
+                retry: false,
+              })
+          - type: code
+            lang:
+            text: status=success data={"error":"db timeout"} error=null
+      choices:
+        options:
+          A: '`retry: false` turns failures into successes; with retries on, the query would reach the error state'
+          B: The server sends JSON with the 500, so `r.json()` parses it; the API should send a plain-text error body instead
+          C: '`fetch` resolves for HTTP error statuses; check `r.ok` and throw, so the query function rejects on a 500'
+          D: The query has no `onError` callback, so TanStack Query has nowhere to route the failure and records success
+      answer:
+        key: C
+      reveal:
+        why: 'MDN: "A `fetch()` promise does not reject if the server responds with HTTP status codes that indicate errors", so "a `then()` handler must check the `Response.ok` and/or `Response.status` properties". TanStack Query decides success or failure from the promise alone: "the query function must throw or return a rejected Promise" for the query to error. The error JSON therefore lands in the cache as data; with an `ok` check that throws, the same run reports `status=error`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Retries run only after the query function rejects; this one resolved, so retries would never start.
+              - B) A plain-text body would make `r.json()` reject, which errors by accident and hides the status; the fix is to check the status.
+              - D) v5 queries have no `onError` option, and the error state never depended on a callback; it comes from a rejected promise.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              r.json() only -> status=success data={"error":"db timeout"} error=null
+              check r.ok    -> status=error data=undefined error=HTTP 500
+          - type: p
+            text: Node v22.22.3, @tanstack/query-core 5.104.0 (darwin/arm64), global `fetch` against an in-process `http` server answering 500 with `{"error":"db timeout"}`; `check r.ok` throws ``new Error(`HTTP ${r.status}`)`` when `!r.ok`.
+  - op: put
+    id: frontend-engineering-L2-02-data-fetching-caching-q14
+    base: new
+    question:
+      id: frontend-engineering-L2-02-data-fetching-caching-q14
+      lesson_id: frontend-engineering-L2-02-data-fetching-caching
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - request-waterfall
+        - promise-all
+        - route-loader
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function
+      last_verified: '2026-10-01'
+      stem: A PR adds a product-page loader, `loaderA`, and its author says "both calls are async, so they already run in parallel"; the reviewer writes two alternatives. Each fake request takes 300 ms; what does the script print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+              const getProduct = async (id) => { await sleep(300); return { id, name: 'Trail shoe' } }
+              const getReviews = async (id) => { await sleep(300); return [{ stars: 5 }] }
+              const ms = (t0) => `${Math.round((Date.now() - t0) / 100) * 100} ms`
+
+              async function loaderA(id) {                    // the PR
+                const product = await getProduct(id)
+                const reviews = await getReviews(id)
+                return { product, reviews }
+              }
+              async function loaderB(id) {                    // reviewer: Promise.all
+                const [product, reviews] = await Promise.all([getProduct(id), getReviews(id)])
+                return { product, reviews }
+              }
+              async function loaderC(id) {                    // reviewer: start both, then await each
+                const productP = getProduct(id)
+                const reviewsP = getReviews(id)
+                return { product: await productP, reviews: await reviewsP }
+              }
+              for (const loader of [loaderA, loaderB, loaderC]) { const t0 = Date.now(); await loader(7); console.log(`${loader.name}: ${ms(t0)}`) }
+      choices:
+        options:
+          A: '`loaderA: 600 ms` · `loaderB: 300 ms` · `loaderC: 600 ms`'
+          B: '`loaderA: 300 ms` · `loaderB: 300 ms` · `loaderC: 300 ms`'
+          C: '`loaderA: 600 ms` · `loaderB: 600 ms` · `loaderC: 600 ms`'
+          D: '`loaderA: 600 ms` · `loaderB: 300 ms` · `loaderC: 300 ms`'
+      answer:
+        key: D
+      reveal:
+        why: "A request starts when the function that makes it is called, and `await` only pauses until that promise settles. `loaderA` does not call `getReviews` until `getProduct` has finished, a waterfall of 300 + 300 ms; `loaderB` and `loaderC` call both first, so the two waits overlap. MDN's async-function page still prefers `Promise.all` to `loaderC`'s shape: with separate awaits, a rejection of the second promise while the first is pending surfaces as an unhandled rejection."
+        why_not:
+          - type: ul
+            items:
+              - A) Treats every `await` as a queue; `loaderC` had already started both requests before its first `await`.
+              - B) Assumes `async` makes calls concurrent; `loaderA` awaits the product before it even calls `getReviews`.
+              - C) Treats `Promise.all` as sequential; it waits for promises that are already running, so the waits overlap.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              loaderA: 600 ms
+              loaderB: 300 ms
+              loaderC: 300 ms
+          - type: p
+            text: Node v22.22.3 (darwin/arm64); two runs, identical output.
+  - op: put
+    id: frontend-engineering-L2-02-data-fetching-caching-q15
+    base: new
+    question:
+      id: frontend-engineering-L2-02-data-fetching-caching-q15
+      lesson_id: frontend-engineering-L2-02-data-fetching-caching
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - query-retries
+        - retry-delay
+        - not-found
+      source: https://tanstack.com/query/latest/docs/framework/react/guides/query-retries
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: QA reports that a deleted product's page shows its skeleton for about 7 seconds before "Product not found", although the API answers 404 in 40 ms. Pick the change.
+        - type: p
+          text: 'Constraints: TanStack Query v5 defaults; `fetchProduct` throws an error carrying `status` for any non-2xx answer; the API gateway returns short bursts of 503 that clear within a few seconds and must still be retried.'
+      choices:
+        options:
+          A: 'Set `retry: false` on the product query so any failure is shown at once'
+          B: 'Set `retry: (n, err) => err.status >= 500 && n < 3` on the product query'
+          C: 'Set `retryDelay: 0` so the three default retries run back to back'
+          D: Show "not found" as soon as `failureCount` is above 0, before the retries end
+      answer:
+        key: B
+      reveal:
+        why: "TanStack's defaults: failed queries \"are silently retried 3 times, with exponential backoff delay before capturing and displaying an error to the UI\", and the delay doubles \"starting at 1000 ms\": 1 + 2 + 4 = 7 s and four requests for an answer that will never change. A `retry` function \"allows for custom logic based on why the request failed\", so 4xx answers fail at once while 5xx keeps the default count and backoff; in the run below option B surfaced the 404 at once with one request and still retried the 503 three times."
+        tradeoffs:
+          A:
+            verdict: wins when
+            text: wins when the API has no transient failures worth retrying — here 503 bursts must be retried, and they would now show as errors.
+          B:
+            verdict: fits
+            text: 'fits — accept: the error must carry the HTTP status, and the 4xx-versus-5xx rule now lives in app code instead of a default.'
+          C:
+            verdict: breaks at
+            text: breaks at a 503 burst — four attempts in a few hundred milliseconds all land inside the outage the backoff was meant to wait out.
+          D:
+            verdict: breaks at
+            text: breaks at the first 503 — a transient failure that the next retry would fix shows "not found" for a product that exists.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              default retry  : error shown after 7 s, requests=4
+              option B, 404: error after 0 s, requests=1
+              option B, 503: error after 7 s, requests=4
+          - type: p
+            text: "Node v22.22.3, @tanstack/query-core 5.104.0 with `globalThis.window` set, since query-core uses 0 retries when it detects a server; the query function throws an error with `status: 404`. The last two lines use option B's `retry` function with a 404 and a 503."
+  - op: put
+    id: frontend-engineering-L3-01-optimistic-ui-rollback-q13
+    base: new
+    question:
+      id: frontend-engineering-L3-01-optimistic-ui-rollback-q13
+      lesson_id: frontend-engineering-L3-01-optimistic-ui-rollback
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - on-settled
+        - invalidation
+        - pending-state
+      trap: true
+      source: https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations
+      last_verified: '2026-10-01'
+      stem: Your Add button re-enables when the mutation stops being pending, and users keep clicking it again because the list does not show their todo yet. A reviewer suspects the curly braces in `onSettled`; the script runs both spellings (POST 100 ms, list refetch 200 ms). What does it print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              import { QueryClient, QueryObserver, MutationObserver } from '@tanstack/query-core'
+              const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+              for (const variant of ['braces', 'arrow']) {
+                let server = ['buy milk']
+                const client = new QueryClient()
+                new QueryObserver(client, { queryKey: ['todos'], queryFn: async () => { const rows = [...server]; await sleep(200); return rows } }).subscribe(() => {})
+                await sleep(250)
+                const t0 = Date.now()
+                const add = new MutationObserver(client, {
+                  mutationFn: async (text) => { await sleep(100); server = [...server, text] },
+                  onSettled: variant === 'braces'
+                    ? () => { client.invalidateQueries({ queryKey: ['todos'] }) }
+                    : () => client.invalidateQueries({ queryKey: ['todos'] }),
+                })
+                await new Promise((done) => {
+                  add.subscribe((m) => { if (m.status === 'success') { console.log(`${variant.padEnd(6)}: isPending=false at ${Math.round((Date.now() - t0) / 100) * 100} ms, list=${JSON.stringify(client.getQueryData(['todos']))}`); done() } })
+                  add.mutate('walk dog')
+                })
+                await sleep(300)
+              }
+      choices:
+        options:
+          A: '`braces: … at 100 ms, list=["buy milk"]` · `arrow : … at 300 ms, list=["buy milk","walk dog"]`'
+          B: '`braces: … at 100 ms, list=["buy milk"]` · `arrow : … at 100 ms, list=["buy milk"]`'
+          C: '`braces: … at 300 ms, list=["buy milk","walk dog"]` · `arrow : … at 300 ms, list=["buy milk","walk dog"]`'
+          D: '`braces: … at 100 ms, list=["buy milk","walk dog"]` · `arrow : … at 300 ms, list=["buy milk","walk dog"]`'
+      answer:
+        key: A
+      reveal:
+        why: 'TanStack awaits a promise returned from a mutation callback: "Returning a Promise on onSuccess makes sure the data is updated before the mutation is entirely complete (i.e., isPending is true until onSuccess is fulfilled)", and the mutations guide says a returned promise "will first be awaited before the next callback is called". The block body with braces returns `undefined`, so the mutation settles at 100 ms while the refetch is still running and the button re-enables over the old list; the concise arrow returns the `invalidateQueries` promise, which resolves when the 200 ms refetch lands.'
+        why_not:
+          - type: ul
+            items:
+              - B) Assumes the mutation is complete before `onSettled` runs, so its return value cannot matter; a returned promise is awaited.
+              - C) Assumes `invalidateQueries` is awaited internally whatever the callback returns; nothing waits for a promise that is dropped.
+              - D) Assumes invalidation writes the new list synchronously; it only starts a 200 ms refetch, so the cache is unchanged at 100 ms.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              braces: isPending=false at 100 ms, list=["buy milk"]
+              arrow : isPending=false at 300 ms, list=["buy milk","walk dog"]
+          - type: p
+            text: Node v22.22.3, @tanstack/query-core 5.104.0 (darwin/arm64).
+  - op: put
+    id: frontend-engineering-L3-01-optimistic-ui-rollback-q14
+    base: new
+    question:
+      id: frontend-engineering-L3-01-optimistic-ui-rollback-q14
+      lesson_id: frontend-engineering-L3-01-optimistic-ui-rollback
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - paused-mutations
+        - network-mode
+        - pending-ui
+      source: https://tanstack.com/query/latest/docs/framework/react/guides/network-mode
+      last_verified: '2026-10-01'
+      stem: Commuters post chat messages in a train tunnel, and the optimistic bubble shows "Sending…" with a spinner for ten minutes, so they copy the text and send it again. The bubble's code and the mutation state logged in the tunnel (default `networkMode`) are below; what is the defect?
+      body:
+        code:
+          - type: code
+            lang: jsx
+            text: |-
+              function PendingBubble({ text }) {
+                const send = useMutationState({ filters: { mutationKey: ['send'], status: 'pending' } })[0]
+                return <Bubble text={text} badge={send ? 'Sending…' : null} spinner={!!send} />
+              }
+          - type: code
+            lang:
+            text: 'offline 500 ms: status=pending isPending=true isPaused=true requests sent=0'
+      choices:
+        options:
+          A: "The default `networkMode` drops mutations made offline; switch to `networkMode: 'always'` so the send goes out"
+          B: Mutations do not retry by default, so the offline failure is final; set `retry` so the send is tried again later
+          C: Time the spinner out after 30 s and show "Failed, tap to resend" so users know the message did not go out
+          D: Show a "Queued" badge from the mutation's `isPaused` flag in place of the pending spinner
+      answer:
+        key: D
+      reveal:
+        why: 'In the default `online` mode, "Queries and Mutations will not fire unless you have network connection": the send has made no request, keeps its `pending` status and is marked paused, and the docs warn that "it might not be enough to check for pending state to show a loading spinner". A spinner promises work in flight; the bubble needs a third state, such as "Queued, sends when you are back online", read from `isPaused`, so nobody retypes a message that is still waiting to go.'
+        why_not:
+          - type: ul
+            items:
+              - A) Nothing is dropped; `always` runs the send inside the tunnel, where the request fails, and with mutations' default of 0 retries it stays an error after reconnecting (run below).
+              - B) No attempt failed, so there is nothing to retry; the log shows zero requests sent.
+              - C) Nothing failed either; a tap to resend creates a second message, and the paused first one is still sent when the connection returns.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              online offline 500 ms: status=pending isPaused=true requests=0
+              online online +200 ms: status=success isPaused=false requests=1
+              always offline 500 ms: status=error isPaused=false requests=1 error=TypeError: fetch failed
+              always online +200 ms: status=error isPaused=false requests=1
+          - type: p
+            text: Node v22.22.3, @tanstack/query-core 5.104.0 (darwin/arm64); a mounted `QueryClient` (as `QueryClientProvider` does), `onlineManager.setOnline(false)` before `mutate`, `setOnline(true)` after 500 ms; the offline `mutationFn` POSTs with the global `fetch` to an unreachable `127.0.0.1:9`. `online` is the default `networkMode`, `always` is option A.
+  - op: put
+    id: frontend-engineering-L4-02-cache-consistency-q13
+    base: new
+    question:
+      id: frontend-engineering-L4-02-cache-consistency-q13
+      lesson_id: frontend-engineering-L4-02-cache-consistency
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - initial-data
+        - stale-time
+        - list-detail
+      trap: true
+      source: https://tanstack.com/query/latest/docs/framework/react/guides/initial-query-data
+      last_verified: '2026-10-01'
+      stem: Your task drawer seeds `['task', id]` from the cached list with `initialData` and sets `staleTime` to one minute, and a support ticket says the drawer showed a title that another user had changed minutes earlier. The script replays it with a list cached 5 minutes ago; what does it print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              import { QueryClient, QueryObserver } from '@tanstack/query-core'
+              const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+              const client = new QueryClient()
+              // the list was fetched 5 minutes ago; another user has since renamed task 3 on the server
+              client.setQueryData(['tasks'], [{ id: 3, title: 'Draft Q3 plan' }], { updatedAt: Date.now() - 5 * 60_000 })
+              let fetches = 0
+              const fetchTask = async (id) => { fetches++; await sleep(20); return { id, title: 'Draft Q4 plan' } }
+              const fromList = (id) => client.getQueryData(['tasks'])?.find((t) => t.id === id)
+              for (const [name, extra] of [
+                ['initialData only', {}],
+                ['+ initialDataUpdatedAt', { initialDataUpdatedAt: () => client.getQueryState(['tasks'])?.dataUpdatedAt }],
+              ]) {
+                const before = fetches
+                const obs = new QueryObserver(client, { queryKey: ['task', 3, name], queryFn: () => fetchTask(3), staleTime: 60_000, initialData: () => fromList(3), ...extra })
+                obs.subscribe(() => {})
+                await sleep(100)
+                console.log(`${name.padEnd(23)}: requests=${fetches - before} title=${obs.getCurrentResult().data.title}`)
+              }
+      choices:
+        options:
+          A: '`initialData only`: requests=1, title Q4 plan · `+ initialDataUpdatedAt`: requests=1, title Q4 plan'
+          B: '`initialData only`: requests=0, title Q3 plan · `+ initialDataUpdatedAt`: requests=1, title Q4 plan'
+          C: '`initialData only`: requests=0, title Q3 plan · `+ initialDataUpdatedAt`: requests=0, title Q3 plan'
+          D: '`initialData only`: requests=1, title Q4 plan · `+ initialDataUpdatedAt`: requests=0, title Q3 plan'
+      answer:
+        key: B
+      reveal:
+        why: "TanStack: \"By default, `initialData` is treated as totally fresh, as if it were just fetched\", so with a one-minute `staleTime` the 5-minute-old row counts as fetched just now and the drawer makes no request. `initialDataUpdatedAt` passes \"a numeric JS timestamp in milliseconds of when the `initialData` itself was last updated\", which lets `staleTime` measure the row's real age and refetch on mount when it is older than a minute; the list's own `dataUpdatedAt` is that timestamp."
+        why_not:
+          - type: ul
+            items:
+              - A) Assumes the seeded data inherits the list's age; without a timestamp it is stamped as fetched at seeding time.
+              - C) Assumes `staleTime` alone governs freshness; with the real timestamp the row is 5 minutes old and stale.
+              - D) Reverses the option; the timestamp makes the seeded data older, never fresher.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              initialData only       : requests=0 title=Draft Q3 plan
+              + initialDataUpdatedAt : requests=1 title=Draft Q4 plan
+          - type: p
+            text: Node v22.22.3, @tanstack/query-core 5.104.0 (darwin/arm64).
+  - op: put
+    id: frontend-engineering-L4-02-cache-consistency-q14
+    base: new
+    question:
+      id: frontend-engineering-L4-02-cache-consistency-q14
+      lesson_id: frontend-engineering-L4-02-cache-consistency
+      format: mcq
+      status: verified
+      difficulty: 4
+      tags:
+        - ssr-hydration
+        - double-fetch
+        - stale-time
+      source: https://tanstack.com/query/latest/docs/framework/react/guides/ssr
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your server-rendered product listing prefetches `['products']` and hydrates it into the browser's `QueryClient`, yet the API logs show two `/api/products` requests per page view, one from the server render and one from the browser right after hydration. Pick the change.
+        - type: p
+          text: 'Constraints: TanStack Query v5 defaults; the listing may be up to a minute old; users move between listing and product pages by client-side navigation; crawlers need the listing in the server HTML; other users change products.'
+      choices:
+        options:
+          A: 'Set `refetchOnMount: false` on the products query so a hydrated entry is not refetched when it mounts'
+          B: Drop the server prefetch and let the browser fetch `['products']` once, after hydration
+          C: "Set `staleTime: Infinity` on the products query and invalidate it from this app's product mutations"
+          D: Give the browser's `QueryClient` a default `staleTime` of 60 s so hydrated data counts as fresh
+      answer:
+        key: D
+      reveal:
+        why: "Hydrated data carries the server's fetch time, and with the default `staleTime` of 0 it is stale on arrival, so the first observer to mount refetches it. TanStack's SSR guide sets the default for this reason: \"With SSR, we usually want to set some default staleTime above 0 to avoid refetching immediately on the client\". A minute matches the allowed age, so the hydrated listing is used as is, and a remount or focus after the minute still refetches; the run below made one browser request with `staleTime` 0 and none with 60 000."
+        tradeoffs:
+          A:
+            verdict: wins when
+            text: wins when the listing mounts only once per page load — here users come back to it by client-side navigation, and a return after 20 minutes mounts the old list without a refetch.
+          B:
+            verdict: wins when
+            text: wins when the listing need not be in the server HTML — here crawlers need it, and the list would also render only after the browser's request.
+          C:
+            verdict: breaks at
+            text: breaks at another user's product change — no mutation of this app invalidates it, so the listing never refetches and outlives the one-minute bound.
+          D:
+            verdict: fits
+            text: 'fits — accept: every query in the browser inherits the one-minute freshness unless it overrides it, and a listing rendered 59 s ago is shown as current.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              staleTime=0    : requests from the browser after hydration=1
+              staleTime=60000: requests from the browser after hydration=0
+          - type: p
+            text: Node v22.22.3, @tanstack/query-core 5.104.0 (darwin/arm64); a server `QueryClient` runs `prefetchQuery`, `dehydrate` goes through `JSON.stringify`, a second client `hydrate`s it and mounts a `QueryObserver` 80 ms later.
+  - op: put
+    id: frontend-engineering-BR-03-frontend-release-what-breaks-q11
+    base: new
+    question:
+      id: frontend-engineering-BR-03-frontend-release-what-breaks-q11
+      lesson_id: frontend-engineering-BR-03-frontend-release-what-breaks
+      format: what-breaks
+      status: verified
+      difficulty: 5
+      tags:
+        - canary-assignment
+        - sticky-bucketing
+        - release-skew
+      source: https://docs.netlify.com/site-deploys/split-testing/
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: You are canarying release 4.3 of your SPA to 5% of visitors at the CDN, and a teammate proposes picking the release at random for every `index.html` request because it needs no cookie. Pick the assignment you defend.
+        - type: p
+          text: 'Constraints: sessions are 10 full page loads; 4.3 writes a new version of the UI state persisted in `localStorage`; the go decision compares crash-free sessions of 4.3 against 4.2; the CDN can read and set cookies; the canary must be a random slice of all visitors.'
+      body:
+        scenario: With a per-request pick, a visitor's page loads alternate between releases; at 5%, a 10-load session runs both 4.2 and 4.3 with probability 1 − 0.95¹⁰ − 0.05¹⁰ ≈ 40%.
+      choices:
+        options:
+          A: Pick the release at random on each `index.html` request, sending 5% of requests to 4.3 and the rest to 4.2
+          B: Give each visitor a random bucket in a cookie on first request, and serve the release it maps to
+          C: Hash the client IP address into a bucket at the CDN, and send the 5% of addresses that land in it to 4.3
+          D: Serve 4.3 to every visitor from one country that carries about 5% of traffic, and 4.2 to everyone else
+      answer:
+        key: B
+      reveal:
+        why: "A canary only answers \"is 4.3 worse than 4.2\" if each session runs one release: Netlify's split testing sets \"a cookie called `nf_ab` to ensure that the same visitor always gets the same branch\", and that is the property a per-request pick lacks. Mixed sessions blur the per-release crash-free rates and make 4.2 read state that 4.3 wrote, so a crash on 4.2 may be 4.3's fault. Probe: rolling back is remapping the 4.3 bucket to 4.2 at the CDN; those visitors get 4.2 on their next load, and 4.2 must ignore the 4.3 state version it does not know (q09)."
+        tradeoffs:
+          A:
+            verdict: breaks at
+            text: breaks at the second page load — about 40% of the 10-load sessions switch releases, so 4.2 reads 4.3's stored state and crashes land on the wrong release's rate.
+          B:
+            verdict: fits
+            text: "fits — accept: a cookie the CDN reads on every request, and the same 5% of visitors carry the canary's risk for its whole run."
+          C:
+            verdict: wins when
+            text: wins when cookies cannot be set and moving a whole network at once is acceptable — here cookies work, and a phone that changes network mid-session changes release.
+          D:
+            verdict: wins when
+            text: wins when the risk is regional, such as a new payment provider in one market — here the slice must be random, and one country's devices and traffic confound the comparison.
+        probe: Halfway through the canary, 4.3 must be rolled back. What happens to visitors who hold the 4.3 bucket, and what must 4.2 already do for them to be safe?
+  - op: put
+    id: frontend-engineering-BR-03-frontend-release-what-breaks-q12
+    base: new
+    question:
+      id: frontend-engineering-BR-03-frontend-release-what-breaks-q12
+      lesson_id: frontend-engineering-BR-03-frontend-release-what-breaks
+      format: cloze-config
+      status: verified
+      difficulty: 4
+      tags:
+        - clear-site-data
+        - bad-release-recovery
+        - service-worker
+      source: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data
+      last_verified: '2026-10-01'
+      stem: Release 4.2 wrote corrupt records into IndexedDB and registered a service worker, and 4.1 is live again over HTTPS; sessions are cookie-based. Fill in the directive so the next response for `/app` makes returning browsers drop the origin's DOM storage and service worker registrations without signing anyone out.
+      body:
+        config:
+          - type: code
+            lang:
+            text: |-
+              HTTP/1.1 200 OK
+              Content-Type: text/html
+              Cache-Control: no-cache
+              Clear-Site-Data: "____"
+      answer:
+        accepted:
+          - storage
+        text: '`storage` (written `"storage"`, with the double quotes)'
+      reveal:
+        why: "MDN: with `\"storage\"` \"the server signals that the client should remove all DOM storage for the origin of the response URL\", which covers `localStorage`, `sessionStorage`, IndexedDB and service worker registrations (each one unregistered). `\"cookies\"` would also end every session, and `\"*\"` clears \"all types of data\", cookies included; directives must keep their double quotes, and the header works only in secure contexts. Probe: the same directive wipes every user's `localStorage`, drafts included, so it is a one-response recovery to send for a bounded window and then remove, not a header to leave on."
+        probe: Which other data does that directive delete for every returning user, and how long do you keep sending it?
+  - op: put
+    id: frontend-engineering-L3-06-feature-flag-rollout-q13
+    base: new
+    question:
+      id: frontend-engineering-L3-06-feature-flag-rollout-q13
+      lesson_id: frontend-engineering-L3-06-feature-flag-rollout
+      format: cloze-config
+      status: verified
+      difficulty: 3
+      tags:
+        - kill-switch
+        - provider-events
+        - openfeature
+      source: https://raw.githubusercontent.com/open-feature/js-sdk/main/packages/web/README.md
+      last_verified: '2026-10-01'
+      stem: You turned `new-checkout` off in the flag service at 14:00 after a bug report, and tabs opened earlier kept showing the new checkout until reloaded, although the provider streams flag changes. The app caches the value in a store; fill in the event that should re-evaluate it.
+      body:
+        config:
+          - type: code
+            lang: js
+            text: |-
+              import { OpenFeature, ProviderEvents } from '@openfeature/web-sdk'
+
+              const client = OpenFeature.getClient()
+              const refresh = () => store.set('newCheckout', client.getBooleanValue('new-checkout', false))
+              OpenFeature.addHandler(ProviderEvents.Ready, refresh)
+              OpenFeature.addHandler(ProviderEvents.____, refresh)
+      answer:
+        accepted:
+          - ConfigurationChanged
+        text: '`ConfigurationChanged` (the `PROVIDER_CONFIGURATION_CHANGED` event)'
+      reveal:
+        why: The web SDK's events "allow you to react to state changes in the provider or underlying flag management system, such as flag definition changes", and the README names `PROVIDER_CONFIGURATION_CHANGED` as the additional event that providers supporting it send when flag definitions change. A value read once at READY is a snapshot; re-reading it on that event is what lets a kill switch reach tabs that are already open. In the run below the stored value flipped to `false` as soon as the provider emitted the event.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PROVIDER_READY       -> newCheckout=true
+              CONFIGURATION_CHANGED -> newCheckout=false
+          - type: p
+            text: "Node v22.22.3, @openfeature/web-sdk 1.10.0 (darwin/arm64); a fake provider with an `OpenFeatureEventEmitter` flips the flag to off and emits `ProviderEvents.ConfigurationChanged` with `flagsChanged: ['new-checkout']`."
+  - op: put
+    id: frontend-engineering-L3-06-feature-flag-rollout-q14
+    base: new
+    question:
+      id: frontend-engineering-L3-06-feature-flag-rollout-q14
+      lesson_id: frontend-engineering-L3-06-feature-flag-rollout
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - percentage-rollout
+        - bucketing
+        - rollout-widening
+      trap: true
+      source: https://launchdarkly.com/docs/home/releases/percentage-rollouts
+      last_verified: '2026-10-01'
+      stem: Your in-house flag service widened `new-checkout` from 10% to 20%, and support hears from users who had the new checkout yesterday and now see the old one. The bucketing code and a check over 10,000 user ids are below; what is the defect?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              import { createHash } from 'node:crypto'
+              const bucket = (s) => parseInt(createHash('sha1').update(s).digest('hex').slice(0, 8), 16) % 100
+              const inRollout = (userId, pct) => bucket(`new-checkout:${userId}:${pct}`) < pct
+          - type: code
+            lang:
+            text: on at 10% = 1053, of those still on at 20% = 210 (20%), on at 20% = 2039
+      choices:
+        options:
+          A: SHA-1 spreads ids unevenly over 100 buckets, so each percentage draws a skewed sample; use a uniform hash such as MurmurHash
+          B: The rollout jumped by 10 points at once; widen in steps of 1 point so each step only adds the next bucket to the set
+          C: The percentage is part of the hashed string, so each new value reshuffles every user; hash only the flag key and user id
+          D: The bucket is recomputed on every evaluation; store each user's first result in `localStorage` and reuse it from then on
+      answer:
+        key: C
+      reveal:
+        why: "A rollout can widen without moving anyone only if a user's bucket is fixed and the percentage just moves the cut-off: LaunchDarkly hashes the context key into buckets and, going from 50% to 70%, \"adds buckets 50,001 to 70,000 to the set of buckets already receiving variation A\". With the percentage in the hashed string, the 20% draw is independent of the 10% one, so only about a fifth of yesterday's cohort stays on, which is the 210 of 1,053 in the log; with the percentage left out of the hash, all 984 users who were on at 10% stayed on at 20%."
+        why_not:
+          - type: ul
+            items:
+              - A) The counts show even spread, 1,053 at 10% and 2,039 at 20%; the problem is which users land in the set, not how many.
+              - B) Step size does not matter; any change of `pct` changes the hashed string, so even a 1-point step reshuffles everyone.
+              - D) The hash is deterministic, so recomputing is not the cause; caching hides the move on one device but not on the user's other devices.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              PR        : on at 10% = 1053, of those still on at 20% = 210 (20%), on at 20% = 2039
+              fixed salt: on at 10% = 984, of those still on at 20% = 984 (100%), on at 20% = 2025
+          - type: p
+            text: Node v22.22.3 (darwin/arm64), 10,000 ids `user-0` to `user-9999`; `fixed salt` hashes `new-checkout:${userId}` and compares the bucket with `pct`. Two independent 10% and 20% draws keep 20% of the first cohort, matching the 210 / 1,053.
+  - op: put
+    id: frontend-engineering-L4-03-error-monitoring-q13
+    base: new
+    question:
+      id: frontend-engineering-L4-03-error-monitoring-q13
+      lesson_id: frontend-engineering-L4-03-error-monitoring
+      format: cloze-config
+      status: verified
+      difficulty: 4
+      tags:
+        - issue-grouping
+        - fingerprinting
+        - before-send
+      source: https://docs.sentry.io/platforms/javascript/enriching-events/fingerprinting/
+      last_verified: '2026-10-01'
+      stem: Your API client throws `ApiTimeoutError` from 60 call sites, and the tracker shows 60 separate issues for what the team treats as one problem with one owner. Fill in the event field that makes every `ApiTimeoutError` group into a single issue.
+      body:
+        config:
+          - type: code
+            lang: js
+            text: |-
+              Sentry.init({
+                dsn: SENTRY_DSN,
+                beforeSend(event, hint) {
+                  if (hint.originalException instanceof ApiTimeoutError) {
+                    event.____ = ['api-timeout-error']
+                  }
+                  return event
+                },
+              })
+      answer:
+        accepted:
+          - fingerprint
+        text: '`fingerprint`'
+      reveal:
+        why: "Sentry: \"All events have a fingerprint. Events with the same fingerprint are grouped together into an issue\", and by default the fingerprint comes from the stack trace, exception and message, so one error class thrown from 60 different stacks becomes 60 issues. Setting `event.fingerprint` to a constant in `beforeSend` overrides the default grouping, the docs' recipe for an error that \"has many different stack traces and never groups them together\"; keeping `{{ default }}` in the array would split instead of merge."
+  - op: put
+    id: frontend-engineering-L4-03-error-monitoring-q14
+    base: new
+    question:
+      id: frontend-engineering-L4-03-error-monitoring-q14
+      lesson_id: frontend-engineering-L4-03-error-monitoring
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - trace-propagation
+        - cors-preflight
+        - third-party-apis
+      source: https://docs.sentry.io/platforms/javascript/tracing/distributed-tracing/
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: 'To link browser traces with the backend, a PR set `tracePropagationTargets` to `[/.*/]` in the Sentry browser SDK; since the deploy the currency widget, which calls a third-party rates API, fails everywhere with `TypeError: Failed to fetch`. Pick the change.'
+        - type: p
+          text: 'Constraints: the app is served from `www.example.com` and its API from `api.example.com`, whose CORS config is yours; the rates vendor supports only simple CORS requests and will not change; browser traces must link to `api.example.com` requests.'
+      body:
+        scenario: Every `fetch` now carries `sentry-trace` and `baggage`; custom headers make the request non-simple, so the browser sends an `OPTIONS` preflight first, and the vendor answers it with 405.
+      choices:
+        options:
+          A: Limit `tracePropagationTargets` to the API origin, and allow both trace headers in its CORS config
+          B: Remove the `tracePropagationTargets` option and let the SDK decide by default where trace headers go
+          C: Ask the rates vendor to list `sentry-trace` and `baggage` in its `Access-Control-Allow-Headers` answer
+          D: Keep `[/.*/]` and catch the widget's failed `fetch`, retrying it once with no extra request headers set
+      answer:
+        key: A
+      reveal:
+        why: Sentry propagates two headers, `sentry-trace` and `baggage`, and tells you to add them to your CORS allowlist and "to get around possible Browser CORS issues, define your `tracePropagationTargets`". A request with headers outside the CORS-safelisted set needs a preflight, which a simple-CORS vendor fails, as the rerun shows; listing only your own API keeps the headers off third-party calls while the API you control accepts them.
+        tradeoffs:
+          A:
+            verdict: fits
+            text: 'fits — accept: every new backend origin must be added to the list and to its CORS allowlist, and third-party calls carry no trace context.'
+          B:
+            verdict: wins when
+            text: wins when the API shares the page's origin — the SDK's default attaches the headers to same-origin requests only, so here `api.example.com` gets none and traces stay unlinked.
+          C:
+            verdict: wins when
+            text: wins when the other service belongs to a team that will change its CORS config — here the vendor will not, and the widget stays broken while you wait.
+          D:
+            verdict: breaks at
+            text: breaks at the retry — the SDK instruments `fetch` itself, so the retried request gets the same two headers and fails the same preflight.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              no trace headers       -> 200 {"EUR":0.92}
+              sentry-trace + baggage -> TypeError: Failed to fetch
+              vendor saw: GET /rates, OPTIONS /rates
+          - type: p
+            text: "Chromium 153.0.8010.12 via Playwright 1.63.0; page on `http://localhost:8791`, a Node v22.22.3 \"vendor\" on `http://127.0.0.1:8792` that sends `Access-Control-Allow-Origin: *` on GET and 405 on OPTIONS; the headers were set by hand with the values the SDK sends. Default targeting: Sentry's options page says \"On the browser, all outgoing requests to the same origin will be propagated by default.\" (docs.sentry.io/platforms/javascript/configuration/options), matching `shouldAttachHeaders` in @sentry/browser 11.1.0, which returns same-origin when the option is unset."

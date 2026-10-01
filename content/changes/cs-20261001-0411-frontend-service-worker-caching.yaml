@@ -1,0 +1,668 @@
+id: cs-20261001-0411-frontend-service-worker-caching
+author: abdelwahab
+reason: Author frontend-engineering-L2-06-service-worker-caching (owner-approved 2026-10-01)
+created: '2026-10-01T04:11:31Z'
+entries:
+  - op: lesson
+    id: frontend-engineering-L2-06-service-worker-caching
+    base: new
+    lesson:
+      id: frontend-engineering-L2-06-service-worker-caching
+      track: frontend-engineering
+      domain: data-fetching
+      level: L2
+      title: Service workers and offline caching
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3 (code items); workbox-window 7.4.1 — npm, 2026-10-01; concepts unpinned
+  - op: put
+    id: frontend-engineering-L2-06-service-worker-caching-q01
+    base: new
+    question:
+      id: frontend-engineering-L2-06-service-worker-caching-q01
+      lesson_id: frontend-engineering-L2-06-service-worker-caching
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - precache
+        - cache-first
+        - hashed-assets
+      source: https://web.dev/articles/offline-cookbook
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your team is adding offline support to a field-inspection SPA whose JS and CSS files all carry a content hash in their names, and inspectors must be able to open the app with no signal. Pick how the service worker serves those files.
+        - type: p
+          text: 'Constraints: 1.8 MB of hashed assets, including lazy route chunks that must work offline before an inspector first opens that route; two deploys a week; often one bar of signal.'
+      choices:
+        options:
+          A: Fetch each file from the network first, store every successful response, and use the stored copy only when the request fails
+          B: Store the hashed files during the worker's `install` step and answer their requests from that cache, going to the network on a miss
+          C: Store the files during `install`, answer from that cache, and refetch each one in the background on every request so the next visit gets a newer copy
+          D: 'Leave the files out of the worker and send `Cache-Control: max-age=31536000, immutable` so the HTTP cache keeps them between visits'
+      answer:
+        key: B
+      reveal:
+        why: The offline cookbook puts files that are "static to that version of your site" into the cache during `install`, as a dependency, and serves them cache-first; install only succeeds once every file is stored, so the fetch handler can rely on them. A content-hashed URL names exactly one version of a file, so a cache hit is never stale, and a new build arrives as new URLs in the next worker's install list. Storing at install also covers lazy chunks for routes nobody has opened yet.
+        tradeoffs:
+          A:
+            verdict: breaks at
+            text: breaks at one bar of signal — every file waits for the network request to fail before the stored copy is used, which the cookbook calls "an extremely long time" on intermittent connections.
+          B:
+            verdict: fits
+            text: 'fits — accept: install downloads the full 1.8 MB before the worker can activate, and every deploy ships a new install list. Hashed URLs do not change their bytes, so a hit is the right file by construction.'
+          C:
+            verdict: wins when
+            text: wins when files keep fixed, unhashed names and change in place — here a hashed URL never changes, so every background refetch downloads bytes the device already has.
+          D:
+            verdict: breaks at
+            text: breaks at the first offline open of a route the inspector never opened online — its lazy chunk was never requested, so the HTTP cache holds no copy to serve.
+  - op: put
+    id: frontend-engineering-L2-06-service-worker-caching-q02
+    base: new
+    question:
+      id: frontend-engineering-L2-06-service-worker-caching-q02
+      lesson_id: frontend-engineering-L2-06-service-worker-caching
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - network-first
+        - freshness
+        - offline-fallback
+      source: https://web.dev/articles/service-worker-caching-and-http-caching
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your delivery app's order page reads `GET /api/orders/:id/status`, which couriers update every few minutes, and support wants customers who lose signal in a lift to still see the last status they loaded. Pick the service worker strategy for that endpoint.
+        - type: p
+          text: "Constraints: an online customer must not see an older status than the server's; the endpoint sends `Cache-Control: no-store`."
+      choices:
+        options:
+          A: Serve the stored status at once and refetch it in the background, so the stored copy is replaced for the following request
+          B: Serve the stored status when one exists for that order, and go to the network only when the cache has no entry for it yet
+          C: Send every request to the network and let it fail offline, showing an error state in place of the order card until signal returns
+          D: Send every request to the network, store each successful response, and serve the stored copy only when the request fails
+      answer:
+        key: D
+      reveal:
+        why: web.dev's strategy table gives "network falling back to cache" to data where "It's preferable to serve the fresh content. However if the network fails or is unstable, it's acceptable to serve slightly old content", and lists order statuses as the use case. Online, every read reaches the server; the stored copy only answers when the request fails, which is the lift.
+        tradeoffs:
+          A:
+            verdict: breaks at
+            text: breaks at the first online load after a courier update — the page shows the stored, older status while the server already has the new one; the refreshed copy only helps the next request.
+          B:
+            verdict: breaks at
+            text: breaks at the second visit — the first stored status keeps being served, because Cache Storage entries "don't expire unless deleted" (MDN) and this strategy never asks the network again.
+          C:
+            verdict: wins when
+            text: wins when no stale copy is acceptable at all, the payments and balance case in the web.dev table — here support explicitly wants the last status shown offline.
+          D:
+            verdict: fits
+            text: 'fits — accept: on a weak signal the customer waits for the request to fail before the stored status appears, and each status read stores a copy on the device.'
+  - op: put
+    id: frontend-engineering-L2-06-service-worker-caching-q03
+    base: new
+    question:
+      id: frontend-engineering-L2-06-service-worker-caching-q03
+      lesson_id: frontend-engineering-L2-06-service-worker-caching
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - opaque-response
+        - cross-origin
+        - cache-first
+      source: https://developer.chrome.com/docs/workbox/caching-resources-during-runtime
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your shop's catalogue shows 2,000 thumbnails from `https://img.cdn-example.net` through plain `<img>` tags, and the new service worker must let customers browse it offline. Pick how the worker caches the thumbnails.
+        - type: p
+          text: 'Constraints: the CDN already sends `Access-Control-Allow-Origin: *`; it answers 503 for a minute or two during its own deploys.'
+      body:
+        scenario: During a CDN deploy, a customer's first catalogue visit gets a 503 for `/thumbs/42.png`; the CDN recovers a minute later and the customer keeps browsing, online and offline, for a week.
+      choices:
+        options:
+          A: Keep the plain tags and go cache-first, storing whatever response the worker receives the first time each thumbnail is fetched
+          B: Keep the plain tags and use stale-while-revalidate, serving the stored copy and refreshing it from the CDN on every view
+          C: Add `crossorigin="anonymous"` to the tags, then go cache-first and store a response only when `response.ok` is true
+          D: Leave the thumbnails out of the worker and let the HTTP cache keep them under the CDN's own `Cache-Control` headers
+      answer:
+        key: C
+      reveal:
+        why: A plain `<img>` makes a no-cors request, so the worker gets an opaque response whose status reads 0 whatever the CDN sent; Workbox's docs warn that caching one under cache-first "can result in a persistently broken experience". The `crossorigin` attribute opts the request into CORS mode, and because the CDN already allows it, the response is readable and the 503 is simply not stored. In the run below the plain-tag version kept serving the stored error after the CDN recovered.
+        tradeoffs:
+          A:
+            verdict: breaks at
+            text: breaks at the 503 — the opaque error is stored on the first visit and served for every later one, online or offline, until the cache is cleared.
+          B:
+            verdict: wins when
+            text: wins when the CDN cannot send CORS headers — a stored error is replaced on the next view, the approach Workbox recommends for opaque responses; here CORS is already available and every view costs a CDN request.
+          C:
+            verdict: fits
+            text: 'fits — accept: every thumbnail tag changes, and a thumbnail that failed is fetched again on its next view instead of being available offline.'
+          D:
+            verdict: wins when
+            text: wins when offline browsing is not required — online, the HTTP cache reuses thumbnails with no worker code; here customers browse offline, where that cache is not something the worker can rely on.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- plain <img>, cache-first, store every response
+              visit 1 (CDN 503): image rendered=false cached entries=1 cached type=opaque status=0
+              visit 2 (CDN back, 200): image rendered=false cached entries=1 cached type=opaque status=0
+              cdn hits: 1
+              --- crossorigin="anonymous", cache-first, store only when response.ok
+              visit 1 (CDN 503): image rendered=false cached entries=0
+              visit 2 (CDN back, 200): image rendered=true cached entries=1 cached type=cors status=200
+              cdn hits: 2
+          - type: p
+            text: 'Chromium 153.0.8010.12 headless via Playwright 1.63.0, Node v22.22.3 http server on localhost (darwin/arm64), 2026-10-01. The CDN was a second localhost origin (port 8121) sending `Access-Control-Allow-Origin: *` on both the 503 and the 200.'
+  - op: put
+    id: frontend-engineering-L2-06-service-worker-caching-q04
+    base: new
+    question:
+      id: frontend-engineering-L2-06-service-worker-caching-q04
+      lesson_id: frontend-engineering-L2-06-service-worker-caching
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - clients-claim
+        - first-load
+        - controller
+      trap: true
+      source: https://web.dev/articles/service-worker-lifecycle#clientsclaim
+      last_verified: '2026-10-01'
+      stem: QA reports that the app's offline-ready check passes only after a reload, and a teammate points at `skipWaiting()` as proof the worker is already in charge. On a first visit, with no worker registered yet, what does the page log?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // sw.js
+              self.addEventListener('install', () => self.skipWaiting())
+              self.addEventListener('fetch', (e) => {
+                if (new URL(e.request.url).pathname === '/api/ping') e.respondWith(new Response('from-sw'))
+              })
+
+              // page.js (module script); the server answers /api/ping with 'from-network'
+              await navigator.serviceWorker.register('/sw.js')
+              await navigator.serviceWorker.ready
+              console.log('controller:', navigator.serviceWorker.controller ? 'set' : 'null')
+              console.log('ping:', await (await fetch('/api/ping')).text())
+      choices:
+        options:
+          A: '`controller: set`, then `ping: from-sw`'
+          B: '`controller: null`, then `ping: from-network`'
+          C: '`controller: set`, then `ping: from-network`'
+          D: '`controller: null`, then `ping: from-sw`'
+      answer:
+        key: B
+      reveal:
+        why: "`ready` resolves once the registration has an active worker, but web.dev's lifecycle guide notes that by default \"a page's fetches won't go through a service worker unless the page request itself went through a service worker\". This page loaded before any worker existed, so it stays uncontrolled and the ping reaches the server; after a reload both lines flip. `clients.claim()` in `activate` takes over uncontrolled pages, and the page must then wait for `controllerchange`, because in the run `ready` resolved before the claim landed."
+        why_not:
+          - type: ul
+            items:
+              - A) Treats `skipWaiting()` as taking control; it only skips the waiting phase, and a first install has nothing to wait for.
+              - C) Has the page controlled but the request missing the handler; a controlled page's fetches all reach the worker's `fetch` listener.
+              - D) Expects an uncontrolled page's request to reach the worker anyway; the worker only sees requests from clients it controls.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              controller: null
+              ping: from-network
+              --- reload
+              controller: set
+              ping: from-sw
+              --- variant: clients.claim() in activate, same page code
+              controller: null
+              ping: from-network
+              --- variant: clients.claim(), page also awaits controllerchange
+              controller: set
+              ping: from-sw
+          - type: p
+            text: Chromium 153.0.8010.12 headless via Playwright 1.63.0, Node v22.22.3 http server on localhost (darwin/arm64), 2026-10-01.
+  - op: put
+    id: frontend-engineering-L2-06-service-worker-caching-q05
+    base: new
+    question:
+      id: frontend-engineering-L2-06-service-worker-caching-q05
+      lesson_id: frontend-engineering-L2-06-service-worker-caching
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - http-cache
+        - precache
+        - cache-busting
+      source: https://web.dev/articles/service-worker-caching-and-http-caching
+      last_verified: '2026-10-01'
+      stem: After a deploy, users who go offline still run the previous `app.js`, although the new worker installed and filled `shell-v2`. The worker, the headers and what the run observed are below; what is the defect?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // sw.js, new release
+              const CACHE = 'shell-v2'
+              self.addEventListener('install', (e) => e.waitUntil(
+                caches.open(CACHE).then((c) => c.addAll(['/', '/app.js']))))
+              self.addEventListener('activate', (e) => e.waitUntil(
+                caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))))
+              self.addEventListener('fetch', (e) => e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request))))
+          - type: code
+            lang:
+            text: |-
+              /app.js   200  Cache-Control: max-age=3600   (same name every release)
+              /         200  Cache-Control: no-cache
+              server log while the new worker installed:  GET /sw.js   GET /
+              body of /app.js in shell-v2:                console.log('app build 1')
+      choices:
+        options:
+          A: '`addAll` skips URLs already stored in another cache, so `/app.js` was copied from `shell-v1`; delete `shell-v1` before calling `addAll`'
+          B: The fetch handler answers `/app.js` from the HTTP cache before it consults `caches.match`, so the new entry goes unread
+          C: The new worker is still waiting, so its handler reads `shell-v1`; call `self.skipWaiting()` in `install` so it activates at once
+          D: "`addAll` downloads through the HTTP cache, which still held the hour-long `app.js`; precache with `new Request(url, { cache: 'reload' })`"
+      answer:
+        key: D
+      reveal:
+        why: "Requests a worker makes, `addAll` included, pass through the browser's HTTP cache like any other fetch, so a same-named `app.js` under `max-age=3600` was copied from that cache into `shell-v2` without reaching the server, which is why the log has no `GET /app.js`. web.dev notes a worker \"requires additional cache-busting to override the HTTP cache\"; `cache: 'reload'` makes the request skip the HTTP cache lookup, and in the rerun `shell-v2` held build 2."
+        why_not:
+          - type: ul
+            items:
+              - A) Assumes `addAll` deduplicates across caches; it issues one request per URL, answered here by the HTTP cache, and a rerun that deleted `shell-v1` first still stored build 1.
+              - B) Puts the HTTP cache in front of the worker; the worker sees the request first, and `shell-v2` itself holds build 1.
+              - C) Blames activation; `shell-v2` itself holds build 1, and a rerun with `self.skipWaiting()` in `install` stored the same stale body.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- as written
+              caches: ["shell-v1","shell-v2"]
+              shell-v2 /app.js: console.log('app build 1')
+              server hits during update: /sw.js /
+              --- addAll with new Request(u, { cache: 'reload' })
+              caches: ["shell-v1","shell-v2"]
+              shell-v2 /app.js: console.log('app build 2')
+              server hits during update: /sw.js / /app.js
+              --- install deletes shell-v1 before addAll
+              shell-v2 /app.js: console.log('app build 1')
+              --- self.skipWaiting() in install
+              shell-v2 /app.js: console.log('app build 1')
+          - type: p
+            text: Chromium 153.0.8010.12 headless via Playwright 1.63.0, Node v22.22.3 http server on localhost (darwin/arm64), 2026-10-01. Build 1 loaded with the release 1 worker, then the server switched to build 2 and a new `sw.js`, and `registration.update()` ran; caches read once the new worker reached `installed`.
+  - op: put
+    id: frontend-engineering-L2-06-service-worker-caching-q06
+    base: new
+    question:
+      id: frontend-engineering-L2-06-service-worker-caching-q06
+      lesson_id: frontend-engineering-L2-06-service-worker-caching
+      format: cloze-config
+      status: verified
+      difficulty: 2
+      tags:
+        - scope
+        - service-worker-allowed
+      source: https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register
+      last_verified: '2026-10-01'
+      stem: "The build tool emits the worker at `/static/js/sw.js`, that path can't change, and the worker must control every page from `/`, so the page registers it with `{ scope: '/' }`. Fill in the response header nginx must send with the script."
+      body:
+        config:
+          - type: code
+            lang: nginx
+            text: |-
+              location = /static/js/sw.js {
+                  add_header ____ "/";
+              }
+      answer:
+        accepted:
+          - Service-Worker-Allowed
+          - service-worker-allowed
+        text: '`Service-Worker-Allowed` (header names are case-insensitive)'
+      reveal:
+        why: "A worker's default scope is the directory its script sits in, here `/static/js/`, and a scope broader than that is refused unless the server allows it. MDN: \"If you need a broader scope, this can be permitted via the HTTP Service-Worker-Allowed header\"; with `/` the same `register()` call succeeds."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- no header
+              SecurityError: Failed to register a ServiceWorker for scope ('http://localhost:8115/') with script ('http://localhost:8115/static/js/sw.js'): The path of the provided scope ('/') is not under the max scope allowed ('/static/js/'). Adjust the scope, move the Service Worker script, or use the Service-Worker-Allowed HTTP header to allow the scope.
+              --- nginx config above, blank filled
+              Service-Worker-Allowed: /
+              registered, scope http://localhost:8150/
+          - type: p
+            text: Chromium 153.0.8010.12 headless via Playwright 1.63.0; the failing case on a Node v22.22.3 http server, the passing case on docker nginx:1.29-alpine (nginx/1.29.8) with the config above, 2026-10-01.
+  - op: put
+    id: frontend-engineering-L2-06-service-worker-caching-q07
+    base: new
+    question:
+      id: frontend-engineering-L2-06-service-worker-caching-q07
+      lesson_id: frontend-engineering-L2-06-service-worker-caching
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - navigation-preload
+        - double-request
+      source: https://web.dev/blog/navigation-preload
+      last_verified: '2026-10-01'
+      stem: Since navigation preload shipped, the origin serves twice as many HTML responses while page views stayed flat. The worker and the access log for one visit to `/orders` are below; what is the defect?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // sw.js
+              self.addEventListener('install', (e) => e.waitUntil(caches.open('pages').then((c) => c.add('/offline.html'))))
+              self.addEventListener('activate', (event) => event.waitUntil(self.registration.navigationPreload.enable()))
+              self.addEventListener('fetch', (event) => {
+                if (event.request.mode !== 'navigate') return
+                event.respondWith(fetch(event.request).catch(() => caches.match('/offline.html')))
+              })
+          - type: code
+            lang:
+            text: |-
+              GET /orders  Service-Worker-Navigation-Preload: true
+              GET /orders  Service-Worker-Navigation-Preload: -
+      choices:
+        options:
+          A: Preload sends a probe ahead of each navigation by design; have the server answer requests carrying the preload header with `204`
+          B: '`navigationPreload.enable()` stacks one more preload each time the worker starts; call it once from the page after `ready` instead'
+          C: The handler ignores the preloaded response and calls `fetch(event.request)`; respond with `await event.preloadResponse` first
+          D: The `.catch` branch retries the page when the first response is slow, so a second request goes out; drop the `offline.html` fallback
+      answer:
+        key: C
+      reveal:
+        why: 'With preload enabled the browser starts the navigation request while the worker boots and hands it to the handler as `event.preloadResponse`; a handler that calls `fetch(event.request)` makes a request of its own, and web.dev warns this leaves you "with double requests for navigations". The preload copy is the one carrying `Service-Worker-Navigation-Preload: true`; in the rerun that used it, the log had one line per visit.'
+        why_not:
+          - type: ul
+            items:
+              - A) Reads the preload as a probe; it is the real navigation response meant for the page, and a `204` there leaves the handler still making its own request.
+              - B) Treats `enable()` as additive; it sets one flag on the registration, so moving the call changes nothing while the handler makes its own request.
+              - D) Reads `.catch` as a retry; it runs only when `fetch` rejects, and a rerun with the fallback removed still logged two requests per visit.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- as written: one controlled navigation to /orders
+              GET /orders  Service-Worker-Navigation-Preload: true
+              GET /orders  Service-Worker-Navigation-Preload: -
+              --- handler returns (await event.preloadResponse) || (await fetch(event.request))
+              GET /orders  Service-Worker-Navigation-Preload: true
+              --- as written but without the .catch fallback
+              GET /orders  Service-Worker-Navigation-Preload: true
+              GET /orders  Service-Worker-Navigation-Preload: -
+          - type: p
+            text: Chromium 153.0.8010.12 headless via Playwright 1.63.0, Node v22.22.3 http server on localhost (darwin/arm64), 2026-10-01.
+  - op: put
+    id: frontend-engineering-L2-06-service-worker-caching-q08
+    base: new
+    question:
+      id: frontend-engineering-L2-06-service-worker-caching-q08
+      lesson_id: frontend-engineering-L2-06-service-worker-caching
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - install-failure
+        - add-all
+        - precache
+      source: https://web.dev/articles/offline-cookbook
+      last_verified: '2026-10-01'
+      stem: Release 31 adds `/icons/maskable-512.png` to the precache list, but the upload step skipped the file and the server answers 404. On a page controlled by release 30, what does this check log?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // sw.js, release 31 (release 30 listed only '/' and '/app.js')
+              const CACHE = 'shell-v31'
+              const ASSETS = ['/', '/app.js', '/icons/maskable-512.png']
+              self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))))
+
+              // page, after the deploy
+              const reg = await navigator.serviceWorker.getRegistration()
+              reg.addEventListener('updatefound', () => {
+                const w = reg.installing
+                w.addEventListener('statechange', () => console.log('new worker:', w.state))
+              })
+              await reg.update()
+              await new Promise((r) => setTimeout(r, 1000))
+              console.log('active:', reg.active.state, '| waiting:', !!reg.waiting)
+              console.log('shell-v31 entries:', (await (await caches.open('shell-v31')).keys()).length)
+      choices:
+        options:
+          A: '`new worker: redundant`, `active: activated | waiting: false`, `shell-v31 entries: 0`'
+          B: '`new worker: installed`, `active: activated | waiting: true`, `shell-v31 entries: 2`'
+          C: '`new worker: redundant`, `active: activated | waiting: false`, `shell-v31 entries: 2`'
+          D: '`new worker: installed`, `active: activated | waiting: true`, `shell-v31 entries: 3`'
+      answer:
+        key: A
+      reveal:
+        why: "The offline cookbook: \"If any of the resources fail to be fetched, the cache.addAll() call rejects\", and a rejected `waitUntil` promise means \"this Service Worker is abandoned (if an older version is running, it'll be left intact)\". The new worker goes straight to `redundant`, release 30 keeps serving, and `addAll` stored none of the three files, so the deploy silently never reaches users."
+        why_not:
+          - type: ul
+            items:
+              - B) Has `addAll` keep the files that loaded and skip the 404; one failed response rejects the whole call and the install.
+              - C) Gets the failed install right but keeps partial writes; in the run `shell-v31` held no entries.
+              - D) Expects the 404 to be stored like any response, as `cache.put` would; `addAll` rejects any status outside the 200 range.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              controlled by release 30: true
+              new worker: redundant
+              active: activated | waiting: false
+              shell-v31 entries: 0
+          - type: p
+            text: Chromium 153.0.8010.12 headless via Playwright 1.63.0, Node v22.22.3 http server on localhost (darwin/arm64), 2026-10-01. Release 30 used the same worker with `shell-v30` and two assets, plus the usual `activate` cleanup and cache-first `fetch` handler.
+  - op: put
+    id: frontend-engineering-L2-06-service-worker-caching-q09
+    base: new
+    question:
+      id: frontend-engineering-L2-06-service-worker-caching-q09
+      lesson_id: frontend-engineering-L2-06-service-worker-caching
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - respond-with
+        - async-listener
+      source: https://w3c.github.io/ServiceWorker/#fetch-event-respondwith
+      last_verified: '2026-10-01'
+      stem: The menu endpoint should come from Cache Storage, yet offline the menu screen fails and online every request still reaches the server. The handler and the rejection it raises are below; what is the defect?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // sw.js; api-v1 holds /api/menu since install
+              self.addEventListener('fetch', async (event) => {
+                if (!event.request.url.endsWith('/api/menu')) return
+                const cache = await caches.open('api-v1')
+                event.respondWith(cache.match(event.request).then((r) => r || fetch(event.request)))
+              })
+          - type: code
+            lang:
+            text: "InvalidStateError: Failed to execute 'respondWith' on 'FetchEvent': The event handler is already finished."
+      choices:
+        options:
+          A: Another `fetch` listener already answered this request, and a second `respondWith` call on the same event throws
+          B: '`respondWith` runs after an `await`, once dispatch is over; call it synchronously and do the `caches.open` inside its promise'
+          C: '`caches.open` cannot run inside a fetch event, so the cache has to be opened in `install` and kept in a global variable'
+          D: An `async` listener's promise is taken as the response, and `undefined` means network; return `cache.match(...)` from it instead
+      answer:
+        key: B
+      reveal:
+        why: "The spec's `respondWith` steps first check the event's dispatch flag and throw an `InvalidStateError` when it is unset, and dispatch ends when the listener returns, which an `async` listener does at its first `await`. With no response provided in time, the browser handles the request itself: hence the server hits online and the failure offline. `event.respondWith(caches.open('api-v1').then(...))`, called before any `await`, keeps the asynchronous work inside the promise."
+        why_not:
+          - type: ul
+            items:
+              - A) Names the other way to get this error, a second `respondWith` call; this worker has one listener and the message says the handler is finished.
+              - C) Blames `caches.open`; it resolved, and the throw came from `respondWith` afterwards.
+              - D) Gives the listener's return value a meaning; the browser ignores it, and a rerun returning `cache.match(...)` still sent the request to the server.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              page got: {"items":"network"}
+              server hits: /api/menu
+              [sw] InvalidStateError: Failed to execute 'respondWith' on 'FetchEvent': The event handler is already finished.
+              --- listener returns cache.match(event.request) instead of calling respondWith
+              page got: {"items":"network"}
+              server hits: /api/menu
+          - type: p
+            text: Chromium 153.0.8010.12 headless via Playwright 1.63.0, Node v22.22.3 http server on localhost (darwin/arm64), 2026-10-01. The rejection was captured with an `unhandledrejection` listener in the worker that posted `String(e.reason)` to the page.
+  - op: put
+    id: frontend-engineering-L2-06-service-worker-caching-q10
+    base: new
+    question:
+      id: frontend-engineering-L2-06-service-worker-caching-q10
+      lesson_id: frontend-engineering-L2-06-service-worker-caching
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - cache-storage
+        - shared-origin
+        - cache-cleanup
+      source: https://web.dev/articles/service-worker-lifecycle
+      last_verified: '2026-10-01'
+      stem: Two internal apps share `https://tools.example.com`, each with its own worker scoped to `/planner/` or `/timesheet/`. Since the planner shipped v8, timesheet users who open the app offline get a connection error; what is the defect?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // /planner/sw.js, v8
+              const CACHE = 'planner-v8'
+              self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/planner/']))))
+              self.addEventListener('activate', (e) => e.waitUntil(
+                caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))))
+          - type: code
+            lang:
+            text: |-
+              caches.keys() on /timesheet/ before the planner deploy: ["timesheet-v3"]
+              caches.keys() on /planner/ after v8 activates:          ["planner-v8"]
+      choices:
+        options:
+          A: The planner's cleanup deletes every cache on the origin but its own, `timesheet-v3` too; prefix names per app and delete only your prefix
+          B: The browser evicted the timesheet cache under storage pressure when the planner's install stored new entries; call `navigator.storage.persist()`
+          C: An origin holds one service worker, so registering the planner's worker replaced the timesheet worker and its offline `fetch` handler
+          D: The planner worker's default scope is `/`, so it now answers timesheet requests and finds no timesheet entries in `planner-v8`
+      answer:
+        key: A
+      reveal:
+        why: Cache Storage belongs to the origin, not to a worker or a scope, so `caches.keys()` in the planner's worker lists the timesheet's cache too and the filter deletes it. web.dev's lifecycle guide warns about apps sharing an origin and advises giving cache names a prefix unique to the site and not touching caches unless they begin with it.
+        why_not:
+          - type: ul
+            items:
+              - B) Blames eviction; MDN states that when an origin's data is evicted, "all of its data, not parts of it, is deleted at the same time", and `planner-v8` survived.
+              - 'C) Assumes one worker per origin; MDN: "A single registration is created for each unique scope", so both registrations coexist.'
+              - D) Has the default scope at the origin root; it is the script's directory, `/planner/`, so timesheet pages stay with their own worker.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- open /timesheet/
+              caches: ["timesheet-v3"]
+              --- open /planner/ (planner-v8 installs and activates)
+              caches: ["planner-v8"]
+              --- back to /timesheet/, offline
+              navigation: page.goto: net::ERR_FAILED at http://localhost:8104/timesheet/
+          - type: p
+            text: Chromium 153.0.8010.12 headless via Playwright 1.63.0, Node v22.22.3 http server on localhost (darwin/arm64), 2026-10-01. The timesheet worker precached `/timesheet/` into `timesheet-v3` and served it cache-first.
+  - op: put
+    id: frontend-engineering-L2-06-service-worker-caching-q11
+    base: new
+    question:
+      id: frontend-engineering-L2-06-service-worker-caching-q11
+      lesson_id: frontend-engineering-L2-06-service-worker-caching
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - worker-url
+        - update-check
+        - app-shell
+      source: https://web.dev/articles/service-worker-lifecycle#avoid-url-change
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your PWA's worker precaches the app shell, `index.html` included, and serves it from the cache before the network; a teammate proposes naming the worker per release so browsers cannot keep running an old one. Pick how a release reaches users.
+        - type: p
+          text: 'Constraints: the shell must open from the cache with no network wait; a release must reach users within a day.'
+      body:
+        scenario: Release `a1f3` is live. The next deploy ships `9c07`, the server's `index.html` now registers the `9c07` worker, and users open the app over the following week.
+      choices:
+        options:
+          A: Keep one fixed `/sw.js` URL and change its bytes every release by embedding that build's precache list and revision
+          B: Name the worker `/sw-<hash>.js` per release and let the new `index.html` register the new worker URL on its own
+          C: Name the worker per release, and serve `index.html` network-first so the new registration is seen whenever users are online
+          D: Keep one fixed `/sw.js` URL with unchanged bytes, and have its `install` step read each release's file list from `/precache.json`
+      answer:
+        key: A
+      reveal:
+        why: The browser looks for an update by refetching the registered script URL and comparing bytes, and with a cache-first shell the only thing that could register a different URL is HTML the old worker keeps serving from its cache. web.dev's lifecycle guide calls this needing "to update your service worker in order to update your service worker" and says to update the script at its current location instead.
+        tradeoffs:
+          A:
+            verdict: fits
+            text: 'fits — accept: the new worker still waits for open tabs to close unless you add a reload prompt, and the build must change `sw.js` bytes whenever any precached file changes.'
+          B:
+            verdict: breaks at
+            text: breaks at the first visit after the deploy — the `a1f3` worker serves its cached `index.html`, which still registers `/sw-a1f3.js`, so `9c07` is never fetched (run below).
+          C:
+            verdict: wins when
+            text: wins when the shell may wait on the network at every launch — fresh HTML would register the new URL online; here the shell must open from the cache with no network wait.
+          D:
+            verdict: breaks at
+            text: breaks at every update check — the browser refetches `/sw.js`, finds it byte-identical, and fires no `install`, so the new `/precache.json` is never read (run below).
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- release a1f3
+              page registers /sw-a1f3.js; active worker: /sw-a1f3.js
+              --- deploy release 9c07 (server index.html now registers /sw-9c07.js)
+              page registers /sw-a1f3.js; active worker: /sw-a1f3.js
+              page registers /sw-a1f3.js; active worker: /sw-a1f3.js
+              page registers /sw-a1f3.js; active worker: /sw-a1f3.js
+              --- fixed /sw.js, unchanged bytes; install reads /precache.json (now release 9c07); registration.update()
+              updatefound: false | caches: ["shell-a1f3"] | server hits: /sw.js
+          - type: p
+            text: Chromium 153.0.8010.12 headless via Playwright 1.63.0, Node v22.22.3 http server on localhost (darwin/arm64), 2026-10-01. Three visits after the deploy; each worker precached `/` and served it cache-first.
+  - op: put
+    id: frontend-engineering-L2-06-service-worker-caching-q12
+    base: new
+    question:
+      id: frontend-engineering-L2-06-service-worker-caching-q12
+      lesson_id: frontend-engineering-L2-06-service-worker-caching
+      format: order-steps
+      status: verified
+      difficulty: 2
+      tags:
+        - update-prompt
+        - skip-waiting
+        - workbox-window
+      source: https://developer.chrome.com/docs/workbox/handling-service-worker-updates
+      last_verified: '2026-10-01'
+      stem: Your editor app shows an "Update available" toast instead of reloading under people mid-edit, with workbox-window 7.4.1 on the page and a `SKIP_WAITING` message listener in the worker. Order what happens from the deploy to the page running the new release.
+      choices:
+        steps:
+          A: The page's `controlling` listener fires, because the new worker now controls the page
+          B: The browser finds `/sw.js` byte-different and runs the new worker's `install` handler
+          C: The user taps the toast, and the page calls `wb.messageSkipWaiting()`
+          D: The page calls `window.location.reload()` and loads under the new release
+          E: Install finishes, the new worker enters `waiting`, and workbox-window fires `waiting` on the page
+          F: The page shows the "Update available" toast and leaves the old release running
+          G: The worker's message listener receives `SKIP_WAITING` and calls `self.skipWaiting()`
+      answer:
+        sequence: B, E, F, C, G, A, D
+        text: 'B, E, F, C, G, A, D: install, waiting, toast, user accepts, `skipWaiting()`, `controlling`, reload.'
+      reveal:
+        why: 'An installed worker waits while the old one controls any page; the Workbox recipe hands the end of that wait to the user: `messageSkipWaiting()` posts `SKIP_WAITING`, the worker calls `self.skipWaiting()`, and once it "will take control of any existing clients" workbox-window fires `controlling`, where the page reloads. Reloading before `controlling` would not help, because clients overlap during a refresh and the old worker stays in charge.'

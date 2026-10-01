@@ -1,0 +1,649 @@
+id: cs-20261001-0406-frontend-off-main-thread-workers
+author: abdelwahab
+reason: 'Author frontend-engineering L3-07: moving work off the main thread with web workers (owner-approved 2026-10-01)'
+created: '2026-10-01T04:06:09Z'
+entries:
+  - op: lesson
+    id: frontend-engineering-L3-07-off-main-thread-workers
+    base: new
+    lesson:
+      id: frontend-engineering-L3-07-off-main-thread-workers
+      track: frontend-engineering
+      domain: performance
+      level: L3
+      title: Moving work off the main thread
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Chromium 153.0.8010.12 via Playwright 1.63.0, comlink 4.4.2, Node v22.22.3 — npm, 2026-10-01 (code items); concepts unpinned
+  - op: put
+    id: frontend-engineering-L3-07-off-main-thread-workers-q01
+    base: new
+    question:
+      id: frontend-engineering-L3-07-off-main-thread-workers-q01
+      lesson_id: frontend-engineering-L3-07-off-main-thread-workers
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - worker-pool
+        - worker-startup-cost
+      source: https://html.spec.whatwg.org/multipage/workers.html#scope-2
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your upload page builds each selected photo's thumbnail in a worker, about 5 ms of CPU per photo, and the PR under review creates `new Worker('thumb.js')` for every photo and terminates it after its reply. Pick how the work is dispatched.
+        - type: p
+          text: 'Constraints: users select up to 400 photos at once; every thumbnail should be ready as soon as possible; target phones have 8 cores; 1 dev, two days.'
+      choices:
+        options:
+          A: Keep one worker per photo, created in the loop and terminated as soon as it posts its thumbnail back
+          B: Start `navigator.hardwareConcurrency - 1` long-lived workers and feed them photos from one shared queue
+          C: Start one long-lived worker at page load and post it every photo in order, one message per photo
+          D: Keep the work on the main thread and `await scheduler.yield()` after each photo's 5 ms of work
+      answer:
+        key: B
+      reveal:
+        why: The HTML spec says workers "are relatively heavy-weight, and are not intended to be used in large numbers", and that they "have a high start-up performance cost, and a high per-instance memory cost". A pool pays that start-up a handful of times and still spreads photos across cores; in the run below, 400 jobs of 5 ms took 191 ms on a pool of 11 workers against 477 ms with a worker per job (a desktop run, unthrottled, with `hardwareConcurrency` 12, not the 8-core phones in the stem).
+        tradeoffs:
+          A:
+            verdict: breaks at
+            text: breaks at a 400-photo selection — 400 workers start at once, each with its own global scope, script load and heap; in the run the start-ups alone made the batch 2.5 times slower than a pool.
+          B:
+            verdict: fits
+            text: 'fits — accept: a queue and dispatch loop to write, and the pool holds its workers in memory until you terminate them after the batch.'
+          C:
+            verdict: wins when
+            text: wins when batches are a few photos or the device has one or two cores — here 400 photos at 5 ms run back to back for about 2 s on one thread.
+          D:
+            verdict: wins when
+            text: wins when there is no worker build to ship into — each 5 ms step stays under the 50 ms long-task line, but 400 steps take about 2 s and leave the other cores idle.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              hardwareConcurrency=12
+              one worker per photo: 477 ms
+              pool of 11: 191 ms
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3, Apple M4 Pro; 400 jobs that each spin 5 ms by `performance.now()`; same result on a second run (476 ms and 193 ms).
+  - op: put
+    id: frontend-engineering-L3-07-off-main-thread-workers-q02
+    base: new
+    question:
+      id: frontend-engineering-L3-07-off-main-thread-workers-q02
+      lesson_id: frontend-engineering-L3-07-off-main-thread-workers
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - transferable
+        - detached-buffer
+        - array-buffer
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects
+      last_verified: '2026-10-01'
+      stem: A PR hands each 1080p frame to the filter worker with a transfer list, then sizes the progress counter from `pixels.length`. What does the page log?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // filter-worker.js
+              onmessage = (e) => postMessage(e.data.pixels.length)
+
+              // page
+              const worker = new Worker('filter-worker.js')
+              worker.onmessage = (e) => console.log('worker:', e.data)
+              const pixels = new Uint8ClampedArray(1920 * 1080 * 4)
+              worker.postMessage({ pixels }, [pixels.buffer])
+              console.log('main:', pixels.length, pixels.buffer.byteLength)
+      choices:
+        options:
+          A: '`main: 8294400 8294400`, then `worker: 8294400`'
+          B: '`main: 8294400 0`, then `worker: 8294400`'
+          C: '`main: 0 0`, then `worker: 8294400`'
+          D: a `DataCloneError` from `postMessage`, no log
+      answer:
+        key: C
+      reveal:
+        why: "Transferring an `ArrayBuffer` moves its memory to the worker: the original \"no longer points to the transferred resource\" (MDN), so the page's buffer is detached with `byteLength` 0, and a typed array over a detached buffer reports `length` 0 instead of throwing. The worker gets a new `Uint8ClampedArray` over the moved memory and sees all 8,294,400 bytes, so a counter sized from `pixels.length` after the post reads zero."
+        why_not:
+          - type: ul
+            items:
+              - A) Reads the transfer list as a hint; the transfer happens, and the sender keeps no bytes.
+              - B) Expects the typed array to keep its own length; a view over a detached buffer reports `length` 0 as well.
+              - D) Putting the typed array in the message and its buffer in the transfer list is the documented pattern; only the typed array itself is not transferable.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              main: 0 0
+              worker: 8294400
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3, Apple M4 Pro.
+  - op: put
+    id: frontend-engineering-L3-07-off-main-thread-workers-q03
+    base: new
+    question:
+      id: frontend-engineering-L3-07-off-main-thread-workers-q03
+      lesson_id: frontend-engineering-L3-07-off-main-thread-workers
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - structured-clone
+        - prototype-loss
+        - class-instances
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm
+      last_verified: '2026-10-01'
+      stem: A teammate moved the basket total into a worker that returns a `Money` instance, so the summary can call `format()` on the reply. What does the page log?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // total-worker.js
+              class Money {
+                constructor(cents) { this.cents = cents }
+                format() { return (this.cents / 100).toFixed(2) }
+              }
+              onmessage = (e) => postMessage(new Money(e.data.reduce((a, b) => a + b, 0)))
+
+              // page
+              const worker = new Worker('total-worker.js')
+              worker.onmessage = (e) => {
+                console.log('received:', JSON.stringify(e.data), Object.getPrototypeOf(e.data) === Object.prototype)
+                try { console.log('total:', e.data.format()) } catch (err) { console.log(String(err)) }
+              }
+              worker.postMessage([1999, 2500, 501])
+      choices:
+        options:
+          A: '`received: {"cents":5000} true`, then `TypeError: e.data.format is not a function`'
+          B: '`received: {"cents":5000} false`, then `total: 50.00` from the copied `Money`'
+          C: '`received: {} true`, then `TypeError: e.data.format is not a function`'
+          D: a `DataCloneError` in the worker, because the posted object carries a method
+      answer:
+        key: A
+      reveal:
+        why: 'Structured clone copies own data properties into a new object, and "the prototype chain is not walked or duplicated" (MDN): `cents` arrives, while `format`, which lives on `Money.prototype`, does not. Posting the instance does not throw, because only function-valued properties the clone actually visits raise `DataCloneError`. Post plain data and rebuild the `Money` on the receiving side.'
+        why_not:
+          - type: ul
+            items:
+              - B) Expects the clone to keep the class; the receiver gets a plain `Object` whatever classes either side defines.
+              - C) Thinks class instances arrive empty; own data properties such as `cents` are copied.
+              - D) Confuses a prototype method with a function-valued own property; the method is never visited, so nothing throws (an arrow-function class field would).
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              received: {"cents":5000} true
+              TypeError: e.data.format is not a function
+              --- same object with `format = () => ...` as a class field, through structuredClone:
+              DataCloneError: Failed to execute 'structuredClone' on 'Window': () => (this.cents / 100).toFixed(2) could not be cloned.
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3, Apple M4 Pro.
+  - op: put
+    id: frontend-engineering-L3-07-off-main-thread-workers-q04
+    base: new
+    question:
+      id: frontend-engineering-L3-07-off-main-thread-workers-q04
+      lesson_id: frontend-engineering-L3-07-off-main-thread-workers
+      format: cloze-config
+      status: verified
+      difficulty: 3
+      tags:
+        - coop
+        - cross-origin-isolation
+        - shared-array-buffer
+      source: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy
+      last_verified: '2026-10-01'
+      stem: Your video editor's threaded encoder needs `SharedArrayBuffer`, which the page only gets once `self.crossOriginIsolated` is `true`. Fill in the opener policy value that completes the document's response headers.
+      body:
+        config:
+          - type: code
+            lang: http
+            text: |-
+              HTTP/1.1 200 OK
+              Content-Type: text/html; charset=utf-8
+              Cross-Origin-Embedder-Policy: require-corp
+              Cross-Origin-Opener-Policy: ____
+      answer:
+        accepted:
+          - same-origin
+        text: '`same-origin`'
+      reveal:
+        why: Cross-origin isolation needs a restricting COEP such as `require-corp` together with COOP `same-origin` (MDN), which keeps the page in a browsing context group holding only same-origin documents with the same policy, so no cross-origin window shares it. In the run, `same-origin-allow-popups` and `noopener-allow-popups` with the same COEP left `crossOriginIsolated` `false`, and `SharedArrayBuffer` was not even defined.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              COOP same-origin + COEP require-corp: crossOriginIsolated=true, typeof SharedArrayBuffer=function
+              COOP same-origin-allow-popups + COEP require-corp: crossOriginIsolated=false, typeof SharedArrayBuffer=undefined
+              COOP noopener-allow-popups + COEP require-corp: crossOriginIsolated=false, typeof SharedArrayBuffer=undefined
+              no COOP, no COEP: crossOriginIsolated=false, typeof SharedArrayBuffer=undefined
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3, Apple M4 Pro; page served from `http://localhost` (a secure context) by a Node server setting the two headers.
+  - op: put
+    id: frontend-engineering-L3-07-off-main-thread-workers-q05
+    base: new
+    question:
+      id: frontend-engineering-L3-07-off-main-thread-workers-q05
+      lesson_id: frontend-engineering-L3-07-off-main-thread-workers
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - coep
+        - credentialless
+        - cross-origin-isolation
+      source: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Embedder-Policy
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your video editor will load its threaded ffmpeg build only where `self.crossOriginIsolated` is `true`, and the opener policy that isolation needs already ships. Pick the embedder policy.
+        - type: p
+          text: 'Constraints: avatars come as plain `<img>` tags from a partner CDN you do not control, which sends neither CORS nor `Cross-Origin-Resource-Policy` headers and serves the same public image to everyone; avatars must keep rendering in every browser; browsers that cannot be isolated keep the single-thread build; no new server routes or proxies this quarter.'
+      body:
+        scenario: The editor's own scripts, styles and workers are same-origin; the avatar images are its only cross-origin subresources.
+      choices:
+        options:
+          A: '`Cross-Origin-Embedder-Policy: require-corp`, leaving the avatar `<img>` tags as they are'
+          B: '`Cross-Origin-Embedder-Policy: credentialless`, adding `crossorigin` to every avatar `<img>`'
+          C: '`Cross-Origin-Embedder-Policy: require-corp`, with avatars proxied through a same-origin `/avatars/` route'
+          D: '`Cross-Origin-Embedder-Policy: credentialless`, leaving the avatar tags as they are'
+      answer:
+        key: D
+      reveal:
+        why: 'COEP decides how cross-origin `no-cors` subresources load: `require-corp` blocks them unless they send CORP, while `credentialless` loads them "without an explicit permission" and strips cookies (MDN). Either value, with COOP `same-origin`, makes the page cross-origin isolated, so `credentialless` unlocks the threaded build without anything from a CDN you do not control; the run shows the plain avatar loading and `crossOriginIsolated` `true`.'
+        tradeoffs:
+          A:
+            verdict: breaks at
+            text: breaks at every avatar request — a `no-cors` image without `Cross-Origin-Resource-Policy` is blocked under `require-corp`; the run logged `ERR_BLOCKED_BY_RESPONSE.NotSameOriginAfterDefaultedToSameOriginByCoep`.
+          B:
+            verdict: wins when
+            text: wins when the partner CDN answers with `Access-Control-Allow-Origin` — `crossorigin` makes the request a CORS one, which `credentialless` does not relax, and with no CORS headers the run blocked it.
+          C:
+            verdict: wins when
+            text: wins when you can add a backend route — a same-origin avatar needs no CORP, and `require-corp` also isolates Safari, which lacks `credentialless`; here no new server routes or proxies ship this quarter.
+          D:
+            verdict: fits
+            text: "fits — accept: Safari, listed without `credentialless` support in MDN's browser-compat data and not isolated by it in the WebKit 26.6 run, keeps the single-thread build, and cross-origin `no-cors` requests go without cookies (harmless for public avatars)."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              COEP require-corp:   crossOriginIsolated=true | <img> no-cors: blocked | <img crossorigin>: blocked
+                Failed to load resource: net::ERR_BLOCKED_BY_RESPONSE.NotSameOriginAfterDefaultedToSameOriginByCoep
+                Access to image at 'http://127.0.0.1:63011/avatar.png?c' from origin 'http://localhost:63012' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+              COEP credentialless: crossOriginIsolated=true | <img> no-cors: loaded | <img crossorigin>: blocked
+                Access to image at 'http://127.0.0.1:63016/avatar.png?c' from origin 'http://localhost:63017' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+              --- Playwright WebKit 26.6, same server:
+              COEP credentialless: crossOriginIsolated=false | <img> no-cors: loaded | <img crossorigin>: blocked
+              COEP require-corp:   crossOriginIsolated=true | <img> no-cors: blocked | <img crossorigin>: blocked
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3, Apple M4 Pro, then Playwright 1.63.0 WebKit 26.6; COOP `same-origin` on the page; the image server on another port sends no CORS or CORP headers.
+  - op: put
+    id: frontend-engineering-L3-07-off-main-thread-workers-q06
+    base: new
+    question:
+      id: frontend-engineering-L3-07-off-main-thread-workers-q06
+      lesson_id: frontend-engineering-L3-07-off-main-thread-workers
+      format: order-steps
+      status: verified
+      difficulty: 3
+      tags:
+        - coep-report-only
+        - rollout
+        - cross-origin-isolation
+      source: https://web.dev/articles/coop-coep
+      last_verified: '2026-10-01'
+      stem: Your editor page already sends the opener policy that isolation needs, and the threaded encoder should turn on once COEP `require-corp` makes the page cross-origin isolated. Order the rollout, first to last.
+      choices:
+        steps:
+          A: 'Switch to the enforcing `Cross-Origin-Embedder-Policy: require-corp` header'
+          B: 'Send `Cross-Origin-Embedder-Policy-Report-Only: require-corp` with a `report-to` endpoint'
+          C: Turn on the threaded encoder wherever `self.crossOriginIsolated` reads `true`
+          D: Give each reported resource a `Cross-Origin-Resource-Policy` header or load it with `crossorigin` over CORS
+          E: Collect a week of violation reports from real traffic and list the resources they name
+      answer:
+        sequence: B, E, D, A, C
+        text: Report-Only header, a week of reports, fix what they name, enforce, then gate the encoder on `crossOriginIsolated`.
+      reveal:
+        why: web.dev's guide uses the Report-Only header as a dry run that sends "reports without blocking embedded content", and enabling COEP "can only be done once you've ensured resources have CORP or CORS enabled". Enforcing before the fixes blocks every unfixed resource for real users, and the encoder depends on `crossOriginIsolated`, which turns `true` only after the enforcing header ships.
+  - op: put
+    id: frontend-engineering-L3-07-off-main-thread-workers-q07
+    base: new
+    question:
+      id: frontend-engineering-L3-07-off-main-thread-workers-q07
+      lesson_id: frontend-engineering-L3-07-off-main-thread-workers
+      format: fill-blank
+      status: verified
+      difficulty: 3
+      tags:
+        - module-worker
+        - worker-type
+      source: https://developer.mozilla.org/en-US/docs/Web/API/Worker/Worker
+      last_verified: '2026-10-01'
+      stem: 'After the resize helper was split into an ES module, the worker fails on start with `Uncaught SyntaxError: Cannot use import statement outside a module`. Fill in the option value that fixes the constructor call.'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // resize-worker.js
+              import { resize } from './resize.js'
+              onmessage = (e) => postMessage(resize(e.data))
+
+              // page
+              const worker = new Worker('resize-worker.js', { type: '____' })
+      answer:
+        accepted:
+          - module
+        text: '`module` (the default is `classic`)'
+      reveal:
+        why: The `Worker()` constructor's `type` option "can be `classic` or `module`", and "the default is `classic`" (MDN); a classic worker script cannot contain `import` declarations, so it fails to parse before `onmessage` is ever set. As a module worker it resolves `./resize.js` and replied `400` in the run; MDN's compatibility data lists module workers from Chrome 80, Firefox 114 and Safari 15.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              classic onerror: Uncaught SyntaxError: Cannot use import statement outside a module
+              module result: 400
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3, Apple M4 Pro; the page posted `800` to each worker.
+  - op: put
+    id: frontend-engineering-L3-07-off-main-thread-workers-q08
+    base: new
+    question:
+      id: frontend-engineering-L3-07-off-main-thread-workers-q08
+      lesson_id: frontend-engineering-L3-07-off-main-thread-workers
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - message-protocol
+        - correlation-id
+        - onmessage
+      source: https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Events
+      last_verified: '2026-10-01'
+      stem: The pricing panel asks the worker for two SKUs at once, and QA sees B-200 priced at A-100's 19.99 while the A-100 cell spins forever. The helper and the replayed session are below; what is the defect?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const worker = new Worker('price-worker.js')  // replies { sku, cents } for each SKU it receives
+              function price(sku) {
+                return new Promise((resolve) => {
+                  worker.onmessage = (e) => resolve(e.data)
+                  worker.postMessage(sku)
+                })
+              }
+              const a = price('A-100'), b = price('B-200')
+          - type: code
+            lang:
+            text: |-
+              reply for A-100
+              price('B-200') -> {"sku":"A-100","cents":1999}
+              reply for B-200
+              price('A-100') -> still pending after 2000 ms
+      choices:
+        options:
+          A: The worker handles the two messages concurrently and answers out of order, so the replies swap SKUs
+          B: The worker drops the second message while it is busy with the first, so a single reply serves both calls
+          C: Each call replaces `worker.onmessage`, so the last handler takes the first reply; tag requests with ids
+          D: The handler is attached inside the promise after posting starts; `addEventListener` with `once` fixes it
+      answer:
+        key: C
+      reveal:
+        why: "`onmessage` is an event handler property, and \"any subsequent attempts to set the property value will overwrite earlier ones\" (MDN): the second call replaces the first handler before any reply arrives. The worker answers in order, A-100 first, and that reply resolves B-200's promise; B-200's own reply then hits an already settled promise, and nothing is left to resolve A-100. An id that the worker echoes, plus one listener that looks up a `Map` of pending resolvers, pairs each reply with its call."
+        why_not:
+          - type: ul
+            items:
+              - A) A dedicated worker runs one message at a time on its own event loop; the log shows the A-100 reply arriving first.
+              - B) Messages queue while the worker is busy; the log shows a reply for B-200 as well.
+              - D) The handler is set before `postMessage`; per-call `once` listeners all fire on the first reply, and in the run both calls resolved with A-100.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              reply for A-100
+              price('B-200') -> {"sku":"A-100","cents":1999}
+              reply for B-200
+              price('A-100') -> still pending after 2000 ms
+              --- same helper with addEventListener('message', ..., { once: true }):
+              once: price('A-100') -> {"sku":"A-100","cents":1999}
+              once: price('B-200') -> {"sku":"A-100","cents":1999}
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3, Apple M4 Pro; the replay adds a `message` listener that logs each reply and races each call against a 2 s timer.
+  - op: put
+    id: frontend-engineering-L3-07-off-main-thread-workers-q09
+    base: new
+    question:
+      id: frontend-engineering-L3-07-off-main-thread-workers-q09
+      lesson_id: frontend-engineering-L3-07-off-main-thread-workers
+      format: mcq
+      status: verified
+      difficulty: 4
+      tags:
+        - comlink
+        - rpc-round-trips
+        - batching
+      source: https://github.com/GoogleChromeLabs/comlink
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your search page ranks 5,000 rows through a Comlink-wrapped worker; scoring all of them costs 3 ms, yet the PR's loop `for (const row of rows) scores.push(await api.score(row))` takes 330 ms on the 4x-throttled profile. Pick the change.
+        - type: p
+          text: 'Constraints: ranked results within 50 ms of the keystroke on that profile, where a burst of N concurrent Comlink calls takes about N × 24 µs to settle; the scorer reads a 30 MB synonym index that stays in the worker; comlink 4.4.2; 1 dev, one day.'
+      choices:
+        options:
+          A: Fire all 5,000 `api.score(row)` calls at once and `await Promise.all` over the returned promises
+          B: Expose `scoreAll(rows)` in the worker and make one awaited call per keystroke with the whole array
+          C: Replace Comlink with hand-written `postMessage` calls and keep one request per row in the loop
+          D: Score on the main thread against a copy of the index, yielding with `scheduler.yield()` every 50 ms
+      answer:
+        key: B
+      reveal:
+        why: 'Comlink is "an RPC implementation for `postMessage`", and its README notes that invocations on the proxy "are inherently asynchronous": every call is a message to the worker and a reply back, each delivered as a task. Awaiting 5,000 calls in a row pays 5,000 round trips and overlapping them still pays 5,000 messages each way, while one call carrying the array pays one and took 3 ms in the run. The throttling applied to the page only; the worker ran unthrottled, as the loop check below shows.'
+        tradeoffs:
+          A:
+            verdict: wins when
+            text: wins when a keystroke needs tens of calls, not thousands — a burst of 5,000 concurrent calls takes about 120 ms to settle (121 ms in the run), over the 50 ms budget.
+          B:
+            verdict: fits
+            text: 'fits — accept: the worker API changes shape around batches, and all 5,000 scores arrive together instead of one by one.'
+          C:
+            verdict: breaks at
+            text: breaks at the same 5,000 sequential round trips — without Comlink the run took 230 ms, so the library was not the cost.
+          D:
+            verdict: wins when
+            text: wins when the index is small enough to keep on the main thread — here the 30 MB index stays in the worker.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              5000 awaited api.score(row) calls: 332 ms
+              1 api.scoreAll(rows) call: 3 ms
+              5000 awaited raw postMessage round trips: 230 ms
+              Promise.all of 500 api.score calls: 17 ms (34 us per call)
+              Promise.all of 1000 api.score calls: 27 ms (27 us per call)
+              Promise.all of 5000 api.score calls: 121 ms (24 us per call)
+              loop iterations in 50 ms: page 174546, worker 598037
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3, Apple M4 Pro, comlink 4.4.2 (npm, 2026-10-01); separate runs, each with 4x CPU throttling through the DevTools protocol `Emulation.setCPUThrottlingRate` on the page; the last line shows the page throttled and the worker not (unthrottled, the page counts 662126). Module worker; `score` is `views * 0.2 + sales * 3`.
+  - op: put
+    id: frontend-engineering-L3-07-off-main-thread-workers-q10
+    base: new
+    question:
+      id: frontend-engineering-L3-07-off-main-thread-workers-q10
+      lesson_id: frontend-engineering-L3-07-off-main-thread-workers
+      format: mcq
+      status: verified
+      difficulty: 4
+      tags:
+        - offscreen-canvas
+        - canvas-in-worker
+      source: https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your monitoring dashboard redraws a 200,000-point scatter plot on a `<canvas>` every 100 ms, and the 4x-throttled profile shows 120 ms of 2D drawing per tick on the main thread, with filter clicks waiting behind it. Pick the change.
+        - type: p
+          text: "Constraints: every point is drawn in its host's colour, so points cannot be merged; ticks arrive every 100 ms, and the chart may skip a tick it cannot finish; the DOM legend may lag the chart by a frame; current Chrome, Firefox and Safari; 2 devs, one sprint."
+      choices:
+        options:
+          A: Call `transferControlToOffscreen()` and post the canvas to a worker that receives the ticks and draws
+          B: Keep drawing on the main thread, split into 16 ms chunks with `await scheduler.yield()` between them
+          C: Have a worker build the plot as an SVG string each tick and set it as the chart container's `innerHTML`
+          D: Reduce the plot to one min/max pair per pixel column, then draw it on the main thread as today
+      answer:
+        key: A
+      reveal:
+        why: "`transferControlToOffscreen()` hands a visible canvas to an `OffscreenCanvas` that a worker draws into, which MDN calls the asynchronous display of frames: the frames reach the screen without the main thread running the drawing. The 120 ms per tick leaves the main thread, so filter clicks wait only for their own handlers; MDN's compatibility data lists `transferControlToOffscreen()` from Chrome 69, Firefox 105 and Safari 16.4."
+        tradeoffs:
+          A:
+            verdict: fits
+            text: 'fits — accept: the chart code moves into a worker with no DOM, pointer hit-testing becomes a message round trip, the worker skips ticks it cannot finish, and the page can no longer call `getContext()` on that canvas (`InvalidStateError` in the run).'
+          B:
+            verdict: wins when
+            text: wins when the drawing fits well inside the tick and Safari need not run it — here 120 ms per 100 ms keeps the main thread drawing nonstop, and MDN's compatibility data lists no Safari support for `scheduler.yield()`.
+          C:
+            verdict: breaks at
+            text: 'breaks at the first tick — the worker only builds a string, and the page still parses, styles and lays out 200,000 `<circle>` elements: 1,282 ms per tick, with long tasks of 551 and 729 ms, at 4x in the run.'
+          D:
+            verdict: wins when
+            text: wins when the chart is a line series, where a min/max pair per column keeps every spike — here each point carries its own colour and must be drawn.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              getContext after transfer: InvalidStateError: Failed to execute 'getContext' on 'HTMLCanvasElement': Cannot get context from a canvas that has transferred its control to offscreen.
+              innerHTML of 200,000 <circle> elements to next frame: 1282 ms; long tasks: [551, 729]
+          - type: p
+            text: "Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3, Apple M4 Pro; first line: `canvas.getContext('2d')` on the page right after `transferControlToOffscreen()`; second line: a worker posts a 200,000-`<circle>` SVG string and the page assigns it to `innerHTML`, with 4x CPU throttling on the page (332 ms unthrottled)."
+  - op: put
+    id: frontend-engineering-L3-07-off-main-thread-workers-q11
+    base: new
+    question:
+      id: frontend-engineering-L3-07-off-main-thread-workers-q11
+      lesson_id: frontend-engineering-L3-07-off-main-thread-workers
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - structured-clone-cost
+        - deserialization
+        - transferable
+      source: https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers
+      last_verified: '2026-10-01'
+      stem: After the CSV parse moved into a worker, the 300,000-row import still freezes the page for about 200 ms when the result arrives. The code and the output of a 4x-throttled run are below; what is the defect?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // csv-worker.js: after parsing, rows holds 300,000 { id, sku, cents, stock, warehouse } objects, all integers
+              postMessage({ rows })
+
+              // page
+              const worker = new Worker('csv-worker.js')  // created at page load
+              new PerformanceObserver((list) => list.getEntries().forEach((t) =>
+                console.log(`longtask ${Math.round(t.startTime)}-${Math.round(t.startTime + t.duration)} ms (${Math.round(t.duration)} ms)`))).observe({ type: 'longtask' })
+              worker.onmessage = (e) => {
+                console.log(`message event at ${Math.round(e.timeStamp)} ms`)
+                renderFirstPage(e.data.rows.slice(0, 50))  // writes 50 <div> rows into #list
+              }
+          - type: code
+            lang:
+            text: |-
+              message event at 443 ms
+              longtask 443-632 ms (189 ms)
+      choices:
+        options:
+          A: The page's `longtask` observer reports the worker's parse too; filter out entries that come from workers
+          B: The worker's `postMessage` holds the page while it serializes; post from a `setTimeout` in the worker
+          C: '`renderFirstPage` lays out rows synchronously in the handler; move it into `requestAnimationFrame`'
+          D: Reading `e.data` rebuilds 300,000 objects on the page; post typed-array columns and transfer them
+      answer:
+        key: D
+      reveal:
+        why: "Objects passed to a worker \"are serialized as they're handed to the worker, and subsequently, de-serialized on the other end\" (MDN), and the receiving side pays for the de-serialization: the page builds 300,000 objects when it first reads `e.data`, inside the message task. In the same setup, the five fields sent as `Int32Array` columns with transferred buffers took 3 ms to read and no long task, because a transferred `ArrayBuffer` moves without a copy; a worker only helps when what comes back is cheap to receive."
+        why_not:
+          - type: ul
+            items:
+              - A) A page's long task entries come from its own event loop, and this one starts at the message dispatch, after the worker's parse has finished; there is nothing to filter.
+              - B) The sender serializes on its own thread; posting from a `setTimeout` in the worker still produced a 193 ms long task in the run.
+              - C) Fifty rows are cheap, and deferring the render to `requestAnimationFrame` moves the `e.data` read with it; the run still logged a 231 ms long task.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              message event at 443 ms
+              longtask 443-632 ms (189 ms)
+              --- worker posts from setTimeout(..., 0):
+              message event at 357 ms
+              longtask 357-550 ms (193 ms)
+              --- page renders inside requestAnimationFrame:
+              message event at 353 ms
+              longtask 360-591 ms (231 ms)
+              --- worker posts the five fields as Int32Array columns, buffers transferred:
+              message event at 334 ms
+              columns: 300000 rows, reading e.data took 3 ms
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3, Apple M4 Pro; 4x CPU throttling on the page via the DevTools protocol `Emulation.setCPUThrottlingRate`; the run page is the code above plus a switch for the three variants; no long task was logged in the columns run.
+  - op: put
+    id: frontend-engineering-L3-07-off-main-thread-workers-q12
+    base: new
+    question:
+      id: frontend-engineering-L3-07-off-main-thread-workers-q12
+      lesson_id: frontend-engineering-L3-07-off-main-thread-workers
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - atomics-wait
+        - shared-array-buffer
+        - main-thread-blocking
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Atomics/waitAsync
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your layout engine runs in a worker over a `SharedArrayBuffer` on a cross-origin isolated page, and the vendor's build signals each finished job only through `Atomics.notify` on a flag word. Pick how the page waits for a job.
+        - type: p
+          text: 'Constraints: callers are React components that measure the DOM with the result; the vendor build cannot be changed; a job takes up to 120 ms; current Chrome, Firefox and Safari.'
+      body:
+        scenario: Today `getLayout()` posts a job and returns the result synchronously, and a teammate wants to keep that signature.
+      choices:
+        options:
+          A: Call `Atomics.wait(flag, 0, 0)` on the main thread right after posting the job, keeping `getLayout()` sync
+          B: Move the callers into a second worker, where `Atomics.wait()` may block, keeping `getLayout()` sync
+          C: Patch the worker to `postMessage` a done event, and resolve a promise in the page's `message` handler
+          D: '`await Atomics.waitAsync(flag, 0, 0).value` on the main thread, making `getLayout()` async'
+      answer:
+        key: D
+      reveal:
+        why: "`Atomics.wait()` \"is blocking and cannot be used in the main thread\" (MDN), while `Atomics.waitAsync()` is non-blocking and \"can be used on the main thread\": it returns a promise that settles when the worker's `Atomics.notify` wakes the flag. In the run it settled `ok` 128 ms after posting a 120 ms job; MDN's compatibility data lists it from Chrome 90, Firefox 145 and Safari 16.4."
+        tradeoffs:
+          A:
+            verdict: breaks at
+            text: 'breaks at the first call — the main thread may not block, and the run threw `TypeError: Atomics.wait cannot be called in this context`.'
+          B:
+            verdict: wins when
+            text: wins when the callers need no DOM — here they measure elements, and a worker has no DOM to measure.
+          C:
+            verdict: wins when
+            text: wins when you can change the worker — here the vendor build signals only through `Atomics.notify`.
+          D:
+            verdict: fits
+            text: 'fits — accept: `getLayout()` becomes async, so every caller awaits it, and the page must not read the shared result before the promise settles.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              Atomics.wait on the main thread: TypeError: Atomics.wait cannot be called in this context
+              Atomics.waitAsync returned async=true
+              waitAsync settled "ok" after 128 ms; flag=1
+          - type: p
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3, Apple M4 Pro; page served with COOP `same-origin` and COEP `require-corp`; the worker spins 120 ms, then `Atomics.store` and `Atomics.notify`.

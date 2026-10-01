@@ -1,0 +1,656 @@
+id: cs-20261001-0412-frontend-rsc-streaming-boundaries
+author: abdelwahab
+reason: Author frontend-engineering-L4-04-rsc-streaming-boundaries (streaming SSR and RSC boundaries), owner-approved 2026-10-01
+created: '2026-10-01T04:12:01Z'
+entries:
+  - op: lesson
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries
+    base: new
+    lesson:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      track: frontend-engineering
+      domain: rendering-state
+      level: L4
+      title: Streaming and Server Component boundaries
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: React 19.3.0, react-dom 19.3.0, react-server-dom-webpack 19.3.0, jsdom 30.1.1, Node v22.22.3 — npm, 2026-10-01 (code items); Next.js docs read 2026-10-01 (next 16.3.8 on npm); concepts unpinned
+  - op: put
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries-q01
+    base: new
+    question:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries-q01
+      lesson_id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - serializable-props
+        - client-boundary
+        - class-instances
+      trap: true
+      source: https://react.dev/reference/rsc/use-client
+      last_verified: '2026-10-01'
+      stem: A PR hands the ORM's order fields straight to the `'use client'` order summary, and the reviewer asks what the server does with them. What happens when `OrderPage` renders?
+      body:
+        code:
+          - type: code
+            lang: tsx
+            text: |-
+              // app/orders/[id]/page.tsx  (Server Component)
+              import OrderSummary from './order-summary'   // 'use client'
+
+              class Money {
+                constructor(public cents: number, public currency: string) {}
+                format() { return `${(this.cents / 100).toFixed(2)} ${this.currency}` }
+              }
+
+              export default async function OrderPage() {
+                const order = { placedAt: new Date('2026-10-01T09:00:00Z'), total: new Money(1999, 'EUR') }
+                return <OrderSummary placedAt={order.placedAt} total={order.total} />
+              }
+      choices:
+        options:
+          A: Both props arrive; `placedAt` stays a `Date`, and `total` arrives as a plain `{ cents, currency }` object without `format`
+          B: '`placedAt` serializes as a `Date`, and `total` raises an error: only plain objects and a few built-ins may cross'
+          C: Both props raise an error, because `Date` and `Money` are both class instances that cannot cross the boundary
+          D: Both props arrive like JSON; `placedAt` becomes an ISO string, and `total` a plain `{ cents, currency }` object
+      answer:
+        key: B
+      reveal:
+        why: 'Props passed from a Server Component to a Client Component "must be serializable": `Date` is on the supported list, while "objects that are instances of any class (other than the built-ins mentioned)" are not (react.dev). The serializer writes the date as a tagged `$D` value that the client revives as a `Date`, and it reports `total` through `onError` instead of copying its fields. The fix is to pass `{ cents, currency }` and rebuild the behavior on the client side.'
+        why_not:
+          - type: ul
+            items:
+              - A) Assumes the payload strips methods and keeps own fields; the serializer rejects a class instance outright.
+              - C) Treats every object with a constructor as a class instance; `Date` is a named built-in on the supported list.
+              - D) Carries over the `JSON.stringify` rule from JSON props; the RSC payload has its own `Date` encoding and does not flatten class instances.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              onError: Only plain objects, and a few built-ins, can be passed to Client Components from Server Components. Classes or null prototypes are not supported.
+              props row: 0:["$","$L4",null,{"placedAt":"$D2026-10-01T09:00:00.000Z","total":"$5"},"$1","$2",1]
+          - type: p
+            text: Node v22.22.3, react 19.3.0, react-server-dom-webpack 19.3.0 `renderToPipeableStream` under `node --conditions react-server`; `OrderSummary` registered with `registerClientReference`, JSX written as `createElement`, `onError` logging the first line of each error.
+  - op: put
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries-q02
+    base: new
+    question:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries-q02
+      lesson_id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - serializable-props
+        - server-functions
+        - client-boundary
+      source: https://react.dev/reference/rsc/use-client
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: The product page fails to render after a PR passed a formatter to the price tag, and the server logs the error below the code. What is the fix?
+        - type: p
+          text: "Constraints: `price-tag.tsx` starts with `'use client'` and calls `format(cents)` during render; prices must not cost a network request."
+      body:
+        code:
+          - type: code
+            lang: tsx
+            text: |-
+              // app/products/[id]/page.tsx  (Server Component)
+              import PriceTag from './price-tag'
+              const fmt = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
+
+              export default async function ProductPage() {
+                const product = { name: 'Desk lamp', cents: 1999 }
+                return (
+                  <main>
+                    <h1>{product.name}</h1>
+                    <PriceTag cents={product.cents} format={(c) => fmt.format(c / 100)} />
+                  </main>
+                )
+              }
+          - type: code
+            lang:
+            text: |-
+              Functions cannot be passed directly to Client Components unless you explicitly expose it by marking it with "use server". Or maybe you meant to call this function rather than return it.
+                <... cents={1999} format={function format}>
+                                         ^^^^^^^^^^^^^^^^^
+      choices:
+        options:
+          A: Mark the arrow function `'use server'` so it becomes a Server Function that `PriceTag` is allowed to call
+          B: Rename the prop to `onFormat` so React passes it through to the client the way it passes event handlers
+          C: Pass only `cents` and `currency`, and build the `Intl.NumberFormat` inside `price-tag.tsx` itself
+          D: Wrap the arrow function in `useCallback` in the page so `PriceTag` receives one stable reference
+      answer:
+        key: C
+      reveal:
+        why: Functions are not serializable props unless they are Server Functions or are "exported from client-marked modules" (react.dev), so a formatter has to live on the client side of the boundary. Importing or building it inside `price-tag.tsx` puts it in the client module graph, and only the number and currency code cross, which are plain serializable values. The rerun with that change renders without an error.
+        why_not:
+          - type: ul
+            items:
+              - A) A Server Function serializes as a reference, but calling it is a network request that returns a Promise, so `format(cents)` in render yields a Promise instead of text.
+              - 'B) Props named `on…` get their own rejection: the rerun with `onFormat` fails with "Event handlers cannot be passed to Client Component props."'
+              - D) A memoized function is still a function; the rerun with `useCallback` fails with the same "Functions cannot be passed directly" error.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- format={(c) => fmt.format(c / 100)}
+              Functions cannot be passed directly to Client Components unless you explicitly expose it by marking it with "use server". Or maybe you meant to call this function rather than return it.
+              --- onFormat={(c) => ...}
+              Event handlers cannot be passed to Client Component props.
+              --- format={useCallback(...)}
+              Functions cannot be passed directly to Client Components unless you explicitly expose it by marking it with "use server". Or maybe you meant to call this function rather than return it.
+              --- format marked 'use server'
+              props: {"cents":1999,"format":"$h3"}   format(1999) returns: [object Promise]
+              --- cents={1999} currency="EUR"
+              (no error)
+          - type: p
+            text: Node v22.22.3, react 19.3.0, react-server-dom-webpack 19.3.0 `renderToPipeableStream` under `node --conditions react-server`; `PriceTag` registered with `registerClientReference`, the Server Function with `registerServerReference`.
+  - op: put
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries-q03
+    base: new
+    question:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries-q03
+      lesson_id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - use-client-placement
+        - bundle-size
+        - module-graph
+      source: https://nextjs.org/docs/app/getting-started/server-and-client-components
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: To add a dark-mode toggle, a teammate put `'use client'` at the top of `app/layout.tsx`; the shared client JS grew by 210 kB and the footer's link list now renders empty. Pick the change.
+        - type: p
+          text: 'Constraints: Next.js 16.3 App Router; every page stays statically prerendered; the toggle switches without a server round trip; the footer reads `process.env.CMS_TOKEN`.'
+      body:
+        scenario: '`layout.tsx` imports `Header`, `Footer` and `ThemeToggle` and renders `{children}`. The bundle analyzer now lists the CMS SDK used by `Footer` and the icon set used by `Header` in the client entry, and in the browser `process.env.CMS_TOKEN` is undefined.'
+      choices:
+        options:
+          A: Move `'use client'` into `ThemeToggle` and keep the layout a Server Component that renders the toggle
+          B: Keep the directive and load `Header` and `Footer` with `React.lazy`, so their code moves into separate chunks
+          C: Keep the directive as it is, since the pages reach the layout as `children` and remain Server Components
+          D: Keep the theme in a cookie, read it in the layout with `cookies()`, and flip it through a Server Function
+      answer:
+        key: A
+      reveal:
+        why: Once a file is marked `'use client'`, "all of its imports and the components it directly renders are included in the client bundle" (nextjs.org), so the directive on the layout pulled `Header`, `Footer` and their libraries into the browser, where server-only environment variables are absent. The docs advise adding `'use client'` "to specific interactive components instead of marking large parts of your UI as Client Components". With the directive on `ThemeToggle`, only the toggle and its imports cross, and the footer runs on the server again.
+        tradeoffs:
+          A:
+            verdict: fits
+            text: 'fits — accept: the theme state lives in the toggle (or in a small client provider that wraps `children`), so server-rendered parts cannot read it during render. Header and footer code leave the client bundle.'
+          B:
+            verdict: wins when
+            text: wins when the header and footer must read client state the layout owns — here they do not, and `lazy` only splits the same code into chunks, so the CMS SDK still runs in the browser without its token.
+          C:
+            verdict: breaks at
+            text: breaks at the footer — the `children` rule covers what is passed in, but `Header` and `Footer` are imported by the client module, so they and their dependencies stay in the client graph.
+          D:
+            verdict: wins when
+            text: wins when pages already render per request and a round trip per toggle is fine — `cookies()` in a layout "will opt a route into dynamic rendering", which ends the static prerender.
+  - op: put
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries-q05
+    base: new
+    question:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries-q05
+      lesson_id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - react-cache
+        - request-dedup
+        - server-components
+      min_version: React 19
+      source: https://react.dev/reference/react/cache
+      last_verified: '2026-10-01'
+      stem: A PR wraps `getUser` in React's `cache` so the header and sidebar share one user query, yet the query log still counts two per request, as the run below shows. What is the fix?
+      body:
+        code:
+          - type: code
+            lang: tsx
+            text: |-
+              import { cache } from 'react'
+
+              let queries = 0
+              const getUser = cache(async ({ id }) => {
+                queries++                              // stands in for SELECT ... FROM users
+                return { id, name: 'Ana' }
+              })
+
+              async function Header({ userId }) {
+                const user = await getUser({ id: userId })
+                return <header>{user.name}</header>
+              }
+              async function Sidebar({ userId }) {
+                const user = await getUser({ id: userId })
+                return <nav>{user.name}</nav>
+              }
+              // render <div><Header userId={7} /><Sidebar userId={7} /></div>
+          - type: code
+            lang:
+            text: 'user queries per request: 2'
+      choices:
+        options:
+          A: Pass `userId` itself to `getUser`, so both calls look up the cache with the same primitive argument
+          B: Call `cache(...)` inside each component, so each of them owns a memoized `getUser` for the request
+          C: Await `getUser` once at module scope, so every render reuses the result that the module already holds
+          D: Wrap `Header` and `Sidebar` in `memo`, so the second render with the same `userId` reuses the first
+      answer:
+        key: A
+      reveal:
+        why: '"React will use shallow equality of the arguments to determine if there is a cache hit" (react.dev), and each call builds a new `{ id }` object, so the two lookups never match. With the primitive `7` as the argument, the second call hits the entry the first one stored, and the rerun counts one query. The cache is cleared "for each server request", so this dedupes within a render without sharing users across requests.'
+        why_not:
+          - type: ul
+            items:
+              - B) "Each call to cache creates a new function", and different memoized functions read from different caches, so this keeps two queries.
+              - "C) Module scope runs once per server process, so one user's data would serve every request; the docs add: \"Calling a memoized function outside of a component will not use the cache.\""
+              - D) `memo` skips re-rendering one component when its props are unchanged; `Header` and `Sidebar` are different components and share nothing through it.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- getUser({ id: userId })
+              user queries per request: 2
+              --- getUser(userId)
+              user queries per request: 1
+          - type: p
+            text: Node v22.22.3, react 19.3.0, react-server-dom-webpack 19.3.0 `renderToPipeableStream` under `node --conditions react-server` (where `cache` memoizes); JSX written as `createElement`.
+  - op: put
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries-q04
+    base: new
+    question:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries-q04
+      lesson_id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      format: predict-output
+      status: verified
+      difficulty: 5
+      tags:
+        - server-component-waterfall
+        - async-components
+        - preload
+      trap: true
+      source: https://nextjs.org/docs/app/getting-started/fetching-data
+      last_verified: '2026-10-01'
+      stem: Tracing shows the product page's Server Component render taking far longer than its slowest call, so you replay it with stub calls of 300 ms and 400 ms. About how long after the render starts does the script log `payload complete`?
+      body:
+        code:
+          - type: code
+            lang: tsx
+            text: |-
+              const call = (name, ms) => new Promise((r) => setTimeout(() => r(name), ms))
+
+              async function ProductPage({ id }) {
+                const product = await call('getProduct', 300)
+                return (
+                  <main>
+                    <h1>{product}</h1>
+                    <Reviews id={id} />
+                    <Related id={id} />
+                  </main>
+                )
+              }
+              async function Reviews({ id }) {
+                return <section>{await call('getReviews', 400)}</section>
+              }
+              async function Related({ id }) {
+                return <aside>{await call('getRelated', 400)}</aside>
+              }
+              // renderToPipeableStream(<ProductPage id={42} />) piped into a writable
+              // that logs `payload complete` when the stream ends
+      choices:
+        options:
+          A: About 300 ms, because `Reviews` and `Related` stream as separate rows after the page's own content
+          B: About 400 ms, because React starts all three calls together, since `id` is known before the page awaits
+          C: About 700 ms, because the children start their calls only after `getProduct` resolves, side by side
+          D: About 1,100 ms, because each async component awaits in render order, one after the other
+      answer:
+        key: C
+      reveal:
+        why: "`Reviews` and `Related` do not exist until `ProductPage` returns them, and it returns only after its own `await`; \"when a component renders after other blocking work, its data request starts late even if the request inputs are already available\" (nextjs.org). Siblings returned together are then rendered side by side, so the two 400 ms calls overlap and the payload ends near 300 + 400 ms. Starting the child calls before the page awaits, as the docs' preload pattern does, brings it to about 400 ms."
+        why_not:
+          - type: ul
+            items:
+              - A) Separate rows change when parts of the payload are written, not when it ends; the stream closes after the last child resolves.
+              - B) React cannot call a child component before the parent has rendered it, so knowing `id` early does not start the child's call.
+              - D) Sibling async components are not chained; the log shows both starting within a millisecond of each other.
+        verified_output:
+          - type: code
+            lang:
+            text: |2-
+                11 ms  getProduct start
+               313 ms  getReviews start
+               314 ms  getRelated start
+               718 ms  payload complete
+          - type: p
+            text: Node v22.22.3, react 19.3.0, react-server-dom-webpack 19.3.0 `renderToPipeableStream` under `node --conditions react-server`; JSX written as `createElement`, each `call` logging its start time relative to the render call.
+  - op: put
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries-q06
+    base: new
+    question:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries-q06
+      lesson_id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      format: mcq
+      status: verified
+      difficulty: 4
+      tags:
+        - promise-props
+        - use-api
+        - streaming-ssr
+      min_version: React 19
+      source: https://react.dev/reference/react/use
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your analytics page is a Server Component that awaits a 1.2 s usage query before rendering anything, and the zoomable `UsageChart` that needs that data is a Client Component. Pick how the chart gets its data.
+        - type: p
+          text: "Constraints: React 19.3 Server Components app; header, filters and KPI tiles (80 ms data) paint first; the usage query starts on the server before the chart's JS loads; no client data library."
+      choices:
+        options:
+          A: Fetch the usage data in a `useEffect` inside `UsageChart` and show a spinner in the chart until it returns
+          B: Keep the `await` in the page, but run the KPI query and the usage query together with `Promise.all`
+          C: Call `use(fetch('/api/usage').then((r) => r.json()))` in `UsageChart`, inside a Suspense boundary
+          D: Start the query in the page without awaiting it, pass the promise to `UsageChart`, read it with `use`
+      answer:
+        key: D
+      reveal:
+        why: "\"Data can be streamed from the server to the client by passing a Promise as a prop from a Server Component to a Client Component\", and the component that reads it with `use` suspends while \"the rest of the page renders immediately\" (react.dev). The query starts during the server render, the chart's Suspense fallback ships in the shell, and the resolved rows stream in when ready. The resolved value must be serializable, and a rejected promise goes to the nearest Error Boundary."
+        tradeoffs:
+          A:
+            verdict: wins when
+            text: wins when the query depends on browser-only state such as the viewport or `localStorage` — here the request starts only after the chart's JS has loaded and hydrated, later than the constraint allows.
+          B:
+            verdict: wins when
+            text: wins when both queries answer in about the same short time — here the page still waits 1.2 s before the header and KPI tiles can render.
+          C:
+            verdict: breaks at
+            text: breaks at the first re-render — "Promises created during render are recreated on every render, which causes React to show the Suspense fallback repeatedly and prevents content from appearing."
+          D:
+            verdict: fits
+            text: 'fits — accept: a chart-sized fallback in the first paint, an Error Boundary for a failed query, and a serializable result. Everything above the boundary paints on the 80 ms data.'
+  - op: put
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries-q07
+    base: new
+    question:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries-q07
+      lesson_id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - server-actions
+        - authorization
+        - use-server
+      source: https://nextjs.org/docs/app/guides/data-security
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your admin refunds page checks `session.role === 'admin'` in its layout and hands a `refundOrder(orderId)` Server Action to a client button; on staging, QA used a support-role session to call the action with a direct POST and refund an order. Pick the change.
+        - type: p
+          text: 'Constraints: Next.js 16.3 App Router; support staff use the same app and network as admins; the app reaches Postgres through one service account and sends nothing per-user with its queries; the button stays a form posting to the action.'
+      body:
+        scenario: The POST carries the action's ID and a valid support session cookie; `refundOrder` writes the refund because nothing inside it looks at the session.
+      choices:
+        options:
+          A: Repeat the admin role check in the page component as well, so the page that renders the button verifies the session
+          B: Verify the session and the admin role inside `refundOrder` itself, before any refund is written to the database
+          C: Add a row-level security policy so the refund `UPDATE` succeeds only for database roles that belong to admins
+          D: Put the admin routes behind the office VPN so requests to them come only from the internal network
+      answer:
+        key: B
+      reveal:
+        why: "A Server Action \"is reachable via a direct POST request, not just through your application's UI\", and \"A page-level authentication check does not extend to the Server Actions defined within it. Always re-verify inside the action\" (nextjs.org). React states the same rule: \"In any Server Function, make sure to validate that the logged-in user is allowed to perform that action.\" The check has to run where the write runs."
+        tradeoffs:
+          A:
+            verdict: breaks at
+            text: breaks at the direct POST — the action executes as its own endpoint, and a check in the page is no more part of it than the one in the layout.
+          B:
+            verdict: fits
+            text: 'fits — accept: every action carries its own check (usually a shared `requireAdmin()` helper) and one session lookup per call. The support session is rejected before the write.'
+          C:
+            verdict: wins when
+            text: wins when each query carries the caller's identity to Postgres (its own login role, or a per-request setting the policy reads, since a policy is any expression "that returns a Boolean result" and can call `current_setting()` on a value set with `set_config(..., true)`; postgresql.org/docs/current/ddl-rowsecurity.html) — here one service account runs every query with nothing per-user, so a policy on database roles cannot tell support from admin.
+          D:
+            verdict: wins when
+            text: wins when only admins can reach the admin network at all — here support staff share the app and the network, so the support session still reaches the action.
+  - op: put
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries-q08
+    base: new
+    question:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries-q08
+      lesson_id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - hydration-mismatch
+        - html-nesting
+        - parser-fixup
+      source: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/p
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Since a discount badge shipped, every server-rendered product page reports a hydration error, although the price text is identical on both sides. What is the fix?
+        - type: p
+          text: 'Constraints: the badge must stay in the server HTML; the run below prints the server HTML, the DOM the browser parsed from it, and the console.'
+      body:
+        code:
+          - type: code
+            lang: jsx
+            text: |-
+              function Price() {
+                return (
+                  <p className="price">
+                    Now <div className="badge">-20%</div> 79.00
+                  </p>
+                )
+              }
+          - type: code
+            lang:
+            text: |-
+              server html: <p class="price">Now <div class="badge">-20%</div> 79.00</p>
+              parsed dom : <p class="price">Now </p><div class="badge">-20%</div> 79.00<p></p>
+              In HTML, <div> cannot be a descendant of <p>. | This will cause a hydration error.
+              onRecoverableError: Hydration failed because the server rendered HTML didn't match the client. As a result this tree will be regenerated on the client.
+      choices:
+        options:
+          A: Add `suppressHydrationWarning` to the `<p>` so React accepts the server markup for that one element
+          B: Stream the page with `renderToPipeableStream` so the browser receives the badge as a separate chunk
+          C: Render the badge from an effect after hydration, so the server HTML holds only the price text
+          D: Change the badge to a `<span>` so the HTML parser keeps it inside the paragraph as React rendered it
+      answer:
+        key: D
+      reveal:
+        why: '"Paragraphs are block-level elements, and notably will automatically close if another block-level element is parsed before the closing </p> tag" (MDN). The server string is what React rendered, but the parser turns it into a closed `<p>`, a sibling `<div>` and an empty `<p>`, so hydration finds a different tree and regenerates it on the client. A `<span>` is phrasing content, the parsed DOM matches, and the rerun logs no error.'
+        why_not:
+          - type: ul
+            items:
+              - A) The escape hatch covers an element's own text or attributes "one level deep"; the rerun with it on the `<p>` still fails hydration, because the element structure differs.
+              - B) Streaming sends the same markup, `<p class="price">Now <div …>`, so the parser closes the paragraph the same way.
+              - C) Removes the mismatch by removing the badge from the HTML, which the constraint forbids, and the badge then appears after hydration.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              --- <div> badge
+              server html: <p class="price">Now <div class="badge">-20%</div> 79.00</p>
+              parsed dom : <p class="price">Now </p><div class="badge">-20%</div> 79.00<p></p>
+              client dom : <p class="price">Now <div class="badge">-20%</div> 79.00</p>
+              In HTML, <div> cannot be a descendant of <p>. | This will cause a hydration error.
+              onRecoverableError: Hydration failed because the server rendered HTML didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:
+              --- <div> badge, suppressHydrationWarning on <p>
+              In HTML, <div> cannot be a descendant of <p>. | This will cause a hydration error.
+              onRecoverableError: Hydration failed because the server rendered HTML didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:
+              --- <span> badge
+              server html: <p class="price">Now <span class="badge">-20%</span> 79.00</p>
+              parsed dom : <p class="price">Now <span class="badge">-20%</span> 79.00</p>
+              client dom : <p class="price">Now <span class="badge">-20%</span> 79.00</p>
+              --- renderToPipeableStream output
+              streamed: <p class="price">Now <div class="badge">-20%</div> 79.00</p>
+          - type: p
+            text: Node v22.22.3, react 19.3.0, react-dom 19.3.0 (development build), jsdom 30.1.1; `renderToString` for the server pass, the string parsed by jsdom's HTML parser, then `hydrateRoot` with an `onRecoverableError` logger; the console line is React's development warning with its two lines joined by `|`.
+  - op: put
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries-q09
+    base: new
+    question:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries-q09
+      lesson_id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      format: order-steps
+      status: verified
+      difficulty: 4
+      tags:
+        - rsc-payload
+        - first-load
+        - hydration
+      source: https://nextjs.org/docs/app/getting-started/server-and-client-components
+      last_verified: '2026-10-01'
+      stem: A new teammate asks why the quantity stepper on your Next.js 16 product page shows up before it responds to taps. Order what happens on the first load of the route, first to last.
+      choices:
+        steps:
+          A: Server Components render into the RSC Payload
+          B: The Client Components and the RSC Payload are used to prerender the HTML
+          C: The browser shows the HTML as a non-interactive preview of the route
+          D: React reconciles the trees with the RSC Payload, then hydrates the Client Components
+          E: The stepper's click handler runs in response to a tap
+      answer:
+        sequence: A, B, C, D, E
+        text: A, B, C, D, E
+      reveal:
+        why: On the server, "Server Components are rendered into a special data format called the React Server Component Payload", and "Client Components and the RSC Payload are used to prerender HTML". On the client, the HTML gives "a fast non-interactive preview", the payload is used "to reconcile the Client and Server Component trees", and JavaScript is used "to hydrate Client Components and make the application interactive" (nextjs.org); hydration is "attaching event handlers to the DOM". The stepper is visible from the HTML step but its handler can run only after hydration has attached it.
+  - op: put
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries-q10
+    base: new
+    question:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries-q10
+      lesson_id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      format: mcq
+      status: verified
+      difficulty: 5
+      tags:
+        - revalidate-tag
+        - cache-components
+        - webhook-invalidation
+      min_version: Next.js 16
+      source: https://nextjs.org/docs/app/api-reference/functions/revalidateTag
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your CMS calls a Route Handler when an editor corrects a price, and the handler calls `revalidateTag('product-81', 'max')`; after one correction, the next visitor still saw the old price. Pick the call the handler makes instead.
+        - type: p
+          text: "Constraints: Next.js 16.3 with product data cached under `cacheTag('product-<id>')`; the price also shows on category pages and in search results through the same tag; no request that reaches the server after the webhook returns may get the old price; a product render takes 300 ms."
+      choices:
+        options:
+          A: "`updateTag('product-81')`, so the tag is expired and refreshed right away for the next request"
+          B: "`revalidateTag('product-81', { expire: 0 })`, so the next request waits for a fresh render"
+          C: "`revalidatePath('/products/81')`, so the product page path gets fresh data on its next visit"
+          D: "`cacheLife('seconds')` on the product data, so it refreshes itself every second without the webhook"
+      answer:
+        key: B
+      reveal:
+        why: "`revalidateTag` \"marks the tagged data as stale\", and with `'max'` the next request \"is served stale content while it runs\", which is the old price the visitor saw. With `{ expire: 0 }`, \"Stale content is never served, so the next request is a blocking revalidate/cache miss\", and the docs name it for invalidation from a webhook or Route Handler, where `updateTag` is not available (nextjs.org)."
+        tradeoffs:
+          A:
+            verdict: breaks at
+            text: breaks at the Route Handler — `updateTag` "can only be called from within Server Actions"; the docs' Route Handler example throws.
+          B:
+            verdict: fits
+            text: 'fits — accept: the first visitor after each correction waits for the 300 ms render instead of getting a cached page. No request after the webhook returns is served the old price.'
+          C:
+            verdict: wins when
+            text: wins when the price appears on that one page only — per the `revalidatePath` docs, "only the specified path gets fresh data on the next visit", and category and search pages using the same tag keep serving the cached price.
+          D:
+            verdict: wins when
+            text: wins when the CMS cannot send webhooks at all — a `seconds` profile still revalidates in the background, so a request after the change can be served the old value while the refresh runs.
+  - op: put
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries-q11
+    base: new
+    question:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries-q11
+      lesson_id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      format: mcq
+      status: verified
+      difficulty: 4
+      tags:
+        - rsc-fit
+        - client-state
+        - server-functions
+      source: https://react.dev/reference/rsc/use-client
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your pricing editor is a 40-by-10 grid where each keystroke recomputes dependent cells, and a teammate proposes converting the cells to Server Components to cut the grid's 180 kB of client JS. Pick the split.
+        - type: p
+          text: 'Constraints: Next.js 16 App Router; recomputed cells show in the same frame as the keystroke; the editor keeps working offline; the page header, help text and audit history are static per tenant.'
+      choices:
+        options:
+          A: Keep the grid and its recompute engine in one Client Component, with header, help text and history as Server Components
+          B: Make the cells Server Components and re-render them through a server request after each keystroke in the grid
+          C: Keep the grid a Server Component and make each of the 400 cells its own small Client Component island
+          D: Keep the grid on the client, but move the recompute engine into a Server Function the grid calls on each keystroke
+      answer:
+        key: A
+      reveal:
+        why: '"Server Components cannot support interaction as event handlers must be registered and triggered by a client", and they "cannot have their own state" (react.dev), so state that changes on every keystroke and must work offline lives in a Client Component. Server Components still pay off for the static header, help text and history, which never reach the bundle.'
+        tradeoffs:
+          A:
+            verdict: fits
+            text: 'fits — accept: the 180 kB grid and engine stay in the client bundle; only the static parts around it leave.'
+          B:
+            verdict: wins when
+            text: wins when the grid is a read-only report refreshed on demand — here every keystroke needs a server round trip, which misses the frame and has no server to reach offline.
+          C:
+            verdict: wins when
+            text: wins when cells are independent, like a list of toggles — recomputing dependents needs shared state in a common client parent, which brings the engine back into the bundle.
+          D:
+            verdict: wins when
+            text: wins when edits are occasional saves made online — Server Functions are for mutations, and frameworks "typically process one action at a time", so keystrokes queue, and offline there is no server.
+  - op: put
+    id: frontend-engineering-L4-04-rsc-streaming-boundaries-q12
+    base: new
+    question:
+      id: frontend-engineering-L4-04-rsc-streaming-boundaries-q12
+      lesson_id: frontend-engineering-L4-04-rsc-streaming-boundaries
+      format: mcq
+      status: verified
+      difficulty: 4
+      tags:
+        - suspense-placement
+        - reveal-order
+        - streaming-ssr
+      source: https://react.dev/reference/react/Suspense
+      last_verified: '2026-10-01'
+      stem:
+        - type: p
+          text: Your streamed product page puts the rating summary (200 ms call) and the review list (900 ms call) in two sibling Suspense boundaries, and design says the rating popping in 700 ms before the list looks broken. Pick the boundary layout.
+        - type: p
+          text: 'Constraints: the price and buy box stay in the shell; reviews must be in the server HTML for crawlers; design wants the rating and the list to appear together.'
+      choices:
+        options:
+          A: Nest the list's boundary inside the rating's boundary, so the two reveal as a sequence of levels
+          B: Keep the two boundaries and give the list a fixed-height skeleton, so its arrival shifts nothing
+          C: Wrap the rating and the list in one Suspense boundary with a single fallback for both of them
+          D: Fetch the reviews on the client after hydration, and render the rating and list once both arrive
+      answer:
+        key: C
+      reveal:
+        why: '"By default, the whole tree inside Suspense is treated as a single unit", so even if only one child suspends, "after all of them are ready to be displayed, they will all appear together at once" (react.dev). One boundary around both gives design its single reveal, while the price and buy box stay outside it in the shell. The docs add that boundaries "should not be more granular than the loading sequence that you want the user to experience".'
+        tradeoffs:
+          A:
+            verdict: wins when
+            text: wins when design wants a staged reveal, rating first and list after — nested boundaries fill in level by level, which is today's two-step pop-in.
+          B:
+            verdict: wins when
+            text: wins when the complaint is only the layout shift — the rating still appears 700 ms before the list.
+          C:
+            verdict: fits
+            text: 'fits — accept: the rating waits for the 900 ms list call instead of showing at 200 ms. Both reveal in one swap.'
+          D:
+            verdict: breaks at
+            text: breaks at the crawler — reviews fetched after hydration are absent from the server HTML.
