@@ -68,9 +68,13 @@ func (l *limiter) allow(key string, now time.Time) bool {
 	return true
 }
 
-// clientKey is the first X-Forwarded-For value when present, else the socket address
-// without its port.
+// clientKey is Fly-Client-IP when present (Fly's proxy sets it; the first X-Forwarded-For
+// value is whatever the client sent), else the first X-Forwarded-For value, else the socket
+// address without its port.
 func clientKey(r *http.Request) string {
+	if fly := strings.TrimSpace(r.Header.Get("Fly-Client-IP")); fly != "" {
+		return fly
+	}
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 		first, _, _ := strings.Cut(xff, ",")
 		if first = strings.TrimSpace(first); first != "" {

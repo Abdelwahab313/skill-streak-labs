@@ -131,6 +131,26 @@ func TestBeta(t *testing.T) {
 		}
 	})
 
+	t.Run("sixth request in a minute from one Fly-Client-IP is dropped whatever X-Forwarded-For says", func(t *testing.T) {
+		h, _ := newTestAPI(t, "")
+		var emails []string
+		for i := range 6 {
+			email := uniq(fmt.Sprintf("fly%d", i))
+			emails = append(emails, email)
+			fly := func(r *http.Request) { r.Header.Set("Fly-Client-IP", "203.0.113.50") }
+			wantRedirect(t, postBeta(t, h, form(email, "", ""), fly, forwardedFor(fmt.Sprintf("198.18.0.%d, 203.0.113.50", i+1))), done)
+		}
+		for i, email := range emails {
+			want := 1
+			if i == 5 {
+				want = 0
+			}
+			if n := betaRows(t, email); n != want {
+				t.Errorf("request %d: %d rows, want %d", i+1, n, want)
+			}
+		}
+	})
+
 	t.Run("sixth request in a minute from one socket address is dropped", func(t *testing.T) {
 		h, _ := newTestAPI(t, "")
 		var emails []string

@@ -191,8 +191,11 @@ apps/site/
   `newLimiter(limit 5, window 60s)` as a small type in the same file;
   registered in `routes()` **outside** `authed` and outside the 005
   `versionOK` wrapper. `ParseForm` after `http.MaxBytesReader(4096)`;
-  content-type check first. Client key: first comma-separated value of
-  `X-Forwarded-For`, else `r.RemoteAddr` without the port.
+  content-type check first. Client key: `Fly-Client-IP` (set by Fly's
+  proxy, ADR-0015), else the first comma-separated value of
+  `X-Forwarded-For`, else `r.RemoteAddr` without the port. On Fly the first
+  `X-Forwarded-For` value is whatever the client sent, so it never keys the
+  limiter there.
 - **Config**: `SiteURL` from `SITE_URL` in `main.go` `loadConfig`;
   `serve` returns an error at boot if empty (like the pending-migrations
   check at `api/main.go:126-128`).
@@ -384,7 +387,7 @@ apps/mobile/test/app.test.tsx         # one case
 | Cloudflare Pages honours a `_headers` file in the output directory | Verified indirectly (an Astro integration exists solely to write one for Pages; ctx7 listing 2026-09-29); T021 checks the live headers |
 | `wrangler pages deploy <dir> --project-name <name>` is the direct-upload command | Assumed; T021 confirms |
 | A plain form POST across origins is a navigation and needs no CORS | Assumed from the standard; SC-003 checks in a browser |
-| The API host sets `X-Forwarded-For` | Assumed; depends on 003 T005; the limiter falls back to the socket address, which behind a proxy would be one shared address and would limit everyone together — T017's test covers both paths and T021 checks live |
+| The API host sets `X-Forwarded-For` | Verified from Fly.io's docs, 2026-09-30 (host Fly.io fra, ADR-0015; docs.fly.io/networking/request-headers and /networking/services): the `http` handler sets `Fly-Client-IP` (the address Fly accepted the connection from) and appends to `X-Forwarded-For`, whose rightmost entry is the app's own Fly IP and whose leftmost is client-supplied. The limiter keys on `Fly-Client-IP` first (`api/beta.go` `clientKey`; `TestBeta` "one Fly-Client-IP … whatever X-Forwarded-For says"). Assumed: Fly overwrites a client-sent `Fly-Client-IP`; T021 checks live by sending a forged one |
 | lhci `staticDistDir` audits every HTML file it finds | Verified with one setting: auto-discovery stops at lhci's default of 5 URLs, so `lighthouserc.json` sets `collect.maxAutodiscoverUrls: 20` and T019's run then audited all 8 HTML files with no `url` entry, 2026-09-29. Chrome comes from `CHROME_PATH` (this Mac has no system Chrome; the Playwright Chrome for Testing 153 binary under `~/Library/Caches/ms-playwright/` is used) |
 | The SC-001 thresholds are reachable with six woff2 files | Verified at T024, 2026-09-30 (Lighthouse 12.6.1 via lhci 0.15.1, Chrome for Testing 153, 3 runs per page, lhci's own static server, uncompressed transfer): `/` performance 1, accessibility 1, best-practices 1, SEO 1, CLS 0 on every run, total 147,235 B of which fonts 139,078 B (all six woff2), CSS 3,831 B, script 1,239 B, third-party 0; every other page performance 1 and CLS 0 on every run with 96,695–100,100 B total (four woff2 files, 92,364 B; `/beta/install/` 121,835 B with Inter 500 as a fifth), script 0 or 577 B (`/beta`). No threshold was lowered and no font weight was cut; `/beta/done` and `/beta/install/` SEO 0.66 is the `noindex` case spec.md SC-001 names |
 | `auth.users` can be read by the API's role for the email lookup | Verified for 005's design (005 plan.md Constitution row IV) and assumed to hold for the same connection here; T016's test uses a seeded `auth.users` row as 005's tests do |
