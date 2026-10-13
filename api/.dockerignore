@@ -1,0 +1,7 @@
+tmp/
+api
+*.log
+build-errors.log
+testdata/
+.git
+.gitignore

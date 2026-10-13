@@ -9,3 +9,26 @@ node_modules/
 .expo/
 apps/mobile/ios/
 apps/mobile/android/
+
+# Go
+api/api
+*.test
+*.out
+coverage.out
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.log
+go.work
+go.work.sum
+vendor/
+tmp/
+.env
+.env.local
+build-errors.log
+
+# IDE
+.idea/
+.vscode/

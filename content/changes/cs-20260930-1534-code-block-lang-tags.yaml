@@ -1,0 +1,5 @@
+id: cs-20260930-1534-code-block-lang-tags
+author: abdelwahab
+reason: Set lang on untagged body code blocks where the language is unambiguous, for syntax highlighting
+created: '2026-09-30T15:34:57Z'
+entries: []
