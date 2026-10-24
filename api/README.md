@@ -35,7 +35,7 @@ Copy `.env.example` to `.env` and fill it in, then start a Postgres container
 and run the API:
 
 ```sh
-docker compose up -d        # or: make docker-run
+make db-up                  # ss-pg, run from the repo root
 cp .env.example .env
 ./api migrate
 ./api serve

@@ -299,13 +299,18 @@ the environment (`DRAFT_URL`, `DRAFT_READ_URL`, `BANK_READ_URL`,
 `BANK_PUBLISH_URL`; see `specs/1-mvp/010-question-bank/plan.md`
 "Connections").
 
-Local draft copy (`ss-pg`, after `MIGRATE_DATABASE_URL=postgres://postgres:dev@localhost:5432/postgres go -C api run . migrate`):
+Local draft copy (`ss-pg`, defined in `api/docker-compose.yml`, data in the
+named volume `ss-pgdata`). `make draft-rebuild` starts it, applies the
+migrations, creates the two login roles from `api/db/dev-roles.sql` and runs
+`refresh` then `bundle --draft`. While `content/changes/published.log` is empty
+the bank is a migrated empty database `bank_empty` on the same container, so the
+draft is every committed change set replayed in order; once a set is published,
+set `BANK_READ_URL` to the bank first. `make db-backup` dumps the container to
+`~/.skillstreak/backups/`; `make db-restore FILE=…` loads a dump into an empty
+volume.
 
 ```bash
-docker exec ss-pg psql -U postgres -c "CREATE ROLE bank_agent LOGIN PASSWORD 'agent' IN ROLE content_reader;"
-docker exec ss-pg psql -U postgres -c "CREATE ROLE bank_writer LOGIN PASSWORD 'writer' IN ROLE content_writer;"
-# refresh empties the draft before copying the bank in; only the local writer may truncate
-docker exec ss-pg psql -U postgres -c "GRANT TRUNCATE ON ALL TABLES IN SCHEMA content TO bank_writer;"
+make draft-rebuild
 export DRAFT_URL=postgres://bank_writer:writer@localhost:5432/postgres
 export DRAFT_READ_URL=postgres://bank_agent:agent@localhost:5432/postgres
 ```

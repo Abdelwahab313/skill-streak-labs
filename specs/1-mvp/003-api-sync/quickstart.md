@@ -10,11 +10,11 @@
 ## 1. Local database and API
 
 ```bash
-docker run -d --name ss-pg -e POSTGRES_PASSWORD=dev -p 5432:5432 postgres:17-alpine
+make db-up                              # ss-pg from api/docker-compose.yml, volume ss-pgdata
 export DATABASE_URL=postgres://postgres:dev@localhost:5432/postgres
 export MIGRATE_DATABASE_URL=$DATABASE_URL
 export SUPABASE_URL=https://<dev-ref>.supabase.co SUPABASE_SECRET_KEY=sb_secret_… MIN_APP_VERSION=1.0.0 PORT=8080
-(cd api && sqlc generate && go run . migrate && go run . serve)
+(cd api && sqlc generate && go run ./cmd/api migrate && go run ./cmd/api serve)
 curl -s localhost:8080/healthz          # 200
 ```
 

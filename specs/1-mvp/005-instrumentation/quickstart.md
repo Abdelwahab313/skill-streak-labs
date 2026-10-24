@@ -20,10 +20,10 @@ Expected: all pass, including every SC except SC-009 (plan.md "Verification").
 ## 2. Local API and install-only records
 
 ```bash
-docker run -d --name ss-pg -e POSTGRES_PASSWORD=dev -p 5432:5432 postgres:17-alpine
+make db-up                                        # ss-pg from api/docker-compose.yml
 export DATABASE_URL=postgres://postgres:dev@localhost:5432/postgres MIGRATE_DATABASE_URL=$DATABASE_URL
 export SUPABASE_URL=https://<dev-ref>.supabase.co SUPABASE_SECRET_KEY=sb_secret_… MIN_APP_VERSION=1.0.0 PORT=8080
-(cd api && sqlc generate && go run . migrate && go run . serve)
+(cd api && sqlc generate && go run ./cmd/api migrate && go run ./cmd/api serve)
 curl -s -X POST localhost:8080/v1/install/sync -H 'X-App-Version: 1.0.0' -H 'X-Platform: android' \
   -d '{"install_id":"6f1c0b5e-2d7a-4c1e-9b0a-3f4e5d6c7b8a","days":[{"local_day":"2026-12-21","done_at":1797840000000,"time_zone":"Europe/Berlin"}],"signals":[]}'
 psql "$DATABASE_URL" -c 'SELECT * FROM install_day_done'   # one row; re-running the curl leaves one row

@@ -28,7 +28,7 @@ plan.md Claims into a measurement, update that row in place. Nothing under
 Python runs from the repo root as `.venv/bin/python scripts/bank.py …`; tests
 as `.venv/bin/python -m unittest discover -s scripts/tests` (short form below:
 `UT`, or `UT -k <name>` for one file). Database tests use the 003 Docker
-container: `docker start ss-pg` (created by 003 quickstart.md step 1), then
+container: `make db-up` (`api/docker-compose.yml`), then
 `export TEST_DATABASE_URL=postgres://postgres:dev@localhost:5432/postgres`;
 each test class creates and drops its own database. The draft copy is the
 `content` schema in `ss-pg` (`DRAFT_URL`, `DRAFT_READ_URL`, plan.md

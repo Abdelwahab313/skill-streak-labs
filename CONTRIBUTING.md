@@ -25,7 +25,7 @@ make lint       # golangci-lint
 make fmt        # gofmt + goimports
 make sqlc       # regenerate api/db/sqlc from queries (needs sqlc)
 make watch      # live-reload the API (needs air)
-make docker-run # dev Postgres container
+make db-up      # dev Postgres container ss-pg (make db-down, db-backup)
 ```
 
 Copy `api/.env.example` to `api/.env` for local configuration.
