@@ -1,0 +1,582 @@
+id: cs-20261024-2101-typescript-l2-07-syntax-traps
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L2-07-syntax-traps (js-semantics)'
+created: '2026-10-24T21:01:56Z'
+entries:
+  - op: lesson
+    id: typescript-L2-07-syntax-traps
+    base: new
+    lesson:
+      id: typescript-L2-07-syntax-traps
+      track: typescript
+      domain: js-semantics
+      level: L2
+      title: ASI, precedence and short-circuit traps
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L2-07-syntax-traps-q01
+    base: new
+    question:
+      id: typescript-L2-07-syntax-traps-q01
+      lesson_id: typescript-L2-07-syntax-traps
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - asi
+        - return-statement
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar#automatic_semicolon_insertion
+      last_verified: '2026-10-25'
+      stem: A reviewer moved the object in `buildHeaders` onto its own line for readability, and the API now answers 401. What does the log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function buildHeaders(token) {
+                return
+                {
+                  authorization: `Bearer ${token}`
+                }
+              }
+              console.log(buildHeaders('t0k3n'))
+      choices:
+        options:
+          A: The object, because the parser joins `return` with the `{` below
+          B: '`Bearer t0k3n`, because the block hands back its last expression'
+          C: '`undefined`, because a semicolon is inserted right after `return`'
+          D: A `SyntaxError`, because `{` cannot start the line after `return`
+      answer:
+        key: C
+      reveal:
+        why: The grammar forbids a line break between `return` and its expression, so automatic semicolon insertion ends the statement at `return` and the function returns `undefined`. The braces below become an unreachable block in which `authorization:` is a label. Keep the `{` on the `return` line.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects the parser to look ahead to the next line; after `return`, a line terminator ends the statement.
+              - B) Rust or Ruby habit, where a block evaluates to its last expression; a JavaScript block statement yields nothing to `return`, which has already run.
+              - "D) The block parses because `authorization:` is a valid label; with a second key after a comma it would be `SyntaxError: Unexpected token ':'`."
+        verified_output:
+          - type: code
+            lang:
+            text: undefined
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-07-syntax-traps-q02
+    base: new
+    question:
+      id: typescript-L2-07-syntax-traps-q02
+      lesson_id: typescript-L2-07-syntax-traps
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - asi
+        - no-semicolon-style
+        - iife
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar#automatic_semicolon_insertion
+      last_verified: '2026-10-25'
+      stem: The repo omits semicolons by convention, and this boot script crashes at startup with the error below. What is wrong?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const makeSender = () => ({ send: (msg) => console.log('sent', msg) })
+              const sender = makeSender()
+              (async () => {
+                sender.send('boot')
+              })()
+          - type: code
+            lang:
+            text: |-
+              file:///w/q02.mjs:3
+              (async () => {
+              ^
+              TypeError: makeSender(...) is not a function
+      choices:
+        options:
+          A: An async arrow called at top level has to be prefixed with `await` to run
+          B: The arrow returns a promise, and calling `()` on a promise throws a `TypeError`
+          C: '`const sender` stays in its temporal dead zone until the arrow below finishes'
+          D: Line 3 continues line 2, so the arrow is passed as an argument to `makeSender()`
+      answer:
+        key: D
+      reveal:
+        why: 'A semicolon is inserted only where the next token cannot continue the statement, and `(` can: lines 2 and 3 parse as `makeSender()(async () => {…})()`. The object `makeSender()` returns is then called as a function, which throws. Start line 3 with `;` or end line 2 with one.'
+        why_not:
+          - type: ul
+            items:
+              - A) `await` is optional; an async function called without it still runs, its promise just goes unobserved.
+              - B) The trailing `()` is never reached; the throw comes from the earlier call on the object, which is why the message names `makeSender(...)`.
+              - C) `sender` is read only inside the arrow, and the crash happens before the arrow runs or any binding is read.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              file:///w/q02.mjs:3
+              (async () => {
+              ^
+
+              TypeError: makeSender(...) is not a function
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-07-syntax-traps-q03
+    base: new
+    question:
+      id: typescript-L2-07-syntax-traps-q03
+      lesson_id: typescript-L2-07-syntax-traps
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - nullish-coalescing
+        - config-defaults
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing
+      last_verified: '2026-10-25'
+      stem: A PR tidies the port fallback in `server.mjs` into the single line below. What happens when the service starts?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const env = { PORT: '' }
+              const config = { port: undefined }
+              const port = env.PORT || config.port ?? 3000
+              console.log(port)
+      choices:
+        options:
+          A: It starts, then throws a `TypeError` once `config.port` is `undefined`
+          B: The file is rejected with a `SyntaxError`, so the server does not start
+          C: It starts; an empty `PORT` falls through to `config.port`, then to `3000`
+          D: It starts; `??` runs first, so an unset `PORT` skips straight to `3000`
+      answer:
+        key: B
+      reveal:
+        why: The grammar does not let `??` take an unparenthesised `||` or `&&` expression as an operand, so the module fails to parse and none of it runs. Group the intent explicitly, `(env.PORT || config.port) ?? 3000`, or use one operator.
+        why_not:
+          - type: ul
+            items:
+              - A) Treats the problem as a runtime one; reading or combining `undefined` with `??` does not throw, and the file never gets that far.
+              - C) Describes what the author meant, which needs parentheses; as written the line is not valid syntax.
+              - D) Assumes `??` and `||` have an order between them; mixing them unparenthesised is a parse error, not a precedence choice.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              file:///w/q03.mjs:3
+              const port = env.PORT || config.port ?? 3000
+                                                   ^^
+
+              SyntaxError: Unexpected token '??'
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-07-syntax-traps-q04
+    base: new
+    question:
+      id: typescript-L2-07-syntax-traps-q04
+      lesson_id: typescript-L2-07-syntax-traps
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - nullish-coalescing
+        - default-values
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing
+      last_verified: '2026-10-25'
+      stem: 'Bug report: setting `retries: 0` in the client options still retries three times. Fill the operator so an explicit `0` is kept and only a missing value falls back to `3`.'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function retryCount(opts) {
+                return opts.retries ____ 3
+              }
+      answer:
+        accepted:
+          - ??
+        text: '`??`, giving `opts.retries ?? 3`'
+      reveal:
+        why: '`||` falls back on any falsy left operand, and `0` is falsy, so `0 || 3` is `3`. `??` falls back only on `null` or `undefined`, so `0 ?? 3` stays `0` while a missing `retries` still gives `3`.'
+        verified_output:
+          - type: code
+            lang:
+            text: 3 0 3
+          - type: p
+            text: 'node:26, v26.12.1: `retries: 0` with `||`, then `retries: 0` and `{}` with `??`.'
+  - op: put
+    id: typescript-L2-07-syntax-traps-q05
+    base: new
+    question:
+      id: typescript-L2-07-syntax-traps-q05
+      lesson_id: typescript-L2-07-syntax-traps
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - optional-chaining
+        - short-circuit
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining
+      last_verified: '2026-10-25'
+      stem: Logged-out users see a blank avatar, and the error tracker shows nothing from the component. With `session` set to `null`, what does the log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const session = null
+              const initials = session?.user.name.slice(0, 2).toUpperCase()
+              console.log(initials)
+      choices:
+        options:
+          A: '`undefined`, with no error thrown anywhere'
+          B: A `TypeError` from reading `name` of `undefined`
+          C: A `TypeError` from calling `slice` on `undefined`
+          D: '`null`, the value that `session` held'
+      answer:
+        key: A
+      reveal:
+        why: When the operand before `?.` is `null` or `undefined`, the rest of the chain is skipped and the whole expression is `undefined`; the plain `.name`, `.slice` and `.toUpperCase` after it are never evaluated. A further `?.` is needed only where a later link can itself be missing.
+        why_not:
+          - type: ul
+            items:
+              - B) Treats `?.` as guarding one step only; evaluation stops at the short-circuit, so `.name` is never read.
+              - C) The same one-step reading, a link later; nothing after the short-circuited `?.` runs.
+              - D) A short-circuit produces `undefined`, not the nullish value that triggered it.
+        verified_output:
+          - type: code
+            lang:
+            text: undefined
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-07-syntax-traps-q06
+    base: new
+    question:
+      id: typescript-L2-07-syntax-traps-q06
+      lesson_id: typescript-L2-07-syntax-traps
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - optional-chaining
+        - optional-callback
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining#optional_chaining_with_function_calls
+      last_verified: '2026-10-25'
+      stem: 'Review comment on a form component: `onSave` is optional, and `props` is always an object. Fill the token so a form without `onSave` saves instead of throwing.'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function save(props) {
+                props.onSave____({ id: 7 })
+                return 'saved'
+              }
+      answer:
+        accepted:
+          - ?.
+        text: '`?.`, giving `props.onSave?.({ id: 7 })`'
+      reveal:
+        why: '`?.()` checks the value it is about to call: when `props.onSave` is `undefined`, the call is skipped and evaluates to `undefined`. Placing `?.` earlier, as `props?.onSave(...)`, guards only `props` and still throws `TypeError: props?.onSave is not a function`.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              saved
+              TypeError: props?.onSave is not a function
+          - type: p
+            text: 'node:26, v26.12.1: `save({})` with `props.onSave?.(…)`, then `props?.onSave(…)` on `{}`.'
+  - op: put
+    id: typescript-L2-07-syntax-traps-q07
+    base: new
+    question:
+      id: typescript-L2-07-syntax-traps-q07
+      lesson_id: typescript-L2-07-syntax-traps
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - logical-assignment
+        - memoization
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Logical_OR_assignment
+      last_verified: '2026-10-25'
+      stem: The inbox badge caches its count, yet the profiler shows `countUnread` running on every render for an empty inbox. What does the script print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              let calls = 0
+              const countUnread = (inbox) => { calls++; return 0 }
+              const cache = {}
+              for (let i = 0; i < 3; i++) cache.unread ||= countUnread('main')
+              console.log('||=', calls)
+              calls = 0
+              const cache2 = {}
+              for (let i = 0; i < 3; i++) cache2.unread ??= countUnread('main')
+              console.log('??=', calls)
+      choices:
+        options:
+          A: '`||= 1` and `??= 1`'
+          B: '`||= 3` and `??= 1`'
+          C: '`||= 3` and `??= 3`'
+          D: '`||= 1` and `??= 3`'
+      answer:
+        key: B
+      reveal:
+        why: '`a ||= b` evaluates `b` and assigns only when `a` is falsy; the cached `0` is falsy, so every pass calls `countUnread` again. `a ??= b` assigns only when `a` is `null` or `undefined`, so once `0` is stored the right side is skipped.'
+        why_not:
+          - type: ul
+            items:
+              - A) Assumes `||=` keeps whatever it once assigned; it re-runs whenever the stored value is falsy, and `0` is.
+              - C) Assumes `??=` re-evaluates the way `||=` does; `0` is not nullish, so it assigns once.
+              - 'D) Swaps the two operators: `??=` skips its right side for every value except `null` and `undefined`.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              ||= 3
+              ??= 1
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-07-syntax-traps-q08
+    base: new
+    question:
+      id: typescript-L2-07-syntax-traps-q08
+      lesson_id: typescript-L2-07-syntax-traps
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - increment-operators
+        - id-generator
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Increment
+      last_verified: '2026-10-25'
+      stem:
+        - type: p
+          text: A test expects the first order id to be `1` and gets `0`. What does the log line below print?
+        - type: code
+          lang: js
+          text: |-
+            let lastId = 0
+            const nextId = () => lastId++
+            console.log(nextId(), nextId(), lastId)
+      choices:
+        options:
+          A: '`1 2 2`'
+          B: '`0 0 0`'
+          C: '`0 1 2`'
+          D: '`1 0 0`'
+      answer:
+        key: C
+      reveal:
+        why: Postfix `lastId++` increments the variable but evaluates to the value before the increment, so the two calls return `0` and `1`, and `lastId` ends at `2`. Prefix `++lastId` evaluates to the new value, which is what the test expects.
+        why_not:
+          - type: ul
+            items:
+              - A) Reads `lastId++` as prefix `++lastId`, which returns the incremented value.
+              - B) Assumes the arrow works on a copy of `lastId`; a closure shares the variable itself, so each call changes it.
+              - D) Assumes arguments are evaluated right to left, as some C compilers do; JavaScript evaluates them left to right.
+        verified_output:
+          - type: code
+            lang:
+            text: 0 1 2
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-07-syntax-traps-q09
+    base: new
+    question:
+      id: typescript-L2-07-syntax-traps-q09
+      lesson_id: typescript-L2-07-syntax-traps
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - arrow-functions
+        - object-literal-return
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions#returning_object_literals
+      last_verified: '2026-10-25'
+      stem: A PR shortens the dropdown mapping to the code below, and the select now renders two blank options. What does `options` hold?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const rows = [{ id: 1, name: 'Ada' }, { id: 2, name: 'Linus' }]
+              const options = rows.map((r) => { value: r.id })
+              console.log(options)
+      choices:
+        options:
+          A: '`[{ value: 1 }, { value: 2 }]`; the fault is in the select, not the map'
+          B: 'Nothing: loading fails with a `SyntaxError` at `value:` in the braces'
+          C: '`[1, 2]`, since a braced arrow body returns its last expression'
+          D: '`[undefined, undefined]`, since the braces form a block with a label'
+      answer:
+        key: D
+      reveal:
+        why: 'After `=>`, a `{` always opens a function body, so `value:` is a label and `r.id` an expression statement; the body has no `return`, and each call gives `undefined`. Wrap the literal in parentheses: `(r) => ({ value: r.id })`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Assumes the arrow returns the object; with a block body it returns nothing.
+              - B) A label may prefix any statement, an expression statement included, so this parses; a second key after a comma would be the `SyntaxError`.
+              - C) Only an expression body is returned implicitly; a block body returns `undefined` without a `return` statement.
+        verified_output:
+          - type: code
+            lang:
+            text: '[ undefined, undefined ]'
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-07-syntax-traps-q10
+    base: new
+    question:
+      id: typescript-L2-07-syntax-traps-q10
+      lesson_id: typescript-L2-07-syntax-traps
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - comma-operator
+        - validation
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Comma_operator
+      last_verified: '2026-10-25'
+      stem: A refactor rewrote an `&&` check as the line below, and invites now go out to malformed addresses. What does the log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const isEmail = (s) => s.includes('@')
+              function canInvite(email, backupEmail) {
+                return isEmail(email), isEmail(backupEmail)
+              }
+              console.log(canInvite('not-an-email', 'ops@example.com'))
+      choices:
+        options:
+          A: '`true`'
+          B: '`false`'
+          C: '`[ false, true ]`'
+          D: a `SyntaxError`
+      answer:
+        key: A
+      reveal:
+        why: The comma operator evaluates every operand left to right and yields the last, so the function returns only the second check and the first result is discarded. Combine the checks with `&&`.
+        why_not:
+          - type: ul
+            items:
+              - B) Reads the comma as a logical AND; it keeps only the last operand.
+              - C) Python habit, where `return a, b` builds a tuple; JavaScript has no tuple return.
+              - D) `return` takes any expression, and a comma expression is one.
+        verified_output:
+          - type: code
+            lang:
+            text: 'true'
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-07-syntax-traps-q11
+    base: new
+    question:
+      id: typescript-L2-07-syntax-traps-q11
+      lesson_id: typescript-L2-07-syntax-traps
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - operator-precedence
+        - instanceof
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Operator_precedence
+      last_verified: '2026-10-25'
+      stem:
+        - type: p
+          text: A reviewer calls the guard below dead code. For a `TypeError` passed in, what does `!err instanceof HttpError` evaluate to?
+        - type: code
+          lang: js
+          text: |-
+            class HttpError extends Error {}
+            function report(err) {
+              if (!err instanceof HttpError) return 'crash report'
+              return 'toast'
+            }
+      choices:
+        options:
+          A: A `SyntaxError`, since `!` cannot prefix an `instanceof` operand
+          B: '`false`, since it groups as `(!err) instanceof HttpError`'
+          C: '`true`, since it groups as `!(err instanceof HttpError)`'
+          D: A `TypeError`, since a boolean has no prototype chain to walk
+      answer:
+        key: B
+      reveal:
+        why: Unary `!` binds tighter than `instanceof`, so the condition is `false instanceof HttpError`, and `instanceof` returns `false` for any primitive on its left. The branch can never run; write `!(err instanceof HttpError)`.
+        why_not:
+          - type: ul
+            items:
+              - A) The expression parses; precedence decides only how it groups.
+              - C) Reads `!` as applying to the whole comparison; prefix operators bind tighter than relational ones.
+              - "D) A primitive on the left makes `instanceof` return `false`; it throws only when the right side is not callable, as in `TypeError: Right-hand side of 'instanceof' is not callable`."
+        verified_output:
+          - type: code
+            lang:
+            text: toast false
+          - type: p
+            text: 'node:26, v26.12.1: `report(new TypeError(…))`, then the bare `!new TypeError(…) instanceof HttpError`.'
+  - op: put
+    id: typescript-L2-07-syntax-traps-q12
+    base: new
+    question:
+      id: typescript-L2-07-syntax-traps-q12
+      lesson_id: typescript-L2-07-syntax-traps
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - operator-precedence
+        - await
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Operator_precedence
+      last_verified: '2026-10-25'
+      stem:
+        - type: p
+          text: 'Bug report: the product list renders empty. In this ES module, what is `items` after the second line?'
+        - type: code
+          lang: js
+          text: |-
+            const res = new Response(JSON.stringify({ items: [1, 2, 3] }))
+            const items = await res.json().items
+            console.log(items)
+      choices:
+        options:
+          A: '`undefined`, since `.items` is read off the promise before `await`'
+          B: '`[1, 2, 3]`, since `await` covers the whole expression after it'
+          C: A `TypeError`, since a property is read from a pending promise
+          D: A `SyntaxError`, since `await` is valid only inside an `async` function
+      answer:
+        key: A
+      reveal:
+        why: 'Member access binds tighter than `await`, so the line is `await (res.json().items)`: `.items` is read from the promise that `res.json()` returns, which has no such property, and `await undefined` is `undefined`. Write `(await res.json()).items`.'
+        why_not:
+          - type: ul
+            items:
+              - B) Assumes `await` applies to the whole chain; its operand is formed after member access.
+              - C) Reading a missing property of any object, a promise included, gives `undefined` and does not throw.
+              - D) ES modules allow top-level `await`, so this file parses and runs.
+        verified_output:
+          - type: code
+            lang:
+            text: undefined
+          - type: p
+            text: node:26, v26.12.1

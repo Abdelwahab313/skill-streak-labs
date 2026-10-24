@@ -1,0 +1,618 @@
+id: cs-20261024-2101-typescript-l1-03-primitives
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L1-03-primitives-typeof-numbers (js-semantics)'
+created: '2026-10-24T21:01:49Z'
+entries:
+  - op: lesson
+    id: typescript-L1-03-primitives-typeof-numbers
+    base: new
+    lesson:
+      id: typescript-L1-03-primitives-typeof-numbers
+      track: typescript
+      domain: js-semantics
+      level: L1
+      title: Primitives, typeof and number edges
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L1-03-primitives-typeof-numbers-q01
+    base: new
+    question:
+      id: typescript-L1-03-primitives-typeof-numbers-q01
+      lesson_id: typescript-L1-03-primitives-typeof-numbers
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - typeof-operator
+        - config-flattening
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof#typeof_null
+      last_verified: '2026-10-25'
+      stem: A config flattener turns nested settings into dotted keys for the environment dump. What happens when it runs on the config below?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function flatten(prefix, value, out = {}) {
+                if (typeof value === 'object') {
+                  for (const key of Object.keys(value)) flatten(`${prefix}.${key}`, value[key], out);
+                } else {
+                  out[prefix] = value;
+                }
+                return out;
+              }
+
+              console.log(flatten('cfg', { port: 8080, proxy: null }));
+      choices:
+        options:
+          A: "It logs `{ 'cfg.port': 8080, 'cfg.proxy': null }`, keeping the null leaf"
+          B: "It logs `{ 'cfg.port': 8080 }`, with the null entry skipped as empty"
+          C: 'It throws `TypeError: Cannot convert undefined or null to object`'
+          D: "It logs `{ 'cfg.port': 8080, 'cfg.proxy': undefined }`, null read as missing"
+      answer:
+        key: C
+      reveal:
+        why: "`typeof null` is `'object'`, a result that has stood since the first JavaScript engine, so the `typeof value === 'object'` branch takes the `proxy` leaf and calls `Object.keys(null)`, which throws because `null` cannot be converted to an object. Guard with `value !== null && typeof value === 'object'`."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `typeof null` to be `'null'`, which would send the leaf to the `else` branch; a proposal to change the result was rejected.
+              - B) Expects `Object.keys(null)` to return an empty list as it does for `{}`; it throws instead.
+              - D) Treats `null` as `undefined`; `typeof undefined` is `'undefined'` and would store the leaf, but `null` takes the object branch.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              TypeError: Cannot convert undefined or null to object
+                  at Object.keys (<anonymous>)
+                  at flatten (file:///w/q01.mjs:3:30)
+                  at flatten (file:///w/q01.mjs:3:43)
+          - type: p
+            text: node:26, v26.12.1; first lines of the uncaught error.
+  - op: put
+    id: typescript-L1-03-primitives-typeof-numbers-q02
+    base: new
+    question:
+      id: typescript-L1-03-primitives-typeof-numbers-q02
+      lesson_id: typescript-L1-03-primitives-typeof-numbers
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - typeof-operator
+        - undeclared-identifier
+        - feature-detection
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof
+      last_verified: '2026-10-25'
+      stem: Production builds replace `__BUILD_ID__` with a string at bundle time, but the test runner has no bundler, so the name is never declared there. Which check lets `version.js` fall back to `'dev'` under test instead of crashing?
+      choices:
+        options:
+          A: "`if (__BUILD_ID__ === undefined || __BUILD_ID__ === '')`"
+          B: "`if (__BUILD_ID__ == null || __BUILD_ID__ === 'undefined')`"
+          C: '`if (!__BUILD_ID__ || __BUILD_ID__.length === 0)`'
+          D: "`if (typeof __BUILD_ID__ === 'undefined')`"
+      answer:
+        key: D
+      reveal:
+        why: Reading a name that no scope declares throws `ReferenceError`, and options A to C read `__BUILD_ID__` before any comparison runs. `typeof` is the one operator that returns `'undefined'` for an unresolvable name instead of throwing.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects an undeclared name to read as `undefined`; only a declared variable without a value does, an undeclared one throws before `===` runs.
+              - B) Expects `== null` to catch every missing value; the name lookup throws before any comparison happens.
+              - C) Expects `!` to test whether the name exists; it reads the value first, so the lookup throws.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              // the bundler replaces __BUILD_ID__ in production builds; the test runner has no bundler
+              const checks = {
+                A: () => __BUILD_ID__ === undefined || __BUILD_ID__ === '',
+                B: () => __BUILD_ID__ == null || __BUILD_ID__ === 'undefined',
+                C: () => !__BUILD_ID__ || __BUILD_ID__.length === 0,
+                D: () => typeof __BUILD_ID__ === 'undefined',
+              };
+              for (const [k, f] of Object.entries(checks)) {
+                try { console.log(k, f()); } catch (e) { console.log(k, String(e)); }
+              }
+          - type: code
+            lang:
+            text: |-
+              A ReferenceError: __BUILD_ID__ is not defined
+              B ReferenceError: __BUILD_ID__ is not defined
+              C ReferenceError: __BUILD_ID__ is not defined
+              D true
+          - type: p
+            text: node:26, v26.12.1; each option run as a function in an ES module with no `__BUILD_ID__` declared.
+  - op: put
+    id: typescript-L1-03-primitives-typeof-numbers-q03
+    base: new
+    question:
+      id: typescript-L1-03-primitives-typeof-numbers-q03
+      lesson_id: typescript-L1-03-primitives-typeof-numbers
+      format: debug-snippet
+      status: verified
+      difficulty: 1
+      tags:
+        - typeof-operator
+        - array-check
+        - request-validation
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof
+      last_verified: '2026-10-25'
+      stem: The order API rejects every request that has a `tags` list, including the empty list the spec allows. Which replacement for the return line accepts any array and nothing else?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function validTags(body) {
+                return typeof body.tags === 'array';
+              }
+              console.log(validTags({ tags: ['gift'] }), validTags({ tags: [] }));
+      choices:
+        options:
+          A: "`return body.tags.constructor === 'Array';`"
+          B: '`return Array.isArray(body.tags);`'
+          C: '`return body.tags instanceof Object;`'
+          D: "`return typeof body.tags === 'object' && body.tags.length > 0;`"
+      answer:
+        key: B
+      reveal:
+        why: "`typeof` reports `'object'` for every array, so comparing it with `'array'` is always false. `Array.isArray` tests for a real array, empty or not, and returns false for plain objects with numeric keys."
+        why_not:
+          - type: ul
+            items:
+              - A) `constructor` holds the `Array` function, not the string `'Array'`, so the comparison is always false.
+              - "C) Every array is an `Object`, but so is `{ 0: 'gift' }`, which this accepts."
+              - D) Rejects the empty list the spec allows, because `0 > 0` is false.
+        verified_output:
+          - type: code
+            lang:
+            text: false false
+          - type: code
+            lang:
+            text: |-
+              A false false false false
+              B true true false false
+              C true true true false
+              D true false false false
+              object object
+          - type: p
+            text: "node:26, v26.12.1; the first block is the original check on `['gift']` and `[]`; the second runs each option on `['gift']`, `[]`, `{ 0: 'gift' }` and `'gift'`, then prints `typeof []` and `typeof ['gift']`."
+  - op: put
+    id: typescript-L1-03-primitives-typeof-numbers-q04
+    base: new
+    question:
+      id: typescript-L1-03-primitives-typeof-numbers-q04
+      lesson_id: typescript-L1-03-primitives-typeof-numbers
+      format: fill-blank
+      status: verified
+      difficulty: 1
+      tags:
+        - json-serialization
+        - patch-body
+        - null-vs-undefined
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify
+      last_verified: '2026-10-25'
+      stem: 'The profile endpoint resets `nickname` when the PATCH body sets it to JSON `null`, and leaves keys the body omits unchanged. Clearing the field used to send `{ nickname: undefined }`, and the nickname stayed. Fill the blank so the reset happens.'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const body = JSON.stringify({ nickname: ____ });
+              await fetch('/api/profile', { method: 'PATCH', body });
+      answer:
+        accepted:
+          - 'null'
+        text: '`null`'
+      reveal:
+        why: '`JSON.stringify` omits object properties whose value is `undefined` (functions and symbols too), so the old body was `{}` and the server saw no `nickname` key. `null` is a JSON value and is always kept, giving `{"nickname":null}`.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              {"nickname":null}
+              {}
+          - type: p
+            text: 'node:26, v26.12.1; `JSON.stringify({ nickname: null })`, then `JSON.stringify({ nickname: undefined })`.'
+  - op: put
+    id: typescript-L1-03-primitives-typeof-numbers-q05
+    base: new
+    question:
+      id: typescript-L1-03-primitives-typeof-numbers-q05
+      lesson_id: typescript-L1-03-primitives-typeof-numbers
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - parseint-radix
+        - array-map-callback
+        - csv-import
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/parseInt
+      last_verified: '2026-10-25'
+      stem: A CSV import turns the quantity cells of one row into numbers with a point-free `map`. What does it log?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const cells = '10,10,10'.split(',');
+              console.log(cells.map(parseInt));
+      choices:
+        options:
+          A: '`[ 10, NaN, 2 ]`'
+          B: '`[ 10, 10, 10 ]`'
+          C: '`[ 10, 1, 2 ]`'
+          D: '`[ 10, NaN, NaN ]`'
+      answer:
+        key: A
+      reveal:
+        why: "`map` calls its callback with `(element, index, array)`, so `parseInt` receives the index as its radix: radix 0 falls back to base 10, radix 1 is outside 2 to 36 and gives `NaN`, and `'10'` in base 2 is 2. Pass the radix yourself, `cells.map((c) => parseInt(c, 10))`, or map with `Number`."
+        why_not:
+          - type: ul
+            items:
+              - B) Expects `map` to pass only the element; it passes the index too, and `parseInt` reads it as the radix.
+              - C) Reads radix 1 as tally counting; `parseInt` accepts radixes 2 to 36 and returns `NaN` for 1.
+              - D) Expects base 2 to reject `'10'`; it is a valid binary numeral equal to 2.
+        verified_output:
+          - type: code
+            lang:
+            text: '[ 10, NaN, 2 ]'
+          - type: p
+            text: node:26, v26.12.1; with an explicit radix, `cells.map((c) => parseInt(c, 10))` and `cells.map(Number)` both print `[ 10, 10, 10 ]`.
+  - op: put
+    id: typescript-L1-03-primitives-typeof-numbers-q06
+    base: new
+    question:
+      id: typescript-L1-03-primitives-typeof-numbers-q06
+      lesson_id: typescript-L1-03-primitives-typeof-numbers
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - boolean-wrapper
+        - feature-flags
+        - truthiness
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Boolean
+      last_verified: '2026-10-25'
+      stem: A flag helper wraps the environment value so the dashboard can call `.valueOf()` on it later. With `FLAG_NEW_CHECKOUT=false` in production, which checkout do users get?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const raw = process.env.FLAG_NEW_CHECKOUT; // 'false' in production
+              const enabled = new Boolean(raw === 'true');
+              if (enabled) renderNewCheckout(); else renderOldCheckout();
+      choices:
+        options:
+          A: The old checkout, since `raw === 'true'` is `false` and `if` reads the wrapped value
+          B: A `TypeError` at startup, since `Boolean` refuses `new` when given a primitive
+          C: The new checkout, since the wrapper is an object and every object is truthy
+          D: The old checkout, since `new Boolean(false)` hands back the primitive `false`
+      answer:
+        key: C
+      reveal:
+        why: "`new Boolean(x)` creates a Boolean object, and conversion to boolean returns `true` for every object, including one that wraps `false`. The `if` never looks inside, so every user gets the new checkout. Use `Boolean(raw === 'true')` or the comparison itself, which give primitives."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `if` to unwrap the object through `valueOf`; truthiness of an object never calls it.
+              - B) `new Boolean` is legal and returns a wrapper; `new Symbol()` and `new BigInt()` are the ones that throw.
+              - D) Expects the constructor to return its primitive; called with `new` it returns the wrapper, whose `typeof` is `'object'`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              new checkout
+              object false false
+          - type: code
+            lang:
+            text: |-
+              new Symbol() TypeError: Symbol is not a constructor
+              new BigInt(1) TypeError: BigInt is not a constructor
+              new Boolean(false) object true
+          - type: p
+            text: node:26, v26.12.1; the scenario with `raw = 'false'` and the render calls replaced by logs, then `typeof enabled`, `enabled.valueOf()` and `Boolean(raw === 'true')`; the second block probes each constructor with `new`.
+  - op: put
+    id: typescript-L1-03-primitives-typeof-numbers-q07
+    base: new
+    question:
+      id: typescript-L1-03-primitives-typeof-numbers-q07
+      lesson_id: typescript-L1-03-primitives-typeof-numbers
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - strict-mode
+        - primitive-properties
+        - es-modules
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Strict_mode#setting_properties_on_primitive_values
+      last_verified: '2026-10-25'
+      stem: An ES module marks order ids it has already processed, and the ids arrive as strings. What does the last line do?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function markSeen(id) {
+                id.seen = true;
+                return id.seen;
+              }
+              console.log(markSeen('ord_42'));
+      choices:
+        options:
+          A: It logs `true`, since the string is boxed and keeps the new property
+          B: "It throws `TypeError: Cannot create property 'seen' on string 'ord_42'`"
+          C: It logs `undefined`, since the write lands on a throwaway wrapper
+          D: It logs `false`, since a string resets any property written to it
+      answer:
+        key: B
+      reveal:
+        why: Writing a property on a primitive goes through a temporary wrapper, and the write fails because the receiver is not an object. Sloppy code drops the failure silently, but an ES module is always strict, and a failed write in strict code throws `TypeError`. Keep per-id state in a `Set` or `Map` keyed by the string.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects the boxed string to persist; the wrapper exists only for that one property access.
+              - C) Is what sloppy CommonJS code prints, as the run shows; a module is strict, so the failed write throws.
+              - D) Expects a failed write to leave a falsy value behind; nothing is stored, and in strict code the write throws.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              TypeError: Cannot create property 'seen' on string 'ord_42'
+                  at markSeen (file:///w/q07.mjs:2:11)
+          - type: code
+            lang:
+            text: 'sloppy cjs: undefined'
+          - type: p
+            text: node:26, v26.12.1; the module as shown, then the same function in a `.cjs` file without `use strict`.
+  - op: put
+    id: typescript-L1-03-primitives-typeof-numbers-q08
+    base: new
+    question:
+      id: typescript-L1-03-primitives-typeof-numbers-q08
+      lesson_id: typescript-L1-03-primitives-typeof-numbers
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - floating-point
+        - number-epsilon
+        - test-assertions
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/EPSILON
+      last_verified: '2026-10-25'
+      stem: A teammate replaces `===` in the invoice tests with the tolerance helper below. What does the log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const close = (a, b) => Math.abs(a - b) < Number.EPSILON;
+
+              console.log(close(0.1 + 0.2, 0.3), close(512.1 + 0.2, 512.3));
+      choices:
+        options:
+          A: '`true true`'
+          B: '`false false`'
+          C: '`false true`'
+          D: '`true false`'
+      answer:
+        key: D
+      reveal:
+        why: '`Number.EPSILON` is the gap between 1 and the next double, so it is a fair tolerance only for values near 1. A double keeps about 15 to 17 significant digits, so near 512 the rounding error of `512.1 + 0.2` is about 1.1e-13, some 500 times EPSILON. Scale the tolerance with the magnitude, or keep money in integer cents.'
+        why_not:
+          - type: ul
+            items:
+              - A) Treats EPSILON as an absolute bound on float error; the error grows with the size of the numbers.
+              - B) Expects `0.1 + 0.2` to miss 0.3 by more than EPSILON; its error is about 5.6e-17, inside the bound.
+              - 'C) Reverses the scale: larger numbers carry larger absolute rounding error, not smaller.'
+        verified_output:
+          - type: code
+            lang:
+            text: true false
+          - type: code
+            lang:
+            text: 5.551115123125783e-17 2.220446049250313e-16 1.1368683772161603e-13
+          - type: p
+            text: node:26, v26.12.1; the second line comes from an extra `console.log` of each error, `Number.EPSILON` between them.
+  - op: put
+    id: typescript-L1-03-primitives-typeof-numbers-q09
+    base: new
+    question:
+      id: typescript-L1-03-primitives-typeof-numbers-q09
+      lesson_id: typescript-L1-03-primitives-typeof-numbers
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - tofixed-rounding
+        - floating-point
+        - invoices
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/toFixed
+      last_verified: '2026-10-25'
+      stem: The invoice prints a tax of 1.005 rounded to cents with `toFixed`. What does the line log?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const tax = 1.005;
+              console.log(tax.toFixed(2));
+      choices:
+        options:
+          A: '`1.00`'
+          B: '`1.01`'
+          C: '`1.0`'
+          D: '`1.005`'
+      answer:
+        key: A
+      reveal:
+        why: The literal 1.005 has no exact binary form; the nearest double is 1.00499999999999989…, so rounding it to two places gives `1.00`, not the half-up `1.01` the decimal suggests. `toFixed` returns a string padded to exactly the requested digits. Keep money in integer cents so no fractional double is ever rounded.
+        why_not:
+          - type: ul
+            items:
+              - B) Applies decimal half-up rounding to 1.005; `toFixed` rounds the stored double, which sits just below 1.005.
+              - C) Expects trailing zeros to be dropped as `toString` does; `toFixed(2)` always writes two decimals.
+              - D) Expects `toFixed` to keep digits it would have to round; it cuts the result to the requested 2 places.
+        verified_output:
+          - type: code
+            lang:
+            text: '1.00'
+          - type: code
+            lang:
+            text: 1.0049999999999998934 string
+          - type: p
+            text: node:26, v26.12.1; the second line prints `(1.005).toPrecision(20)` and `typeof (1.005).toFixed(2)`.
+  - op: put
+    id: typescript-L1-03-primitives-typeof-numbers-q10
+    base: new
+    question:
+      id: typescript-L1-03-primitives-typeof-numbers-q10
+      lesson_id: typescript-L1-03-primitives-typeof-numbers
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - max-safe-integer
+        - id-sequence
+        - number-precision
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER
+      last_verified: '2026-10-25'
+      stem: A job runner hands out sequence numbers from a counter that has reached `Number.MAX_SAFE_INTEGER`. What does the log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              let seq = Number.MAX_SAFE_INTEGER;
+              const a = ++seq;
+              const b = ++seq;
+              console.log(a === b, Number.isSafeInteger(a));
+      choices:
+        options:
+          A: '`false false`'
+          B: '`false true`'
+          C: '`true false`'
+          D: '`true true`'
+      answer:
+        key: C
+      reveal:
+        why: A double holds every integer exactly only up to 2^53 − 1, `Number.MAX_SAFE_INTEGER`. The first `++` reaches 2^53, which is exact, but 2^53 + 1 has no double, so the second `++` rounds back to 2^53 and both jobs get the same number. `Number.isSafeInteger` is false from 2^53 on; use `BigInt` for counters that can pass it.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects integer arithmetic to stay exact at any size; past 2^53 adjacent doubles are 2 apart.
+              - B) Expects the increments to stay distinct and 2^53 to count as safe; neither holds.
+              - D) Gets the collision but counts 2^53 as safe; `isSafeInteger` stops at 2^53 − 1.
+        verified_output:
+          - type: code
+            lang:
+            text: true false
+          - type: code
+            lang:
+            text: 9007199254740992 9007199254740992 9007199254740992
+          - type: p
+            text: node:26, v26.12.1; the second line prints `a`, `b` and `2 ** 53`.
+  - op: put
+    id: typescript-L1-03-primitives-typeof-numbers-q11
+    base: new
+    question:
+      id: typescript-L1-03-primitives-typeof-numbers-q11
+      lesson_id: typescript-L1-03-primitives-typeof-numbers
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - bigint
+        - mixed-arithmetic
+        - ledger-amounts
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt
+      last_verified: '2026-10-25'
+      stem: 'Ledger amounts arrive as decimal strings that can exceed 2^53, and the second line throws `TypeError: Cannot mix BigInt and other types, use explicit conversions`. Which replacement gives the exact next amount?'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const row = { amount: '9007199254740993' };
+              const next = BigInt(row.amount) + 1;
+      choices:
+        options:
+          A: '`const next = Number(BigInt(row.amount)) + 1;`'
+          B: '`const next = BigInt(row.amount) + 1n;`'
+          C: '`const next = BigInt(row.amount + 1);`'
+          D: '`const next = BigInt(row.amount) + Number(1);`'
+      answer:
+        key: B
+      reveal:
+        why: Arithmetic operators need both operands to be BigInt or both Number; mixing them throws rather than silently losing precision. Writing the literal as `1n` keeps the sum in BigInt and gives `9007199254740994n`.
+        why_not:
+          - type: ul
+            items:
+              - A) Converts back to a double first, which rounds the amount, and the sum comes out as 9007199254740992.
+              - C) `+` on a string concatenates, so this parses `'90071992547409931'`, ten times the amount.
+              - D) `Number(1)` is still a Number, so the operands are still mixed and the line still throws.
+        verified_output:
+          - type: code
+            lang:
+            text: 'TypeError: Cannot mix BigInt and other types, use explicit conversions'
+          - type: code
+            lang:
+            text: |-
+              A 9007199254740992
+              B 9007199254740994n
+              C 90071992547409931n
+              D TypeError: Cannot mix BigInt and other types, use explicit conversions
+          - type: p
+            text: node:26, v26.12.1; the snippet as shown, then each option run with the same `row`.
+  - op: put
+    id: typescript-L1-03-primitives-typeof-numbers-q12
+    base: new
+    question:
+      id: typescript-L1-03-primitives-typeof-numbers-q12
+      lesson_id: typescript-L1-03-primitives-typeof-numbers
+      format: predict-output
+      status: verified
+      difficulty: 1
+      tags:
+        - bigint
+        - json-serialization
+        - api-response
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt#use_within_json
+      last_verified: '2026-10-25'
+      stem: Order totals moved to BigInt cents, and the handler serializes the body itself before sending it. What does the log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const body = { orderId: 'ord_42', totalCents: 1999n };
+              console.log(JSON.stringify(body));
+      choices:
+        options:
+          A: '`{"orderId":"ord_42","totalCents":1999}`'
+          B: '`{"orderId":"ord_42","totalCents":"1999"}`'
+          C: '`{"orderId":"ord_42"}`, the BigInt dropped like `undefined`'
+          D: '`TypeError: Do not know how to serialize a BigInt`'
+      answer:
+        key: D
+      reveal:
+        why: 'JSON has no BigInt type, and `JSON.stringify` throws a `TypeError` on any BigInt value instead of guessing a conversion: a number could lose digits and a string changes the type. Convert explicitly, with a replacer or a `toJSON` method, for example `totalCents.toString()`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects a BigInt to serialize as a JSON number; that could silently lose digits, so serialization throws.
+              - B) Expects an automatic string conversion; that happens only through a `toJSON` or replacer you write.
+              - C) Applies the rule for `undefined`, functions and symbols, which are omitted; a BigInt throws.
+        verified_output:
+          - type: code
+            lang:
+            text: 'TypeError: Do not know how to serialize a BigInt'
+          - type: p
+            text: node:26, v26.12.1; uncaught from the `console.log` line.

@@ -1,0 +1,667 @@
+id: cs-20261024-2100-typescript-l2-06-promises
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L2-06-promise-chaining-and-combinators (js-semantics)'
+created: '2026-10-24T21:00:48Z'
+entries:
+  - op: lesson
+    id: typescript-L2-06-promise-chaining-and-combinators
+    base: new
+    lesson:
+      id: typescript-L2-06-promise-chaining-and-combinators
+      track: typescript
+      domain: js-semantics
+      level: L2
+      title: Promise chains, errors and combinators
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L2-06-promise-chaining-and-combinators-q01
+    base: new
+    question:
+      id: typescript-L2-06-promise-chaining-and-combinators-q01
+      lesson_id: typescript-L2-06-promise-chaining-and-combinators
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - resolve-reject
+        - timeout-guard
+        - payment-callback
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise
+      last_verified: '2026-10-24'
+      stem: A review asks whether the timeout inside `charge` can fail an order that the SDK already paid. What does the script print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const sdk = { pay(cb) { setTimeout(() => cb({ id: 'r_1' }), 10) } }; // stands in for the payment SDK
+
+              function charge(sdk) {
+                return new Promise((resolve, reject) => {
+                  setTimeout(() => reject(new Error('timeout')), 50);
+                  sdk.pay(resolve);
+                });
+              }
+
+              charge(sdk).then(
+                (receipt) => console.log('paid', receipt.id),
+                (err) => console.log('failed', err.message),
+              );
+              setTimeout(() => console.log('done'), 100);
+      choices:
+        options:
+          A: '`paid r_1`, then `failed timeout` when the timer fires, then `done`'
+          B: "`paid r_1`, then `done`; the timer's later `reject` changes nothing"
+          C: '`failed timeout`, then `done`; the last call to settle the promise wins'
+          D: '`paid r_1`, then an unhandled rejection from the timer, then `done`'
+      answer:
+        key: B
+      reveal:
+        why: Only the first call to `resolve` or `reject` decides a promise's state; later calls can change neither the value nor the state. `sdk.pay` resolves at 10 ms, so the `reject` at 50 ms is ignored, and an ignored call is not a rejection, so nothing is reported. The leftover timer does keep the process alive until it fires.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects a promise to deliver every settle call; a promise settles once, so only one of the two handlers ever runs.
+              - C) Treats `resolve` and `reject` like assignments where the last write wins; the first call locks the state.
+              - D) Expects the ignored `reject` to count as an unhandled rejection; a call on an already settled promise creates no rejection at all.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              paid r_1
+              done
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-06-promise-chaining-and-combinators-q02
+    base: new
+    question:
+      id: typescript-L2-06-promise-chaining-and-combinators-q02
+      lesson_id: typescript-L2-06-promise-chaining-and-combinators
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - promise-executor
+        - try-catch
+        - json-parse
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise
+      last_verified: '2026-10-24'
+      stem: 'A settings file on one test machine holds `{"theme": dark}` without quotes around `dark`. What happens when the startup code below reads it?'
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              function readSettings(raw) {
+                return new Promise((resolve) => {
+                  resolve(JSON.parse(raw));
+                });
+              }
+
+              try {
+                readSettings('{"theme": dark}').then((s) => console.log(s.theme));
+              } catch (err) {
+                console.log('caught', err.name);
+              }
+      choices:
+        options:
+          A: It logs `caught SyntaxError`, since the executor runs synchronously inside the `try`
+          B: The promise stays pending, since the executor never reaches its `resolve` call
+          C: The promise rejects with the `SyntaxError`, and the `try/catch` around it sees nothing
+          D: It logs `undefined`, since a failed parse resolves the promise with no value
+      answer:
+        key: C
+      reveal:
+        why: 'The executor does run synchronously, but the `Promise` constructor catches anything it throws and turns it into a rejection of the new promise, so no exception leaves `readSettings` and the surrounding `try` has nothing to catch. With no rejection handler on the chain, Node reports the `SyntaxError` as an unhandled rejection and exits with code 1. Handle it on the chain: `.catch(...)`, or `await` inside the `try`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Right that the executor runs synchronously, but the constructor catches the throw; it becomes a rejection, not an exception at the call site.
+              - B) Expects a throw to abandon the promise; a throw in the executor rejects it.
+              - D) Expects `JSON.parse` to return `undefined` on bad input; it throws a `SyntaxError`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              SyntaxError: Unexpected token 'd', "{"theme": dark}" is not valid JSON
+                  at JSON.parse (<anonymous>)
+                  at file:///w/q02.mjs:3:18
+                  at new Promise (<anonymous>)
+                  at readSettings (file:///w/q02.mjs:2:10)
+
+              Node.js v26.12.1
+              [exit 1]
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`). `caught` is never printed; the trace is trimmed to its first frames.
+  - op: put
+    id: typescript-L2-06-promise-chaining-and-combinators-q03
+    base: new
+    question:
+      id: typescript-L2-06-promise-chaining-and-combinators-q03
+      lesson_id: typescript-L2-06-promise-chaining-and-combinators
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - promise-then
+        - promise-chain
+        - db-insert
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise/then
+      last_verified: '2026-10-25'
+      stem: The integration test sees `saved` logged, then the run dies on an unhandled `duplicate key` error, and the caller's `.catch` never runs. Which change fixes `saveOrder`?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const validate = async (order) => order;                                         // stands in for the validator
+              const db = { insert: () => new Promise((_, rej) => setTimeout(() => rej(new Error('duplicate key')), 20)) };
+
+              function saveOrder(order) {
+                return validate(order)
+                  .then(() => {
+                    db.insert(order);
+                  })
+                  .then(() => console.log('saved'));
+              }
+
+              saveOrder({ id: 7 }).catch((err) => console.log('caller saw:', err.message));
+          - type: code
+            lang:
+            text: |-
+              saved
+              Error: duplicate key
+                  at Timeout._onTimeout (file:///w/q03.mjs:2:73)
+      choices:
+        options:
+          A: Append `.catch(() => {})` to `db.insert(order)` so its rejection stops escaping the chain
+          B: Mark the first callback `async`, so the chain waits for the work started inside it
+          C: Swap the last `.then` for `.finally`, which waits for every promise started in the chain
+          D: Return `db.insert(order)` from the first callback so the chain adopts its result
+      answer:
+        key: D
+      reveal:
+        why: "`then` returns a new promise that settles from its handler's result; a handler that returns nothing fulfills it with `undefined` at once, so the next step logs `saved` while the insert is still running, and the insert's rejection has no handler. Returning `db.insert(order)` makes the chain adopt that promise: `saved` waits for the insert, and its rejection reaches the caller's `.catch`."
+        why_not:
+          - type: ul
+            items:
+              - A) Silences the error; the order still is not saved and the caller is told nothing.
+              - B) An `async` callback that does not `await` or return the insert still finishes at once; the rerun with `async` logs `saved` and crashes the same way.
+              - C) `finally` waits only for the promise it is chained on, which already fulfilled with `undefined`; it knows nothing of the unreturned insert.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node q03.mjs
+              saved
+              Error: duplicate key
+              $ node q03-async.mjs
+              saved
+              Error: duplicate key
+              $ node q03-fixed.mjs
+              caller saw: duplicate key
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`). `q03-async.mjs` adds `async` to the first callback, `q03-fixed.mjs` returns `db.insert(order)`; the first two exit with code 1, traces trimmed.
+  - op: put
+    id: typescript-L2-06-promise-chaining-and-combinators-q04
+    base: new
+    question:
+      id: typescript-L2-06-promise-chaining-and-combinators-q04
+      lesson_id: typescript-L2-06-promise-chaining-and-combinators
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - cleanup
+        - spinner
+        - loading-state
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise/finally
+      last_verified: '2026-10-24'
+      stem: The spinner must hide whether `loadFeed()` fulfills or rejects, and callers of `show` must still get the feed or the error. Fill the method name.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: const show = () => loadFeed().____(() => spinner.hide());
+      answer:
+        accepted:
+          - finally
+        text: '`finally`'
+      reveal:
+        why: "`finally` runs its callback on either outcome and then settles with the original value or reason, ignoring what the callback returns (unless it throws). `then(hide, hide)` also runs on both, but fulfills with `hide()`'s return value, so callers get `undefined` instead of the feed and never see the error."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              spinner hidden
+              resolved with: [ 'post 1' ]
+              spinner hidden
+              rejected with: 503
+              spinner hidden
+              then(f, f) instead: undefined
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`). The harness awaits `show` on a fulfilling and a rejecting `loadFeed`, then the `then(hide, hide)` version.
+  - op: put
+    id: typescript-L2-06-promise-chaining-and-combinators-q05
+    base: new
+    question:
+      id: typescript-L2-06-promise-chaining-and-combinators-q05
+      lesson_id: typescript-L2-06-promise-chaining-and-combinators
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - promise-catch
+        - fallback-value
+        - dashboard
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise/catch
+      last_verified: '2026-10-24'
+      stem: During an API outage, the dashboard tile's loader below takes its fallback path. What does it log?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const result = await Promise.reject(new Error('rate limited'))
+                .catch((err) => {
+                  console.log('warn:', err.message);
+                })
+                .then((cached) => `tile:${cached}`);
+
+              console.log(result);
+      choices:
+        options:
+          A: '`warn: rate limited`, then `tile:undefined`'
+          B: '`warn: rate limited`, then the `Error`; `then` is skipped'
+          C: '`warn: rate limited`, then an unhandled rejection'
+          D: '`warn: rate limited`, then `tile:rate limited`'
+      answer:
+        key: A
+      reveal:
+        why: '`catch` returns a new promise that fulfills with whatever its handler returns, so a handler that only logs turns the rejection into a fulfilment with `undefined`. The chain is recovered: the next `then` runs and builds `tile:undefined`. Return the fallback value from the `catch` handler, or rethrow to keep the chain rejected.'
+        why_not:
+          - type: ul
+            items:
+              - B) Expects the chain to stay rejected after `catch`; a handler that returns normally fulfills the next promise.
+              - C) Expects `catch` to rethrow after running; it rethrows only if the handler throws.
+              - D) Expects `catch` to pass the reason on the way `finally` passes its input through; `catch` fulfills with the handler's return value.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              warn: rate limited
+              tile:undefined
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-06-promise-chaining-and-combinators-q06
+    base: new
+    question:
+      id: typescript-L2-06-promise-chaining-and-combinators-q06
+      lesson_id: typescript-L2-06-promise-chaining-and-combinators
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - promise-finally
+        - cleanup-errors
+        - connection-release
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise/finally
+      last_verified: '2026-10-24'
+      stem:
+        - type: p
+          text: The query rejects with `deadlock detected`, and the cleanup in `finally` then throws `release failed`. What does the caller's `catch` receive?
+        - type: code
+          lang: js
+          text: await runQuery().finally(() => conn.release());
+      choices:
+        options:
+          A: '`deadlock detected`, since `finally` hands the original reason on untouched'
+          B: '`release failed`, since a throw in the `finally` callback replaces the reason'
+          C: An `AggregateError` holding both, since two failures happened in one chain
+          D: '`deadlock detected`, with the `release failed` error kept on it as its `cause`'
+      answer:
+        key: B
+      reveal:
+        why: '`finally` passes the original outcome through only when its callback completes normally; if the callback throws or returns a rejected promise, the returned promise rejects with that new reason instead. `conn.release()` rejects, so `deadlock detected` is lost and the caller sees `release failed`. Catch errors inside the cleanup so they cannot mask the real failure.'
+        why_not:
+          - type: ul
+            items:
+              - A) True when the callback succeeds; a rejection from the callback overrides the original reason.
+              - C) `AggregateError` comes only from `Promise.any` (and explicit construction); chains do not merge errors.
+              - D) `cause` is set only by code that passes `{ cause }` to an `Error` constructor; promises never fill it in.
+        verified_output:
+          - type: code
+            lang:
+            text: 'caller caught: release failed | cause: undefined'
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-06-promise-chaining-and-combinators-q07
+    base: new
+    question:
+      id: typescript-L2-06-promise-chaining-and-combinators-q07
+      lesson_id: typescript-L2-06-promise-chaining-and-combinators
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - promise-all
+        - parallel-calls
+        - checkout
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise/all
+      last_verified: '2026-10-25'
+      stem: Checkout runs the three calls below in parallel. Stock runs out (rejecting at 10 ms) while the card call takes 200 ms to succeed. What goes wrong?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const t0 = Date.now();
+              const log = (m) => console.log(`${String(Date.now() - t0).padStart(3)}ms ${m}`);
+              const chargeCard = () => new Promise((r) => setTimeout(() => { log('card charged'); r('ch_1') }, 200));
+              const reserveStock = () => new Promise((_, rej) => setTimeout(() => rej(new Error('out of stock')), 10));
+              const sendEmail = () => new Promise((r) => setTimeout(() => { log('email sent'); r() }, 100));
+
+              try {
+                await Promise.all([chargeCard(), reserveStock(), sendEmail()]);
+              } catch (err) {
+                log(`shown: "Order failed (${err.message}), you were not charged"`);
+              }
+      choices:
+        options:
+          A: The failure message waits until all three calls settle, so it appears last
+          B: '`catch` receives an array of every rejection reason, and the message prints `[object Object]`'
+          C: The customer reads "you were not charged" first, and the card is charged afterwards
+          D: '`Promise.all` cancels the card and email calls on the first rejection, so the message is accurate'
+      answer:
+        key: C
+      reveal:
+        why: '`Promise.all` rejects as soon as any input rejects, with that first reason, but it cannot stop the other operations; rejecting "does not cancel the remaining operations" (MDN). The charge and the email complete after the message was shown. Use `Promise.allSettled` and compensate (refund, release) for what succeeded, or sequence the charge after the stock check.'
+        why_not:
+          - type: ul
+            items:
+              - A) Describes `Promise.allSettled`; `Promise.all` rejects on the first rejection without waiting.
+              - B) Describes `AggregateError` from `Promise.any`; `Promise.all` rejects with the single first reason.
+              - D) Promises have no cancel; work already started keeps running, as the run shows.
+        verified_output:
+          - type: code
+            lang:
+            text: |2-
+               11ms shown: "Order failed (out of stock), you were not charged"
+              106ms email sent
+              201ms card charged
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`); the millisecond values vary by a few ms between runs.
+  - op: put
+    id: typescript-L2-06-promise-chaining-and-combinators-q08
+    base: new
+    question:
+      id: typescript-L2-06-promise-chaining-and-combinators-q08
+      lesson_id: typescript-L2-06-promise-chaining-and-combinators
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - promise-allsettled
+        - bulk-import
+        - error-report
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise/allSettled
+      last_verified: '2026-10-24'
+      stem: The bulk import report lists `undefined` for every failed row instead of its error message. Which change fixes the report?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const results = await Promise.allSettled(rows.map(importRow));
+              const imported = results.filter((r) => r.status === 'fulfilled').map((r) => r.value.name);
+              const errors = results.filter((r) => r.status === 'rejected').map((r) => r.error?.message);
+              console.log(imported, errors); // [ 'Ada' ] [ undefined ]
+      choices:
+        options:
+          A: Read `r.value.message`, since `allSettled` stores either outcome under `value`
+          B: Read `r.message`, since each rejected entry is the `Error` object itself
+          C: Wrap the call in `try/catch`, since `allSettled` rejects once any row fails
+          D: Read `r.reason.message`, since a rejected entry carries the error as `reason`
+      answer:
+        key: D
+      reveal:
+        why: "`Promise.allSettled` always fulfills, with one object per input: `{ status: 'fulfilled', value }` or `{ status: 'rejected', reason }`. There is no `error` property, so `r.error?.message` is `undefined`; the rejection's `Error` sits in `reason`."
+        why_not:
+          - type: ul
+            items:
+              - A) `value` is present only on fulfilled entries; rejected ones carry `reason`.
+              - B) Each entry is a wrapper object with `status`, not the bare reason.
+              - C) `allSettled` never rejects because an input rejected; it waits for all and reports each outcome.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              [ 'Ada' ] [ undefined ]
+              { status: 'rejected', reason: Error: row 2: email missing ... }
+              fixed: [ 'row 2: email missing' ]
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`). `importRow` rejects for rows without an email; the second line is `console.log(results[1])` with the stack trimmed.
+  - op: put
+    id: typescript-L2-06-promise-chaining-and-combinators-q09
+    base: new
+    question:
+      id: typescript-L2-06-promise-chaining-and-combinators-q09
+      lesson_id: typescript-L2-06-promise-chaining-and-combinators
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - promise-any
+        - mirror-fallback
+        - cdn
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise/any
+      last_verified: '2026-10-24'
+      stem: A download helper calls `Promise.any` on three CDN mirrors so the first success wins. All three mirrors are down. What does its `catch` receive?
+      choices:
+        options:
+          A: An `AggregateError` whose `errors` array holds the three reasons in input order
+          B: The reason of whichever mirror failed first, as soon as that mirror fails
+          C: The reason of whichever mirror failed last, once every mirror has failed
+          D: Nothing, since `Promise.any` stays pending until one of its inputs fulfills
+      answer:
+        key: A
+      reveal:
+        why: '`Promise.any` fulfills with the first fulfilment and rejects only when every input has rejected, with an `AggregateError` whose `errors` array lists the reasons in the order the promises were passed, not the order they failed. Log `err.errors`, not just `err.message`, which is the generic `All promises were rejected`.'
+        why_not:
+          - type: ul
+            items:
+              - B) Describes `Promise.all` (or `race`); `any` ignores rejections while another input may still fulfill.
+              - C) Expects `any` to forward a single reason; it collects all of them into one `AggregateError`.
+              - D) Holds only while an input is pending; once all reject, `any` rejects.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              AggregateError All promises were rejected
+              [ 'eu down', 'us down', 'ap down' ]
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`). The mirrors rejected in the order us, ap, eu.
+  - op: put
+    id: typescript-L2-06-promise-chaining-and-combinators-q10
+    base: new
+    question:
+      id: typescript-L2-06-promise-chaining-and-combinators-q10
+      lesson_id: typescript-L2-06-promise-chaining-and-combinators
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - promise-race
+        - timeout-helper
+        - process-exit
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise/race
+      last_verified: '2026-10-24'
+      stem: A deploy script prints `status green` after 0.1 s, yet the process takes 5 s to exit, holding up the pipeline. Which change fixes `withTimeout`?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const t0 = Date.now();
+              process.on('exit', () => console.log(`exit after ${((Date.now() - t0) / 1000).toFixed(1)}s`));
+              const fetchStatus = () => new Promise((r) => setTimeout(() => r('green'), 100)); // stands in for the status call
+
+              function withTimeout(promise, ms) {
+                const timeout = new Promise((_, reject) => {
+                  setTimeout(() => reject(new Error('timed out')), ms);
+                });
+                return Promise.race([promise, timeout]);
+              }
+
+              console.log('status', await withTimeout(fetchStatus(), 5_000));
+          - type: code
+            lang:
+            text: |-
+              status green
+              exit after 5.0s
+      choices:
+        options:
+          A: Swap `race` for `Promise.any`, which drops the loser once an input fulfills
+          B: Keep the timer id and run `clearTimeout(id)` in a `finally` on the race
+          C: Add `.catch(() => {})` to `timeout` so its later rejection stays handled
+          D: Resolve `timeout` instead of rejecting it, so `race` can settle at once
+      answer:
+        key: B
+      reveal:
+        why: 'Settling a race does not cancel the losers: the `setTimeout` inside `timeout` stays scheduled, and a pending timer keeps the Node process alive until it fires. Clearing it once the race settles, `Promise.race([...]).finally(() => clearTimeout(id))`, lets the process exit at 0.1 s.'
+        why_not:
+          - type: ul
+            items:
+              - A) `Promise.any` does not cancel losers either; the rerun with `any` also exits after 5.0 s.
+              - C) No unhandled rejection occurs, because `race` subscribes to the timeout; the delay is the live timer.
+              - D) The race already settled at 0.1 s; what keeps the process alive is the scheduled timer, whatever it would do.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              $ node q10.mjs
+              status green
+              exit after 5.0s
+              $ node q10-fixed.mjs
+              status green
+              exit after 0.1s
+              $ node q10-any.mjs
+              status green
+              any: exit after 5.0s
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`). `q10-fixed.mjs` keeps the timer id and calls `clearTimeout(id)` in `finally`; `q10-any.mjs` uses `Promise.any`.
+  - op: put
+    id: typescript-L2-06-promise-chaining-and-combinators-q11
+    base: new
+    question:
+      id: typescript-L2-06-promise-chaining-and-combinators-q11
+      lesson_id: typescript-L2-06-promise-chaining-and-combinators
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - resolve-function
+        - cache-wrapper
+        - nested-promise
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise/Promise
+      last_verified: '2026-10-24'
+      stem: A cache helper wraps the refresh call in `new Promise` and passes its result to `resolve`. A reviewer asks what callers see when the refresh rejects. What does this print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const fetchFresh = () => Promise.reject(new Error('stale token')); // stands in for the refresh call
+
+              const cached = new Promise((resolve) => {
+                resolve(fetchFresh());
+              });
+
+              cached.then(
+                (value) => console.log('value', value),
+                (err) => console.log('error', err.message),
+              );
+      choices:
+        options:
+          A: '`value Promise { <rejected> ... }`, since `resolve` stores what it is given'
+          B: '`value undefined`, since a rejected promise resolves the outer one empty'
+          C: '`error stale token`, since resolving with a promise adopts its outcome'
+          D: Nothing, since the outer promise stays pending once given a rejection
+      answer:
+        key: C
+      reveal:
+        why: 'Passing a promise (or any thenable) to `resolve` locks the outer promise in to that promise: it settles the same way, with the same value or reason. `fetchFresh()` rejects, so `cached` rejects with `stale token` and the second handler runs. That is why `resolve` and `then` never hand you a promise as a value.'
+        why_not:
+          - type: ul
+            items:
+              - A) Treats `resolve` like storing a value; promises and thenables are unwrapped, never delivered as values.
+              - B) Expects a rejection to fade into an empty fulfilment; the outer promise takes the inner one's rejection.
+              - D) Expects a rejected inner promise to stall the outer one; it settles as soon as the inner one does.
+        verified_output:
+          - type: code
+            lang:
+            text: error stale token
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-06-promise-chaining-and-combinators-q12
+    base: new
+    question:
+      id: typescript-L2-06-promise-chaining-and-combinators-q12
+      lesson_id: typescript-L2-06-promise-chaining-and-combinators
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - promise-then
+        - on-rejected
+        - api-change
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise/then
+      last_verified: '2026-10-24'
+      stem: After an API change drops `profile` from the user payload, the page below loads a user. What happens?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const loadUser = async () => ({ id: 3 });                      // the API dropped `profile`
+              const render = (name) => console.log('render', name);
+              const showError = (err) => console.log('showError:', err.message);
+
+              loadUser().then(
+                (user) => render(user.profile.name),
+                (err) => showError(err),
+              );
+      choices:
+        options:
+          A: "`showError` receives the `TypeError`, since the second argument handles the chain's errors"
+          B: The `TypeError` is thrown synchronously out of the `.then(...)` call on this line
+          C: '`render` logs `undefined` and the chain fulfills, since `then` absorbs handler errors'
+          D: The `TypeError` rejects the promise that `then` returns, and `showError` is not called
+      answer:
+        key: D
+      reveal:
+        why: The second argument to `then` handles only a rejection of the promise `then` is called on; an error thrown by the first handler rejects the new promise that `then` returns. Nothing handles that one, so it surfaces as an unhandled rejection. `.then(onOk).catch(onErr)` covers both the load and the render.
+        why_not:
+          - type: ul
+            items:
+              - A) `onRejected` sees only `loadUser()`'s rejection; it cannot catch errors thrown by its sibling handler.
+              - B) Handlers run later from the job queue, so their throws reject a promise instead of escaping the call.
+              - C) `user.profile.name` throws before `render` runs, and a throwing handler rejects the next promise rather than fulfilling it.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              TypeError: Cannot read properties of undefined (reading 'name')
+                  at file:///w/q12.mjs:6:33
+
+              Node.js v26.12.1
+              [exit 1]
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`). `showError:` is never printed.

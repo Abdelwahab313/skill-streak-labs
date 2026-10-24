@@ -1,0 +1,645 @@
+id: cs-20261024-2100-typescript-l2-02-closures
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L2-02-closures (js-semantics)'
+created: '2026-10-24T21:00:50Z'
+entries:
+  - op: lesson
+    id: typescript-L2-02-closures
+    base: new
+    lesson:
+      id: typescript-L2-02-closures
+      track: typescript
+      domain: js-semantics
+      level: L2
+      title: Closures and what they capture
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L2-02-closures-q01
+    base: new
+    question:
+      id: typescript-L2-02-closures-q01
+      lesson_id: typescript-L2-02-closures
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - closures
+        - feature-flags
+        - template-literals
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures
+      last_verified: '2026-10-25'
+      stem: A feature flag swaps `apiBase` from staging to production after the module has built `userUrl`. What do the two log lines print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              let apiBase = 'https://stg.example';
+              const userUrl = (id) => `${apiBase}/users/${id}`;
+
+              console.log(userUrl(7));
+              apiBase = 'https://api.example';   // the feature flag flips after startup
+              console.log(userUrl(7));
+      choices:
+        options:
+          A: '`https://stg.example/users/7`, then `https://stg.example/users/7`'
+          B: '`https://stg.example/users/7`, then `https://api.example/users/7`'
+          C: '`https://api.example/users/7`, then `https://api.example/users/7`'
+          D: '`https://stg.example/users/7`, then `undefined/users/7`'
+      answer:
+        key: B
+      reveal:
+        why: A closure keeps a reference to the variable, not a copy of its value, so `userUrl` reads `apiBase` from its enclosing scope each time it runs. The first call sees the staging base; the assignment then changes that one `apiBase` binding, and the second call reads the new value.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects the closure to snapshot values when it is created; it holds the binding, so a later assignment shows through.
+              - C) Overgeneralises the loop bug where every callback sees the final value; that happens only when the callbacks run after the last assignment, and the first call here runs before it.
+              - D) Treats the assignment as creating a new variable; `apiBase = …` writes to the same binding the closure references.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              https://stg.example/users/7
+              https://api.example/users/7
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-02-closures-q02
+    base: new
+    question:
+      id: typescript-L2-02-closures-q02
+      lesson_id: typescript-L2-02-closures
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - closures
+        - polling
+        - object-references
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures
+      last_verified: '2026-10-25'
+      stem: The settings page replaces `settings` with a new object when an admin saves, and the heartbeat poller is expected to follow it. What breaks?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              let settings = { endpoint: '/v1/heartbeat' };
+
+              function startPolling(cfg) {
+                return setInterval(() => send(cfg.endpoint), 100);
+              }
+
+              startPolling(settings);
+              settings = { endpoint: '/v2/heartbeat' };   // the settings page saves
+      choices:
+        options:
+          A: The poller switches to `/v2/heartbeat`, since the callback reads `settings` on each tick
+          B: The poller stops after the save, since the first settings object gets garbage collected
+          C: The poller keeps calling `/v1/heartbeat`, since `cfg` still holds the first object
+          D: The poller throws a `TypeError` on the next tick, since `cfg` points at a replaced object
+      answer:
+        key: C
+      reveal:
+        why: The callback closes over `cfg`, the parameter of that one `startPolling` call, and `cfg` was bound once to the first object. Assigning a new object to `settings` rebinds a different variable, so every tick still reads `/v1/heartbeat`. Mutate the shared object (`settings.endpoint = …`) or let the callback read `settings` itself.
+        why_not:
+          - type: ul
+            items:
+              - A) Confuses the parameter `cfg` with the outer `settings`; the closure reads the variable it names, and `cfg` is never reassigned.
+              - B) The closure keeps the first object reachable, so it is not collected and the interval keeps firing.
+              - D) The first object is unchanged and still valid; from the closure's side nothing was replaced.
+        verified_output:
+          - type: code
+            lang:
+            text: "[ '/v1/heartbeat', '/v1/heartbeat', '/v1/heartbeat' ]"
+          - type: p
+            text: node:26, v26.12.1; `send` pushes each URL into an array, and the interval is cleared after 350 ms and the array printed.
+  - op: put
+    id: typescript-L2-02-closures-q03
+    base: new
+    question:
+      id: typescript-L2-02-closures-q03
+      lesson_id: typescript-L2-02-closures
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - closures
+        - function-factories
+        - counters
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures
+      last_verified: '2026-10-25'
+      stem: Each API route gets its own hit counter from `makeCounter`. What does the last line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function makeCounter() {
+                let count = 0;
+                return () => ++count;
+              }
+
+              const hitsLogin = makeCounter();
+              const hitsSearch = makeCounter();
+              hitsLogin(); hitsLogin(); hitsSearch();
+              console.log(hitsLogin(), hitsSearch(), hitsLogin.count);
+      choices:
+        options:
+          A: '`3 2 undefined`'
+          B: '`4 4 undefined`'
+          C: '`3 2 3`'
+          D: '`1 1 undefined`'
+      answer:
+        key: A
+      reveal:
+        why: Each call to `makeCounter` runs its body again and creates a new `count`, and the returned arrow closes over that one. The two counters therefore count separately, and `count` is a local variable, not a property of the returned function, so `hitsLogin.count` is `undefined`.
+        why_not:
+          - type: ul
+            items:
+              - B) Assumes one `count` shared by every counter; each `makeCounter()` call creates its own.
+              - C) Expects the closure variable to appear as a property of the function; only code inside the closure can read `count`.
+              - D) Expects `count` to reset on each call of the counter; it is created once per `makeCounter` call and kept between calls.
+        verified_output:
+          - type: code
+            lang:
+            text: 3 2 undefined
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-02-closures-q04
+    base: new
+    question:
+      id: typescript-L2-02-closures-q04
+      lesson_id: typescript-L2-02-closures
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - memoization
+        - cache-keys
+        - pricing
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures
+      last_verified: '2026-10-25'
+      stem: 'Bug report: the product page still shows `100.00 USD` after the shopper switches to EUR, as the run of the memoized `price` below shows. What is the defect?'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function memoize(fn) {
+                const cache = new Map();
+                return (...args) => {
+                  const key = args[0];
+                  if (!cache.has(key)) cache.set(key, fn(...args));
+                  return cache.get(key);
+                };
+              }
+
+              const rates = { USD: 1, EUR: 0.92 };
+              const price = memoize((sku, currency) => `${(100 * rates[currency]).toFixed(2)} ${currency}`);
+
+              console.log(price('A1', 'USD'));
+              console.log(price('A1', 'EUR'));
+          - type: code
+            lang:
+            text: |-
+              100.00 USD
+              100.00 USD
+      choices:
+        options:
+          A: The arrow creates a new `cache` on every call, so no result is ever reused
+          B: The closure copied `cache` when `memoize` returned, so `cache.set` writes are lost
+          C: '`fn(...args)` drops the second argument, so `price` falls back to the USD rate'
+          D: The cache key is only `args[0]`, so the EUR call reuses the cached USD result
+      answer:
+        key: D
+      reveal:
+        why: "`cache` is created once per `memoize` call and shared by every call of `price`, which is intended; the defect is the key. Only `args[0]`, the SKU, goes into it, so `('A1', 'EUR')` finds the entry stored for `('A1', 'USD')` and `fn` never runs for EUR. Key on every argument that changes the result, for example `JSON.stringify(args)`."
+        why_not:
+          - type: ul
+            items:
+              - A) `cache` is declared in `memoize`, outside the returned arrow, so it is created once and reused; a cache rebuilt per call would print `92.00 EUR`.
+              - B) A closure holds the `Map` itself, not a copy, so `set` and `has` act on the same object.
+              - C) Spread passes every argument through; `fn` would receive `'EUR'`, but the cache hit means it is never called.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              100.00 USD
+              100.00 USD
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-02-closures-q05
+    base: new
+    question:
+      id: typescript-L2-02-closures-q05
+      lesson_id: typescript-L2-02-closures
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - iife
+        - global-scope
+        - legacy-scripts
+      source: https://developer.mozilla.org/en-US/docs/Glossary/IIFE
+      last_verified: '2026-10-25'
+      stem: Two legacy `<script>` files each declare a top-level `var config`, and the billing widget starts calling the search API once the search file loads. Why does wrapping each file in `(function () { … })();` fix it?
+      choices:
+        options:
+          A: The wrapper delays each file until `DOMContentLoaded`, so the scripts stop racing
+          B: '`var config` becomes local to each function, so the files stop sharing one global'
+          C: The wrapper switches each file to strict mode, which rejects a second `var config`
+          D: The wrapper freezes the variables declared inside it, so `config` cannot be reassigned
+      answer:
+        key: B
+      reveal:
+        why: In a classic script a top-level `var` is a property of the global object, so the second file's `var config` overwrites the first and the billing code reads `/search`. Inside a function, `var` is scoped to that function, so the immediately invoked wrapper gives each file its own `config` and the billing closure keeps the billing one.
+        why_not:
+          - type: ul
+            items:
+              - A) An IIFE runs as soon as the script reaches it; waiting for the DOM takes `defer` or an event listener.
+              - C) Only a `'use strict'` directive switches modes, and strict mode still allows redeclaring a `var`.
+              - D) Nothing is frozen; code inside the function can still reassign `config`, but other files can no longer reach it.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              plain scripts: /search
+              wrapped in IIFEs: /billing undefined
+              strict var redeclare ok: 2
+          - type: p
+            text: node:26, v26.12.1; each file runs as a sloppy classic script through `vm.runInContext` in a fresh global per scenario, and the last line comes from a strict CommonJS file declaring `var config` twice.
+  - op: put
+    id: typescript-L2-02-closures-q06
+    base: new
+    question:
+      id: typescript-L2-02-closures-q06
+      lesson_id: typescript-L2-02-closures
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - partial-application
+        - closures
+        - logging
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures
+      last_verified: '2026-10-25'
+      stem: The logging module builds one logger per subsystem from `tagLogger`. Fill the blank so the database code logs `[db] pool ready`.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const tagLogger = (tag) => (msg) => console.log(`[${tag}] ${msg}`);
+              const dbLog = ____;
+              dbLog('pool ready');   // [db] pool ready
+      answer:
+        accepted:
+          - tagLogger('db')
+          - tagLogger("db")
+          - tagLogger(`db`)
+        text: "`tagLogger('db')`"
+      reveal:
+        why: "`tagLogger` takes the tag and returns a new function that closes over it, so one call with `'db'` gives a logger with the tag fixed and `msg` still open. Assigning `tagLogger` itself would make `dbLog('pool ready')` return a logger tagged `pool ready` and print nothing."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              [db] pool ready
+              with dbLog = tagLogger:
+              returned: function
+              [pool ready] x
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-02-closures-q07
+    base: new
+    question:
+      id: typescript-L2-02-closures-q07
+      lesson_id: typescript-L2-02-closures
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - closures
+        - loops
+        - let-bindings
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for
+      last_verified: '2026-10-25'
+      stem: A refactor turned `for (let i = 0; i < 3; i++)` into the `while` loop below so code after the loop can read `i`. What does the last line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const handlers = [];
+              let i = 0;
+              while (i < 3) {
+                handlers.push(() => i);
+                i++;
+              }
+              console.log(handlers.map((h) => h()).join(' '));
+      choices:
+        options:
+          A: '`0 1 2`'
+          B: '`1 2 3`'
+          C: '`3 3 3`'
+          D: '`2 2 2`'
+      answer:
+        key: C
+      reveal:
+        why: All three arrows close over the same `i`, declared once with `let` above the loop, and they read it only when `map` calls them, after the loop has left `i` at `3`. Only a `for` loop whose header declares the `let` creates a fresh binding for each iteration and copies the value into it.
+        why_not:
+          - type: ul
+            items:
+              - A) Carries over the `for (let …)` behaviour; a `while` loop has no per-iteration step, and this `i` is declared once outside it.
+              - B) Assumes each arrow captures `i` just after the `i++` that follows it; arrows read `i` when called, and by then the loop is over.
+              - D) Expects the last value the loop body saw; the final `i++` runs before the exit test, which leaves `i` at `3`.
+        verified_output:
+          - type: code
+            lang:
+            text: 3 3 3
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-02-closures-q08
+    base: new
+    question:
+      id: typescript-L2-02-closures-q08
+      lesson_id: typescript-L2-02-closures
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - closures
+        - event-listeners
+        - memory
+      source: https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener
+      last_verified: '2026-10-25'
+      stem: The dashboard calls `openReport` each time a user opens a report, and memory climbs with every report opened. What breaks?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              function openReport(report) {                 // report.rows holds ~200k rows
+                const button = document.getElementById('export');
+                button.addEventListener('click', () => exportCsv(report.title));
+              }
+      choices:
+        options:
+          A: Every opened report stays in memory, since each listener's closure keeps its `report` reachable
+          B: Only the latest report stays in memory, since `addEventListener` replaces the previous listener
+          C: Each report is freed when `openReport` returns, since parameters end along with their call
+          D: Each report stays only until the first click, since a listener releases its closure once it runs
+      answer:
+        key: A
+      reveal:
+        why: A listener added with `addEventListener` stays on the button until it is removed, and an inline arrow is a new function each time, so every call adds one more. Each arrow closes over its own `report`, and a reachable closure keeps that whole object reachable, rows included, so none of them can be collected. Register one listener that reads the current report, or remove the old one first.
+        why_not:
+          - type: ul
+            items:
+              - B) `addEventListener` appends; it skips only the same function object, and each arrow is new. Assigning `onclick` is what replaces.
+              - C) A parameter outlives its call when a closure references it; reachability, not the end of the call, decides when memory is freed.
+              - D) Running a listener does not remove it; `removeEventListener`, the `once` option or an `AbortSignal` does.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              reports still reachable: 3
+              export Q1
+              export Q2
+              export Q3
+          - type: p
+            text: node:26, v26.12.1 with `--expose-gc`; a Node `EventTarget` stands in for the button, three reports are opened, `gc()` runs, `WeakRef`s count the reports still alive, then one click is dispatched.
+  - op: put
+    id: typescript-L2-02-closures-q09
+    base: new
+    question:
+      id: typescript-L2-02-closures-q09
+      lesson_id: typescript-L2-02-closures
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - module-pattern
+        - closures
+        - object-properties
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures
+      last_verified: '2026-10-25'
+      stem: A teammate's PR resets the cart by assigning `cart.total = 0`. What does the last line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const cart = (() => {
+                let total = 0;
+                return {
+                  add(price) { total += price; },
+                  getTotal() { return total; },
+                };
+              })();
+
+              cart.add(30); cart.add(12);
+              cart.total = 0;                  // the "reset" in the teammate's PR
+              console.log(cart.getTotal(), cart.total);
+      choices:
+        options:
+          A: '`0 0`'
+          B: '`42 undefined`'
+          C: '`0 undefined`'
+          D: '`42 0`'
+      answer:
+        key: D
+      reveal:
+        why: '`total` is a variable inside the IIFE that `add` and `getTotal` close over; the returned object has no `total` property. `cart.total = 0` creates a new, unrelated property, so `getTotal()` still reads `42` while `cart.total` reads the new `0`. Resetting needs a method inside the closure, such as `reset() { total = 0; }`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Assumes the property and the closure variable are the same thing; they only share a name.
+              - B) Expects the assignment to be ignored; an ordinary object accepts new properties unless it is frozen, sealed or non-extensible.
+              - "C) Half of each: the assignment does create `cart.total`, and it leaves the closure's `total` untouched."
+        verified_output:
+          - type: code
+            lang:
+            text: 42 0
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-02-closures-q10
+    base: new
+    question:
+      id: typescript-L2-02-closures-q10
+      lesson_id: typescript-L2-02-closures
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - memoization
+        - promises
+        - caching
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise
+      last_verified: '2026-10-25'
+      stem: "`getRate` memoizes an async exchange-rate lookup, and during a deploy the rate service drops the connection of the first `getRate('EUR')` call. What breaks?"
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              function memoize(fn) {
+                const cache = new Map();
+                return (key) => {
+                  if (!cache.has(key)) cache.set(key, fn(key));
+                  return cache.get(key);
+                };
+              }
+
+              const getRate = memoize(fetchRate);   // async (currency) => rate from the rate service
+      choices:
+        options:
+          A: Nothing lasting; the failed call rejects once and the next call fetches the rate again
+          B: Every later `getRate('EUR')` rejects with that error, since the cache holds the promise
+          C: Later EUR calls resolve to `undefined`, since a rejected promise is dropped from the `Map`
+          D: Every later call throws synchronously, since the cache rethrows the stored rejection
+      answer:
+        key: B
+      reveal:
+        why: "The cache stores whatever `fn(key)` returns, and for an async function that is a promise, stored before it settles. When that fetch rejects, the `Map` still holds the rejected promise, and a settled promise stays settled, so every later `await getRate('EUR')` rejects with the same error and no new fetch is made. Drop the entry on failure: `p.catch(() => cache.delete(key))`."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects the memoizer to skip failures; this one caches the promise before the outcome is known.
+              - C) A `Map` keeps an entry until `delete` is called; a rejection changes the promise, not the map.
+              - D) `getRate` returns the stored promise without throwing; the rejection surfaces asynchronously at `await`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              1 rejected: ECONNRESET
+              2 rejected: ECONNRESET
+              3 rejected: ECONNRESET
+              fetches: 1
+          - type: p
+            text: node:26, v26.12.1; `fetchRate` is an async stub that rejects with `ECONNRESET` on its first call and returns `0.92` afterwards, and `getRate('EUR')` is awaited three times.
+  - op: put
+    id: typescript-L2-02-closures-q11
+    base: new
+    question:
+      id: typescript-L2-02-closures-q11
+      lesson_id: typescript-L2-02-closures
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - lexical-scope
+        - closures
+        - shadowing
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures
+      last_verified: '2026-10-25'
+      stem:
+        - type: p
+          text: A teammate expects `handleRequest` to log at debug level because it declares its own `level`. What does the last line print?
+        - type: code
+          lang: js
+          text: |-
+            const level = 'info';
+            function log(msg) { return `${level}: ${msg}`; }
+
+            function handleRequest() {
+              const level = 'debug';
+              return log('cache miss');
+            }
+            console.log(handleRequest());
+      choices:
+        options:
+          A: '`debug: cache miss`, since `log` reads `level` from the function that called it'
+          B: '`undefined: cache miss`, since `log` has no `level` of its own to read'
+          C: '`info: cache miss`, since `log` reads `level` from where it was defined'
+          D: a `SyntaxError`, since `handleRequest` redeclares a `const` named `level`
+      answer:
+        key: C
+      reveal:
+        why: "JavaScript scope is lexical: a function resolves a free variable through the scopes around where it is written, not through its caller. `log` is written at the top level, so its `level` is the module's `'info'`; the `level` inside `handleRequest` is a separate binding only that function sees. Pass the level as an argument when the caller should choose it."
+        why_not:
+          - type: ul
+            items:
+              - A) Describes dynamic scoping, as in Bash functions; JavaScript resolves names where the function is defined.
+              - B) `log` has no local `level`, so the lookup continues outward and finds the module's.
+              - D) A function body is a new scope, and a `const` there may shadow an outer one; only a second declaration in the same scope is an error.
+        verified_output:
+          - type: code
+            lang:
+            text: 'info: cache miss'
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-02-closures-q12
+    base: new
+    question:
+      id: typescript-L2-02-closures-q12
+      lesson_id: typescript-L2-02-closures
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - once-helper
+        - closures
+        - initialization
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures
+      last_verified: '2026-10-25'
+      stem: Analytics initialises twice on pages that call `init()` from two places, although `init` is wrapped in `once`, as the run below shows. What is the defect?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              let inits = 0;
+              const initAnalytics = () => { inits++; return 'ready'; };
+
+              function once(fn) {
+                let result;
+                return (...args) => {
+                  let done = false;
+                  if (!done) { done = true; result = fn(...args); }
+                  return result;
+                };
+              }
+
+              const init = once(initAnalytics);
+              init(); init();
+              console.log('inits:', inits);
+          - type: code
+            lang:
+            text: 'inits: 2'
+      choices:
+        options:
+          A: '`done` is declared inside the returned arrow, so each call starts with a fresh `false`'
+          B: '`result` is declared outside the arrow, so the second call overwrites the first result'
+          C: The second `init()` runs while the first is still inside `fn`, so both see `done` unset
+          D: An arrow function cannot assign to a `let` outside it, so `done = true` is discarded
+      answer:
+        key: A
+      reveal:
+        why: "A `once` helper works because its flag lives in the closure that every call shares. Here `let done = false` runs at the start of each call of the returned arrow, so every call sees `false` and calls `initAnalytics` again. Move `let done = false` up beside `result`, into `once`'s own scope; that version prints `inits: 1`."
+        why_not:
+          - type: ul
+            items:
+              - B) Sharing `result` is intended, since later calls should return the first result; it is the per-call flag that lets `fn` run again.
+              - C) JavaScript runs each call to completion on one thread; the second `init()` starts only after the first has returned.
+              - D) Closures can assign to outer `let` variables, as `result = fn(...args)` does; `done` is simply a new local on every call.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              inits: 2
+              with `let done = false` moved into once:
+              inits: 1
+          - type: p
+            text: node:26, v26.12.1.

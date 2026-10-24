@@ -1,0 +1,626 @@
+id: cs-20261024-2102-typescript-l1-02-scope
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L1-02-scope-hoisting-tdz (js-semantics)'
+created: '2026-10-24T21:02:12Z'
+entries:
+  - op: lesson
+    id: typescript-L1-02-scope-hoisting-tdz
+    base: new
+    lesson:
+      id: typescript-L1-02-scope-hoisting-tdz
+      track: typescript
+      domain: js-semantics
+      level: L1
+      title: Scope, hoisting and the temporal dead zone
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L1-02-scope-hoisting-tdz-q01
+    base: new
+    question:
+      id: typescript-L1-02-scope-hoisting-tdz-q01
+      lesson_id: typescript-L1-02-scope-hoisting-tdz
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - hoisting
+        - var
+        - let
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let#temporal_dead_zone_tdz
+      last_verified: '2026-10-24'
+      stem: While tidying `boot.mjs`, a teammate moved both settings below the log lines that read them. What does the module print when it starts?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              console.log(retries);
+              var retries = 3;
+              console.log(timeout);
+              let timeout = 500;
+      choices:
+        options:
+          A: '`undefined`, then a `ReferenceError` for `timeout`'
+          B: '`3`, then `500`, as declarations move up with values'
+          C: a `ReferenceError` for `retries` before any output
+          D: '`undefined`, then `undefined` for `timeout` too'
+      answer:
+        key: A
+      reveal:
+        why: '`var` declarations are processed before any code runs, but only the declaration moves: `retries` exists and holds `undefined` until its assignment line. `let timeout` is known to the scope as well, yet it sits in the temporal dead zone until its declaration is evaluated, and reading it there throws `ReferenceError`.'
+        why_not:
+          - type: ul
+            items:
+              - B) Hoisting moves the declaration only; an initializer runs where it is written.
+              - C) `var` names are created when the scope starts, so reading `retries` early gives `undefined`, not an error.
+              - D) Treats `let` like `var`; a `let` binding has no value at all before its line, so reading it throws.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              undefined
+              file:///w/q01.mjs:3
+              console.log(timeout);
+                          ^
+              ReferenceError: Cannot access 'timeout' before initialization
+          - type: p
+            text: node:26, v26.12.1, run as an ES module; stack frames trimmed.
+  - op: put
+    id: typescript-L1-02-scope-hoisting-tdz-q02
+    base: new
+    question:
+      id: typescript-L1-02-scope-hoisting-tdz-q02
+      lesson_id: typescript-L1-02-scope-hoisting-tdz
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - for-loop
+        - settimeout
+        - var
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for#lexical_declarations_in_the_initialization_block
+      last_verified: '2026-10-24'
+      stem: This retry loop should leave `attempt 1` to `attempt 3` in the staging logs. What do the logs show?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              for (var attempt = 1; attempt <= 3; attempt++) {
+                setTimeout(() => console.log(`attempt ${attempt}`), attempt * 10);
+              }
+      choices:
+        options:
+          A: '`attempt 1`, `attempt 2`, `attempt 3`'
+          B: '`attempt 4` three times'
+          C: '`attempt 3` three times'
+          D: '`attempt 1` three times'
+      answer:
+        key: B
+      reveal:
+        why: '`var` is scoped to the enclosing function or module, not to the loop, so the three arrow functions close over one shared `attempt`. The timers fire after the loop has finished, and the loop stops only once `attempt++` has pushed the value to `4`, so every callback reads `4`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects a fresh binding per iteration; a `for` loop creates one only when its initializer is a `let` declaration.
+              - C) Takes the value from the last pass through the body; the final `attempt++` runs before the `attempt <= 3` check fails, leaving `4`.
+              - D) Assumes a callback copies the value when it is created; a closure reads the variable when it runs.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              attempt 4
+              attempt 4
+              attempt 4
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L1-02-scope-hoisting-tdz-q03
+    base: new
+    question:
+      id: typescript-L1-02-scope-hoisting-tdz-q03
+      lesson_id: typescript-L1-02-scope-hoisting-tdz
+      format: fill-blank
+      status: verified
+      difficulty: 1
+      tags:
+        - for-loop
+        - settimeout
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for#lexical_declarations_in_the_initialization_block
+      last_verified: '2026-10-24'
+      stem: Change one keyword in the retry loop so the staging logs show `attempt 1`, `attempt 2` and `attempt 3`.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              for (____ attempt = 1; attempt <= 3; attempt++) {
+                setTimeout(() => console.log(`attempt ${attempt}`), attempt * 10);
+              }
+      answer:
+        accepted:
+          - let
+        text: '`let`'
+      reveal:
+        why: 'When the initializer is a `let` declaration, the `for` loop creates a new binding for every iteration and copies the previous value into it before `attempt++` runs, so each arrow function keeps its own `attempt`. `const` fails on the first `attempt++` with `TypeError: Assignment to constant variable.`'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              with let:
+              attempt 1
+              attempt 2
+              attempt 3
+              with const:
+              TypeError: Assignment to constant variable.
+          - type: p
+            text: node:26, v26.12.1; stack frames trimmed.
+  - op: put
+    id: typescript-L1-02-scope-hoisting-tdz-q04
+    base: new
+    question:
+      id: typescript-L1-02-scope-hoisting-tdz-q04
+      lesson_id: typescript-L1-02-scope-hoisting-tdz
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - shadowing
+        - const
+        - block-scope
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let#tdz_combined_with_lexical_scoping
+      last_verified: '2026-10-24'
+      stem: "Since the EU surcharge line was added, `priceWithTax(100, 'EU')` throws `ReferenceError: Cannot access 'rate' before initialization`. What is the bug?"
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const rate = 0.2;
+
+              function priceWithTax(net, region) {
+                if (region === 'EU') {
+                  const rate = rate + 0.01; // EU surcharge
+                  return net * (1 + rate);
+                }
+                return net * (1 + rate);
+              }
+
+              console.log(priceWithTax(100, 'EU'));
+      choices:
+        options:
+          A: A module-level `const` stays unreadable inside functions until the module finishes loading
+          B: A `const` cannot be declared inside an `if` block, so the engine rejects the inner `rate`
+          C: The inner `const rate` covers its whole block, so `rate + 0.01` reads it before it is set
+          D: The inner `const rate` reassigns the outer constant, which a `const` binding forbids
+      answer:
+        key: C
+      reveal:
+        why: A `let` or `const` declaration is in scope for its entire block, so inside the `if` the name `rate` means the inner binding from the opening brace on. The initializer `rate + 0.01` runs while that binding is still in its temporal dead zone, hence the `ReferenceError`. Use another name, such as `const euRate = rate + 0.01`.
+        why_not:
+          - type: ul
+            items:
+              - A) Functions read module-level bindings that are already initialized; `rate` is set before `priceWithTax` is called.
+              - B) A block-level `const` is legal; a misplaced declaration would be a `SyntaxError` at load time, not a `ReferenceError` on the call.
+              - D) A declaration in an inner block creates a new binding that shadows the outer one; it does not assign to it, and assigning to a `const` would be a `TypeError`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              file:///w/q04.mjs:5
+                  const rate = rate + 0.01; // EU surcharge
+                               ^
+              ReferenceError: Cannot access 'rate' before initialization
+          - type: p
+            text: node:26, v26.12.1; stack frames trimmed.
+  - op: put
+    id: typescript-L1-02-scope-hoisting-tdz-q05
+    base: new
+    question:
+      id: typescript-L1-02-scope-hoisting-tdz-q05
+      lesson_id: typescript-L1-02-scope-hoisting-tdz
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - typeof
+        - let
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let#temporal_dead_zone_tdz
+      last_verified: '2026-10-24'
+      stem: '`flagStatus()` relies on `typeof` to stay safe before the flags load. What does this module print?'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function flagStatus() {
+                if (typeof flags === 'undefined') return 'no flags';
+                return 'flags loaded';
+              }
+
+              console.log(flagStatus());
+              let flags = { beta: true };
+      choices:
+        options:
+          A: '`no flags`'
+          B: '`flags loaded`'
+          C: a `ReferenceError` for `flags`
+          D: a `SyntaxError` before anything runs
+      answer:
+        key: C
+      reveal:
+        why: "`typeof` gives `'undefined'` for a name that is declared nowhere, but `flags` is declared in this module with `let`, and the call runs before that line. Reading a `let` binding in its temporal dead zone throws, even through `typeof`. Declare `flags` before the first call, or initialize it to `null` at the top."
+        why_not:
+          - type: ul
+            items:
+              - A) Holds for an undeclared name, as the second run shows; a declared `let` still in its dead zone throws instead.
+              - B) The object is assigned only when the `let` line runs, which is after the call.
+              - D) The module parses fine; use before declaration is detected only when the line runs, as a `ReferenceError`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              as shown:
+              ReferenceError: Cannot access 'flags' before initialization
+              with the let line deleted:
+              no flags
+          - type: p
+            text: node:26, v26.12.1; stack frames trimmed.
+  - op: put
+    id: typescript-L1-02-scope-hoisting-tdz-q06
+    base: new
+    question:
+      id: typescript-L1-02-scope-hoisting-tdz-q06
+      lesson_id: typescript-L1-02-scope-hoisting-tdz
+      format: mcq
+      status: verified
+      difficulty: 1
+      tags:
+        - const
+        - mutation
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/const#description
+      last_verified: '2026-10-24'
+      stem: 'A PR comment says `const DEFAULTS = { retries: 3, backoff: { ms: 100 } }` stops other modules from changing `DEFAULTS.retries`. What does `const` guarantee here?'
+      choices:
+        options:
+          A: The object and every nested object are frozen, so writes throw a `TypeError`
+          B: Top-level properties are frozen, while `backoff.ms` can still change
+          C: Writes to its properties are ignored outside the module that declared it
+          D: The name cannot be bound to another value; the object stays mutable
+      answer:
+        key: D
+      reveal:
+        why: '`const` makes the binding immutable, not the value: `DEFAULTS = {}` throws `TypeError: Assignment to constant variable.`, while `DEFAULTS.retries = 5` and `DEFAULTS.backoff.ms = 250` both succeed. To stop writes, freeze the object (`Object.freeze`, which is shallow) or export a function that returns a fresh copy.'
+        why_not:
+          - type: ul
+            items:
+              - A) Describes a deep freeze, which `const` does not perform; the run changes both properties.
+              - B) Describes a shallow `Object.freeze`; `const` freezes nothing.
+              - C) Module boundaries do not change property writes; every importer gets the same object and can mutate it.
+        verified_output:
+          - type: code
+            lang: js
+            text: |-
+              const DEFAULTS = { retries: 3, backoff: { ms: 100 } };
+              DEFAULTS.retries = 5;
+              DEFAULTS.backoff.ms = 250;
+              console.log(DEFAULTS);
+              try { DEFAULTS = {}; } catch (e) { console.log(String(e)); }
+          - type: code
+            lang:
+            text: |-
+              { retries: 5, backoff: { ms: 250 } }
+              TypeError: Assignment to constant variable.
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L1-02-scope-hoisting-tdz-q07
+    base: new
+    question:
+      id: typescript-L1-02-scope-hoisting-tdz-q07
+      lesson_id: typescript-L1-02-scope-hoisting-tdz
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - function-declaration
+        - arrow-function
+        - hoisting
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let#temporal_dead_zone_tdz
+      last_verified: '2026-10-24'
+      stem: A refactor turns the bottom-of-file `function formatPrice(cents)` into an arrow assigned to `const`, and the call at the top stays where it is. What happens when the module loads?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              console.log(formatPrice(1999));
+
+              const formatPrice = (cents) => `$${(cents / 100).toFixed(2)}`;
+      choices:
+        options:
+          A: It prints `$19.99`, as an arrow on `const` is hoisted like a declaration
+          B: The first line throws a `ReferenceError` for the uninitialized `formatPrice`
+          C: 'The first line throws `TypeError: formatPrice is not a function`'
+          D: Loading fails with a `SyntaxError`, since the call comes before the `const`
+      answer:
+        key: B
+      reveal:
+        why: "A function declaration is hoisted with its value, which is why the call worked before the refactor. `const formatPrice = …` reserves the name for the whole module but leaves it in its temporal dead zone until that line runs, so line 1 throws `ReferenceError: Cannot access 'formatPrice' before initialization`. Move the call below the definition or keep the `function` declaration."
+        why_not:
+          - type: ul
+            items:
+              - A) A function declaration is hoisted with its value; an arrow is an expression, assigned when its line runs.
+              - 'C) That is the `var` result: a `var` holds `undefined` until assignment, and calling `undefined` is a `TypeError`.'
+              - D) Use before declaration is legal syntax; it fails only when line 1 runs, as a `ReferenceError`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              before, with function formatPrice(cents) { … }:
+              $19.99
+              after:
+              ReferenceError: Cannot access 'formatPrice' before initialization
+          - type: p
+            text: node:26, v26.12.1; stack frames trimmed.
+  - op: put
+    id: typescript-L1-02-scope-hoisting-tdz-q08
+    base: new
+    question:
+      id: typescript-L1-02-scope-hoisting-tdz-q08
+      lesson_id: typescript-L1-02-scope-hoisting-tdz
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - var
+        - function-expression
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/function#hoisting
+      last_verified: '2026-10-24'
+      stem: A legacy widget script calls `init()` at the top and defines it further down with `var`. What does loading it print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              init();
+
+              var init = function () {
+                console.log('ready');
+              };
+      choices:
+        options:
+          A: '`ready`'
+          B: '`ReferenceError: init is not defined`'
+          C: "`ReferenceError: Cannot access 'init' before initialization`"
+          D: '`TypeError: init is not a function`'
+      answer:
+        key: D
+      reveal:
+        why: '`var init` is hoisted and set to `undefined` when the script starts; the function expression is assigned only when its line runs. Line 1 therefore calls `undefined`, which is a `TypeError`. A `function init() {}` declaration would be hoisted with its body and print `ready`.'
+        why_not:
+          - type: ul
+            items:
+              - A) A function declaration would be hoisted with its value; this is a function expression stored in a `var`.
+              - B) That error is for a name declared nowhere; `var init` exists from the start, holding `undefined`.
+              - C) That is the temporal dead zone error of `let`, `const` and `class`; `var` has no dead zone.
+        verified_output:
+          - type: code
+            lang:
+            text: 'TypeError: init is not a function'
+          - type: p
+            text: node:26, v26.12.1, the same line as an ES module (`.mjs`) and as a CommonJS script (`.cjs`); stack frames trimmed.
+  - op: put
+    id: typescript-L1-02-scope-hoisting-tdz-q09
+    base: new
+    question:
+      id: typescript-L1-02-scope-hoisting-tdz-q09
+      lesson_id: typescript-L1-02-scope-hoisting-tdz
+      format: predict-output
+      status: verified
+      difficulty: 1
+      tags:
+        - var
+        - function-scope
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/var#description
+      last_verified: '2026-10-24'
+      stem: In review you spot a helper that returns its loop counter after the loop ends. What does the call print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function findAdmin(users) {
+                for (var i = 0; i < users.length; i++) {
+                  if (users[i].role === 'admin') break;
+                }
+                return i;
+              }
+
+              console.log(findAdmin([{ role: 'dev' }, { role: 'admin' }, { role: 'dev' }]));
+      choices:
+        options:
+          A: '`1`'
+          B: '`ReferenceError: i is not defined`'
+          C: '`undefined`'
+          D: '`3`'
+      answer:
+        key: A
+      reveal:
+        why: '`var` is scoped to the whole function body; a `for` header does not create a scope for it, so `i` is still readable after the loop. The loop breaks while `i` is `1`, the index of the admin, so the function returns `1`. With `let i` in the header, `return i` throws `ReferenceError` instead.'
+        why_not:
+          - type: ul
+            items:
+              - B) That is what `let i` in the header gives; `var` ignores the loop block.
+              - C) `i` keeps the value it had when `break` ran; nothing resets it.
+              - D) Expects the loop to run to the end; `break` stops it at the admin, before `i` reaches `users.length`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              with var:
+              1
+              with let:
+              ReferenceError: i is not defined
+          - type: p
+            text: node:26, v26.12.1; stack frames trimmed.
+  - op: put
+    id: typescript-L1-02-scope-hoisting-tdz-q10
+    base: new
+    question:
+      id: typescript-L1-02-scope-hoisting-tdz-q10
+      lesson_id: typescript-L1-02-scope-hoisting-tdz
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - switch
+        - let
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let#redeclarations
+      last_verified: '2026-10-24'
+      stem: After the `'fail'` case was added, the whole module stops loading and `label('ok')` never runs. What is wrong?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function label(status) {
+                switch (status) {
+                  case 'ok':
+                    let text = 'All good';
+                    return text;
+                  case 'fail':
+                    let text = 'Failed';
+                    return text;
+                }
+              }
+
+              console.log(label('ok'));
+      choices:
+        options:
+          A: '`let` is not allowed directly in a `case` clause; only `var` declarations are'
+          B: All `case` clauses share the `switch` block, so the second `let text` redeclares it
+          C: The `return` after the first `let text` makes the second `case` unreachable code
+          D: The `'fail'` case is missing a `break`, so it falls through into the `'ok'` case
+      answer:
+        key: B
+      reveal:
+        why: "A `switch` has one block for all its `case` clauses, and a `let` cannot be declared twice in one block, so the parser rejects the second `let text` with `SyntaxError: Identifier 'text' has already been declared` before any line runs. Wrap each case body in braces to give it its own block."
+        why_not:
+          - type: ul
+            items:
+              - A) `case` clauses accept `let` and `const`; the failure is the duplicate name, and with braces per case the same declarations load.
+              - C) JavaScript accepts statements after a `return`; unreachable code is not an error.
+              - D) A `return` leaves the `switch`, so nothing falls through, and fall-through would happen at run time rather than stop the module from loading.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              as shown:
+              file:///w/q10.mjs:7
+                    let text = 'Failed';
+                        ^
+              SyntaxError: Identifier 'text' has already been declared
+              with each case wrapped in { }, label('ok'), label('fail'):
+              All good Failed
+          - type: p
+            text: node:26, v26.12.1; stack frames trimmed.
+  - op: put
+    id: typescript-L1-02-scope-hoisting-tdz-q11
+    base: new
+    question:
+      id: typescript-L1-02-scope-hoisting-tdz-q11
+      lesson_id: typescript-L1-02-scope-hoisting-tdz
+      format: predict-output
+      status: verified
+      difficulty: 1
+      tags:
+        - shadowing
+        - block-scope
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let#scoping_rules
+      last_verified: '2026-10-24'
+      stem: A teammate wraps a scratch calculation in a bare block so it cannot touch the running total. What is logged?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              let total = 100;
+              {
+                let total = 0;
+                total += 5;
+              }
+              console.log(total);
+      choices:
+        options:
+          A: '`105`'
+          B: '`5`'
+          C: "`SyntaxError: Identifier 'total' has already been declared`"
+          D: '`100`'
+      answer:
+        key: D
+      reveal:
+        why: A block statement creates a new scope for `let`, so the inner `let total` is a separate binding that shadows the outer one inside the braces. `total += 5` changes the inner binding to `5`, and the outer `total` is still `100` after the block.
+        why_not:
+          - type: ul
+            items:
+              - A) Reads `total += 5` as targeting the outer binding; inside the block the name refers to the inner `let`.
+              - B) Assumes the inner value leaks out of the block; a `let` binding ends at the closing brace.
+              - C) Redeclaration is an error only within the same scope; a nested block may reuse the name.
+        verified_output:
+          - type: code
+            lang:
+            text: '100'
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L1-02-scope-hoisting-tdz-q12
+    base: new
+    question:
+      id: typescript-L1-02-scope-hoisting-tdz-q12
+      lesson_id: typescript-L1-02-scope-hoisting-tdz
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - class
+        - hoisting
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/class#description
+      last_verified: '2026-10-24'
+      stem: A teammate moves `class Cart { items = []; }` below `const cart = new Cart()`, arguing that classes are hoisted like function declarations. What does running the file do?
+      choices:
+        options:
+          A: It works, since class declarations are hoisted with their body
+          B: 'It throws `TypeError: Cart is not a constructor`, since `Cart` is still `undefined`'
+          C: "It throws `ReferenceError: Cannot access 'Cart' before initialization`"
+          D: It works in a CommonJS file but throws once the file is an ES module
+      answer:
+        key: C
+      reveal:
+        why: A class declaration creates its binding for the whole scope but, like `let` and `const`, leaves it in the temporal dead zone until the declaration is evaluated. `new Cart()` on the first line reads it there and throws. A function declaration, by contrast, is hoisted together with its value.
+        why_not:
+          - type: ul
+            items:
+              - A) That is how function declarations behave; classes are treated as not hoisted for exactly this reason.
+              - B) `undefined` before assignment is the `var` behaviour; a class binding has no value at all before its line.
+              - D) The dead zone is the same in both module systems; the CommonJS run throws the same `ReferenceError`.
+        verified_output:
+          - type: code
+            lang: js
+            text: |-
+              const cart = new Cart();
+              console.log(cart.items.length);
+
+              class Cart {
+                items = [];
+              }
+          - type: code
+            lang:
+            text: |-
+              cart.mjs and cart.cjs:
+              ReferenceError: Cannot access 'Cart' before initialization
+          - type: p
+            text: node:26, v26.12.1; stack frames trimmed.

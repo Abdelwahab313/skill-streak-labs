@@ -1,0 +1,609 @@
+id: cs-20261024-2103-typescript-l2-03-params
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L2-03-parameters-rest-spread (js-semantics)'
+created: '2026-10-24T21:03:30Z'
+entries:
+  - op: lesson
+    id: typescript-L2-03-parameters-rest-spread
+    base: new
+    lesson:
+      id: typescript-L2-03-parameters-rest-spread
+      track: typescript
+      domain: js-semantics
+      level: L2
+      title: Default parameters, rest and spread
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L2-03-parameters-rest-spread-q01
+    base: new
+    question:
+      id: typescript-L2-03-parameters-rest-spread-q01
+      lesson_id: typescript-L2-03-parameters-rest-spread
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - parameter-defaults
+        - evaluation-time
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Default_parameters
+      last_verified: '2026-10-24'
+      stem: Porting a Python helper, a reviewer flags `tags = []` as the shared mutable default and asks for a `None`-style sentinel. What do the two calls print in Node?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function addTag(tag, tags = []) {
+                tags.push(tag);
+                return tags;
+              }
+
+              console.log(addTag('urgent'));
+              console.log(addTag('billing'));
+      choices:
+        options:
+          A: "`[ 'urgent' ]` then `[ 'urgent', 'billing' ]`"
+          B: "`[ 'urgent', 'billing' ]` printed for both calls"
+          C: "`[ 'urgent' ]` then `[ 'billing' ]`"
+          D: '`1` then `1`, the lengths `push` returns'
+      answer:
+        key: C
+      reveal:
+        why: A default initializer is evaluated at call time, every time the parameter is `undefined`, so each call without a second argument gets a new empty array. Python evaluates a default once, when the `def` runs, which is why the sentinel idiom exists there; JavaScript needs no sentinel here.
+        why_not:
+          - type: ul
+            items:
+              - "A) Python's rule: one default object built when the function is defined and shared by later calls; JavaScript builds it per call."
+              - B) Browser devtools habit, where an expanded logged array shows its current contents; Node formats the value when `console.log` runs, and each call has its own array anyway.
+              - D) `push` returns the new length, but the function returns `tags`, the array itself.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              [ 'urgent' ]
+              [ 'billing' ]
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-03-parameters-rest-spread-q02
+    base: new
+    question:
+      id: typescript-L2-03-parameters-rest-spread-q02
+      lesson_id: typescript-L2-03-parameters-rest-spread
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - parameter-defaults
+        - null-argument
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Default_parameters
+      last_verified: '2026-10-24'
+      stem: "Support forwards an invoice that reads `12.00 null`; the API sends `currency: null` for accounts on the default currency. Why does the `'EUR'` default not apply?"
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function formatPrice(amount, currency = 'EUR') {
+                return `${amount.toFixed(2)} ${currency}`;
+              }
+
+              const line = { amount: 12, currency: null }; // as the invoices API returns it
+              console.log(formatPrice(line.amount, line.currency));
+      choices:
+        options:
+          A: A default fills in only for `undefined`, and `null` is a value the caller passed
+          B: The default is evaluated once, so it still holds a `null` left by an earlier call
+          C: Defaults fill by argument count, and passing two arguments marks `currency` as given
+          D: "`JSON.parse` turned the API's `null` into the string `'null'`, which skips the default"
+      answer:
+        key: A
+      reveal:
+        why: A parameter default runs only when the argument's value is `undefined`, whether the argument was left out or passed as `undefined`; `null` is a real value and is used as given. Normalise at the boundary, for example `currency ?? 'EUR'` inside the function.
+        why_not:
+          - type: ul
+            items:
+              - B) Expects a default computed once and cached; it is evaluated on every call that needs it, so no earlier call leaks in.
+              - C) Positional-optional habit from other languages; JavaScript checks the value, so `formatPrice(12, undefined)` still gets `'EUR'` (last line of the run).
+              - D) `JSON.parse` keeps `null` as `null`; the text `null` appears because the template literal stringifies the `null` value.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              formatPrice(line.amount, line.currency):
+              12.00 null
+              formatPrice(line.amount, undefined):
+              12.00 EUR
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-03-parameters-rest-spread-q03
+    base: new
+    question:
+      id: typescript-L2-03-parameters-rest-spread-q03
+      lesson_id: typescript-L2-03-parameters-rest-spread
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - rest-parameters
+        - variadic-functions
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/rest_parameters
+      last_verified: '2026-10-24'
+      stem: The logger wrapper takes a level, then any number of message parts, and calls `messages.map` on the parts. Fill the parameter so both calls print as shown in the comments.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function log(level, ____) {
+                const text = messages.map(String).join(' ');
+                console.log(`[${level}] ${text}`);
+              }
+
+              log('warn', 'disk at', 91, '%'); // [warn] disk at 91 %
+              log('info', 'deploy done');     // [info] deploy done
+      answer:
+        accepted:
+          - '...messages'
+        text: '`...messages`'
+      reveal:
+        why: A rest parameter collects the remaining arguments into a real `Array`, so `map` and `join` work on it directly; it must be the last parameter and cannot take a default. The legacy `arguments` object would also hold `level` and has no `map`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              [warn] disk at 91 %
+              [info] deploy done
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-03-parameters-rest-spread-q04
+    base: new
+    question:
+      id: typescript-L2-03-parameters-rest-spread-q04
+      lesson_id: typescript-L2-03-parameters-rest-spread
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - arrow-functions
+        - arguments-object
+        - refactoring
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions
+      last_verified: '2026-10-24'
+      stem: A refactor PR turns `sum` in `sum.mjs` into an arrow function and keeps the body as it was. What happens when a caller runs `sum(1, 2, 3)`?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              // before
+              export function sum() { return Array.prototype.reduce.call(arguments, (a, b) => a + b, 0); }
+
+              // after
+              export const sum = () => Array.prototype.reduce.call(arguments, (a, b) => a + b, 0);
+      choices:
+        options:
+          A: It returns `6` as before, since an arrow function gets its own `arguments` as well
+          B: It throws a `ReferenceError`, since an arrow has no `arguments` and the module has none
+          C: It returns `0`, since an arrow function's `arguments` is an empty list on every call
+          D: It throws a `TypeError`, since `reduce.call` refuses the `arguments` of an arrow function
+      answer:
+        key: B
+      reveal:
+        why: "Arrow functions do not bind `arguments`; the name resolves outward like any variable, and an ES module's top level has no `arguments` binding, so the call throws `ReferenceError: arguments is not defined`. In a CommonJS file the same arrow silently reads the module wrapper's `arguments` instead (last lines of the run). Use a rest parameter: `(...nums) => nums.reduce((a, b) => a + b, 0)`."
+        why_not:
+          - type: ul
+            items:
+              - A) Arrow functions have no `this`, `arguments` or `super` of their own; only `function` functions create an `arguments` object.
+              - C) No empty list is created; `arguments` is looked up in the enclosing scopes, and a module scope has none.
+              - D) `reduce.call` accepts any array-like value; the failure comes earlier, when the name `arguments` is resolved.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              before, sum(1, 2, 3):
+              6
+              after, sum(1, 2, 3) in an .mjs module:
+              ReferenceError: arguments is not defined
+              after, the same arrow in a .cjs file:
+              0[object Object]function require(path) {
+                  return mod.require(path);
+                }[object Object]/w/v04.cjs/w
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-03-parameters-rest-spread-q05
+    base: new
+    question:
+      id: typescript-L2-03-parameters-rest-spread-q05
+      lesson_id: typescript-L2-03-parameters-rest-spread
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - arguments-object
+        - array-like
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/arguments
+      last_verified: '2026-10-24'
+      stem: "`joinPath('api', 'v2', 'orders')` throws `TypeError: arguments.join is not a function` in a legacy util. Which change fixes it?"
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function joinPath() {
+                return arguments.join('/');
+              }
+      choices:
+        options:
+          A: Call `arguments.toArray().join('/')`, the conversion method `arguments` provides
+          B: Add `'use strict'` to the function body so that `arguments` becomes a real array
+          C: Turn it into an arrow function so its `arguments` picks up the `Array` methods
+          D: Declare a rest parameter, `(...parts)`, and return `parts.join('/')` instead
+      answer:
+        key: D
+      reveal:
+        why: '`arguments` is array-like: it has `length` and numeric indexes but not `Array.prototype`, so `join` is missing. A rest parameter is a real `Array` holding exactly the passed arguments; `Array.from(arguments)` also works, but rest is the modern form.'
+        why_not:
+          - type: ul
+            items:
+              - A) `arguments` has no `toArray` method (the run prints `undefined`); conversion goes through `Array.from` or spread.
+              - B) Strict mode stops `arguments` from tracking reassigned parameters, but it stays a non-array (`Array.isArray` is `false` in the run).
+              - C) Arrow functions have no `arguments` of their own, so the arrow would read an outer one or throw a `ReferenceError`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              joinPath('api', 'v2', 'orders'):
+              TypeError: arguments.join is not a function
+              with (...parts) => parts.join('/'):
+              api/v2/orders
+              typeof arguments.toArray: undefined
+              Array.isArray(arguments) with 'use strict': false
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-03-parameters-rest-spread-q06
+    base: new
+    question:
+      id: typescript-L2-03-parameters-rest-spread-q06
+      lesson_id: typescript-L2-03-parameters-rest-spread
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - function-length
+        - parameter-defaults
+        - arity-dispatch
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/length
+      last_verified: '2026-10-24'
+      stem: Your router registers a handler as an error handler only when `handler.length === 4`, and a teammate gives `next` a default so the handler can be unit-tested alone. What does the log print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const noop = () => {};
+              const onError = (err, req, res, next = noop) => { res.status = 500; };
+              console.log(onError.length);
+      choices:
+        options:
+          A: '`4`, so the router still treats it as an error handler'
+          B: '`3`, so the router files it as a regular handler'
+          C: '`0`, since any default parameter resets `length`'
+          D: '`undefined`, since arrow functions lack a `length`'
+      answer:
+        key: B
+      reveal:
+        why: '`length` counts the formal parameters before the first one that has a default, and a rest parameter is never counted, so `(err, req, res, next = noop)` reports `3` and the arity check misfiles the handler. Keep four plain parameters and default inside the body (`next ??= noop`), or register error handlers explicitly instead of by arity.'
+        why_not:
+          - type: ul
+            items:
+              - A) Counts every declared parameter; counting stops at the first default.
+              - 'C) Confuses defaults with rest: `(...args) => {}` has `length` 0 (second line of the run), but parameters before a default still count.'
+              - D) Every function, arrow functions included, has an own `length` property.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              onError.length: 3
+              ((...args) => {}).length: 0
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-03-parameters-rest-spread-q07
+    base: new
+    question:
+      id: typescript-L2-03-parameters-rest-spread-q07
+      lesson_id: typescript-L2-03-parameters-rest-spread
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - parameter-defaults
+        - parameter-order
+      source: https://tc39.es/ecma262/#sec-functiondeclarationinstantiation
+      last_verified: '2026-10-24'
+      stem: Every test calls `pageWindow` with both arguments; the first production call passes only `end`. What does it print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function pageWindow(start = end - 10, end = 100) {
+                return [start, end];
+              }
+
+              console.log(pageWindow(undefined, 50));
+      choices:
+        options:
+          A: '`[ 40, 50 ]`'
+          B: '`[ 90, 50 ]`'
+          C: a `ReferenceError`
+          D: '`[ NaN, 50 ]`'
+      answer:
+        key: C
+      reveal:
+        why: "Parameters are initialised left to right and each one sits in its temporal dead zone until its turn, so a default can read earlier parameters but not later ones. `start`'s default reads `end` before it exists and throws `ReferenceError: Cannot access 'end' before initialization`; tests that pass both arguments never run that default. Put the parameter the default depends on first, or compute the value in the body."
+        why_not:
+          - type: ul
+            items:
+              - A) Assumes every argument is bound before any default runs; defaults run in order as each parameter is initialised.
+              - B) Assumes `end`'s own default is applied first; `end` is not initialised at all when `start`'s default runs.
+              - D) `var`-style hoisting habit, where an early read gives `undefined` and the arithmetic gives `NaN`; parameters behave like `let` and throw.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              pageWindow(30, 40): [ 30, 40 ]
+              pageWindow(undefined, 50):
+              ReferenceError: Cannot access 'end' before initialization
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-03-parameters-rest-spread-q08
+    base: new
+    question:
+      id: typescript-L2-03-parameters-rest-spread-q08
+      lesson_id: typescript-L2-03-parameters-rest-spread
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - object-spread
+        - config-merge
+        - nested-objects
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax
+      last_verified: '2026-10-24'
+      stem: Users report that retries stopped after the new config loader shipped; it merges `config.json` over the defaults with spread. What does the merge do to `retry`?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const defaults = { timeout: 1000, retry: { count: 3, delay: 100 } };
+              const userConfig = { retry: { delay: 200 } }; // parsed from config.json
+
+              const cfg = { ...defaults, ...userConfig };
+      choices:
+        options:
+          A: 'It merges key by key, so `cfg.retry` ends up as `{ count: 3, delay: 200 }`'
+          B: It keeps the first object's `retry`, so `cfg.retry.delay` stays at `100`
+          C: 'It writes `delay: 200` into `defaults.retry`, so every later merge sees it'
+          D: It replaces `retry` whole, so `cfg.retry.count` is now `undefined`
+      answer:
+        key: D
+      reveal:
+        why: "Spread copies top-level properties left to right, and a later key overwrites an earlier one with its whole value; it does not recurse into nested objects. The user's `retry` object replaces the default one, so `count` is gone and the retry code reads `undefined`. Merge nested sections explicitly: `retry: { ...defaults.retry, ...userConfig.retry }`."
+        why_not:
+          - type: ul
+            items:
+              - A) Deep-merge expectation from config libraries; spread works one level deep.
+              - B) Reverses precedence; the last object spread wins.
+              - C) Confuses spread with `Object.assign(defaults, userConfig)`, which writes into its first argument; spread builds a new object, and `defaults.retry` is unchanged in the run.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              cfg.retry: { delay: 200 }
+              cfg.retry.count: undefined
+              defaults.retry: { count: 3, delay: 100 }
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-03-parameters-rest-spread-q09
+    base: new
+    question:
+      id: typescript-L2-03-parameters-rest-spread-q09
+      lesson_id: typescript-L2-03-parameters-rest-spread
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - object-spread
+        - class-instances
+        - accessors
+      source: https://tc39.es/ecma262/#sec-copydataproperties
+      last_verified: '2026-10-24'
+      stem: A store snapshots a `Cart` instance with `{ ...cart }` before rendering, and the template's total comes out blank. What does the log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class Cart {
+                items = [10, 5];
+                get total() { return this.items.reduce((a, b) => a + b, 0); }
+              }
+
+              const cart = new Cart();
+              const snapshot = { ...cart };
+              console.log(snapshot.items.length, snapshot.total);
+      choices:
+        options:
+          A: '`2 undefined`'
+          B: '`2 15`'
+          C: '`undefined undefined`'
+          D: a `TypeError`
+      answer:
+        key: A
+      reveal:
+        why: "Object spread copies only the source's own enumerable properties (CopyDataProperties). The class field `items` is an own property of the instance, but `get total()` is defined on `Cart.prototype`, so the plain-object snapshot has no `total`. Keep the instance, or copy the computed value explicitly: `{ ...cart, total: cart.total }`."
+        why_not:
+          - type: ul
+            items:
+              - B) Expects inherited accessors to come along; spread reads own properties only, and the getter lives on the prototype.
+              - C) Class fields are created as own, enumerable data properties on each instance, so `items` is copied.
+              - D) Any value can be spread into an object literal; a class instance is no exception.
+        verified_output:
+          - type: code
+            lang:
+            text: 2 undefined
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-03-parameters-rest-spread-q10
+    base: new
+    question:
+      id: typescript-L2-03-parameters-rest-spread-q10
+      lesson_id: typescript-L2-03-parameters-rest-spread
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - array-spread
+        - optional-arguments
+        - request-builder
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax
+      last_verified: '2026-10-24'
+      stem: "`buildRequest({ url: '/orders' })` throws a `TypeError` when a caller passes neither headers nor tags. Which line throws, and why?"
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function buildRequest(opts) {
+                const headers = { accept: 'application/json', ...opts.headers };
+                const tags = ['api', ...opts.tags];
+                return { url: opts.url, headers, tags };
+              }
+      choices:
+        options:
+          A: 'The `headers` line: spreading `undefined` into an object literal throws'
+          B: 'Both lines: spread rejects `undefined` in object and array literals alike'
+          C: 'The `tags` line: array spread needs an iterable, and `undefined` is not one'
+          D: 'Neither: reading the missing `opts.headers` property is what throws first'
+      answer:
+        key: C
+      reveal:
+        why: "Object spread skips `undefined` and `null` and adds nothing, so the `headers` line yields `{ accept: 'application/json' }`. Array spread iterates its operand, and `undefined` has no iterator, so the `tags` line throws `TypeError: opts.tags is not iterable`. Default it: `...(opts.tags ?? [])`."
+        why_not:
+          - type: ul
+            items:
+              - A) Object spread of `undefined` or `null` adds no properties and does not throw (the run prints `{}`).
+              - B) Only array literals and call arguments need an iterable; object literals accept any value.
+              - D) Reading a missing property gives `undefined` in JavaScript; the throw comes from spreading that `undefined` into an array.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              buildRequest({ url: '/orders' }):
+              TypeError: opts.tags is not iterable
+              { ...undefined, ...null }: {}
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-03-parameters-rest-spread-q11
+    base: new
+    question:
+      id: typescript-L2-03-parameters-rest-spread-q11
+      lesson_id: typescript-L2-03-parameters-rest-spread
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - math-max
+        - empty-input
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/max
+      last_verified: '2026-10-24'
+      stem: The latency panel's peak value looks wrong whenever the selected window has no requests. What does the line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const latenciesMs = []; // no requests in the selected window
+              console.log(Math.max(...latenciesMs));
+      choices:
+        options:
+          A: '`undefined`'
+          B: '`-Infinity`'
+          C: '`0`'
+          D: '`NaN`'
+      answer:
+        key: B
+      reveal:
+        why: 'Spreading an empty array passes no arguments, and `Math.max()` with no arguments returns `-Infinity`, the starting value any real number beats. Guard the empty case: `latenciesMs.length ? Math.max(...latenciesMs) : null`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects a missing result for missing input; `Math.max` returns a number in every case.
+              - C) Treats zero as the neutral start; for a maximum the neutral start is `-Infinity`.
+              - D) `NaN` comes from an argument that does not convert to a number, such as `Math.max(undefined)`; with no arguments there is nothing to convert.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              Math.max(...latenciesMs): -Infinity
+              Math.max(undefined): NaN
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-03-parameters-rest-spread-q12
+    base: new
+    question:
+      id: typescript-L2-03-parameters-rest-spread-q12
+      lesson_id: typescript-L2-03-parameters-rest-spread
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - call-spread
+        - large-arrays
+        - math-max
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/apply
+      last_verified: '2026-10-24'
+      stem: "A nightly job's `Math.max(...samples)` passed in staging with 2,000 samples and throws `RangeError: Maximum call stack size exceeded` in production with 2,000,000. Which change fixes it?"
+      choices:
+        options:
+          A: 'Loop over it with `samples.reduce((m, x) => (x > m ? x : m), -Infinity)`'
+          B: Switch to `Math.max.apply(null, samples)`, which skips the spread step
+          C: Take `samples.sort().at(-1)`, which avoids passing arguments at all
+          D: Pass the array itself, `Math.max(samples)`, which reads its elements
+      answer:
+        key: A
+      reveal:
+        why: Spreading into a call passes every element as a separate argument, and engines limit how many arguments a call may take; the limit is unspecified and engine-specific, and V8 runs out of stack here. `reduce` walks the array without turning it into arguments, so it works at any length.
+        why_not:
+          - type: ul
+            items:
+              - B) `apply` also passes the array as arguments and fails the same way (the run throws the same `RangeError`).
+              - C) Avoids the argument limit, but the default `sort` compares strings, so `[9, 10].sort().at(-1)` is `9` and the run picks `999999` over `1000002`.
+              - D) `Math.max` converts its single argument, the array, to a number and returns `NaN`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              Math.max(...samples): RangeError: Maximum call stack size exceeded
+              Math.max.apply(null, samples): RangeError: Maximum call stack size exceeded
+              samples.reduce: 1000002
+              Math.max(samples): NaN
+              [...samples].sort().at(-1): 999999
+              [9, 10].sort().at(-1): 9
+          - type: p
+            text: node:26, v26.12.1

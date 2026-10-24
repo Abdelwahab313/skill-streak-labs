@@ -1,0 +1,581 @@
+id: cs-20261024-2100-typescript-l1-04-arrays
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L1-04-array-methods-mutation (js-semantics)'
+created: '2026-10-24T21:00:28Z'
+entries:
+  - op: lesson
+    id: typescript-L1-04-array-methods-mutation
+    base: new
+    lesson:
+      id: typescript-L1-04-array-methods-mutation
+      track: typescript
+      domain: js-semantics
+      level: L1
+      title: Array methods that mutate and those that copy
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L1-04-array-methods-mutation-q01
+    base: new
+    question:
+      id: typescript-L1-04-array-methods-mutation-q01
+      lesson_id: typescript-L1-04-array-methods-mutation
+      format: predict-output
+      status: verified
+      difficulty: 1
+      tags:
+        - array-push
+        - return-value
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/push
+      last_verified: '2026-10-24'
+      stem: A cart helper hands back the result of `push`, and the caller expects the updated cart. What does the log print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function addToCart(cart, sku) {
+                return cart.push(sku);
+              }
+
+              const cart = ['sku-1'];
+              const updated = addToCart(cart, 'sku-2');
+              console.log(updated, cart.length);
+      choices:
+        options:
+          A: "`[ 'sku-1', 'sku-2' ] 2`"
+          B: '`undefined 2`'
+          C: '`sku-2 2`'
+          D: '`2 2`'
+      answer:
+        key: D
+      reveal:
+        why: "`push` appends in place and returns the array's new `length`, not the array, so `updated` is the number `2`. Return `cart` after pushing, or build a copy with `[...cart, sku]` when the caller needs a new array."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `push` to return the array it changed, the way chainable builders do; it returns the new length.
+              - B) Treats `push` like `forEach`, which returns `undefined`; `push` reports the new length.
+              - C) Mixes `push` up with `pop`, which returns the element it removed.
+        verified_output:
+          - type: code
+            lang:
+            text: 2 2
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L1-04-array-methods-mutation-q02
+    base: new
+    question:
+      id: typescript-L1-04-array-methods-mutation-q02
+      lesson_id: typescript-L1-04-array-methods-mutation
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - array-sort
+        - default-order
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort
+      last_verified: '2026-10-24'
+      stem: The leaderboard sorts raw scores before rendering them. What does the log print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const scores = [10, 9, 1, 100];
+              console.log(scores.sort());
+      choices:
+        options:
+          A: '`[ 1, 9, 10, 100 ]`'
+          B: '`[ 1, 10, 100, 9 ]`'
+          C: '`[ 100, 10, 9, 1 ]`'
+          D: '`[ 10, 9, 1, 100 ]`'
+      answer:
+        key: B
+      reveal:
+        why: "Without a comparator, `sort` converts every element to a string and compares UTF-16 code units, so `'100'` sorts before `'9'` because `'1'` comes before `'9'`. Numbers need a comparator: `scores.sort((a, b) => a - b)`."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects numeric order by default; that takes the comparator `(a, b) => a - b`.
+              - C) Expects descending order, which only a comparator such as `(a, b) => b - a` gives.
+              - D) Expects `sort` to leave numbers alone without a comparator; it sorts them as strings.
+        verified_output:
+          - type: code
+            lang:
+            text: '[ 1, 10, 100, 9 ]'
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L1-04-array-methods-mutation-q03
+    base: new
+    question:
+      id: typescript-L1-04-array-methods-mutation-q03
+      lesson_id: typescript-L1-04-array-methods-mutation
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - sort-comparator
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort
+      last_verified: '2026-10-24'
+      stem: Prices must render cheapest first, and review rejected `(a, b) => a > b` as the comparator. Fill the return expression so the log prints `[ 7, 25, 100, 1200 ]`.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const prices = [25, 100, 7, 1200];
+              prices.sort((a, b) => ____);
+              console.log(prices);
+      answer:
+        accepted:
+          - a - b
+          - a-b
+        text: '`a - b`'
+      reveal:
+        why: 'A comparator returns a negative number when `a` goes first, a positive one when `b` goes first and `0` for a tie, and `a - b` does exactly that for numbers. A boolean gives only `1` or `0`, which breaks the anti-symmetry `sort` relies on: in the run below, `(a, b) => a > b` leaves 12 prices in their original order.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              with a - b:
+              [ 7, 25, 100, 1200 ]
+              with (a, b) => a > b on 12 prices:
+              [
+                25, 100, 7, 1200,
+                 3,  50, 2,  800,
+                 9,  40, 1,  600
+              ]
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L1-04-array-methods-mutation-q04
+    base: new
+    question:
+      id: typescript-L1-04-array-methods-mutation-q04
+      lesson_id: typescript-L1-04-array-methods-mutation
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - array-sort
+        - in-place-mutation
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort
+      last_verified: '2026-10-25'
+      stem: The dashboard lists `recent` scores oldest first, and a widget calls `topThree(recent)` before the list renders. What does the `recent` line log?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              function topThree(scores) {
+                return scores.sort((a, b) => b - a).slice(0, 3);
+              }
+
+              const recent = [72, 95, 64, 88, 91]; // oldest first
+              console.log('top', topThree(recent));
+              console.log('recent', recent);
+      choices:
+        options:
+          A: '`95, 91, 88, 72, 64`, since `sort` reordered `recent` in place'
+          B: '`72, 95, 64, 88, 91`, since `sort` returned a sorted copy'
+          C: '`72, 64`, since `slice(0, 3)` moved the top three out of `recent`'
+          D: '`64, 72, 88, 91, 95`, since `b - a` sorts from low to high'
+      answer:
+        key: A
+      reveal:
+        why: "`sort` sorts the array in place and returns that same array, so `topThree` reorders the caller's `recent` before taking the top three. Sort a copy instead: `recent.toSorted((a, b) => b - a).slice(0, 3)` gives the same top three and leaves `recent` oldest first."
+        why_not:
+          - type: ul
+            items:
+              - B) Expects `sort` to copy like `map` or `toSorted`; it mutates and returns the same array.
+              - C) Mixes `slice` up with `splice`; `slice` copies the range and leaves the array alone.
+              - D) Reads `b - a` as ascending; a positive result puts `b` first, so it sorts high to low.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              top [ 95, 91, 88 ]
+              recent [ 95, 91, 88, 72, 64 ]
+              with toSorted: [ 95, 91, 88 ]
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L1-04-array-methods-mutation-q05
+    base: new
+    question:
+      id: typescript-L1-04-array-methods-mutation-q05
+      lesson_id: typescript-L1-04-array-methods-mutation
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - immutable-update
+        - array-methods
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/with
+      last_verified: '2026-10-24'
+      stem: The reducer must return a new `statuses` array with index 2 set to `'paid'` and leave the old state untouched. Which expression does that?
+      choices:
+        options:
+          A: "`statuses.splice(2, 1, 'paid')`"
+          B: "`statuses.fill('paid', 2, 3)`"
+          C: "`statuses.with(2, 'paid')`"
+          D: "`[...statuses].splice(2, 1, 'paid')`"
+      answer:
+        key: C
+      reveal:
+        why: '`with(index, value)` returns a new array with that one element replaced and leaves the original as it was; it belongs with the other copying methods `toSorted`, `toReversed` and `toSpliced`. `splice` and `fill` change the array they are called on.'
+        why_not:
+          - type: ul
+            items:
+              - A) `splice` replaces in place, mutating the old state, and returns the removed elements, `[ 'pending' ]`.
+              - B) `fill` writes into the original array and returns that same array, so old and new state are one object.
+              - D) Copies first, so the old state survives, but `splice` returns the removed `[ 'pending' ]`, not the copy.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              with [ 'new', 'new', 'paid', 'new' ] [ 'new', 'new', 'pending', 'new' ]
+              splice [ 'pending' ] [ 'new', 'new', 'paid', 'new' ]
+              fill returns the same array: true [ 'new', 'new', 'paid', 'new' ]
+              copy then splice [ 'pending' ] [ 'new', 'new', 'pending', 'new' ]
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L1-04-array-methods-mutation-q06
+    base: new
+    question:
+      id: typescript-L1-04-array-methods-mutation-q06
+      lesson_id: typescript-L1-04-array-methods-mutation
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - array-foreach
+        - async-callbacks
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/forEach
+      last_verified: '2026-10-24'
+      stem: A bulk-save button awaits `saveAll` and then reports how many rows were saved. What does the first log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const saved = [];
+
+              async function save(id) {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+                saved.push(id);
+              }
+
+              async function saveAll(ids) {
+                ids.forEach(async (id) => {
+                  await save(id);
+                });
+                console.log('saved', saved.length);
+              }
+
+              await saveAll([1, 2, 3]);
+              setTimeout(() => console.log('later', saved.length), 50);
+      choices:
+        options:
+          A: '`saved 0`, before any save finishes'
+          B: '`saved 3`, after all three saves finish'
+          C: '`saved 1`, after the first save finishes'
+          D: a `TypeError`, since `forEach` rejects async callbacks
+      answer:
+        key: A
+      reveal:
+        why: '`forEach` calls each callback and discards what it returns, so the three promises from the async callbacks are never awaited and `saveAll` logs before any timer fires; the `later` line shows the saves landing afterwards. Use `for...of` with `await` to save in order, or `await Promise.all(ids.map(save))` to save concurrently.'
+        why_not:
+          - type: ul
+            items:
+              - B) Expects `forEach` to wait for each async callback; it ignores the promises they return.
+              - C) Expects the first callback to be awaited before `forEach` moves on; none is.
+              - D) `forEach` accepts any function; an async one just returns a promise that is ignored.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              saved 0
+              later 3
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L1-04-array-methods-mutation-q07
+    base: new
+    question:
+      id: typescript-L1-04-array-methods-mutation-q07
+      lesson_id: typescript-L1-04-array-methods-mutation
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - array-iteration
+        - return-value
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/forEach
+      last_verified: '2026-10-24'
+      stem: "The order summary crashes with `TypeError: Cannot read properties of undefined (reading 'reduce')` on line 3. What is the bug?"
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const orders = [{ qty: 2, price: 5 }, { qty: 1, price: 30 }];
+              const totals = orders.forEach((o) => o.qty * o.price);
+              const grandTotal = totals.reduce((sum, t) => sum + t, 0);
+              console.log(grandTotal);
+      choices:
+        options:
+          A: The arrow needs braces and a `return`, so each product reaches `forEach`
+          B: '`forEach` runs its callbacks later, so `totals` is read before they finish'
+          C: '`forEach` returns `orders` itself, so `reduce` adds up objects, not numbers'
+          D: '`forEach` returns `undefined`, while `map` returns the callback results'
+      answer:
+        key: D
+      reveal:
+        why: "`forEach` runs the callback for its side effects and always returns `undefined`, so `totals` is `undefined` and line 3 throws. `map` collects each callback's return value into a new array; with it the summary prints `40`."
+        why_not:
+          - type: ul
+            items:
+              - A) The concise arrow already returns `o.qty * o.price`; braces without `return` would return `undefined`.
+              - B) `forEach` calls every callback synchronously before it returns; the problem is its return value.
+              - C) `forEach` is not chainable and returns `undefined`, as the error shows, not the array it walked.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              forEach:
+              TypeError: Cannot read properties of undefined (reading 'reduce')
+              map:
+              [ 10, 30 ] 40
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L1-04-array-methods-mutation-q08
+    base: new
+    question:
+      id: typescript-L1-04-array-methods-mutation-q08
+      lesson_id: typescript-L1-04-array-methods-mutation
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - array-length
+        - truncation
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/length
+      last_verified: '2026-10-24'
+      stem: A retry queue is trimmed with `queue.length = 2`, and a later refactor grows it back to 4 slots. What does the log print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const queue = ['a', 'b', 'c', 'd'];
+              queue.length = 2;
+              queue.length = 4;
+              console.log(queue, queue[2]);
+      choices:
+        options:
+          A: "`[ 'a', 'b', 'c', 'd' ] c`"
+          B: "`[ 'a', 'b', undefined, undefined ] undefined`"
+          C: "`[ 'a', 'b', <2 empty items> ] undefined`"
+          D: a `TypeError`, since an array `length` is read-only
+      answer:
+        key: C
+      reveal:
+        why: Setting `length` below the current length deletes the elements past it, and raising it again adds empty slots, not the old values or real `undefined` entries. Node prints those holes as `<2 empty items>`, and reading one gives `undefined`.
+        why_not:
+          - type: ul
+            items:
+              - A) Treats `length` as a window over data that is still there; the truncated elements are deleted.
+              - B) Expects growing `length` to store `undefined` values; it adds empty slots, which `forEach` and `map` skip.
+              - D) Carries over a string's `length`, which ignores writes; an array's `length` is writable.
+        verified_output:
+          - type: code
+            lang:
+            text: "[ 'a', 'b', <2 empty items> ] undefined"
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L1-04-array-methods-mutation-q09
+    base: new
+    question:
+      id: typescript-L1-04-array-methods-mutation-q09
+      lesson_id: typescript-L1-04-array-methods-mutation
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - nan
+        - array-search
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/includes
+      last_verified: '2026-10-24'
+      stem: Sensor readings mark a failed sample with `NaN`, and the alert must fire when one is present. Which check is true for `[12.5, NaN, 13.1]`?
+      choices:
+        options:
+          A: '`readings.indexOf(NaN) !== -1`'
+          B: '`readings.includes(NaN)`'
+          C: '`readings.some((r) => r === NaN)`'
+          D: '`readings.find((r) => r == NaN) !== undefined`'
+      answer:
+        key: B
+      reveal:
+        why: '`includes` compares with SameValueZero, which treats `NaN` as equal to itself, so it finds the failed sample. `indexOf`, `===` and `==` use equality under which `NaN` equals nothing, itself included; `readings.some(Number.isNaN)` also works.'
+        why_not:
+          - type: ul
+            items:
+              - A) `indexOf` uses strict equality, so it returns `-1` for `NaN` even when one is present.
+              - C) `r === NaN` is false for every value, `NaN` included.
+              - D) `==` treats `NaN` the same way `===` does, so `find` returns `undefined`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              includes, indexOf !== -1, some(===), find(==) !== undefined:
+              true false false false
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L1-04-array-methods-mutation-q10
+    base: new
+    question:
+      id: typescript-L1-04-array-methods-mutation-q10
+      lesson_id: typescript-L1-04-array-methods-mutation
+      format: fill-blank
+      status: verified
+      difficulty: 1
+      tags:
+        - array-search
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/find
+      last_verified: '2026-10-24'
+      stem: The profile page shows `undefined` because the lookup used `filter`. Fill the method that returns the matching user object itself, so the log prints `Linus`.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const users = [{ id: 3, name: 'Grace' }, { id: 7, name: 'Linus' }];
+              const user = users.____((u) => u.id === 7);
+              console.log(user.name);
+      answer:
+        accepted:
+          - find
+        text: '`find`'
+      reveal:
+        why: '`find` returns the first element that passes the test, or `undefined` when none does; `filter` returns a new array of every match, so `filter(...).name` reads a property the array does not have. Use `filter` for all matches and `find` for one.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              find:
+              Linus
+              filter, .name and the array:
+              undefined [ { id: 7, name: 'Linus' } ]
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L1-04-array-methods-mutation-q11
+    base: new
+    question:
+      id: typescript-L1-04-array-methods-mutation-q11
+      lesson_id: typescript-L1-04-array-methods-mutation
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - array-reduce
+        - empty-input
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce
+      last_verified: '2026-10-24'
+      stem: Checkout totals each invoice with `invoiceTotal`, and a customer submits a cart they emptied. What happens?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              function invoiceTotal(items) {
+                return items.map((i) => i.price).reduce((a, b) => a + b);
+              }
+      choices:
+        options:
+          A: 'It throws `TypeError: Reduce of empty array with no initial value`'
+          B: It returns `0`, since `reduce` starts a sum from zero
+          C: It returns `undefined`, since there is no element to start from
+          D: It returns `NaN`, since the callback adds two missing values
+      answer:
+        key: A
+      reveal:
+        why: 'Without an initial value, `reduce` uses the first element as the accumulator, so an empty array has nothing to start from and it throws a `TypeError`. Pass the start value: `reduce((a, b) => a + b, 0)` returns `0` for an empty cart.'
+        why_not:
+          - type: ul
+            items:
+              - B) Expects a default start of `0`; `reduce` has no default and takes the first element.
+              - C) Expects a missing start to produce `undefined`; `reduce` throws instead.
+              - D) Expects the callback to run on missing values; with an empty array it is never called.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              invoiceTotal([{ price: 20 }, { price: 5 }]):
+              25
+              invoiceTotal([]):
+              TypeError: Reduce of empty array with no initial value
+              with 0 as the initial value:
+              0
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L1-04-array-methods-mutation-q12
+    base: new
+    question:
+      id: typescript-L1-04-array-methods-mutation-q12
+      lesson_id: typescript-L1-04-array-methods-mutation
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - array-constructor
+        - array-map
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map
+      last_verified: '2026-10-24'
+      stem: A seat picker builds its row of seat numbers with the line below and renders nothing. What does the log print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const slots = Array(3).map((_, i) => i);
+              console.log(slots);
+      choices:
+        options:
+          A: '`[ 0, 1, 2 ]`'
+          B: '`[ <3 empty items> ]`'
+          C: '`[ 3 ]`'
+          D: '`[ undefined, undefined, undefined ]`'
+      answer:
+        key: B
+      reveal:
+        why: '`Array(3)` creates an array of length 3 with three empty slots, and `map` skips empty slots, so the result is three holes again. `Array.from({ length: 3 }, (_, i) => i)` visits every index and gives `[ 0, 1, 2 ]`; `Array.of(3)` is the call that makes `[ 3 ]`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `map` to visit every index up to `length`; it skips empty slots.
+              - C) Mixes `Array(3)` up with `Array.of(3)`; a single numeric argument to `Array` sets the length.
+              - D) Expects the slots to hold `undefined`; they are empty, and `map` keeps them empty.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              [ <3 empty items> ]
+              Array.of(3), Array.from({ length: 3 }, (_, i) => i):
+              [ 3 ] [ 0, 1, 2 ]
+          - type: p
+            text: node:26, v26.12.1

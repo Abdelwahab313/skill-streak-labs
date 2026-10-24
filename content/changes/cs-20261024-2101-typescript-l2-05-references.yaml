@@ -1,0 +1,627 @@
+id: cs-20261024-2101-typescript-l2-05-references
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L2-05-references-and-identity (js-semantics)'
+created: '2026-10-24T21:01:13Z'
+entries:
+  - op: lesson
+    id: typescript-L2-05-references-and-identity
+    base: new
+    lesson:
+      id: typescript-L2-05-references-and-identity
+      track: typescript
+      domain: js-semantics
+      level: L2
+      title: References, identity and property keys
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L2-05-references-and-identity-q01
+    base: new
+    question:
+      id: typescript-L2-05-references-and-identity-q01
+      lesson_id: typescript-L2-05-references-and-identity
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - function-arguments
+        - parameters
+        - object-mutation
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions#passing_arguments
+      last_verified: '2026-10-25'
+      stem: The signup handler calls `normalize(user)`, ignores its return value, then logs the user it already holds. What does the log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function normalize(user) {
+                user.name = user.name.trim();
+                user = { ...user, role: 'guest' };
+                return user;
+              }
+
+              const user = { name: '  Ada ' };
+              normalize(user);
+              console.log(JSON.stringify(user.name), user.role);
+      choices:
+        options:
+          A: '`"Ada" guest`'
+          B: '`"Ada" undefined`'
+          C: '`"  Ada " undefined`'
+          D: a `TypeError`, since the caller declared `user` with `const`
+      answer:
+        key: B
+      reveal:
+        why: JavaScript passes object arguments by sharing, so the parameter holds a reference to the caller's object. Writing `user.name` changes that shared object, while `user = { ... }` only points the local parameter at a new object, which the caller never sees because it drops the return value. Use the result, `const clean = normalize(user)`, or mutate on purpose and say so.
+        why_not:
+          - type: ul
+            items:
+              - A) Treats the parameter as an alias of the caller's variable (pass by reference); reassigning a parameter rebinds only the local name.
+              - C) Assumes the call hands the function a copy of the object; the property write goes to the same object the caller holds.
+              - D) `const` belongs to the caller's binding, not to the object or to the parameter, which is an ordinary local variable.
+        verified_output:
+          - type: code
+            lang:
+            text: '"Ada" undefined'
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-05-references-and-identity-q02
+    base: new
+    question:
+      id: typescript-L2-05-references-and-identity-q02
+      lesson_id: typescript-L2-05-references-and-identity
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - shared-module-state
+        - aliasing
+        - request-headers
+      source: https://developer.mozilla.org/en-US/docs/Glossary/Object_reference
+      last_verified: '2026-10-25'
+      stem: A PR adds `buildHeaders` to the API client, and the app calls it once while signed in and again after the user signs out. What breaks?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const DEFAULT_HEADERS = { Accept: 'application/json' };
+
+              function buildHeaders(token) {
+                const headers = DEFAULT_HEADERS;
+                if (token) headers.Authorization = `Bearer ${token}`;
+                return headers;
+              }
+
+              console.log('signed in:', buildHeaders('u1-secret'));
+              console.log('signed out:', buildHeaders());
+      choices:
+        options:
+          A: The signed-in call throws a `TypeError`, since writing to a `const` object is rejected
+          B: The signed-out call sends only `Accept`, since `headers` starts as a fresh copy each call
+          C: The signed-out call still sends `Bearer u1-secret`, since both calls share one object
+          D: The signed-out call throws a `ReferenceError`, since `token` is undefined in the template
+      answer:
+        key: C
+      reveal:
+        why: "`const headers = DEFAULT_HEADERS` copies the reference, not the object, so the first call writes `Authorization` onto the module-level object itself and every later call returns that same object. The signed-out request carries the previous user's token. Build a new object per call: `const headers = { ...DEFAULT_HEADERS }`."
+        why_not:
+          - type: ul
+            items:
+              - A) `const` stops rebinding `DEFAULT_HEADERS`; adding a property to the object it names is allowed.
+              - B) Assignment of an object copies a reference; nothing in the function creates a new object.
+              - D) A missing argument is `undefined`, which is a value, not an undeclared name; the `if (token)` guard skips the template anyway.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              signed in: { Accept: 'application/json', Authorization: 'Bearer u1-secret' }
+              signed out: { Accept: 'application/json', Authorization: 'Bearer u1-secret' }
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-05-references-and-identity-q03
+    base: new
+    question:
+      id: typescript-L2-05-references-and-identity-q03
+      lesson_id: typescript-L2-05-references-and-identity
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - const-binding
+        - mutability
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/const
+      last_verified: '2026-10-25'
+      stem: "A reviewer blocks a PR that sets `settings.theme = 'light'` on an object declared as `const settings = { theme: 'dark' }`, saying `const` makes the object immutable. What does `const` guarantee here?"
+      choices:
+        options:
+          A: Only the name `settings` cannot be reassigned; properties stay writable
+          B: The object is frozen one level deep, as if wrapped in `Object.freeze`
+          C: The object and every object nested inside it become read-only
+          D: Each read of `settings` yields a fresh copy, so property writes are lost
+      answer:
+        key: A
+      reveal:
+        why: "`const` creates an immutable binding, not an immutable value: `settings = {}` throws `TypeError: Assignment to constant variable`, but the object it names can still gain, change or lose properties. The PR's write is legal; `Object.freeze` is what blocks property writes, and only one level deep."
+        why_not:
+          - type: ul
+            items:
+              - B) Mixes up `const` with `Object.freeze`; a `const` object accepts property writes.
+              - C) Carries over deep immutability from languages with `final` value types or from `readonly` types; JavaScript `const` touches only the binding.
+              - D) Treats a `const` object like a primitive copied on read; reads return the same object, so writes persist.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              light
+              TypeError: Assignment to constant variable.
+          - type: p
+            text: node:26, v26.12.1; the run writes `settings.theme`, logs it, then tries `settings = {}` and logs the caught error.
+  - op: put
+    id: typescript-L2-05-references-and-identity-q04
+    base: new
+    question:
+      id: typescript-L2-05-references-and-identity-q04
+      lesson_id: typescript-L2-05-references-and-identity
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - memoization
+        - strict-equality
+        - object-comparison
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Strict_equality
+      last_verified: '2026-10-25'
+      stem: The search page memoizes `filtered` on the last query it saw, and the profiler counts how often the filter really runs across three renders. What does it print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              let last = null, runs = 0;
+              function filtered(query) {
+                if (query === last) return 'cached';
+                last = query;
+                runs++;
+                return 'computed';
+              }
+
+              const q = { page: 1, q: 'shoes' };
+              filtered(q);         // first render
+              filtered(q);         // re-render, same object
+              filtered({ ...q });  // re-render after the parent copies its state
+              console.log(`runs=${runs}`);
+      choices:
+        options:
+          A: '`runs=1`'
+          B: '`runs=3`'
+          C: '`runs=2`'
+          D: a `TypeError`, since `===` cannot compare two objects
+      answer:
+        key: C
+      reveal:
+        why: With two objects, `===` is true only when both sides are the same object; it never looks at contents. The second call passes the object stored in `last`, so it hits the cache, while `{ ...q }` is a new object with equal contents, so it misses and runs again. Memo keys built from fresh objects need a stable reference or a comparison of the fields that matter.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `===` to compare contents, so the copy would match; objects compare by identity.
+              - B) Expects every object comparison to fail; a reference compared with itself is `true`.
+              - D) `===` accepts any two values and never throws; it compares object references.
+        verified_output:
+          - type: code
+            lang:
+            text: runs=2
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-05-references-and-identity-q05
+    base: new
+    question:
+      id: typescript-L2-05-references-and-identity-q05
+      lesson_id: typescript-L2-05-references-and-identity
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - array-includes
+        - object-comparison
+        - selection-state
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/includes
+      last_verified: '2026-10-25'
+      stem: After the product grid refetches its page, no card shows as selected, although the desk (id 3) is still in `selected`. Which change to `isSelected` fixes it?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const selected = [{ id: 3, name: 'Desk' }];
+              const fresh = [{ id: 3, name: 'Desk' }, { id: 4, name: 'Lamp' }]; // refetched page
+
+              const isSelected = (item) => selected.includes(item);
+              console.log(fresh.map(isSelected)); // [ false, false ]
+      choices:
+        options:
+          A: '`(item) => selected.some((s) => s.id === item.id)`'
+          B: '`(item) => selected.indexOf(item) !== -1`'
+          C: '`(item) => selected.includes({ ...item })`'
+          D: '`(item) => new Set(selected).has(item)`'
+      answer:
+        key: A
+      reveal:
+        why: '`includes` compares with SameValueZero, which for objects means the same object, and the refetch built new objects, so nothing in `fresh` is the object stored in `selected`. Comparing a stable field, the `id`, restores the match: the run prints `[ true, false ]`.'
+        why_not:
+          - type: ul
+            items:
+              - B) `indexOf` uses `===`, the same identity test, so it fails for the same reason.
+              - C) The spread builds yet another new object, which matches nothing in the array.
+              - D) A `Set` also matches objects by identity, so wrapping the array changes nothing.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              includes: [ false, false ]
+              indexOf: [ false, false ]
+              spread copy: [ false, false ]
+              Set.has: [ false, false ]
+              some by id: [ true, false ]
+          - type: p
+            text: node:26, v26.12.1; each line runs the named `isSelected` over `fresh`.
+  - op: put
+    id: typescript-L2-05-references-and-identity-q06
+    base: new
+    question:
+      id: typescript-L2-05-references-and-identity-q06
+      lesson_id: typescript-L2-05-references-and-identity
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - set-dedupe
+        - object-comparison
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set#value_equality
+      last_verified: '2026-10-25'
+      stem: A sales report dedupes SKUs by putting `{ sku }` objects into a `Set`, and its summary card shows the set's size. What does it print for these four rows?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const rows = [
+                { sku: 'A1', qty: 2 },
+                { sku: 'B7', qty: 1 },
+                { sku: 'A1', qty: 5 },
+                { sku: 'B7', qty: 3 },
+              ];
+              const skus = new Set(rows.map((r) => ({ sku: r.sku })));
+              console.log(skus.size);
+      choices:
+        options:
+          A: '`2`'
+          B: '`4`'
+          C: '`1`'
+          D: a `TypeError`, since a `Set` holds only primitive values
+      answer:
+        key: B
+      reveal:
+        why: A `Set` decides uniqueness with SameValueZero, and for objects that is identity, so four freshly built `{ sku }` objects are four members even though two pairs look alike. Dedupe on the primitive instead, `new Set(rows.map((r) => r.sku))`, which gives `2`.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects the `Set` to compare objects by their contents; it compares references.
+              - C) Carries over plain-object keys, which turn every object into `'[object Object]'`; a `Set` stores the objects themselves.
+              - D) Confuses `Set` with a type that restricts its members; a `Set` accepts any value, objects included.
+        verified_output:
+          - type: code
+            lang:
+            text: '4'
+          - type: p
+            text: 'node:26, v26.12.1; the same rows deduped with `r.sku` instead of `{ sku: r.sku }` printed `Set of strings: 2`.'
+  - op: put
+    id: typescript-L2-05-references-and-identity-q07
+    base: new
+    question:
+      id: typescript-L2-05-references-and-identity-q07
+      lesson_id: typescript-L2-05-references-and-identity
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - property-keys
+        - bracket-access
+        - cache-keys
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Property_accessors#property_names
+      last_verified: '2026-10-25'
+      stem: A per-user dashboard cache is a plain object indexed by the user object, and a teammate asks what the two logs print once both users are cached.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const cache = {};
+              const ada = { id: 1, name: 'Ada' };
+              const linus = { id: 2, name: 'Linus' };
+
+              cache[ada] = 'Ada dashboard';
+              cache[linus] = 'Linus dashboard';
+
+              console.log(cache[ada]);
+              console.log(Object.keys(cache));
+      choices:
+        options:
+          A: "`Ada dashboard`, then two keys holding each user's JSON text"
+          B: a `TypeError`, since a property name has to be a string
+          C: "`Ada dashboard`, then `[ '[object Object]', '[object Object]' ]`"
+          D: "`Linus dashboard`, then `[ '[object Object]' ]`"
+      answer:
+        key: D
+      reveal:
+        why: A property name is a string or a symbol, and any other value used in brackets is converted to a string first; every plain object converts to `'[object Object]'`. Both writes land on that one key, so the second overwrites the first and Ada gets Linus's dashboard. Key the cache by `user.id`, or use a `Map`, which keeps object keys as objects.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects bracket access to serialize objects; the conversion is `toString`, not `JSON.stringify`.
+              - B) Assumes non-string keys are rejected; they are converted to strings without an error.
+              - C) Expects two objects with the same string form to stay separate keys; an object can hold only one property per name.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              Linus dashboard
+              [ '[object Object]' ]
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-05-references-and-identity-q08
+    base: new
+    question:
+      id: typescript-L2-05-references-and-identity-q08
+      lesson_id: typescript-L2-05-references-and-identity
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - map-object-keys
+        - cache-keys
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map#key_equality
+      last_verified: '2026-10-25'
+      stem: The fix for the per-user dashboard cache keys each entry by the user object itself, so Ada and Linus each get their own dashboard. Fill in the constructor.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const cache = new ____();
+              const ada = { id: 1, name: 'Ada' };
+              const linus = { id: 2, name: 'Linus' };
+
+              cache.set(ada, 'Ada dashboard');
+              cache.set(linus, 'Linus dashboard');
+              console.log(cache.get(ada), cache.get(linus)); // Ada dashboard Linus dashboard
+      answer:
+        accepted:
+          - Map
+          - WeakMap
+        text: '`Map` (`WeakMap` also works, and lets a cached user be garbage-collected)'
+      reveal:
+        why: A `Map` keeps any value as a key without converting it, and it matches object keys by identity, so `ada` and `linus` are two entries. A `WeakMap` matches the same way and holds its object keys weakly, which suits a cache tied to the user objects' lifetime.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              Map Ada dashboard Linus dashboard
+              WeakMap Ada dashboard Linus dashboard
+          - type: p
+            text: node:26, v26.12.1; the snippet run once with each constructor.
+  - op: put
+    id: typescript-L2-05-references-and-identity-q09
+    base: new
+    question:
+      id: typescript-L2-05-references-and-identity-q09
+      lesson_id: typescript-L2-05-references-and-identity
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - for-in
+        - numeric-keys
+        - strict-equality
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...in
+      last_verified: '2026-10-25'
+      stem: The restock job compares each key of `stock` with the numeric `skuId` that the barcode scanner returns, and a teammate asks what the job logs.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const stock = {};
+              stock[7] = 3;
+              stock[12] = 0;
+
+              const skuId = 7;
+              for (const id in stock) {
+                if (id === skuId) console.log('match', id);
+              }
+              console.log(Object.keys(stock), typeof Object.keys(stock)[0]);
+      choices:
+        options:
+          A: '`match 7`, then `[ 7, 12 ] number`'
+          B: a `TypeError`, since `for...in` cannot loop over a plain object
+          C: only `[ '7', '12' ] string`
+          D: "`match 7`, then `[ '7', '12' ] string`"
+      answer:
+        key: C
+      reveal:
+        why: "`stock[7] = 3` stores the property under the string `'7'`, because property names are strings or symbols, and `for...in` hands the loop each name as a string. `'7' === 7` is `false`, so the restock branch never runs. Compare `Number(id) === skuId`, or keep the stock in a `Map` keyed by the number."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects numeric keys to stay numbers; they are converted to strings when stored.
+              - B) Mixes up `for...in` with `for...of`, which needs an iterable; `for...in` walks an object's enumerable string keys.
+              - D) Knows the keys are strings but expects `===` to convert them; strict equality compares types first.
+        verified_output:
+          - type: code
+            lang:
+            text: "[ '7', '12' ] string"
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-05-references-and-identity-q10
+    base: new
+    question:
+      id: typescript-L2-05-references-and-identity-q10
+      lesson_id: typescript-L2-05-references-and-identity
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - property-order
+        - integer-keys
+        - leaderboard
+      source: https://tc39.es/ecma262/#sec-ordinaryownpropertykeys
+      last_verified: '2026-10-25'
+      stem: The leaderboard API returns rows best-first, the client builds `board` keyed by user id, and the page renders `Object.keys(board)` in order. Two legacy users have numeric ids. What order does the page get?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // scores arrive sorted best-first; the board is keyed by user id
+              const sorted = [
+                { userId: 'u_mara', score: 980 },
+                { userId: '501', score: 940 },
+                { userId: 'u_ken', score: 910 },
+                { userId: '37', score: 870 },
+              ];
+              const board = {};
+              for (const row of sorted) board[row.userId] = row.score;
+              console.log(Object.keys(board));
+      choices:
+        options:
+          A: "`[ 'u_mara', '501', 'u_ken', '37' ]`"
+          B: "`[ '501', '37', 'u_mara', 'u_ken' ]`"
+          C: "`[ '37', '501', 'u_ken', 'u_mara' ]`"
+          D: "`[ '37', '501', 'u_mara', 'u_ken' ]`"
+      answer:
+        key: D
+      reveal:
+        why: "An ordinary object lists its own keys in a fixed order: array-index keys (canonical integer strings such as `'37'`) first in ascending numeric order, then the other string keys in the order they were created. The two numeric ids jump to the front and swap, so the board no longer reads best-first. Keep the sorted array for display, or use a `Map`, which keeps insertion order for every key."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects insertion order for every key; integer-like keys are listed first.
+              - B) Knows integer-like keys come first but keeps them in insertion order; they are sorted numerically.
+              - C) Expects the string keys sorted too; non-index keys keep their creation order.
+        verified_output:
+          - type: code
+            lang:
+            text: "[ '37', '501', 'u_mara', 'u_ken' ]"
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-05-references-and-identity-q11
+    base: new
+    question:
+      id: typescript-L2-05-references-and-identity-q11
+      lesson_id: typescript-L2-05-references-and-identity
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - map-object-keys
+        - object-comparison
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map#key_equality
+      last_verified: '2026-10-25'
+      stem:
+        - type: p
+          text: The pricing service stores prices in a `Map` keyed by SKU objects, and the checkout looks a price up by building the same literal. What does the lookup log?
+        - type: code
+          lang: js
+          text: |-
+            const prices = new Map();
+            prices.set({ sku: 'A1' }, 9.99);
+            prices.set({ sku: 'B2' }, 4.5);
+            console.log(prices.get({ sku: 'A1' }));
+      choices:
+        options:
+          A: '`undefined`, since the lookup literal is a different key'
+          B: '`9.99`, since a `Map` compares object keys by their contents'
+          C: "`4.5`, since both keys turn into the string `'[object Object]'`"
+          D: a `TypeError`, since object keys need a `WeakMap`
+      answer:
+        key: A
+      reveal:
+        why: "A `Map` matches object keys by identity, and each `{ sku: 'A1' }` literal creates a new object, so the lookup key is not the stored one and `get` returns `undefined`. Key the map by the primitive `'A1'`, or keep and reuse the original key object."
+        why_not:
+          - type: ul
+            items:
+              - B) Expects structural equality; `Map` keys compare by reference, as `===` does.
+              - C) Carries over plain-object property names; a `Map` stores the key object itself, with no string conversion.
+              - D) Reverses the rule; a `Map` takes keys of any type, and a `WeakMap` is the one restricted to objects and symbols.
+        verified_output:
+          - type: code
+            lang:
+            text: undefined
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L2-05-references-and-identity-q12
+    base: new
+    question:
+      id: typescript-L2-05-references-and-identity-q12
+      lesson_id: typescript-L2-05-references-and-identity
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - edit-form
+        - aliasing
+        - shared-state
+      source: https://developer.mozilla.org/en-US/docs/Glossary/Object_reference
+      last_verified: '2026-10-25'
+      stem: '`store` is the app-wide module every screen imports, and the profile form keeps its edits in `draft` until the user saves. QA types a new name, presses Cancel and checks the stored user. What breaks?'
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const store = { user: { name: 'Ada', email: 'ada@example.com' } };
+
+              function openEditForm() {
+                const draft = store.user;
+                return {
+                  type(field, value) { draft[field] = value; },
+                  cancel() { /* close the form, keep the stored user */ },
+                };
+              }
+
+              const form = openEditForm();
+              form.type('name', 'Ada L');
+              form.cancel();
+              console.log(store.user.name);
+      choices:
+        options:
+          A: Nothing; `draft` is a snapshot, so the stored user keeps the name `'Ada'`
+          B: The stored user already reads `'Ada L'`; `draft` is the stored object
+          C: Typing throws a `TypeError`, since `draft` is a `const` binding
+          D: Only this module sees `'Ada L'`; other screens' imports keep `'Ada'`
+      answer:
+        key: B
+      reveal:
+        why: '`const draft = store.user` copies a reference, so `draft` and `store.user` are the same object and every keystroke edits the stored user directly; Cancel has nothing to undo. Copy on open, `const draft = { ...store.user }`, and write back only on save.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects assignment to copy the object; it copies the reference.
+              - C) `const` only stops `draft` from being reassigned; writing a property of the object it names is allowed.
+              - D) Assumes each importer gets its own copy of a module's objects; a module is evaluated once and every importer shares its objects.
+        verified_output:
+          - type: code
+            lang:
+            text: Ada L
+          - type: p
+            text: node:26, v26.12.1

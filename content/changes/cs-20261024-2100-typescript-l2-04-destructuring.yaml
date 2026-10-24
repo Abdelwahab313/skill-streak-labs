@@ -1,0 +1,619 @@
+id: cs-20261024-2100-typescript-l2-04-destructuring
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L2-04-destructuring-and-copies (js-semantics)'
+created: '2026-10-24T21:00:14Z'
+entries:
+  - op: lesson
+    id: typescript-L2-04-destructuring-and-copies
+    base: new
+    lesson:
+      id: typescript-L2-04-destructuring-and-copies
+      track: typescript
+      domain: js-semantics
+      level: L2
+      title: Destructuring, shallow copies and deep clones
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L2-04-destructuring-and-copies-q01
+    base: new
+    question:
+      id: typescript-L2-04-destructuring-and-copies-q01
+      lesson_id: typescript-L2-04-destructuring-and-copies
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - destructuring-defaults
+        - null-vs-undefined
+        - config-parsing
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring#default_value
+      last_verified: '2026-10-25'
+      stem: 'The retry wrapper reads a JSON config where ops wrote `"retries": null` to mean "use the default", and `timeout` arrives as `undefined` from an unset variable. What does the log line print?'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const cfg = JSON.parse('{"retries": null}')
+              cfg.timeout = undefined
+              const { retries = 3, timeout = 1000 } = cfg
+              console.log(retries, timeout)
+      choices:
+        options:
+          A: '`3 1000`'
+          B: '`null 1000`'
+          C: '`null undefined`'
+          D: '`3 undefined`'
+      answer:
+        key: B
+      reveal:
+        why: A destructuring default applies only when the property is missing or holds `undefined`; `null` is a value, so `retries` keeps `null` while `timeout` falls back to `1000`. JSON cannot carry `undefined`, so a config that means "use the default" has to leave the key out, or the code has to read `cfg.retries ?? 3`.
+        why_not:
+          - type: ul
+            items:
+              - A) Treats `null` like `undefined`, the way `??` does; a destructuring default tests for `undefined` only.
+              - C) Expects a key that is present to skip its default even when it holds `undefined`; the value decides, not the presence of the key.
+              - 'D) Reverses the rule: `null` is kept as it is and `undefined` takes the default.'
+        verified_output:
+          - type: code
+            lang:
+            text: null 1000
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-04-destructuring-and-copies-q02
+    base: new
+    question:
+      id: typescript-L2-04-destructuring-and-copies-q02
+      lesson_id: typescript-L2-04-destructuring-and-copies
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - nested-destructuring
+        - missing-property
+        - parameter-patterns
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring#default_value
+      last_verified: '2026-10-25'
+      stem: Signed-out visitors crash the header with the error below, because their session payload has no `user` key. Which change fixes it?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function greeting({ user: { name } }) {
+                return `Hi, ${name}`
+              }
+
+              greeting({ cart: [] })
+          - type: code
+            lang:
+            text: "TypeError: Cannot read properties of undefined (reading 'name')"
+      choices:
+        options:
+          A: 'Default the whole parameter, `({ user: { name } } = {})`, so a call that has no session still works'
+          B: 'Write the pattern as `({ user?: { name } })`, so the nested read is optional the way `?.` is'
+          C: "Default the nested pattern, `({ user: { name = 'there' } = {} })`, so a missing `user` reads as `{}`"
+          D: 'Rename the binding to `({ user: name })`, so that `name` is read from `user` without the inner braces'
+      answer:
+        key: C
+      reveal:
+        why: "A nested pattern reads its properties from the value of the outer property, so a missing `user` means destructuring `undefined`, which throws a `TypeError`. A default on the nested pattern, `user: { name } = {}`, swaps that `undefined` for an empty object before the inner read, and `name = 'there'` covers the missing name."
+        why_not:
+          - type: ul
+            items:
+              - A) A parameter default replaces only a missing argument; here the argument exists and its `user` is still `undefined`, so the same error is thrown.
+              - "B) Patterns have no optional-chaining form; `user?:` is `SyntaxError: Unexpected token '?'`."
+              - 'D) In `{ user: name }` the name after the colon is the new variable, so `name` gets the whole `user` object, which is `undefined` for signed-out visitors and renders `Hi, undefined`.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              fixed: greeting({ user: { name: 'Ada' } }), greeting({ cart: [] })
+              Hi, Ada
+              Hi, there
+              outer default only, called with { cart: [] }:
+              Cannot read properties of undefined (reading 'name')
+              { user: name } binds:
+              {"name":"Ada"}
+              { user?: { name } }:
+              SyntaxError: Unexpected token '?'
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-04-destructuring-and-copies-q03
+    base: new
+    question:
+      id: typescript-L2-04-destructuring-and-copies-q03
+      lesson_id: typescript-L2-04-destructuring-and-copies
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - parameter-destructuring
+        - empty-object-default
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring#default_value
+      last_verified: '2026-10-25'
+      stem: "The health check calls `connect()` with no argument and crashes with `TypeError: Cannot read properties of undefined (reading 'host')`. Fill the blank so both calls print an address."
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function connect({ host = 'localhost', port = 5432 } ____) {
+                return `${host}:${port}`
+              }
+
+              console.log(connect({ port: 6432 }))
+              console.log(connect())
+      answer:
+        accepted:
+          - = {}
+          - ={}
+        text: '`= {}`'
+      reveal:
+        why: 'Defaults inside the pattern apply to properties of the argument, but with no argument there is nothing to destructure, and destructuring `undefined` throws. `= {}` is a default for the whole parameter: a missing argument becomes an empty object, and the property defaults then fill in `host` and `port`.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              with = {}:
+              localhost:6432
+              localhost:5432
+              without it, connect():
+              TypeError: Cannot read properties of undefined (reading 'host')
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-04-destructuring-and-copies-q04
+    base: new
+    question:
+      id: typescript-L2-04-destructuring-and-copies-q04
+      lesson_id: typescript-L2-04-destructuring-and-copies
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - destructuring-rename
+        - binding-names
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring#object_destructuring
+      last_verified: '2026-10-25'
+      stem: 'In review, a teammate reads `const { status: code = 200 } = res` as "declare `status`, defaulting to 200". What does this Node 26 ES module print, given that `res` has no `status`?'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const res = { body: '{}' }
+              const { status: code = 200 } = res
+              console.log(code)
+              console.log(status)
+      choices:
+        options:
+          A: '`200`, then `undefined`, since `status` is declared but unset'
+          B: '`undefined`, then `200` from the default value'
+          C: '`200`, then `200` again, both names bound to it'
+          D: '`200`, then `ReferenceError: status is not defined`'
+      answer:
+        key: D
+      reveal:
+        why: 'In `{ status: code = 200 }` the name before the colon is the property to read and the name after it is the variable to create, so only `code` is declared, holding the default `200`. `status` is never bound, and reading an undeclared name throws a `ReferenceError`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Assumes the property name is declared too; only the target after the colon becomes a variable, so reading `status` throws.
+              - 'B) Swaps the roles: `status` is the key looked up on `res`, and `code` is the binding.'
+              - C) Expects both names to be bound to one value; the pattern creates one variable per property.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              200
+              ReferenceError: status is not defined
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-04-destructuring-and-copies-q05
+    base: new
+    question:
+      id: typescript-L2-04-destructuring-and-copies-q05
+      lesson_id: typescript-L2-04-destructuring-and-copies
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - shallow-copy
+        - object-spread
+        - shared-references
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax#spread_in_object_literals
+      last_verified: '2026-10-25'
+      stem: The editor's undo stack stores a `{ ...doc }` snapshot before each change. After the edits below, what does undo restore from `history[0]`?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const history = []
+              const snapshot = (doc) => history.push({ ...doc })
+
+              const doc = { title: 'Draft', meta: { tags: ['a'] } }
+              snapshot(doc)
+              doc.title = 'Final'
+              doc.meta.tags.push('b')
+              snapshot(doc)
+      choices:
+        options:
+          A: "Title `Draft` with tags `['a', 'b']`: the snapshot copied `title` but shares the `meta` object"
+          B: "Title `Draft` with tags `['a']`: the spread copied `meta` and its array along with `title`"
+          C: "Title `Final` with tags `['a', 'b']`: the spread stored a reference to `doc` itself, not a copy"
+          D: "Title `Final` with tags `['a']`: the spread copies nested objects and links top-level fields"
+      answer:
+        key: A
+      reveal:
+        why: "Object spread copies the own enumerable properties of `doc` one level deep: `title` is a string, so the snapshot keeps `'Draft'`, but `meta` is copied as a reference to the same object. Pushing into `doc.meta.tags` changes the array every snapshot points at, so undo shows the newest tags. Snapshot with `structuredClone(doc)`, or update nested data without mutating it."
+        why_not:
+          - type: ul
+            items:
+              - B) Expects a deep copy; spread is shallow, and `history[0].meta === history[1].meta` prints `true`.
+              - C) Takes spread for a reference copy; the new object has its own `title`, which kept `'Draft'`.
+              - 'D) Gets the depth rule backwards: top-level values are copied and nested objects are shared.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              history[0].title, history[0].meta.tags:
+              Draft [ 'a', 'b' ]
+              history[0].meta === history[1].meta:
+              true
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-04-destructuring-and-copies-q06
+    base: new
+    question:
+      id: typescript-L2-04-destructuring-and-copies-q06
+      lesson_id: typescript-L2-04-destructuring-and-copies
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - object-assign
+        - setters
+        - object-spread
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax#spread_in_object_literals
+      last_verified: '2026-10-25'
+      stem:
+        - type: p
+          text: "A PR swaps `Object.assign(cart, patch)` for `cart = { ...cart, ...patch }` to keep state immutable, and `Cart` validates codes in its `coupon` setter. What happens when `patch` is `{ coupon: 'oops' }`?"
+        - type: code
+          lang: js
+          text: |-
+            class Cart {
+              #coupon = null
+              set coupon(code) {
+                if (!/^[A-Z]{4}\d{2}$/.test(code)) throw new RangeError(`bad coupon ${code}`)
+                this.#coupon = code
+              }
+              get coupon() { return this.#coupon }
+            }
+      choices:
+        options:
+          A: The setter throws `RangeError` twice, once while copying `cart` and once for `patch`
+          B: 'No error: a new plain object gets `coupon` as a data property, and the setter is skipped'
+          C: The setter throws `RangeError`, since spread writes each property through the setters
+          D: Spread throws a `TypeError`, since `cart` holds an accessor and a private field it cannot copy
+      answer:
+        key: B
+      reveal:
+        why: "`Object.assign` writes with [[Set]], so it calls the `coupon` setter and the bad code throws. Object spread defines own data properties on a fresh plain object: it copies `cart`'s own enumerable properties (none, as the accessor lives on the prototype and `#coupon` is private), then defines `coupon: 'oops'` directly, so the validation is skipped and the result is no longer a `Cart`."
+        why_not:
+          - type: ul
+            items:
+              - A) Spread reads its sources but calls no setters on the object it builds, and `cart` has no own enumerable `coupon` to copy in the first place.
+              - C) That is `Object.assign`'s behaviour; MDN notes that spread syntax does not trigger setters.
+              - D) Spread copies what it can see, own enumerable properties, and silently leaves prototype accessors and private fields behind.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              Object.assign: RangeError: bad coupon oops
+              spread: oops false { value: 'oops', writable: true, enumerable: true, configurable: true }
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-04-destructuring-and-copies-q07
+    base: new
+    question:
+      id: typescript-L2-04-destructuring-and-copies-q07
+      lesson_id: typescript-L2-04-destructuring-and-copies
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - json-round-trip
+        - date-serialization
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#description
+      last_verified: '2026-10-25'
+      stem: The draft autosave copies state with `JSON.parse(JSON.stringify(draft))`, and the "last saved" label now crashes. What does the second log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const draft = { savedAt: new Date(0), title: 'Q3 plan' }
+              const restored = JSON.parse(JSON.stringify(draft))
+              console.log(typeof restored.savedAt)
+              try { console.log(restored.savedAt.getTime()) } catch (e) { console.log(`${e.name}: ${e.message}`) }
+      choices:
+        options:
+          A: '`0`, because `JSON.parse` turns ISO date strings back into `Date`s'
+          B: '`NaN`, because the value came back as an invalid `Date` object'
+          C: '`TypeError: restored.savedAt.getTime is not a function`'
+          D: '`1970-01-01T00:00:00.000Z`, the string that `getTime` was called on'
+      answer:
+        key: C
+      reveal:
+        why: '`JSON.stringify` writes a `Date` through its `toJSON()`, which returns the ISO string, and `JSON.parse` cannot know that string was a date, so `savedAt` comes back as a `string` with no `getTime` method. `structuredClone(draft)` keeps the `Date` (the same run prints `0 true` for it); with JSON, pass a reviver to `JSON.parse`.'
+        why_not:
+          - type: ul
+            items:
+              - A) `JSON.parse` revives no types by itself; only a reviver function can turn the string back into a `Date`.
+              - B) An invalid `Date` would give `NaN`, but this value is not a `Date` at all.
+              - D) Strings have no `getTime` method, so the call throws instead of returning the text.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              string
+              TypeError: restored.savedAt.getTime is not a function
+              structuredClone(draft).savedAt: getTime(), instanceof Date:
+              0 true
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-04-destructuring-and-copies-q08
+    base: new
+    question:
+      id: typescript-L2-04-destructuring-and-copies-q08
+      lesson_id: typescript-L2-04-destructuring-and-copies
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - json-stringify
+        - undefined-values
+        - non-finite-numbers
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#description
+      last_verified: '2026-10-25'
+      stem: 'The settings form sends `discount: undefined` to clear a discount, but the server never sees the field. What body does `JSON.stringify(patch)` produce?'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const patch = { discount: undefined, rate: NaN, tags: [undefined, 'sale'] }
+              console.log(JSON.stringify(patch))
+      choices:
+        options:
+          A: '`{"rate":null,"tags":[null,"sale"]}`'
+          B: '`{"discount":null,"rate":null,"tags":[null,"sale"]}`'
+          C: '`{"rate":"NaN","tags":[null,"sale"]}`'
+          D: '`{"rate":null,"tags":["sale"]}`'
+      answer:
+        key: A
+      reveal:
+        why: '`undefined` is not a JSON value: as an object property it is left out, and inside an array it becomes `null` so the indexes stay put. `NaN` and `Infinity` are numbers JSON cannot represent, and they are written as `null`. To clear a field over JSON, send `null` explicitly.'
+        why_not:
+          - type: ul
+            items:
+              - B) Expects an `undefined` property to be written as `null`; that happens to array elements only, while object properties are omitted.
+              - C) Expects `NaN` to be quoted as text; non-finite numbers become `null`.
+              - D) Applies the object rule to arrays; dropping the element would shift the indexes, so arrays get `null`.
+        verified_output:
+          - type: code
+            lang:
+            text: '{"rate":null,"tags":[null,"sale"]}'
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-04-destructuring-and-copies-q09
+    base: new
+    question:
+      id: typescript-L2-04-destructuring-and-copies-q09
+      lesson_id: typescript-L2-04-destructuring-and-copies
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - structured-clone
+        - function-values
+      source: https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm#things_that_dont_work_with_structured_clone
+      last_verified: '2026-10-25'
+      stem: A form store keeps a `structuredClone(field)` copy of each field before it is edited, and fields carry their `onChange` handler. What does the code print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const field = { name: 'email', value: 'a@b.c', onChange: (v) => v.trim() }
+              try {
+                console.log(structuredClone(field))
+              } catch (e) {
+                console.log(`${e.name}: ${e.message}`)
+              }
+      choices:
+        options:
+          A: "`{ name: 'email', value: 'a@b.c' }`, with the handler dropped"
+          B: 'The object with `onChange: [Function: onChange]`, the same handler'
+          C: '`TypeError: Converting circular structure to JSON`'
+          D: '`DataCloneError: (v) => v.trim() could not be cloned.`'
+      answer:
+        key: D
+      reveal:
+        why: 'The structured clone algorithm copies data, not code: a `Function` anywhere in the value makes `structuredClone` throw a `DataCloneError` (a `DOMException`) rather than return a partial copy. Clone the data fields only, for example `structuredClone({ name, value })`, and reattach the handler.'
+        why_not:
+          - type: ul
+            items:
+              - A) That is what a JSON round trip does with a function property; structured clone throws instead of dropping it.
+              - B) That is what `{ ...field }` gives, a shallow copy sharing the function; `structuredClone` refuses functions.
+              - C) Mixes in the JSON cycle error; there is no cycle here, and structured clone copies cycles anyway.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              DataCloneError: (v) => v.trim() could not be cloned.
+              for comparison, JSON.parse(JSON.stringify(field)) and { ...field }:
+              { name: 'email', value: 'a@b.c' }
+              { name: 'email', value: 'a@b.c', onChange: [Function: onChange] }
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-04-destructuring-and-copies-q10
+    base: new
+    question:
+      id: typescript-L2-04-destructuring-and-copies-q10
+      lesson_id: typescript-L2-04-destructuring-and-copies
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - structured-clone
+        - circular-references
+      source: https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone#description
+      last_verified: '2026-10-25'
+      stem:
+        - type: p
+          text: A tree editor keeps a `parent` link on every node, so `JSON.stringify` throws on it, and a teammate proposes `structuredClone` for copy-paste. What does the last line log?
+        - type: code
+          lang: js
+          text: |-
+            const node = { id: 1, children: [] }
+            node.parent = node
+            const copy = structuredClone(node)
+            console.log(copy.parent === copy, copy === node)
+      choices:
+        options:
+          A: '`false false`: the clone unrolls the cycle into a separate parent object'
+          B: '`true false`: a new object whose `parent` points at the new copy'
+          C: A `TypeError`, as structured clone rejects circular structures like JSON
+          D: '`true true`: a value that contains a cycle is handed back without copying'
+      answer:
+        key: B
+      reveal:
+        why: 'The structured clone algorithm remembers each object it has already copied, so a reference back to `node` is written as a reference to the new copy: the cycle survives inside the clone, and the clone is a different object from the original. JSON has no references and throws `TypeError: Converting circular structure to JSON` on the same value.'
+        why_not:
+          - type: ul
+            items:
+              - A) A separate parent object would mean unrolling the cycle without end; the algorithm reuses the copy it already made.
+              - C) Carries over the JSON limitation; MDN notes that `structuredClone` supports circular references.
+              - D) `structuredClone` returns a new object; only the references inside it are mapped onto the copy.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              true false
+              JSON.stringify(node):
+              TypeError: Converting circular structure to JSON
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-04-destructuring-and-copies-q11
+    base: new
+    question:
+      id: typescript-L2-04-destructuring-and-copies-q11
+      lesson_id: typescript-L2-04-destructuring-and-copies
+      format: fill-blank
+      status: verified
+      difficulty: 2
+      tags:
+        - json-stringify
+        - custom-serialization
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#description
+      last_verified: '2026-10-25'
+      stem: The orders API contract wants prices as `"19.99 EUR"`, but `JSON.stringify` sends `{"cents":1999,"currency":"EUR"}`. Fill the method name so every `Money` serializes itself in the contract format.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class Money {
+                constructor(cents, currency) { this.cents = cents; this.currency = currency }
+                ____() { return `${(this.cents / 100).toFixed(2)} ${this.currency}` }
+              }
+
+              console.log(JSON.stringify({ sku: 'A-1', price: new Money(1999, 'EUR') }))
+      answer:
+        accepted:
+          - toJSON
+        text: '`toJSON`'
+      reveal:
+        why: Before it serializes an object, `JSON.stringify` looks for a `toJSON` method and serializes whatever that returns in place of the object, here the string `"19.99 EUR"`. `Date` uses the same hook to become an ISO string; a `replacer` argument could do the same, but at every call site instead of once on the class.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              with toJSON:
+              {"sku":"A-1","price":"19.99 EUR"}
+              without it:
+              {"sku":"A-1","price":{"cents":1999,"currency":"EUR"}}
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L2-04-destructuring-and-copies-q12
+    base: new
+    question:
+      id: typescript-L2-04-destructuring-and-copies-q12
+      lesson_id: typescript-L2-04-destructuring-and-copies
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - automatic-semicolon-insertion
+        - array-destructuring
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar#automatic_semicolon_insertion
+      last_verified: '2026-10-25'
+      stem: The repo style leaves out semicolons, and this range helper throws on its third line in CI. What is wrong?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              let low = 1
+              let high = 2
+              [low, high] = [high, low]
+              console.log(low, high)
+          - type: code
+            lang:
+            text: |-
+              [low, high] = [high, low]
+                    ^
+              ReferenceError: Cannot access 'high' before initialization
+      choices:
+        options:
+          A: No semicolon is inserted before `[`, so line 3 continues `let high = 2[low, high] = …`
+          B: A destructuring assignment needs a declaration, so line 3 has to start with `let`
+          C: Array destructuring cannot swap, since `low` is overwritten before `high` is read
+          D: '`let` bindings cannot be destructuring targets, so both of them need `var` instead'
+      answer:
+        key: A
+      reveal:
+        why: 'ASI inserts a semicolon only when the next token cannot continue the statement, and `[` can: `2[low, high]` is a property access. Lines 2 and 3 therefore parse as one declaration, `let high = 2[low, high] = [high, low]`, which reads `high` inside its own initializer, in the temporal dead zone. End line 2 with `;` or start line 3 with `;[`, and the swap prints `2 1`.'
+        why_not:
+          - type: ul
+            items:
+              - B) `[low, high] = …` is a valid assignment to existing bindings; adding `let` would redeclare them, a `SyntaxError`.
+              - C) The right side builds the new array `[2, 1]` before anything is assigned, which is why the swap works once the lines are separated.
+              - D) Any assignable binding, `let` included, can be a destructuring target, as the fixed run shows.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              ReferenceError: Cannot access 'high' before initialization
+              with `let high = 2;` on line 2:
+              2 1
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`.mjs`).
