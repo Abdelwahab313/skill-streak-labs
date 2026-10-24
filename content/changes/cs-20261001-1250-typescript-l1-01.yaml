@@ -63,7 +63,7 @@ entries:
         - empty-string
         - input-validation
       source: https://tc39.es/ecma262/#sec-tonumber-applied-to-the-string-type
-      last_verified: '2026-10-01'
+      last_verified: '2026-10-24'
       stem: The checkout's discount field is required, and the validator below is its only check. What happens when QA submits the field empty?
       body:
         scenario:
@@ -80,7 +80,7 @@ entries:
           A: It throws `enter a number`, since `Number('')` is `NaN` like `parseFloat('')`
           B: It throws a `SyntaxError` from `Number`, which parses text the way `JSON.parse` does
           C: It returns `0`, so the empty required field passes as a valid 0% discount
-          D: It returns `NaN`, since `Number.isNaN` does not flag a NaN made from a string
+          D: It throws `enter a number`, since `Number.isNaN` rejects the falsy `0` it gets
       answer:
         key: C
       reveal:
@@ -90,7 +90,7 @@ entries:
             items:
               - A) Carries over `parseFloat`, which needs at least one digit and returns `NaN` for `''`; `Number()` maps an empty string to `0`.
               - B) `JSON.parse('')` throws a `SyntaxError`, but `Number()` never throws on a string; text it cannot parse becomes `NaN`.
-              - D) `Number.isNaN` does not coerce non-numbers, but `pct` is already a number here, and a NaN number is flagged.
+              - D) Mixes the NaN test up with a falsy check such as `if (!pct)`, which would reject `0`; `Number.isNaN(0)` is `false`.
         verified_output:
           - type: code
             lang:
@@ -99,10 +99,12 @@ entries:
               0
               Number(''), Number('   '), Number.parseFloat(''):
               0 0 NaN
+              Number.isNaN(0), !0:
+              false true
               JSON.parse(''):
               SyntaxError: Unexpected end of JSON input
           - type: p
-            text: node:26, v26.10.0 (the `.ts` file run directly); `tsc --noEmit --strict` passes the validator (tsc Version 7.0.2, exit 0).
+            text: node:26, v26.12.1 (the `.ts` file run directly); `tsc --noEmit --strict` passes the validator (tsc Version 7.0.2, exit 0).
   - op: put
     id: typescript-L1-01-coercion-equality-this-q03
     base: new
@@ -638,7 +640,7 @@ entries:
         - no-overlap
         - response-status
       source: https://tc39.es/ecma262/#sec-isstrictlyequal
-      last_verified: '2026-10-01'
+      last_verified: '2026-10-24'
       stem:
         - type: p
           text: tsc 7.0.2 stops the build on the 404 check below. Had the line shipped as plain JavaScript, what would it do for a 404 response?
@@ -655,7 +657,7 @@ entries:
           A: Evaluate to `false`, so a 404 response skips the `return null` branch
           B: Evaluate to `true`, since `===` converts `'404'` to a number first
           C: Throw a `TypeError`, since `===` refuses operands of two types
-          D: Evaluate to `true`, since `res.status` holds the code as a string
+          D: Evaluate to `true`, since tsc emits a conversion where it reports TS2367
       answer:
         key: A
       reveal:
@@ -665,17 +667,19 @@ entries:
             items:
               - B) Expects a conversion that only `==` performs; `===` checks the type first and returns false.
               - C) `===` accepts any two values and never throws; a type mismatch only makes it false.
-              - D) Confuses `status` with the text of the status line; `status` is a number, as `typeof` shows in the run.
+              - D) TypeScript erases types and emits the comparison as written, `res.status === '404'`; a type error adds no conversion to the output.
         verified_output:
           - type: code
             lang:
             text: |-
               tsc:
               q12.ts(3,7): error TS2367: This comparison appears to be unintentional because the types 'number' and 'string' have no overlap.
+              tsc emit, out/q12.js line 4:
+              if (res.status === '404')
               node, new Response(null, { status: 404 }): res.status === '404', typeof res.status, res.status == '404':
               false number true
           - type: p
-            text: tsc Version 7.0.2 with `--noEmit --strict --lib es2024,dom`; node:26, v26.10.0.
+            text: tsc Version 7.0.2 with `--strict --lib es2024,dom` (`--noEmit` for the error, `--target es2024 --outDir out` for the emit); node:26, v26.12.1.
   - op: lesson
     id: typescript-L1-01-coercion-equality-this
     base: 5e06a718d4e5bb17d04026def5e429a6c19aade2be2f6f0b1382290acc22be5b

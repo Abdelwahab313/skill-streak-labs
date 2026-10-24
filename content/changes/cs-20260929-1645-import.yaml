@@ -64670,7 +64670,7 @@ entries:
         - sequential-await
       trap: true
       source: https://www.postgresql.org/docs/17/functions-comparisons.html
-      last_verified: '2026-09-28'
+      last_verified: '2026-10-24'
       stem:
         - type: p
           text: You wrote a minimal batching loader (collect the ids requested in one tick, load them with one `= ANY` query); a teammate uses it inside a `for` loop. What does the script print?
@@ -64695,7 +64695,8 @@ entries:
                   pending.push({ id, resolve, reject })
                 })
               }
-              let load = makeLoader(); queries = 0
+              let queries = 0
+              let load = makeLoader()
               for (const o of orders) o.customer = await load(o.customer_id)            // teammate's version
               console.log(`for..await  queries=${queries}`)
               load = makeLoader(); queries = 0
@@ -64724,7 +64725,7 @@ entries:
               for..await  queries=50
               Promise.all queries=1
           - type: p
-            text: Node 22.23.3, pg 8.23.0, docker postgres:17 (PostgreSQL 17.11)
+            text: docker node:22 (v22.23.4) as an ES module, pg 8.23.0, docker postgres:17 (PostgreSQL 17.11), 50 orders and 50 customers
   - op: put
     id: backend-engineering-L3-05-n-plus-one-queries-q05
     base: new
@@ -90408,7 +90409,7 @@ entries:
         - window-onerror
         - async-errors
       source: https://developer.mozilla.org/en-US/docs/Web/API/Window/error_event
-      last_verified: '2026-09-28'
+      last_verified: '2026-10-24'
       stem: Your hand-rolled reporter hooks `window.onerror`, and the checkout team says API failures in their `fetch` chains never appear in it. The page below triggers three failures on click and logs what the reporter sees; only one line prints. What is missing?
       body:
         code:
@@ -90429,8 +90430,8 @@ entries:
         options:
           A: Wrap the `api()` call in `try/catch` inside the click handler so its rejection is thrown where `onerror` can see it
           B: Append `.catch(report)` to every promise chain in the codebase, since a rejection only surfaces through its own chain
-          C: Add a `window.addEventListener('unhandledrejection', …)` reporter; `onerror` never receives promise rejections
-          D: Assign `window.onerror` after the click handler is registered, since handlers bound earlier bypass a later hook
+          C: Add a `window.addEventListener('unhandledrejection', …)` reporter, since rejections fire that event instead of `onerror`
+          D: Swap the hook for `window.addEventListener('error', report, true)`, since the capture phase also sees promise rejections
       answer:
         key: C
       reveal:
@@ -90440,16 +90441,17 @@ entries:
             items:
               - A) `api()` returns a promise, so nothing throws in the handler; only an `await` inside `try/catch` would catch it, and then it is handled, not reported.
               - B) A per-chain `.catch` works for chains you own, but the async function and third-party promises still reject without one; the global event covers all of them.
-              - D) The hook is a property read at throw time; registration order does not matter for synchronous errors, and it never receives rejections.
+              - D) A capture-phase `error` listener on `window` adds resource load failures (`<img>`, `<script>`), whose `error` events do not bubble; a rejection still fires only `unhandledrejection`, as the capture line in the rerun shows.
         verified_output:
           - type: code
             lang:
             text: |-
               window.onerror: Uncaught RangeError: bad index
+              capture error: Uncaught RangeError: bad index
               unhandledrejection: Cannot read properties of undefined (reading 'id') (TypeError)
               unhandledrejection: Cannot read properties of undefined (reading 'id') (TypeError)
           - type: p
-            text: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3; the second and third lines come from the added `unhandledrejection` listener.
+            text: Chromium 153.0.8010.12 via Playwright 1.63.0, Node v22.22.3; the rerun adds a capture-phase `error` listener (second line) and an `unhandledrejection` listener (third and fourth lines).
   - op: put
     id: frontend-engineering-L4-03-error-monitoring-q07
     base: new
@@ -158752,32 +158754,42 @@ entries:
       tags:
         - use-value
         - object-identity
-        - mutation
+        - test-pollution
       source: https://docs.nestjs.com/fundamentals/custom-providers
-      last_verified: '2026-09-26'
-      stem: What does the last line print?
+      last_verified: '2026-10-24'
+      stem: A flaky e2e suite boots a fresh app from `AppModule` in every spec, and `SHARED` is a config object exported from `config.ts`. Spec 1's request bumps the counter once; what does spec 2's fresh app log?
       body:
         code:
           - type: code
             lang: ts
             text: |-
-              const shared = { n: 0 };
+              const shared = { n: 0 };                      // exported from config.ts
 
-              @Module({ providers: [{ provide: 'SHARED', useValue: shared }] })
+              @Injectable()
+              class Counter {
+                constructor(@Inject('SHARED') private readonly s: { n: number }) {}
+                hit() { this.s.n += 1; }                    // what the request handler calls
+              }
+
+              @Module({ providers: [{ provide: 'SHARED', useValue: shared }, Counter] })
               class AppModule {}
 
-              const app = await NestFactory.create(AppModule, { logger: false });
-              console.log(app.get('SHARED') === shared);
+              const first = await NestFactory.create(AppModule, { logger: false });   // spec 1
+              first.get(Counter).hit();
+              await first.close();
+
+              const second = await NestFactory.create(AppModule, { logger: false });  // spec 2
+              console.log(second.get('SHARED').n);
       answer:
-        text: '`true`'
+        text: '`1`'
       reveal:
-        why: '`useValue` registers the exact object you pass — no copy — so any code holding a reference (tests, other modules, the file that exported it) mutates what consumers see. Freeze or clone configuration objects if that matters.'
+        why: "`useValue` registers the object you pass, not a copy, and every app built from the module resolves the token to that same module-level object, so spec 1's increment is still there when spec 2 boots. A fresh app is not fresh state. Give each app its own object with `useFactory: () => ({ n: 0 })`, or freeze config that is meant to be read-only."
         verified_output:
           - type: code
             lang: text
-            text: 'true'
+            text: '1'
           - type: p
-            text: docker node:22 (v22.23.3), @nestjs/core 12.1.0, TypeScript 6.0.3
+            text: docker node:22 (v22.23.4), @nestjs/core, @nestjs/common and @nestjs/platform-express 12.1.0, reflect-metadata, TypeScript 6.0.3 (`experimentalDecorators`, `emitDecoratorMetadata`)
   - op: put
     id: nestjs-L2-01-custom-providers-q09
     base: new

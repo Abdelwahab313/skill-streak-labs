@@ -271,7 +271,7 @@ quality claim faster than a missing lesson.
 | sql | `PostgreSQL 17, MySQL 8.4 LTS, SQLite 3.51` | every code item is run on each engine it names and pastes the real output with the version line; dialect facts cite postgresql.org/docs/17, dev.mysql.com/doc/refman/8.4 and sqlite.org; the ISO standard is paywalled, so cite each engine's conformance page instead; the app's own SQLite is 3.50.3 (`node_modules/expo-sqlite/vendor/sqlite3/sqlite3.c`, expo-sqlite 57.0.3), so a `sql-L2-07-sqlite-on-device` item runs on that build too |
 | appsec | none (concepts); code pins what it ran on | e.g. Node 22, Express 5, Python 3.12, library versions from `npm view` / `pip index versions` on the authoring date; advisories cite their GHSA/CVE page and the fixed version |
 | nodejs | `Node 26` | ADR-0018; on 2026-10-01 Node 26 is Current and becomes LTS on 2026-10-28, so pilots are re-run on the LTS build after that date; items using a feature newer than Node 22 carry `min_version`; every code item runs in `node:26` and pastes the `node --version` line; repin each October |
-| typescript | `TypeScript 7.0.2` | ADR-0018; the Go-native compiler, npm `latest` on 2026-10-01; config items follow 7.0, where options removed in 7.0 are wrong answers; every code item runs `tsc` 7.0.2 (and `node:26` when it executes) and pastes the version line |
+| typescript | `TypeScript 7.0.2` | ADR-0018; the Go-native compiler, npm `latest` on 2026-10-01; config items follow 7.0, where options removed in 7.0 are wrong answers; TypeScript code runs `tsc` 7.0.2 (and `node:26` when it executes); JavaScript-only `js-semantics` code runs in `node:26` (ADR-0020); each pastes its version line |
 
 **Rules:**
 

@@ -515,8 +515,9 @@ reach a fact here by `also`, never by restating it (ADR-0018).
 Tool track: plain `### Why not`, schema 1, held out (ADR-0003, ADR-0018).
 Launch formats only. Every code item carries `reveal.verified_output` from a real
 `tsc` or `node` run naming the version. 30 lessons: L1 6 · L2 8 · L3 8 · L4 4
-· BR 4. No certification blueprint exists; weights are editorial
-(**assumed**).
+· BR 4, plus `js-semantics` lessons beyond that count (ADR-0020: 18 added
+2026-10-24, L1 3 · L2 7 · L3 6 · L4 2). No certification blueprint exists;
+weights are editorial (**assumed**).
 
 Tracks: `js-semantics` 20% · `type-fundamentals` 18% ·
 `narrowing-and-control-flow` 15% · `generics` 15% · `type-level` 12% ·
