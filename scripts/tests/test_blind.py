@@ -13,13 +13,13 @@ import bank_doc
 from test_put import LESSON, mcq, seed
 
 BANK = str(helpers.SCRIPTS / "bank.py")
-HIDDEN = {"answer", "reveal", "why", "why_not", "verified_output", "tradeoffs", "probe", "handle", "deeper", "variant_of"}
+HIDDEN = {"answer", "reveal", "why", "why_not", "verified_output", "tradeoffs", "probe", "handle", "deeper", "variant_of", "trap", "tags", "source"}
 
 
 def order_steps(n):
     return {
         "id": f"{LESSON}-q{n:02}", "lesson_id": LESSON, "format": "order-steps", "status": "verified", "difficulty": 2,
-        "tags": ["procedure"], "source": "https://go.dev/doc", "last_verified": "2026-09-26",
+        "tags": ["procedure"], "trap": True, "source": "https://go.dev/doc", "last_verified": "2026-09-26",
         "stem": "Put the steps in order.",
         "choices": {"steps": {"A": "first", "B": "second", "C": "third", "D": "fourth"}},
         "answer": {"sequence": "A, B, C, D", "text": "A, B, C, D"},

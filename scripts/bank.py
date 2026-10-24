@@ -391,6 +391,8 @@ def blind_question(q, rng, maps):
     b.pop("answer", None)
     b.pop("reveal", None)
     b.pop("variant_of", None)
+    for hint in ("trap", "tags", "source"):
+        b.pop(hint, None)
     if b.get("launch"):
         b["launch"] = {k: v for k, v in b["launch"].items() if k not in ("answer", "reveal")}
     if b.get("case_steps"):
