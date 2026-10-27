@@ -1,0 +1,617 @@
+id: cs-20261024-2114-typescript-l3-04-descriptors
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L3-04-property-descriptors-freeze (js-semantics)'
+created: '2026-10-24T21:14:00Z'
+entries:
+  - op: lesson
+    id: typescript-L3-04-property-descriptors-freeze
+    base: new
+    lesson:
+      id: typescript-L3-04-property-descriptors-freeze
+      track: typescript
+      domain: js-semantics
+      level: L3
+      title: Property descriptors, freeze and seal
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L3-04-property-descriptors-freeze-q01
+    base: new
+    question:
+      id: typescript-L3-04-property-descriptors-freeze-q01
+      lesson_id: typescript-L3-04-property-descriptors-freeze
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - define-property
+        - json-stringify
+        - audit-log
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/defineProperty
+      last_verified: '2026-10-27'
+      stem: A migration attaches the account role with `Object.defineProperty` just before the user is posted to the audit API as JSON. What does the log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const user = { name: 'Ana' };
+              Object.defineProperty(user, 'role', { value: 'admin' });
+              console.log(JSON.stringify(user), user.role);
+      choices:
+        options:
+          A: '`{"name":"Ana","role":"admin"} admin`'
+          B: '`{"name":"Ana"} admin`'
+          C: '`{"name":"Ana"} undefined`'
+          D: a `TypeError` from `defineProperty`
+      answer:
+        key: B
+      reveal:
+        why: 'A property added by `Object.defineProperty` gets `false` for every flag the descriptor leaves out, so `role` is non-enumerable, non-writable and non-configurable. `JSON.stringify` serializes only enumerable own properties and skips it, while the direct read `user.role` still finds it. Pass `enumerable: true` (and `writable: true` if it may change) when the property has to travel.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `defineProperty` to create a property the way plain assignment does; assignment sets every flag to `true`, `defineProperty` defaults them to `false`.
+              - C) Treats non-enumerable as hidden from reads; enumerability only affects listing and serialization, so `user.role` still returns `'admin'`.
+              - D) Expects a descriptor without `writable` to be rejected; a descriptor holding only `value` is valid, and the omitted flags default to `false`.
+        verified_output:
+          - type: code
+            lang:
+            text: '{"name":"Ana"} admin'
+          - type: p
+            text: node:26, v26.12.1; the file runs as an ES module (`.mjs`).
+  - op: put
+    id: typescript-L3-04-property-descriptors-freeze-q02
+    base: new
+    question:
+      id: typescript-L3-04-property-descriptors-freeze-q02
+      lesson_id: typescript-L3-04-property-descriptors-freeze
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - define-property
+        - read-only-write
+        - boot-crash
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/defineProperty
+      last_verified: '2026-10-27'
+      stem: "After a refactor the worker crashes at boot whenever `RETRIES` is set, with `TypeError: Cannot assign to read only property 'retries' of object '#<Object>'`. What is the bug?"
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const config = { host: 'db.internal' };
+              Object.defineProperty(config, 'retries', { value: 3 });
+
+              export function applyEnv(env) {
+                if (env.RETRIES) config.retries = Number(env.RETRIES);
+                return config;
+              }
+
+              applyEnv({ RETRIES: '5' });
+      choices:
+        options:
+          A: '`defineProperty` freezes `config` as a whole, so every later write fails; set `retries` with `Object.assign`'
+          B: ES modules expose `config` as a read-only binding, so none of its properties can change after load
+          C: 'The descriptor leaves out `writable`, so `retries` was created read-only; declare it with `writable: true`'
+          D: '`config` is declared with `const`, which makes each of its properties read-only after the first write'
+      answer:
+        key: C
+      reveal:
+        why: 'Omitted descriptor flags default to `false`, so `retries` is non-writable. Module code is strict mode, where a write to a non-writable property throws a `TypeError` instead of being ignored. Declare it as `{ value: 3, writable: true }`, or assign `config.retries = 3` as a plain property.'
+        why_not:
+          - type: ul
+            items:
+              - A) `defineProperty` changes only the property it defines; `host` and any new key stay writable, and `Object.assign` would hit the same read-only `retries`.
+              - B) Only an imported binding is read-only for the importer, and `config` is not imported here; its properties stay writable.
+              - D) `const` stops rebinding `config`, not writes to its properties.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              TypeError: Cannot assign to read only property 'retries' of object '#<Object>'
+                  at applyEnv (file:///w/q02.mjs:5:35)
+          - type: p
+            text: node:26, v26.12.1; first lines of the stack trace.
+  - op: put
+    id: typescript-L3-04-property-descriptors-freeze-q03
+    base: new
+    question:
+      id: typescript-L3-04-property-descriptors-freeze-q03
+      lesson_id: typescript-L3-04-property-descriptors-freeze
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - object-freeze
+        - sloppy-mode
+        - legacy-script
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/freeze
+      last_verified: '2026-10-27'
+      stem: A legacy report script, loaded with `require()` and with no `'use strict'`, freezes its settings; a later patch turns on debugging and sets a locale. What does it print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // legacy-report.js, loaded with require(), no 'use strict'
+              const settings = Object.freeze({ debug: false, pageSize: 50 });
+              settings.debug = true;
+              settings.locale = 'de';
+              console.log(settings.debug, settings.locale);
+      choices:
+        options:
+          A: '`false undefined`'
+          B: '`true de`'
+          C: '`true undefined`'
+          D: a `TypeError` at line 3
+      answer:
+        key: A
+      reveal:
+        why: "`Object.freeze` makes every own property non-writable and the object non-extensible. In sloppy-mode code a failed assignment returns quietly, so both writes are dropped without an error; the same lines in an ES module or under `'use strict'` throw a `TypeError`. That silent drop is why a frozen object in a legacy script shows up as a lost setting, not a crash."
+        why_not:
+          - type: ul
+            items:
+              - B) Treats freeze as a marker that callers check with `Object.isFrozen`; the engine enforces it on every write.
+              - C) Describes `Object.preventExtensions`, which blocks only new keys; freeze also makes the existing values read-only.
+              - D) That `TypeError` is the strict-mode result; this CommonJS file has no `'use strict'`, so the writes fail silently.
+        verified_output:
+          - type: code
+            lang:
+            text: false undefined
+          - type: p
+            text: "node:26, v26.12.1; as a `.cjs` file. The same `settings.debug = true` in an `.mjs` file throws `TypeError: Cannot assign to read only property 'debug' of object '#<Object>'`."
+  - op: put
+    id: typescript-L3-04-property-descriptors-freeze-q04
+    base: new
+    question:
+      id: typescript-L3-04-property-descriptors-freeze-q04
+      lesson_id: typescript-L3-04-property-descriptors-freeze
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - object-freeze
+        - shared-config
+        - module-singleton
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/freeze
+      last_verified: '2026-10-27'
+      stem: '`defaults.mjs` exports a frozen config, and a staging probe module changes one header at startup. What happens in the rest of the app?'
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              // defaults.mjs
+              export const DEFAULTS = Object.freeze({
+                timeoutMs: 5000,
+                headers: { 'x-env': 'prod' },
+              });
+
+              // staging-probe.mjs
+              import { DEFAULTS } from './defaults.mjs';
+              DEFAULTS.headers['x-env'] = 'staging';
+
+              // main.mjs
+              import './staging-probe.mjs';
+              import { DEFAULTS } from './defaults.mjs';
+              console.log(DEFAULTS.headers['x-env'], Object.isFrozen(DEFAULTS), Object.isFrozen(DEFAULTS.headers));
+      choices:
+        options:
+          A: The probe's write throws a `TypeError`, since `Object.freeze` also locks the nested `headers`
+          B: The probe gets its own copy of `DEFAULTS` on import, so other modules still send `prod`
+          C: The write is dropped silently, since frozen objects ignore writes made from module code
+          D: 'Every importer now sends `x-env: staging`, since freeze locks only the top-level properties'
+      answer:
+        key: D
+      reveal:
+        why: "`Object.freeze` applies to the object's own properties only; `DEFAULTS.headers` is a separate, unfrozen object, so writing into it succeeds. A module is evaluated once and every importer shares the result, so all of them see `staging`; the run shows `Object.isFrozen(DEFAULTS.headers)` is `false`. Freeze the nested objects too, or build the headers per request."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects a deep freeze; freeze stops at the first level, and the probe writes one level down.
+              - B) An ES module is evaluated once and each import receives the same object; nothing is copied.
+              - C) Module code is strict, so a write to a frozen property would throw, not vanish; here the target object is not frozen at all.
+        verified_output:
+          - type: code
+            lang:
+            text: staging true false
+          - type: p
+            text: node:26, v26.12.1; `node main.mjs` with the three files side by side.
+  - op: put
+    id: typescript-L3-04-property-descriptors-freeze-q05
+    base: new
+    question:
+      id: typescript-L3-04-property-descriptors-freeze-q05
+      lesson_id: typescript-L3-04-property-descriptors-freeze
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - frozen-array
+        - logging-levels
+        - sloppy-mode
+      trap: true
+      source: https://tc39.es/ecma262/#sec-array.prototype.push
+      last_verified: '2026-10-27'
+      stem: A CommonJS logging module without `'use strict'` freezes its level list; a plugin then rewrites the first level and appends one. What happens?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // levels.js, a CommonJS file without 'use strict'
+              const LEVELS = Object.freeze(['info', 'warn']);
+              LEVELS[0] = 'debug';
+              console.log(LEVELS[0]);
+              LEVELS.push('error');
+              console.log(LEVELS.length);
+      choices:
+        options:
+          A: It prints `debug`, then `3`, since sloppy code skips the freeze
+          B: It prints `info`, then `2`, since both writes fail silently
+          C: It prints `info`, then `push` throws a `TypeError`
+          D: It throws a `TypeError` at `LEVELS[0] = 'debug'`
+      answer:
+        key: C
+      reveal:
+        why: "In sloppy code the indexed write `LEVELS[0] = 'debug'` fails silently. `push` is different: the spec has it write each item with `Set(obj, key, item, true)`, and that `true` throw flag raises a `TypeError` when the write fails, whatever the caller's mode, so the frozen array rejects index 2. Built-ins that write (`push`, `pop`, `splice`, `sort`) throw on a frozen array even where plain assignment is silent."
+        why_not:
+          - type: ul
+            items:
+              - A) Treats freeze as something only strict code honours; sloppy code is bound by it too, so neither write lands.
+              - B) Extends the sloppy-mode silent failure to `push`; `push` asks for a throw when its write fails.
+              - D) Indexed assignment in sloppy code fails silently; only strict code throws there.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              info
+              TypeError: Cannot add property 2, object is not extensible
+                  at Array.push (<anonymous>)
+          - type: p
+            text: node:26, v26.12.1; as a `.cjs` file, first lines of the stack trace. On the same frozen array in sloppy code, `pop`, `splice` and `sort` also threw a `TypeError`.
+  - op: put
+    id: typescript-L3-04-property-descriptors-freeze-q06
+    base: new
+    question:
+      id: typescript-L3-04-property-descriptors-freeze-q06
+      lesson_id: typescript-L3-04-property-descriptors-freeze
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - object-seal
+        - feature-flags
+        - object-integrity
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/seal
+      last_verified: '2026-10-27'
+      stem: 'Feature flags load once at boot: operators must still flip `flags.darkMode` at runtime, but in this ES module a typo such as `flags.darkMod = true` must throw and no code may remove a flag. Which call locks `flags` that way?'
+      choices:
+        options:
+          A: '`Object.preventExtensions(flags)`, which rejects new keys and keeps values writable'
+          B: '`Object.seal(flags)`, which rejects new keys and deletes but keeps values writable'
+          C: '`Object.freeze(flags)`, which rejects new keys and deletes but keeps values assignable'
+          D: '`Object.defineProperty` with `writable: false` on each flag, which rejects unknown keys'
+      answer:
+        key: B
+      reveal:
+        why: "`Object.seal` is `preventExtensions` plus `configurable: false` on every property: in strict code adding or deleting a key throws, while writable values can still change. `preventExtensions` alone still lets `delete flags.betaSearch` succeed, and `freeze` also makes the values read-only, which blocks the operator's flip."
+        why_not:
+          - type: ul
+            items:
+              - A) `preventExtensions` blocks only additions; in the run, `delete flags.betaSearch` succeeds.
+              - C) Freeze also makes every value non-writable, so `flags.darkMode = true` throws.
+              - "D) A per-property `writable: false` blocks that flag's flip and does nothing about new keys."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              preventExtensions flip ok, add TypeError, delete ok
+              seal              flip ok, add TypeError, delete TypeError
+              freeze            flip TypeError, add TypeError, delete TypeError
+              writable:false flip TypeError
+          - type: p
+            text: 'node:26, v26.12.1; an `.mjs` file that applies each call to `{ darkMode: false, betaSearch: true }`, then tries a flip, a new key and a delete.'
+  - op: put
+    id: typescript-L3-04-property-descriptors-freeze-q07
+    base: new
+    question:
+      id: typescript-L3-04-property-descriptors-freeze-q07
+      lesson_id: typescript-L3-04-property-descriptors-freeze
+      format: fill-blank
+      status: verified
+      difficulty: 3
+      tags:
+        - property-attributes
+        - debugging
+        - read-only-write
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/getOwnPropertyDescriptor
+      last_verified: '2026-10-27'
+      stem: '`config.port = 9090` has no effect, and you want to see the attributes the vendored module created `port` with. Complete the line so it logs them.'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // config comes from a vendored module
+              console.log(Object.____(config, 'port'));
+              // { value: 8080, writable: false, enumerable: false, configurable: false }
+      answer:
+        accepted:
+          - getOwnPropertyDescriptor
+        text: "`Object.getOwnPropertyDescriptor(config, 'port')`"
+      reveal:
+        why: "`Object.getOwnPropertyDescriptor` returns a property's descriptor: `value` and `writable` for a data property, `get` and `set` for an accessor, plus `enumerable` and `configurable`. It returns `undefined` when the property is missing or only inherited. Here `writable: false` explains the ignored write."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              {
+                value: 8080,
+                writable: false,
+                enumerable: false,
+                configurable: false
+              }
+          - type: p
+            text: "node:26, v26.12.1; `config` built with `Object.defineProperty(config, 'port', { value: 8080 })`."
+  - op: put
+    id: typescript-L3-04-property-descriptors-freeze-q08
+    base: new
+    question:
+      id: typescript-L3-04-property-descriptors-freeze-q08
+      lesson_id: typescript-L3-04-property-descriptors-freeze
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - accessor-descriptor
+        - computed-total
+        - code-review
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/defineProperty
+      last_verified: '2026-10-27'
+      stem: 'A PR turns `cart.total` into a computed property, and the module now fails at load with `TypeError: Invalid property descriptor. Cannot both specify accessors and a value or writable attribute`. What should the review comment say?'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const cart = { items: [{ price: 4 }, { price: 6 }] };
+              Object.defineProperty(cart, 'total', {
+                value: 0,
+                get() { return this.items.reduce((sum, i) => sum + i.price, 0); },
+                enumerable: true,
+              });
+              console.log(cart.total);
+      choices:
+        options:
+          A: 'Drop `value: 0`: a descriptor is data or accessor, and `get` already makes this one an accessor'
+          B: 'Add `writable: true` beside `value: 0`, since a getter needs a writable slot to cache its result'
+          C: Use an arrow function for `get`, since a method-style getter has no `this` bound to `cart`
+          D: 'Add `configurable: true`, since a getter can be defined only on a configurable property'
+      answer:
+        key: A
+      reveal:
+        why: 'Descriptors come in two kinds: data (`value`, `writable`) and accessor (`get`, `set`). Mixing keys from both makes `defineProperty` throw a `TypeError` before anything is defined. Remove `value: 0`; the getter computes the total on each read, so it needs no stored value.'
+        why_not:
+          - type: ul
+            items:
+              - B) `writable` is a data-descriptor key too, so adding it keeps the mix and the same error.
+              - C) A method-style getter is called with `this` set to the object, which `this.items` needs; an arrow would capture the module's `this`, which is `undefined`.
+              - D) `configurable` is allowed in both kinds and defaults to `false`; it does not resolve the data/accessor conflict.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              TypeError: Invalid property descriptor. Cannot both specify accessors and a value or writable attribute, #<Object>
+                  at Object.defineProperty (<anonymous>)
+          - type: p
+            text: node:26, v26.12.1; first lines of the stack trace.
+  - op: put
+    id: typescript-L3-04-property-descriptors-freeze-q09
+    base: new
+    question:
+      id: typescript-L3-04-property-descriptors-freeze-q09
+      lesson_id: typescript-L3-04-property-descriptors-freeze
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - enumerability
+        - secret-in-logs
+        - session-object
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Enumerability_and_ownership_of_properties
+      last_verified: '2026-10-27'
+      stem: "A session object hides its token with `Object.defineProperty(session, 'token', { value: 'tok_9f2c', enumerable: false })`. During an audit, which logging helper still writes the token to the logs?"
+      choices:
+        options:
+          A: '`JSON.stringify(session)`'
+          B: '`Object.keys(session).map((k) => session[k])`'
+          C: '`Object.getOwnPropertyNames(session).map((k) => session[k])`'
+          D: '`Object.entries({ ...session })`'
+      answer:
+        key: C
+      reveal:
+        why: 'Enumerability controls listing, not access: `Object.keys`, `Object.entries`, object spread and `JSON.stringify` all skip non-enumerable properties, while `Object.getOwnPropertyNames` (like `Reflect.ownKeys`) returns every own string key. A helper that walks `getOwnPropertyNames` reads `token` and logs it. `enumerable: false` keeps a secret out of JSON, not out of reach.'
+        why_not:
+          - type: ul
+            items:
+              - A) `JSON.stringify` serializes only enumerable own properties, so the token is dropped.
+              - B) `Object.keys` returns enumerable own keys only.
+              - D) Object spread copies only enumerable own properties, so the copy has no `token` to list.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              A {"user":"ana"}
+              B [ 'ana' ]
+              C [ 'ana', 'tok_9f2c' ]
+              D [ [ 'user', 'ana' ] ]
+          - type: p
+            text: node:26, v26.12.1; each helper applied to the session above, labelled by option.
+  - op: put
+    id: typescript-L3-04-property-descriptors-freeze-q10
+    base: new
+    question:
+      id: typescript-L3-04-property-descriptors-freeze-q10
+      lesson_id: typescript-L3-04-property-descriptors-freeze
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - delete-operator
+        - record-export
+        - export-cleanup
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/delete
+      last_verified: '2026-10-27'
+      stem: Before export, `stripId` removes the internal id from a record that a helper built with `Object.defineProperty`. What happens when this ES module runs?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const record = { name: 'invoice-17' };
+              Object.defineProperty(record, 'id', { value: 17, enumerable: true });
+
+              function stripId(r) {
+                delete r.id;
+                return r;
+              }
+              console.log(stripId(record));
+      choices:
+        options:
+          A: "It logs `{ name: 'invoice-17' }`, since `delete` removes any own property"
+          B: "It logs `{ name: 'invoice-17', id: 17 }`, since `delete` just returns `false`"
+          C: "It logs `{ name: 'invoice-17' }`, since `enumerable: true` makes `id` a plain property"
+          D: It throws a `TypeError` at `delete r.id`, since `configurable` defaulted to `false`
+      answer:
+        key: D
+      reveal:
+        why: 'The descriptor sets only `enumerable: true`, so `writable` and `configurable` default to `false`. Deleting a non-configurable own property fails, and in strict code, which every ES module is, `delete` then throws a `TypeError` instead of returning `false`. Define `id` with `configurable: true`, or copy without it: `const { id, ...rest } = r`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Applies plain-property behaviour; a property whose descriptor left out `configurable` cannot be deleted.
+              - B) Returning `false` is the sloppy-mode result; module code is strict and throws.
+              - C) Each flag stands alone; setting `enumerable` leaves `configurable` at its default, `false`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              TypeError: Cannot delete property 'id' of #<Object>
+                  at stripId (file:///w/q10.mjs:5:3)
+          - type: p
+            text: "node:26, v26.12.1; first lines of the stack trace. `const { id, ...rest } = record` on the same record gives `{ name: 'invoice-17' }`."
+  - op: put
+    id: typescript-L3-04-property-descriptors-freeze-q11
+    base: new
+    question:
+      id: typescript-L3-04-property-descriptors-freeze-q11
+      lesson_id: typescript-L3-04-property-descriptors-freeze
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - delete-operator
+        - module-scope
+        - memory-cleanup
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/delete
+      last_verified: '2026-10-27'
+      stem: To free memory, a teammate adds `clearCache()` to an ES module that holds a `Map`. What happens when the app imports this module?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              let cache = new Map([['user:1', { name: 'Ana' }]]);
+              console.log('module start');
+
+              export function clearCache() {
+                delete cache;
+              }
+      choices:
+        options:
+          A: The module fails to load with a `SyntaxError`, so `module start` is not printed
+          B: It loads, and `clearCache()` returns `false` while the `Map` stays reachable
+          C: It loads, and `clearCache()` sets `cache` to `undefined` so the `Map` is collected
+          D: It loads, and `clearCache()` throws a `TypeError` since `cache` is non-configurable
+      answer:
+        key: A
+      reveal:
+        why: In strict code `delete` applied to a bare identifier is an early error, so the module fails while it is parsed, before any statement runs; module code is always strict. `delete` removes object properties, not variables. To release the map, reassign the binding (`cache = null`) or call `cache.clear()`.
+        why_not:
+          - type: ul
+            items:
+              - B) Describes a sloppy-mode script, where `delete cache` on a declared variable returns `false` and does nothing.
+              - C) Treats `delete` as unsetting a variable; it removes properties only, and this code does not compile.
+              - D) Deleting a non-configurable property throws at run time, but a bare identifier is rejected earlier, at parse time.
+        verified_output:
+          - type: code
+            lang:
+            text: |2-
+                delete cache;
+                       ^^^^^
+
+              SyntaxError: Delete of an unqualified identifier in strict mode.
+          - type: p
+            text: node:26, v26.12.1; `node q11.mjs` prints nothing before the error. In a `.cjs` file, `delete cache` on a `let` returns `false` and the `Map` keeps its entry.
+  - op: put
+    id: typescript-L3-04-property-descriptors-freeze-q12
+    base: new
+    question:
+      id: typescript-L3-04-property-descriptors-freeze-q12
+      lesson_id: typescript-L3-04-property-descriptors-freeze
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - non-configurable
+        - redefine-property
+        - polyfill
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/defineProperty
+      last_verified: '2026-10-27'
+      stem: A polyfill made `pkg.version` writable but non-configurable, and your ES module setup then runs the four numbered statements. Which statement throws?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const pkg = {};
+
+              // polyfill
+              Object.defineProperty(pkg, 'version', { value: '1.0.0', writable: true, enumerable: false, configurable: false });
+
+              // your setup
+              pkg.version = '2.0.0';                                        // 1
+              Object.defineProperty(pkg, 'version', { writable: false });    // 2
+              Object.defineProperty(pkg, 'version', { value: '2.0.0' });     // 3
+              Object.defineProperty(pkg, 'version', { enumerable: true });   // 4
+      choices:
+        options:
+          A: Statement 1, since a non-configurable property refuses assignment
+          B: Statement 2, since a non-configurable property keeps its `writable` flag
+          C: Statement 3, since a non-writable property refuses any redefinition
+          D: Statement 4, since `enumerable` is fixed once `configurable` is `false`
+      answer:
+        key: D
+      reveal:
+        why: "`configurable: false` freezes the descriptor's shape, with two exceptions: a writable data property may still change its value and may be switched to `writable: false`. Statements 1 and 2 use those exceptions, and statement 3 redefines the same value, which is always allowed. Changing `enumerable` is outside them, so statement 4 throws `TypeError: Cannot redefine property: version`."
+        why_not:
+          - type: ul
+            items:
+              - A) Mixes up `configurable` with `writable`; the property is writable, so assignment works.
+              - B) Turning `writable` from `true` to `false` is the one flag change a non-configurable data property allows.
+              - C) Redefining a non-writable property with the value it already has is accepted; only a different value is rejected.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              1 ok
+              2 ok
+              3 ok
+              4 TypeError: Cannot redefine property: version
+          - type: p
+            text: node:26, v26.12.1; each statement run in order inside `try`/`catch` in an `.mjs` file.

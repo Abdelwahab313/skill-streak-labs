@@ -1,0 +1,700 @@
+id: cs-20261026-2128-typescript-l3-05-async-ordering
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L3-05-async-ordering (js-semantics)'
+created: '2026-10-26T21:28:15Z'
+entries:
+  - op: lesson
+    id: typescript-L3-05-async-ordering
+    base: new
+    lesson:
+      id: typescript-L3-05-async-ordering
+      track: typescript
+      domain: js-semantics
+      level: L3
+      title: Microtasks, timers and await ordering
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L3-05-async-ordering-q01
+    base: new
+    question:
+      id: typescript-L3-05-async-ordering-q01
+      lesson_id: typescript-L3-05-async-ordering
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - async-function
+        - click-handler
+        - analytics
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function
+      last_verified: '2026-10-27'
+      stem: A click handler calls the async `track` below and carries on, and a reviewer asks whether `track done` can log before the handler returns. In what order do the four lines print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const send = (event) => {}; // stands in for the beacon call; returns undefined
+
+              async function track(event) {
+                console.log('track start', event);
+                await send(event);
+                console.log('track done', event);
+              }
+
+              setTimeout(() => console.log('timer'), 0);
+              track('click');
+              console.log('handler returns');
+      choices:
+        options:
+          A: '`track start`, `track done`, `handler returns`, `timer`'
+          B: '`track start`, `handler returns`, `track done`, `timer`'
+          C: '`handler returns`, `track start`, `track done`, `timer`'
+          D: '`track start`, `handler returns`, `timer`, `track done`'
+      answer:
+        key: B
+      reveal:
+        why: An async function runs synchronously up to and including its first `await`, so `track start` logs inside the call. The `await` then suspends `track` even though `send` returned `undefined`, and the rest of the body resumes as a microtask once the handler's synchronous code is done. Microtasks drain before the event loop takes the next task, so `track done` beats the 0 ms timer.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `await` on a value that is not a promise to carry on at once; it always suspends and resumes in a microtask.
+              - C) Expects calling an async function to defer its whole body; the body runs synchronously until the first `await`.
+              - D) Treats the resumed body like a timer task; it is a microtask, and every microtask runs before the next timer callback.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              track start click
+              handler returns
+              track done click
+              timer
+          - type: p
+            text: node:26, v26.12.1 (`node q01.mjs`).
+  - op: put
+    id: typescript-L3-05-async-ordering-q02
+    base: new
+    question:
+      id: typescript-L3-05-async-ordering-q02
+      lesson_id: typescript-L3-05-async-ordering
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - await-value
+        - cache-warmup
+        - startup-flag
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await
+      last_verified: '2026-10-27'
+      stem: A teammate argues that `await` on a cache hit is synchronous, so `ready` is already `true` when `warm()` returns. What does the log print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              let ready = false;
+
+              async function warm() {
+                const hit = 'cached'; // cache hit: a plain string, no promise
+                await hit;
+                ready = true;
+              }
+
+              warm();
+              console.log('ready after warm():', ready);
+      choices:
+        options:
+          A: '`ready after warm(): true`, since `await` on a string returns at once'
+          B: '`ready after warm(): true`, since `warm` runs to its end before it returns'
+          C: '`ready after warm(): false`, since `await` suspends `warm` on a string too'
+          D: a `TypeError`, since `await` accepts only a promise or a thenable operand
+      answer:
+        key: C
+      reveal:
+        why: "`await` turns a value that is not a promise into an already-fulfilled promise and still suspends the function; the rest of `warm` resumes in a microtask after the caller's synchronous code. The log line runs first and sees `false`. Await the call (`await warm()`) before reading the flag."
+        why_not:
+          - type: ul
+            items:
+              - A) Believes `await` skips the pause when its operand is not a promise; the function still pauses until the next microtask.
+              - B) Believes an async function finishes before it returns; it hands back its promise at the first `await`.
+              - D) Believes `await` rejects plain values; it wraps any value, so `await hit` evaluates to `'cached'`.
+        verified_output:
+          - type: code
+            lang:
+            text: 'ready after warm(): false'
+          - type: p
+            text: node:26, v26.12.1 (`node q02.mjs`).
+  - op: put
+    id: typescript-L3-05-async-ordering-q03
+    base: new
+    question:
+      id: typescript-L3-05-async-ordering-q03
+      lesson_id: typescript-L3-05-async-ordering
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - promise-chains
+        - flaky-test
+        - request-handlers
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises#timing
+      last_verified: '2026-10-27'
+      stem: Two request handlers start a then-chain each in the same tick, and a flaky test asserts that the `orders` chain finishes before `users` starts. What does the script print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const log = (m) => console.log(m);
+
+              Promise.resolve().then(() => log('orders 1')).then(() => log('orders 2')).then(() => log('orders 3'));
+              Promise.resolve().then(() => log('users 1')).then(() => log('users 2'));
+      choices:
+        options:
+          A: '`orders 1`, `orders 2`, `orders 3`, `users 1`, `users 2`'
+          B: '`orders 1`, `users 1`, `users 2`, `orders 2`, `orders 3`'
+          C: '`users 1`, `users 2`, `orders 1`, `orders 2`, `orders 3`'
+          D: '`orders 1`, `users 1`, `orders 2`, `users 2`, `orders 3`'
+      answer:
+        key: D
+      reveal:
+        why: Each `then` callback is queued as a microtask only when the promise before it settles, and the queue runs jobs first in, first out. Both first links are queued at once; running `orders 1` queues `orders 2` behind `users 1`, so the two chains alternate one link at a time.
+        why_not:
+          - type: ul
+            items:
+              - A) Treats a whole chain as one job; each link is its own microtask, queued when the link before it settles.
+              - B) Expects the second chain to run to its end once it gets a turn; its next link waits behind `orders 2` like any other job.
+              - C) Treats the microtask queue as last in, first out; jobs run in the order they were queued.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              orders 1
+              users 1
+              orders 2
+              users 2
+              orders 3
+          - type: p
+            text: node:26, v26.12.1 (`node q03.mjs`).
+  - op: put
+    id: typescript-L3-05-async-ordering-q04
+    base: new
+    question:
+      id: typescript-L3-05-async-ordering-q04
+      lesson_id: typescript-L3-05-async-ordering
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - then-return-value
+        - log-order
+        - refactor
+      trap: true
+      source: https://tc39.es/ecma262/#sec-newpromiseresolvethenablejob
+      last_verified: '2026-10-27'
+      stem: A refactor makes a `then` callback return `Promise.resolve('cached')` instead of the string, and a log-order test that runs beside the `B` chain starts failing. What does the script print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const log = (m) => console.log(m);
+
+              Promise.resolve()
+                .then(() => Promise.resolve('cached'))
+                .then((v) => log(`A got ${v}`));
+
+              Promise.resolve()
+                .then(() => log('B1'))
+                .then(() => log('B2'))
+                .then(() => log('B3'))
+                .then(() => log('B4'));
+      choices:
+        options:
+          A: '`B1`, `B2`, `B3`, `A got cached`, `B4`'
+          B: '`A got cached`, `B1`, `B2`, `B3`, `B4`'
+          C: '`B1`, `A got cached`, `B2`, `B3`, `B4`'
+          D: '`B1`, `B2`, `A got cached`, `B3`, `B4`'
+      answer:
+        key: A
+      reveal:
+        why: 'When a `then` callback returns a promise, the promise that `then` created adopts it: the resolve function finds a callable `then` and enqueues a NewPromiseResolveThenableJob, which calls `then` on the returned promise (one job), and that reaction resolves the outer promise (a second job). Only then is the `A got cached` callback queued, two links later than a plain value would be.'
+        why_not:
+          - type: ul
+            items:
+              - B) Expects the A chain to finish before B starts, as if its links ran together; every link is a separate microtask.
+              - C) Expects the returned promise to be unwrapped for free, as a plain value is; adopting it costs two more jobs.
+              - D) Counts one extra job for adopting the promise; the spec needs one job to call its `then` and another to run that reaction.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              B1
+              B2
+              B3
+              A got cached
+              B4
+          - type: p
+            text: node:26, v26.12.1 (`node q04.mjs`).
+  - op: put
+    id: typescript-L3-05-async-ordering-q05
+    base: new
+    question:
+      id: typescript-L3-05-async-ordering-q05
+      lesson_id: typescript-L3-05-async-ordering
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - await-null
+        - long-task
+        - progress-ui
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide
+      last_verified: '2026-10-27'
+      stem: A reindex job yields between its 10 ms chunks with `await null` so that the progress timer can update the status line. What does a run of 20 chunks show?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const t0 = Date.now();
+              const ms = () => `${String(Date.now() - t0).padStart(3)} ms`;
+
+              setTimeout(() => console.log(`${ms()} progress timer`), 0);
+
+              async function reindex(chunks) {
+                for (let i = 0; i < chunks; i++) {
+                  const end = Date.now() + 10;
+                  while (Date.now() < end) {} // 10 ms of work per chunk
+                  await null;                 // "yield" between chunks
+                }
+                console.log(`${ms()} reindex done`);
+              }
+
+              await reindex(20);
+      choices:
+        options:
+          A: The timer fires at the first `await null`, about 10 ms in, and the chunks go on
+          B: The timer cuts into the first chunk at about 0 ms, since its delay is zero
+          C: The timer fires only after `reindex done` logs, about 200 ms in, at the end
+          D: The timer is dropped, since it missed its 0 ms slot by about 200 ms
+      answer:
+        key: C
+      reveal:
+        why: '`await null` resumes the function in a microtask, and the event loop keeps running microtasks until the queue is empty before it takes the next task. Each resumed chunk queues the next continuation, so the timer task waits until the loop ends. To let tasks in, yield with `await new Promise((r) => setTimeout(r, 0))`; in the second run below the timer then fires at about 10 ms.'
+        why_not:
+          - type: ul
+            items:
+              - A) Believes `await` hands control back to the event loop; it only queues a microtask, which runs before any task.
+              - B) Believes a 0 ms timer can interrupt running code; each task runs to completion, so the timer waits for a free stack.
+              - D) Believes an overdue timer is discarded; it still runs, late, as soon as a task can be taken.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              200 ms reindex done
+              203 ms progress timer
+
+              with `await new Promise((r) => setTimeout(r, 0))` in place of `await null`:
+               10 ms progress timer
+              266 ms reindex done
+          - type: p
+            text: 'node:26, v26.12.1: `node q05.mjs`, then `node q05fix.mjs` (the one-line change); millisecond values vary by a few ms between runs.'
+  - op: put
+    id: typescript-L3-05-async-ordering-q06
+    base: new
+    question:
+      id: typescript-L3-05-async-ordering-q06
+      lesson_id: typescript-L3-05-async-ordering
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - sequential-await
+        - dashboard
+        - latency
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all
+      last_verified: '2026-10-27'
+      stem: The dashboard's three independent loaders take 100 ms each, yet the page waits 300 ms before it renders. Which change gets it to about 100 ms?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const delay = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+              const loadSales = () => delay(100, 'sales');   // stands in for the sales API
+              const loadStock = () => delay(100, 'stock');   // stands in for the stock API
+              const loadAlerts = () => delay(100, 'alerts'); // stands in for the alerts API
+
+              const t0 = Date.now();
+              const sales = await loadSales();
+              const stock = await loadStock();
+              const alerts = await loadAlerts();
+              console.log(sales, stock, alerts, `${Math.round((Date.now() - t0) / 100) * 100} ms`); // sales stock alerts 300 ms
+      choices:
+        options:
+          A: Loop over them as `for (const load of [loadSales, loadStock, loadAlerts]) await load()`
+          B: Await them together with `await Promise.all([loadSales(), loadStock(), loadAlerts()])`
+          C: Chain them as `await Promise.resolve().then(loadSales).then(loadStock).then(loadAlerts)`
+          D: Declare each loader with `async`, so that awaiting it stops blocking the next call
+      answer:
+        key: B
+      reveal:
+        why: A loader's timer starts only when the loader is called, and each `await` suspends until its promise settles, so three awaits in a row cost 100 + 100 + 100 ms. `Promise.all` receives three promises that are already running, so the waits overlap and the page renders after the slowest one, about 100 ms.
+        why_not:
+          - type: ul
+            items:
+              - 'A) Still awaits each call before making the next one, so the waits add up: 300 ms in the run.'
+              - 'C) Each `then` calls the next loader only after the previous promise settles: 300 ms in the run.'
+              - D) The loaders already return promises; the delay comes from the caller awaiting one before calling the next, and stays 300 ms.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              as written     300 ms
+              A for..of      300 ms
+              B Promise.all  100 ms
+              C then chain   300 ms
+              D async fns    300 ms
+          - type: p
+            text: node:26, v26.12.1 (`node q06opts.mjs`, which times the snippet and each option; durations rounded to 100 ms).
+  - op: put
+    id: typescript-L3-05-async-ordering-q07
+    base: new
+    question:
+      id: typescript-L3-05-async-ordering-q07
+      lesson_id: typescript-L3-05-async-ordering
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - subscriber-flush
+        - store
+        - scheduling
+      source: https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide
+      last_verified: '2026-10-27'
+      stem:
+        - type: p
+          text: A store must notify its subscribers after `dispatch` returns but before a `setTimeout(check, 0)` that a test queued earlier. Which line at the end of `dispatch` meets both requirements?
+        - type: code
+          lang: js
+          text: |-
+            function dispatch(action) {
+              state = reduce(state, action);
+              // schedule flush() here
+            }
+      choices:
+        options:
+          A: '`setTimeout(flush, 0)`, which queues `flush` as the next timer task'
+          B: '`new Promise(() => flush())`, which defers `flush` to a promise job'
+          C: '`Promise.resolve(flush)`, which schedules `flush` as a fulfilled value'
+          D: '`queueMicrotask(flush)`, which runs `flush` once the current task ends'
+      answer:
+        key: D
+      reveal:
+        why: "`queueMicrotask` puts `flush` on the microtask queue, which runs after `dispatch` and the rest of the current task finish and before the event loop takes the next task, the test's timer. In the run, only this line logs `flush` before `check`."
+        why_not:
+          - type: ul
+            items:
+              - A) Timers run in the order they were queued, so a timer queued after the test's `check` runs after it.
+              - B) The executor of `new Promise` runs synchronously, so `flush` runs inside `dispatch`, before it returns.
+              - C) `Promise.resolve(flush)` wraps the function as a value; nothing calls it.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              micro            dispatch start > dispatch end > flush > check
+              timeout0         dispatch start > dispatch end > check
+              newPromise       dispatch start > flush > dispatch end > check
+              resolveFn        dispatch start > dispatch end > check
+          - type: p
+            text: "node:26, v26.12.1 (`node q07.mjs`: each line is one scheduling choice, D, A, B, C in that order; `check` prints the log when the test's timer runs)."
+  - op: put
+    id: typescript-L3-05-async-ordering-q08
+    base: new
+    question:
+      id: typescript-L3-05-async-ordering-q08
+      lesson_id: typescript-L3-05-async-ordering
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - for-await
+        - export-script
+        - page-fetch
+      trap: true
+      also:
+        - nodejs-L1-01-event-loop-ordering
+      source: https://nodejs.org/api/cli.html#--unhandled-rejectionsmode
+      last_verified: '2026-10-27'
+      stem: An export script starts every page fetch up front and reads them with `for await` inside `try/catch`. Page 3 fails after 10 ms while pages 1 and 2 take 50 ms; what happens on Node 26?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const delay = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+              const fetchPage = (n) =>
+                n === 3 ? new Promise((_, rej) => setTimeout(() => rej(new Error('page 3: 503')), 10))
+                        : delay(50, `page ${n}`);
+
+              const pages = [fetchPage(1), fetchPage(2), fetchPage(3)];
+              try {
+                for await (const page of pages) console.log('got', page);
+              } catch (err) {
+                console.log('caught', err.message);
+              }
+              console.log('export finished');
+      choices:
+        options:
+          A: 'The process crashes on `Error: page 3: 503` before it logs any page'
+          B: 'The loop logs pages 1 and 2, then the `catch` logs `caught page 3: 503`'
+          C: 'The `catch` logs `caught page 3: 503` at once, ahead of pages 1 and 2'
+          D: The loop logs pages 1 and 2 and skips page 3, as `for await` drops it
+      answer:
+        key: A
+      reveal:
+        why: Page 3 rejects at 10 ms while the loop is still awaiting page 1, and no handler is attached to that promise yet. Node 26's default `--unhandled-rejections=throw` raises it as an uncaught exception and the process exits; `try/catch` covers a rejection only once `for await` awaits it. Attach the handling up front, for example `await Promise.all(pages)` or `Promise.allSettled(pages)`.
+        why_not:
+          - type: ul
+            items:
+              - B) Expects the rejection to wait for the loop; the fetch was already running and rejected unobserved at 10 ms.
+              - C) Expects `for await` to watch every promise in the array; it awaits one element at a time, in order.
+              - D) Believes `for await` skips rejected elements; awaiting one throws its reason.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              file:///w/q08.mjs:3
+                n === 3 ? new Promise((_, rej) => setTimeout(() => rej(new Error('page 3: 503')), 10))
+                                                                       ^
+              Error: page 3: 503
+                  at Timeout._onTimeout (file:///w/q08.mjs:3:58)
+                  at listOnTimeout (node:internal/timers:685:17)
+                  at process.processTimers (node:internal/timers:618:7)
+
+              Node.js v26.12.1
+              exit code 1
+          - type: p
+            text: node:26, v26.12.1 (`node q08.mjs`, default flags); neither `got` nor `export finished` prints.
+  - op: put
+    id: typescript-L3-05-async-ordering-q09
+    base: new
+    question:
+      id: typescript-L3-05-async-ordering-q09
+      lesson_id: typescript-L3-05-async-ordering
+      format: fill-blank
+      status: verified
+      difficulty: 3
+      tags:
+        - try-catch
+        - fallback
+        - profile-api
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await
+      last_verified: '2026-10-27'
+      stem: The guest fallback must kick in when the profile API rejects, but with a bare `return fetchUser(id)` the caller got the rejection instead. Fill the blank so the log prints the guest user.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const fetchUser = async (id) => { throw new Error(`user ${id}: 404`); }; // stands in for the API call
+
+              async function loadUser(id) {
+                try {
+                  return ____ fetchUser(id);
+                } catch (err) {
+                  return { id, name: 'guest' };
+                }
+              }
+
+              console.log(await loadUser(7)); // { id: 7, name: 'guest' }
+      answer:
+        accepted:
+          - await
+        text: '`await`: `return await fetchUser(id)` throws the rejection on that line, inside the `try`, so the `catch` returns the guest.'
+      reveal:
+        why: Without `await`, the `try` block completes as soon as `return` hands over the pending promise, and the async function's own promise adopts the rejection later, outside the `try`. `await` makes a rejected promise throw its reason at that line, where the `catch` can handle it.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              with `return await fetchUser(id)`:
+              { id: 7, name: 'guest' }
+              with `return fetchUser(id)`, caller's .catch:
+              rejected: user 7: 404
+          - type: p
+            text: node:26, v26.12.1 (`node q09.mjs` and `node q09b.mjs`).
+  - op: put
+    id: typescript-L3-05-async-ordering-q10
+    base: new
+    question:
+      id: typescript-L3-05-async-ordering-q10
+      lesson_id: typescript-L3-05-async-ordering
+      format: order-steps
+      status: verified
+      difficulty: 3
+      tags:
+        - event-loop-order
+        - onboarding
+      source: https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide
+      last_verified: '2026-10-27'
+      stem:
+        - type: p
+          text: A teammate's onboarding doc asks new hires to order the six log lines of the startup snippet below. Put them in the order they print.
+        - type: code
+          lang: js
+          text: |-
+            setTimeout(() => {
+              console.log('timer 1');
+              Promise.resolve().then(() => console.log('microtask from timer 1'));
+            }, 0);
+            setTimeout(() => console.log('timer 2'), 0);
+            Promise.resolve().then(() => {
+              console.log('then');
+              queueMicrotask(() => console.log('nested microtask'));
+            });
+            console.log('sync');
+      choices:
+        steps:
+          A: '`timer 2`'
+          B: '`sync`'
+          C: '`microtask from timer 1`'
+          D: '`then`'
+          E: '`timer 1`'
+          F: '`nested microtask`'
+      answer:
+        sequence: B, D, F, E, C, A
+        text: '`sync`, `then`, `nested microtask`, `timer 1`, `microtask from timer 1`, `timer 2`: the script runs first, then every microtask (including one queued by a microtask), then one timer task at a time with the microtask queue drained after each.'
+      reveal:
+        why: The script body is one task, and after it the event loop runs microtasks until the queue is empty, so `then` and the `nested microtask` it queues both print before any timer. Each timer callback is its own task, and the microtask queue is drained after every task, so the promise queued in timer 1 runs before timer 2.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              sync
+              then
+              nested microtask
+              timer 1
+              microtask from timer 1
+              timer 2
+          - type: p
+            text: node:26, v26.12.1 (`node q10.mjs`).
+  - op: put
+    id: typescript-L3-05-async-ordering-q11
+    base: new
+    question:
+      id: typescript-L3-05-async-ordering-q11
+      lesson_id: typescript-L3-05-async-ordering
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - array-map
+        - profile-page
+        - async-callback
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function
+      last_verified: '2026-10-27'
+      stem: A profile page passes `users.map(async …)` straight to its renderer, which prints the list below. What does the first `console.log` print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const users = [{ id: 1, name: 'Ada' }, { id: 2, name: 'Linus' }];
+              const fetchName = async (u) => u.name; // stands in for the profile lookup
+
+              const names = users.map(async (u) => await fetchName(u));
+              console.log(names);
+              setTimeout(() => console.log(names), 0);
+      choices:
+        options:
+          A: "`[ 'Ada', 'Linus' ]`, logged once both profile lookups have resolved"
+          B: '`[ undefined, undefined ]`, since `map` drops what async callbacks return'
+          C: '`[ Promise { <pending> }, Promise { <pending> } ]`, one per callback'
+          D: "`[ Promise { 'Ada' }, Promise { 'Linus' } ]`, as both callbacks have ended"
+      answer:
+        key: C
+      reveal:
+        why: An async function returns a promise as soon as it reaches its first `await`, so `map` collects two pending promises; it neither awaits nor unwraps them. They fulfill a few microtasks later, which the timer's log shows; use `await Promise.all(users.map(...))` to get the names.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `map` to wait for async callbacks; it calls each one and stores whatever it returns at once.
+              - B) Expects the return value to be lost; `map` stores it, and an async callback returns a promise.
+              - D) Expects the `await` on an already-resolved lookup to finish before the callback returns; it suspends, so the promises are still pending at the log.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              [ Promise { <pending> }, Promise { <pending> } ]
+              [ Promise { 'Ada' }, Promise { 'Linus' } ]
+          - type: p
+            text: node:26, v26.12.1 (`node q11.mjs`; the second line is the timer's log).
+  - op: put
+    id: typescript-L3-05-async-ordering-q12
+    base: new
+    question:
+      id: typescript-L3-05-async-ordering-q12
+      lesson_id: typescript-L3-05-async-ordering
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - query-builder
+        - data-layer
+        - async-return
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await
+      last_verified: '2026-10-27'
+      stem: A data layer returns its query builder from an async `baseQuery()` so that callers can add more `.where` filters. What does the script print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class Query {
+                constructor(table) { this.table = table; this.filters = []; }
+                where(f) { this.filters.push(f); return this; }
+                then(resolve, reject) { // runs the query when awaited
+                  console.log(`SELECT * FROM ${this.table} WHERE ${this.filters.join(' AND ') || 'true'}`);
+                  resolve([{ id: 1 }, { id: 2 }]);
+                }
+              }
+              const db = (table) => new Query(table);
+
+              async function baseQuery() {
+                return db('orders').where("status = 'open'");
+              }
+
+              const q = await baseQuery();
+              console.log(Array.isArray(q), q instanceof Query, typeof q.where);
+      choices:
+        options:
+          A: only `false true function`, since `await` hands back a non-promise object as is
+          B: the `SELECT` line, then `true false undefined`, since the builder ran once
+          C: the `SELECT` line twice, then `true false undefined`, once per `await`
+          D: a `TypeError`, since an async function cannot resolve to a class instance
+      answer:
+        key: B
+      reveal:
+        why: "Returning the builder from an async function resolves the function's promise with an object whose `then` is callable, so the engine calls that `then` in a job and the promise adopts what it passes to `resolve`: the rows. `await` then yields the rows array, and the query has already run once. Return the builder from a plain function, or wrap it (`{ query }`), to hand it back unrun."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects only native promises to be unwrapped; any object with a callable `then` is treated as a thenable.
+              - C) Expects the `return` and the `await` to run the query once each; the async function's promise adopts the builder once, and `await` then reads that native promise.
+              - D) Believes async functions reject non-promise objects; any value can be returned, and a thenable is adopted.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              SELECT * FROM orders WHERE status = 'open'
+              true false undefined
+          - type: p
+            text: node:26, v26.12.1 (`node q12.mjs`).

@@ -1,0 +1,689 @@
+id: cs-20261024-2112-typescript-l3-02-prototypes
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L3-02-prototypes-and-new (js-semantics)'
+created: '2026-10-24T21:12:25Z'
+entries:
+  - op: lesson
+    id: typescript-L3-02-prototypes-and-new
+    base: new
+    lesson:
+      id: typescript-L3-02-prototypes-and-new
+      track: typescript
+      domain: js-semantics
+      level: L3
+      title: Prototype chains and what new does
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L3-02-prototypes-and-new-q01
+    base: new
+    question:
+      id: typescript-L3-02-prototypes-and-new-q01
+      lesson_id: typescript-L3-02-prototypes-and-new
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - prototype-properties
+        - constructor-functions
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain
+      last_verified: '2026-10-25'
+      stem: A support ticket says an item added to Ana's cart also shows up in Ben's. The cart model is a legacy constructor; what does the last line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function Cart(owner) {
+                this.owner = owner;
+              }
+              Cart.prototype.items = [];
+              Cart.prototype.add = function (sku) {
+                this.items.push(sku);
+              };
+
+              const a = new Cart('ana');
+              const b = new Cart('ben');
+              a.add('sku-1');
+              console.log(b.items.length, Object.hasOwn(a, 'items'));
+      choices:
+        options:
+          A: '`0 false`'
+          B: '`1 false`'
+          C: '`1 true`'
+          D: '`0 true`'
+      answer:
+        key: B
+      reveal:
+        why: '`this.items` is not an own property of either cart, so the lookup walks to `Cart.prototype` and both carts get the same array, which `push` mutates in place. Mutating a value read through the chain never creates an own property; only assignment does. Create per-instance state in the constructor: `this.items = []`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects each instance to get its own copy of prototype data; instances share the prototype's one array by reference.
+              - C) Expects `push` to create an own `items` on `a`; only assignment (`this.items = …`) creates an own property, a method call on the inherited array does not.
+              - 'D) Combines both mistakes: a copy per instance and an own property after `push`.'
+        verified_output:
+          - type: code
+            lang:
+            text: 1 false
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L3-02-prototypes-and-new-q02
+    base: new
+    question:
+      id: typescript-L3-02-prototypes-and-new-q02
+      lesson_id: typescript-L3-02-prototypes-and-new
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - object-create
+        - delete-operator
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain
+      last_verified: '2026-10-25'
+      stem: QA reports that the settings page's "Reset theme" button does not clear the theme. The settings object is built on the defaults with `Object.create`; what does the log print after a reset?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const defaults = { theme: 'light', density: 'comfortable' };
+              const settings = Object.create(defaults);
+              settings.theme = 'dark';
+
+              // "Reset theme" button
+              delete settings.theme;
+              console.log(settings.theme);
+      choices:
+        options:
+          A: '`undefined`'
+          B: "`'dark'`"
+          C: "`'light'`"
+          D: a `TypeError`
+      answer:
+        key: C
+      reveal:
+        why: "`settings.theme = 'dark'` created an own property that shadowed the inherited one; `delete` removes only that own property, so the next read walks the chain and finds `defaults.theme`. Here that is the intended reset, and it is also why deleting a key on such an object never makes it `undefined` while the prototype still has it."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `delete` to remove the name from the whole lookup; it removes only the own property, and the prototype's `theme` is still found.
+              - B) Expects `delete` to be a no-op on objects made with `Object.create`; the own property is deletable like any other.
+              - D) Expects deleting a key that shadows an inherited one to be an error; `delete` of a configurable own property succeeds in strict code too.
+        verified_output:
+          - type: code
+            lang:
+            text: light
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L3-02-prototypes-and-new-q03
+    base: new
+    question:
+      id: typescript-L3-02-prototypes-and-new-q03
+      lesson_id: typescript-L3-02-prototypes-and-new
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - accessor-properties
+        - property-assignment
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain
+      last_verified: '2026-10-25'
+      stem: 'A refactor moved `id` from a plain field to a getter on the shared record prototype, and the old hydrate line was left in place. What happens when an ES module calls `hydrate({ id: 7 })`?'
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const recordProto = {
+                get id() {
+                  return this._row.id;
+                },
+              };
+
+              function hydrate(row) {
+                const record = Object.create(recordProto);
+                record._row = row;
+                record.id = row.id; // old code, written when id was a plain field
+                return record;
+              }
+
+              try {
+                console.log(hydrate({ id: 7 }).id);
+              } catch (e) {
+                console.log(`${e.name}: ${e.message}`);
+              }
+      choices:
+        options:
+          A: '`record.id = row.id` throws a `TypeError`, since the inherited `id` has a getter and no setter'
+          B: The assignment adds an own `id` to the record that shadows the getter, and `7` is logged
+          C: The assignment is skipped with no error, and `id` keeps reading `7` through the getter
+          D: The assignment overwrites the getter on `recordProto`, so every record reports the last id
+      answer:
+        key: A
+      reveal:
+        why: Assignment creates an own property only when nothing on the chain intercepts it; an inherited accessor is used instead, and an accessor without a setter makes the assignment fail. In strict code, which every ES module is, a failed assignment throws a `TypeError`. Delete the stale line or define `id` with `Object.defineProperty` if an own value is wanted.
+        why_not:
+          - type: ul
+            items:
+              - B) Expects assignment to shadow every inherited property; an inherited accessor intercepts the write, so no own property is created.
+              - C) Describes sloppy-mode scripts, where the failed write is silently ignored; ES modules are strict and throw.
+              - D) Expects the write to reach the prototype; assignment never replaces an inherited property, it either calls a setter or targets the receiver.
+        verified_output:
+          - type: code
+            lang:
+            text: 'TypeError: Cannot set property id of #<Object> which has only a getter'
+          - type: p
+            text: node:26, v26.12.1, run as an ES module (`q03.mjs`).
+  - op: put
+    id: typescript-L3-02-prototypes-and-new-q04
+    base: new
+    question:
+      id: typescript-L3-02-prototypes-and-new-q04
+      lesson_id: typescript-L3-02-prototypes-and-new
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - null-prototype
+        - own-property-check
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/hasOwn
+      last_verified: '2026-10-25'
+      stem: The word counter below must count every word in user text, `__proto__` and `constructor` included, and it crashes on its first word. Which change fixes it?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function countWords(text) {
+                const counts = Object.create(null);
+                for (const w of text.split(/\s+/)) {
+                  if (counts.hasOwnProperty(w)) counts[w] += 1;
+                  else counts[w] = 1;
+                }
+                return counts;
+              }
+
+              try {
+                console.log(countWords('the __proto__ constructor the'));
+              } catch (e) {
+                console.log(`${e.name}: ${e.message}`);
+              }
+          - type: code
+            lang:
+            text: 'TypeError: counts.hasOwnProperty is not a function'
+      choices:
+        options:
+          A: Call it as `counts.hasOwnProperty.call(counts, w)`, so the method runs with `counts` as `this`
+          B: Test with `Object.prototype.hasOwnProperty(w)`, the method's original owner on the chain
+          C: Build `counts` with `{}`, so it inherits `hasOwnProperty` from `Object.prototype` again
+          D: Test with `Object.hasOwn(counts, w)`, which works on objects that have a null prototype
+      answer:
+        key: D
+      reveal:
+        why: "`Object.create(null)` gives an object with no prototype, so it inherits nothing, `hasOwnProperty` included, and calling it throws. `Object.hasOwn(obj, key)` is a static function, so it needs nothing on the object's chain, and the null prototype keeps `__proto__` and `constructor` ordinary keys. In the run, only this change counts all three words."
+        why_not:
+          - type: ul
+            items:
+              - A) Still reads `hasOwnProperty` from `counts`, which has no such property; the run throws `Cannot read properties of undefined (reading 'call')`.
+              - B) Asks whether `Object.prototype` itself owns `w`; it owns `__proto__` and `constructor`, so those words become `NaN` counts.
+              - "C) Restores the method but brings back the chain: `counts['__proto__'] = 1` hits the prototype setter and the word is lost."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              A hasOwnProperty.call on counts: TypeError: Cannot read properties of undefined (reading 'call')
+              B Object.prototype.hasOwnProperty(w): {"the":1,"__proto__":null,"constructor":null} [ 'the', '__proto__', 'constructor' ]
+              C {} + hasOwnProperty: {"the":2,"constructor":1} [ 'the', 'constructor' ]
+              D Object.hasOwn: {"the":2,"__proto__":1,"constructor":1} [ 'the', '__proto__', 'constructor' ]
+          - type: p
+            text: node:26, v26.12.1; each option applied to the counter and run on `'the __proto__ constructor the'` (`q04fixes.mjs`).
+  - op: put
+    id: typescript-L3-02-prototypes-and-new-q05
+    base: new
+    question:
+      id: typescript-L3-02-prototypes-and-new-q05
+      lesson_id: typescript-L3-02-prototypes-and-new
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - new-operator
+        - constructor-return
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/new
+      last_verified: '2026-10-25'
+      stem: In review, a teammate doubts that the connection pool below can hand back an existing connection, because `new` creates a fresh object. What does the last line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const pool = {};
+
+              function Conn(url) {
+                if (pool[url]) return pool[url];
+                this.url = url;
+                pool[url] = this;
+              }
+
+              const a = new Conn('pg://db1');
+              const b = new Conn('pg://db1');
+              console.log(a === b, b instanceof Conn);
+      choices:
+        options:
+          A: '`false true`'
+          B: '`true true`'
+          C: '`true false`'
+          D: '`false false`'
+      answer:
+        key: B
+      reveal:
+        why: '`new` creates an object and runs the constructor with it as `this`, but if the constructor returns an object, that object becomes the result of the `new` expression. The second call returns the cached first instance, so `a === b`; that object was made by the first `new Conn`, so it still has `Conn.prototype` on its chain. A returned primitive would be ignored.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `new` to discard a returned object; only a returned primitive is discarded.
+              - C) Expects an object returned from a constructor to lose the constructor's prototype; this one was itself built by `new Conn`.
+              - 'D) Combines both: a fresh object per `new` and a returned object that is no longer an instance.'
+        verified_output:
+          - type: code
+            lang:
+            text: true true
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L3-02-prototypes-and-new-q06
+    base: new
+    question:
+      id: typescript-L3-02-prototypes-and-new-q06
+      lesson_id: typescript-L3-02-prototypes-and-new
+      format: fill-blank
+      status: verified
+      difficulty: 3
+      tags:
+        - new-target
+        - constructor-functions
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/new
+      last_verified: '2026-10-27'
+      stem: 'PR review: callers keep writing `Money(250)` without `new`, and old reset code runs `Money.call(price, 999)` to overwrite an existing instance. Fill the blank so both throw and `new Money(250)` still works.'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function Money(cents) {
+                if (!____) throw new TypeError('Money must be called with new');
+                this.cents = cents;
+              }
+              const price = new Money(250);
+              Money(250);              // must throw
+              Money.call(price, 999);  // must throw too
+      answer:
+        accepted:
+          - new.target
+        text: '`new.target`'
+      reveal:
+        why: Inside a function, `new.target` is the constructor that `new` invoked and is `undefined` for any plain call, including `Money.call(price, 999)`, so `!new.target` is true exactly when `new` was skipped. A `this` or `this instanceof Money` check passes for `Money.call(price, 999)`, because `call` hands the function an existing Money as `this`, and the reset silently overwrites `price.cents`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              q06_new_target_.mjs:
+              250
+              TypeError: Money must be called with new
+              TypeError: Money must be called with new
+              q06_this_.mjs:
+              250
+              TypeError: Money must be called with new
+              Money.call: no throw, cents 999
+              q06_this_instanceof_Money_.mjs:
+              250
+              TypeError: Money must be called with new
+              Money.call: no throw, cents 999
+          - type: p
+            text: node:26, v26.12.1; one ES module per fill-in (`new.target`, `this`, `this instanceof Money`), each running `new Money(250).cents`, `Money(250)` and `Money.call(price, 999)`; the runner prints each file name.
+  - op: put
+    id: typescript-L3-02-prototypes-and-new-q07
+    base: new
+    question:
+      id: typescript-L3-02-prototypes-and-new-q07
+      lesson_id: typescript-L3-02-prototypes-and-new
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - constructor-functions
+        - strict-mode
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Strict_mode
+      last_verified: '2026-10-25'
+      stem:
+        - type: p
+          text: During the move from CommonJS scripts to ES modules, a call site lost its `new`. What happens when this module runs?
+        - type: code
+          lang: js
+          text: |-
+            function Point(x, y) {
+              this.x = x;
+              this.y = y;
+            }
+
+            const p = Point(1, 2); // `new` forgotten
+            console.log(p);
+      choices:
+        options:
+          A: It logs `undefined` and leaves `x` and `y` behind as properties of `globalThis`
+          B: 'It logs `Point { x: 1, y: 2 }`, since `this` falls back to a fresh `Point` object'
+          C: It throws a `TypeError` at `this.x = x`, since `this` is `undefined` in the call
+          D: "It logs `{ x: 1, y: 2 }`, since `this` is the module's own scope object in the call"
+      answer:
+        key: C
+      reveal:
+        why: ES modules are strict, and in strict code a function called without a receiver gets `this === undefined`, so the first property write throws. In a sloppy CommonJS script the same call binds `this` to the global object, silently creating globals and returning `undefined`, which is why the bug went unnoticed before the move.
+        why_not:
+          - type: ul
+            items:
+              - A) Describes the old sloppy CommonJS behaviour, where `this` is `globalThis`; the run of the `.cjs` copy prints `undefined 1 2`.
+              - B) Expects a plain call to construct an object; only `new` (or a class requiring it) creates one.
+              - D) Modules have no scope object bound to `this`; module-level `this` and a plain call's `this` are both `undefined`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              TypeError: Cannot set properties of undefined (setting 'x')
+              undefined 1 2
+          - type: p
+            text: node:26, v26.12.1; line 1 is `q07.mjs`, line 2 the same code as CommonJS (`q07.cjs`) logging `p, globalThis.x, globalThis.y`.
+  - op: put
+    id: typescript-L3-02-prototypes-and-new-q08
+    base: new
+    question:
+      id: typescript-L3-02-prototypes-and-new-q08
+      lesson_id: typescript-L3-02-prototypes-and-new
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - prototype-methods
+        - runtime-patching
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain
+      last_verified: '2026-10-25'
+      stem: A hotfix patches the price formatter at runtime, yet prices on the page keep the old format. What does the last line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function Price(cents) {
+                this.cents = cents;
+                this.format = function () {
+                  return `$${this.cents / 100}`;
+                };
+              }
+
+              const shown = new Price(1999);
+
+              // hotfix shipped at runtime
+              Price.prototype.format = function () {
+                return `USD ${(this.cents / 100).toFixed(2)}`;
+              };
+
+              console.log(shown.format(), new Price(500).format());
+      choices:
+        options:
+          A: '`$19.99 $5`'
+          B: '`USD 19.99 USD 5.00`'
+          C: '`$19.99 USD 5.00`'
+          D: a `TypeError` at the hotfix line
+      answer:
+        key: A
+      reveal:
+        why: The constructor assigns `this.format`, so every instance, old or new, carries its own `format` that shadows anything on `Price.prototype`; lookup stops at the first match. Patching the prototype changes behaviour only for objects that do not own the property. Methods meant to be patched or shared belong on the prototype, not in the constructor.
+        why_not:
+          - type: ul
+            items:
+              - B) Expects the prototype to win over an own property; lookup finds the own property first.
+              - C) Expects the patch to reach instances created after it; the constructor still gives each new instance its own `format`.
+              - D) Expects assigning a method name that instances already own to be an error; the prototype gets the property and nothing reads it.
+        verified_output:
+          - type: code
+            lang:
+            text: $19.99 $5
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L3-02-prototypes-and-new-q09
+    base: new
+    question:
+      id: typescript-L3-02-prototypes-and-new-q09
+      lesson_id: typescript-L3-02-prototypes-and-new
+      format: mcq
+      status: verified
+      difficulty: 4
+      tags:
+        - realms
+        - array-checks
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/instanceof
+      last_verified: '2026-10-25'
+      stem: "Plugins run in their own `node:vm` context, and the validator rejects a plugin's `[\"a\", \"b\"]` result as \"not an array\". Which check accepts that result and still rejects array-like objects such as `{ length: 2 }`?"
+      choices:
+        options:
+          A: '`tags instanceof Array`'
+          B: '`tags.constructor === Array`'
+          C: "`typeof tags === 'object' && tags.length !== undefined`"
+          D: '`Array.isArray(tags)`'
+      answer:
+        key: D
+      reveal:
+        why: Each realm (a `vm` context, an iframe) has its own `Array` and `Array.prototype`, so an array made in the plugin's realm does not have this realm's `Array.prototype` on its chain. `instanceof` and constructor checks compare against the local built-ins and fail; `Array.isArray` checks whether the value is an array exotic object, whatever realm made it.
+        why_not:
+          - type: ul
+            items:
+              - A) `instanceof` looks for this realm's `Array.prototype` in the chain, and the plugin's array inherits from its own realm's copy.
+              - B) `tags.constructor` is the plugin realm's `Array`, a different function from this realm's.
+              - "C) Duck typing accepts the plugin's array but also any object with a `length`, `{ length: 2 }` included."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              false true false false
+              true true
+          - type: p
+            text: "node:26, v26.12.1 (`q09.mjs`); line 1 is `tags instanceof Array`, `Array.isArray(tags)`, `tags.constructor === Array`, `Object.getPrototypeOf(tags) === Array.prototype`; line 2 is option C's check on `tags`, then on `{ length: 2 }`."
+  - op: put
+    id: typescript-L3-02-prototypes-and-new-q10
+    base: new
+    question:
+      id: typescript-L3-02-prototypes-and-new-q10
+      lesson_id: typescript-L3-02-prototypes-and-new
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - in-operator
+        - dispatch-tables
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/hasOwn
+      last_verified: '2026-10-25'
+      stem: A security review of the RPC endpoint below sends `action=constructor`. What does `dispatch('constructor')` return?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const handlers = {
+                save: () => ({ status: 200, body: 'saved' }),
+                load: () => ({ status: 200, body: 'loaded' }),
+              };
+
+              function dispatch(action) {
+                if (!(action in handlers)) return { status: 400, body: 'unknown action' };
+                return handlers[action]();
+              }
+
+              console.log(dispatch('save'));
+              console.log(dispatch('constructor'));
+              console.log(dispatch('toString'));
+              console.log(Object.hasOwn(handlers, 'constructor'));
+      choices:
+        options:
+          A: "`{ status: 400, body: 'unknown action' }`, since `in` checks only the object's own keys"
+          B: An empty object `{}`, since `constructor` is found on the chain and `Object()` is called
+          C: A `TypeError`, since the inherited `Object` constructor cannot be called without `new`
+          D: The `handlers` object itself, since the method call passes `handlers` as the argument
+      answer:
+        key: B
+      reveal:
+        why: '`in` reports a key found anywhere on the prototype chain, so every `Object.prototype` name (`constructor`, `toString`, `hasOwnProperty`) passes the allow-list. `handlers.constructor` is `Object`, and calling it with no argument returns a new empty object, which the endpoint sends as a success. Check `Object.hasOwn(handlers, action)`, or keep handlers in a `Map`.'
+        why_not:
+          - type: ul
+            items:
+              - A) That is `Object.hasOwn`'s behaviour; `in` also sees inherited keys, and `'constructor' in handlers` is `true`.
+              - C) `Object` is one of the built-ins that may be called without `new`; it returns an object either way.
+              - D) A method call binds the receiver as `this`, not as an argument, and `Object()` ignores `this`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              { status: 200, body: 'saved' }
+              {}
+              [object Object]
+              false
+          - type: p
+            text: node:26, v26.12.1; `dispatch('save')`, `dispatch('constructor')`, `dispatch('toString')`, then `Object.hasOwn(handlers, 'constructor')`.
+  - op: put
+    id: typescript-L3-02-prototypes-and-new-q11
+    base: new
+    question:
+      id: typescript-L3-02-prototypes-and-new-q11
+      lesson_id: typescript-L3-02-prototypes-and-new
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - prototype-pollution
+        - deep-merge
+      source: https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/Prototype_pollution
+      last_verified: '2026-10-25'
+      stem: A security review of the preferences endpoint shows that saving the body below makes every new object report `isAdmin`. Which change to `merge` closes the hole?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function merge(target, src) {
+                for (const k in src) {
+                  if (typeof src[k] === 'object' && src[k] !== null) {
+                    target[k] = merge(target[k] ?? {}, src[k]);
+                  } else {
+                    target[k] = src[k];
+                  }
+                }
+                return target;
+              }
+
+              const prefs = merge({}, JSON.parse('{"__proto__": {"isAdmin": true}}'));
+              const session = {};
+              console.log(session.isAdmin, Object.keys(JSON.parse('{"__proto__": {"isAdmin": true}}')));
+          - type: code
+            lang:
+            text: true [ '__proto__' ]
+      choices:
+        options:
+          A: Skip the keys `__proto__`, `constructor` and `prototype` before merging any value
+          B: Iterate with `Object.keys(src)` in place of `for...in`, so only own keys are merged
+          C: Return `Object.freeze(target)` from `merge`, so the merged result cannot change
+          D: Pass the parsed body through `structuredClone` first, so prototype keys are dropped
+      answer:
+        key: A
+      reveal:
+        why: "`JSON.parse` makes `__proto__` an ordinary own key, but `target['__proto__']` in the merge reads the accessor and returns `Object.prototype`, so the recursive call writes `isAdmin` onto the prototype of every ordinary object. Refusing the three keys that reach a prototype stops the write; null-prototype targets or a `Map` do the same."
+        why_not:
+          - type: ul
+            items:
+              - B) `__proto__` is an own key of the parsed body, so `Object.keys` still yields it; the run stays polluted.
+              - C) Freezing the returned object happens after the write, and the write went to `Object.prototype`, not to `target`.
+              - D) `structuredClone` copies `__proto__` as an ordinary own key, just as `JSON.parse` made it; the run stays polluted.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              A skip keys: polluted: false
+              B Object.keys: polluted: true
+              C freeze result: polluted: true
+              D structuredClone input: polluted: true
+          - type: p
+            text: node:26, v26.12.1; each option applied to `merge({}, JSON.parse(body))`, then `({}).isAdmin === true` checked (`q11fixes.mjs`).
+  - op: put
+    id: typescript-L3-02-prototypes-and-new-q12
+    base: new
+    question:
+      id: typescript-L3-02-prototypes-and-new-q12
+      lesson_id: typescript-L3-02-prototypes-and-new
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - prototype-property
+        - method-patching
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain
+      last_verified: '2026-10-25'
+      stem: A teammate's patch was meant to give every repository a `find` method, and it crashes on load. Which line should replace the patch target?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function Repo(table) {
+                this.table = table;
+              }
+
+              const users = new Repo('users');
+
+              // teammate's patch to add a method to every repo
+              try {
+                users.prototype.find = function (id) {
+                  return `${this.table}#${id}`;
+                };
+              } catch (e) {
+                console.log(`${e.name}: ${e.message}`);
+              }
+              console.log(users.prototype, Object.getPrototypeOf(users) === Repo.prototype);
+          - type: code
+            lang:
+            text: |-
+              TypeError: Cannot set properties of undefined (setting 'find')
+              undefined true
+      choices:
+        options:
+          A: Patch `users.__proto__.prototype.find`, one level further up the chain
+          B: Patch `users.constructor.find`, so the repos built by `Repo` can call it
+          C: Patch `Repo.prototype.find`, the object each `new Repo` instance inherits
+          D: Patch `Object.getPrototypeOf(Repo).find`, the prototype `Repo` links to
+      answer:
+        key: C
+      reveal:
+        why: "`prototype` is an ordinary property of functions: it names the object that `new Repo` installs as each instance's `[[Prototype]]`. Instances themselves have no `prototype` property, so `users.prototype` is `undefined`; their prototype is reached as `Repo.prototype` or `Object.getPrototypeOf(users)`."
+        why_not:
+          - type: ul
+            items:
+              - A) `users.__proto__` is `Repo.prototype`, an ordinary object with no `prototype` property, so this throws the same error.
+              - B) Adds a static property on the `Repo` function; instances do not inherit from their constructor, so `users.find` is still missing.
+              - D) `Repo`'s own prototype is `Function.prototype`, so this gives every function a `find` and still none to `users`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              A patch TypeError: Cannot set properties of undefined (setting 'find')
+              A users.__proto__.prototype: TypeError: users.find is not a function
+              B constructor static: TypeError: users.find is not a function
+              C Repo.prototype: users#1
+              D getPrototypeOf(Repo): TypeError: users.find is not a function
+              D side effect, (function(){}).find exists: function
+          - type: p
+            text: node:26, v26.12.1; each option applied, then `users.find(1)` called (`q12fixes.mjs`).

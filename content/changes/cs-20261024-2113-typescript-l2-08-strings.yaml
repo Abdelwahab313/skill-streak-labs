@@ -1,0 +1,598 @@
+id: cs-20261024-2113-typescript-l2-08-strings
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L2-08-strings-regex-dates (js-semantics)'
+created: '2026-10-24T21:13:15Z'
+entries:
+  - op: lesson
+    id: typescript-L2-08-strings-regex-dates
+    base: new
+    lesson:
+      id: typescript-L2-08-strings-regex-dates
+      track: typescript
+      domain: js-semantics
+      level: L2
+      title: Strings, regular expressions and dates
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L2-08-strings-regex-dates-q01
+    base: new
+    question:
+      id: typescript-L2-08-strings-regex-dates-q01
+      lesson_id: typescript-L2-08-strings-regex-dates
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - substring
+        - file-names
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/substring
+      last_verified: '2026-10-27'
+      stem: The export dialog should show `.csv` next to `report-2026.csv`, but it shows the whole file name. Which body for `ext` returns `.csv`?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // export dialog: show the file type next to the name
+              const ext = (name) => name.substring(-4);
+              console.log(ext('report-2026.csv')); // want ".csv"
+      choices:
+        options:
+          A: '`name.substring(name.length, -4)`'
+          B: '`name.slice(-4, -1)`'
+          C: '`name.slice(-4)`'
+          D: '`name.substring(-4, name.length)`'
+      answer:
+        key: C
+      reveal:
+        why: '`substring` treats any negative argument as `0`, so `substring(-4)` is `substring(0)`, the whole name. `slice` counts a negative index back from the end, so `slice(-4)` is the last four characters, `.csv`.'
+        why_not:
+          - type: ul
+            items:
+              - A) `-4` becomes `0`, and `substring` swaps its arguments when the start is larger, so this is `substring(0, 15)`, the whole name.
+              - B) The end index of `slice` is exclusive, so `-1` stops before the last character and returns `.cs`.
+              - 'D) Moving `-4` to the start does not help: `substring` still clamps it to `0` and returns the whole name.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              report-2026.csv
+              -- each option on report-2026.csv --
+              A report-2026.csv
+              B .cs
+              C .csv
+              D report-2026.csv
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-08-strings-regex-dates-q02
+    base: new
+    question:
+      id: typescript-L2-08-strings-regex-dates-q02
+      lesson_id: typescript-L2-08-strings-regex-dates
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - string-replace
+        - release-artifacts
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace
+      last_verified: '2026-10-27'
+      stem: The release job below names the build artifact from the version tag. What file name does it upload for version `2.10.3`?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              // release job: artifact name from the version tag
+              const upload = (file) => console.log('uploading', file);
+              const version = '2.10.3';
+              upload(`app-${version.replace('.', '_')}.zip`);
+      choices:
+        options:
+          A: '`app-2_10.3.zip`, since a string pattern replaces only its first match'
+          B: '`app-2_10_3.zip`, since a string pattern replaces every match it finds'
+          C: "`app-_.10.3.zip`, since the `'.'` pattern is read as a regex for any character"
+          D: Nothing; `replace` throws a `TypeError` unless its pattern is a global regex
+      answer:
+        key: A
+      reveal:
+        why: With a string pattern, `replace` matches the text literally and replaces only the first occurrence, so `2.10.3` becomes `2_10.3`. Use `version.replaceAll('.', '_')` or a regex with the `g` flag, `/\./g`.
+        why_not:
+          - type: ul
+            items:
+              - B) Python's `str.replace` and Java's `String.replace` replace every occurrence; JavaScript's `replace` with a string replaces one.
+              - C) Java's `replaceAll` and `split` take a regex; JavaScript compiles nothing from a string pattern, so `.` matches only a dot.
+              - 'D) Reverses the rule: `replaceAll` throws a `TypeError` for a regex without `g`, while `replace` accepts a plain string.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              uploading app-2_10.3.zip
+              -- checks --
+              regex /./: _.10.3
+              replaceAll: 2_10_3
+              replaceAll with /\./: TypeError: String.prototype.replaceAll called with a non-global RegExp argument
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-08-strings-regex-dates-q03
+    base: new
+    question:
+      id: typescript-L2-08-strings-regex-dates-q03
+      lesson_id: typescript-L2-08-strings-regex-dates
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - string-replace
+        - config-templating
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace
+      last_verified: '2026-10-27'
+      stem: A setup script writes the generated database password into `.env`, and the app then fails to log in to Postgres. What does the script log for the password `x7$$Kq`?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              import { writeFileSync } from 'node:fs';
+              const template = 'DB_USER=app\nDB_PASSWORD=__DB_PASSWORD__\n';
+              const password = 'x7$$Kq'; // from the password generator
+              const env = template.replace('__DB_PASSWORD__', password);
+              writeFileSync('.env', env);
+              console.log(env.split('\n')[1]);
+      choices:
+        options:
+          A: '`DB_PASSWORD=x7$$Kq`'
+          B: '`DB_PASSWORD=x7Kq`'
+          C: '`DB_PASSWORD=x7__DB_PASSWORD__Kq`'
+          D: '`DB_PASSWORD=x7$Kq`'
+      answer:
+        key: D
+      reveal:
+        why: "A replacement string is scanned for special patterns even when the search pattern is a plain string, and `$$` inserts a single `$`, so the written password loses a character. Pass a function, `template.replace('__DB_PASSWORD__', () => password)`: text returned by a replacer is inserted as is."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects the replacement inserted verbatim; only the return value of a replacer function is.
+              - B) Treats `$$` as a reference to a capture group that does not exist; such references stay literal, and `$$` is the escape for one dollar sign.
+              - C) Mixes up `$$` with `$&`, the pattern that inserts the matched text.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              DB_PASSWORD=x7$Kq
+              -- checks --
+              replacer function: DB_PASSWORD=x7$$Kq
+              with $&: DB_PASSWORD=x7__DB_PASSWORD__Kq
+              with $1: DB_PASSWORD=x7$1Kq
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-08-strings-regex-dates-q04
+    base: new
+    question:
+      id: typescript-L2-08-strings-regex-dates-q04
+      lesson_id: typescript-L2-08-strings-regex-dates
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - string-length
+        - unicode
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length
+      last_verified: '2026-10-27'
+      stem: The post composer's counter checks `draft.length` against a 280 limit, and a user says emoji cost extra. What does this log?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const draft = 'Ship it 🚀';
+              console.log(draft.length, [...draft].length);
+      choices:
+        options:
+          A: '`9 9`'
+          B: '`10 9`'
+          C: '`10 10`'
+          D: '`12 9`'
+      answer:
+        key: B
+      reveal:
+        why: '`length` counts UTF-16 code units, and the rocket (U+1F680) lies outside the Basic Multilingual Plane, so it is stored as a surrogate pair and counts 2. Spreading a string uses its iterator, which yields code points, so `[...draft].length` is 9. Emoji built from several code points still need `Intl.Segmenter` to count as one.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `length` to count characters; it counts UTF-16 code units.
+              - C) Expects spread to split code units too; the string iterator keeps a surrogate pair together.
+              - D) Counts UTF-8 bytes, which `Buffer.byteLength` reports; JavaScript strings are UTF-16.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              10 9
+              -- checks --
+              rocket code units: 2
+              UTF-8 bytes: 12
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-08-strings-regex-dates-q05
+    base: new
+    question:
+      id: typescript-L2-08-strings-regex-dates-q05
+      lesson_id: typescript-L2-08-strings-regex-dates
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - string-split
+        - env-parsing
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/split
+      last_verified: '2026-10-27'
+      stem: A teammate ports a Python `.env` loader and turns `line.split('=', 1)` into the code below. What does it log?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const line = 'DATABASE_URL=postgres://app@db/main?sslmode=require';
+              const parts = line.split('=', 2);
+              console.log(parts);
+      choices:
+        options:
+          A: "`[ 'DATABASE_URL', 'postgres://app@db/main?sslmode=require' ]`"
+          B: "`[ 'DATABASE_URL=postgres://app@db/main?sslmode', 'require' ]`"
+          C: "`[ 'DATABASE_URL', 'postgres://app@db/main?sslmode' ]`"
+          D: "`[ 'DATABASE_URL', 'postgres://app@db/main?sslmode', 'require' ]`"
+      answer:
+        key: C
+      reveal:
+        why: The `limit` of `split` caps how many entries the array gets, and leftover text is dropped, not appended to the last entry, so `require` and the `=` before it vanish. To split at the first separator only, find it with `indexOf` and take two `slice`s.
+        why_not:
+          - type: ul
+            items:
+              - A) Python's `maxsplit` keeps the rest of the line in the last piece; JavaScript discards it.
+              - B) Cuts from the right like Python's `rsplit`; `split` always cuts left to right.
+              - D) Reads the limit as a number of cuts, like `maxsplit=2`; it counts array entries.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              [ 'DATABASE_URL', 'postgres://app@db/main?sslmode' ]
+              -- fix: split at the first = --
+              [ 'DATABASE_URL', 'postgres://app@db/main?sslmode=require' ]
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-08-strings-regex-dates-q06
+    base: new
+    question:
+      id: typescript-L2-08-strings-regex-dates-q06
+      lesson_id: typescript-L2-08-strings-regex-dates
+      format: debug-snippet
+      status: verified
+      difficulty: 2
+      tags:
+        - sorting
+        - customer-lists
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/localeCompare
+      last_verified: '2026-10-27'
+      stem: The customer picker of the French app lists `Bruno, adam, zoe, Émile`, and product wants `adam, Bruno, Émile, zoe`. Which comparator passed to `toSorted` gives that order?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const names = ['zoe', 'Émile', 'adam', 'Bruno'];
+              console.log(names.toSorted()); // [ 'Bruno', 'adam', 'zoe', 'Émile' ]
+      choices:
+        options:
+          A: '`(a, b) => (a.toLowerCase() > b.toLowerCase() ? 1 : -1)`'
+          B: "`(a, b) => a.localeCompare(b, 'fr')`"
+          C: '`(a, b) => a - b`'
+          D: "`(a, b) => (a.normalize('NFD') < b.normalize('NFD') ? -1 : 1)`"
+      answer:
+        key: B
+      reveal:
+        why: Without a comparator, `sort` and `toSorted` compare strings by UTF-16 code units, so capitals (B is 66) come before lower case (a is 97) and `É` (201) lands after `z` (122). `localeCompare` with a locale uses that language's collation, where case and accents are minor differences. For long lists, build one `new Intl.Collator('fr')` and pass its `compare`.
+        why_not:
+          - type: ul
+            items:
+              - A) Lower-casing fixes the capitals, but `>` still compares code units, so `Émile` stays after `zoe`.
+              - C) Subtracting strings gives `NaN`, which the sort treats like `0`, so the list keeps its original order.
+              - D) Decomposing `É` into `E` plus an accent moves it among the capitals, but capitals still sort before lower case.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              [ 'Bruno', 'adam', 'zoe', 'Émile' ]
+              -- each comparator --
+              A [ 'adam', 'Bruno', 'zoe', 'Émile' ]
+              B [ 'adam', 'Bruno', 'Émile', 'zoe' ]
+              C [ 'zoe', 'Émile', 'adam', 'Bruno' ]
+              D [ 'Bruno', 'Émile', 'adam', 'zoe' ]
+              code units B a z É: 66 97 122 201
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-08-strings-regex-dates-q07
+    base: new
+    question:
+      id: typescript-L2-08-strings-regex-dates-q07
+      lesson_id: typescript-L2-08-strings-regex-dates
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - regexp
+        - input-validation
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/test
+      last_verified: '2026-10-27'
+      stem: A pull request adds this tag validator to the CMS, and every tag in the test fixture is a valid slug. What does it log?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const SLUG = /^[a-z0-9-]+$/g;
+              const tags = ['go', 'rust', 'sql'];
+              console.log(tags.filter((t) => SLUG.test(t)));
+      choices:
+        options:
+          A: "`[ 'go', 'rust', 'sql' ]`"
+          B: "`[ 'go' ]`"
+          C: "`[ 'go', 'sql' ]`"
+          D: '`[]`'
+      answer:
+        key: C
+      reveal:
+        why: With the `g` flag, `test` stores `lastIndex` after a match and starts the next search there, even on a different string. After `go`, the search in `rust` starts at index 2, where `^` cannot match; that failure resets `lastIndex` to 0, so `sql` passes. Drop `g` from a pattern used only for yes or no checks.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects every call to start at index 0; with `g`, `test` resumes from `lastIndex`.
+              - B) Expects `lastIndex` to stay advanced after a miss; a `false` result resets it to 0.
+              - D) Expects `g` to break the anchored pattern outright; the first call starts at 0 and matches.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              [ 'go', 'sql' ]
+              -- lastIndex after each test --
+              go true 2
+              rust false 0
+              sql true 3
+              without g: [ 'go', 'rust', 'sql' ]
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L2-08-strings-regex-dates-q08
+    base: new
+    question:
+      id: typescript-L2-08-strings-regex-dates-q08
+      lesson_id: typescript-L2-08-strings-regex-dates
+      format: what-breaks
+      status: verified
+      difficulty: 2
+      tags:
+        - regexp
+        - search-ui
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/Regex_nothing_to_repeat
+      last_verified: '2026-10-27'
+      stem: The docs search highlights matches with the helper below. What happens when a reader searches for `c++`?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              function highlight(text, query) {
+                const re = new RegExp(query, 'gi');
+                return text.replace(re, (m) => `<mark>${m}</mark>`);
+              }
+              console.log(highlight('Learn C++ in 30 days', 'c++'));
+      choices:
+        options:
+          A: It throws a `SyntaxError` (`Nothing to repeat`) before any text is replaced
+          B: It wraps `C++` in `<mark>`, since `new RegExp` matches its string literally
+          C: It wraps `C+` in `<mark>`, since `c++` reads as `c+` and then a literal `+`
+          D: It returns the text unchanged, since an invalid pattern matches no input
+      answer:
+        key: A
+      reveal:
+        why: The string is compiled as pattern source, where `+` is a quantifier; the second `+` follows a quantifier, has nothing to repeat, and JavaScript has no possessive quantifiers, so the constructor throws. Escape user input first with `RegExp.escape(query)` (Node 24 and later; on Node 22 escape with `query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')`).
+        why_not:
+          - type: ul
+            items:
+              - B) `new RegExp` reads its string as regex syntax; only an escaped string is matched literally.
+              - C) A quantifier cannot follow a quantifier, so `++` is a syntax error, not `+` plus a literal plus.
+              - D) An invalid pattern fails when it is compiled, with a `SyntaxError`; it never gets to match anything.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              SyntaxError: Invalid regular expression: /c++/gi: Nothing to repeat
+              -- with RegExp.escape --
+              \x63\+\+
+              Learn <mark>C++</mark> in 30 days
+          - type: p
+            text: node:26, v26.12.1; the first line is the error the helper throws, caught and printed.
+  - op: put
+    id: typescript-L2-08-strings-regex-dates-q09
+    base: new
+    question:
+      id: typescript-L2-08-strings-regex-dates-q09
+      lesson_id: typescript-L2-08-strings-regex-dates
+      format: predict-output
+      status: verified
+      difficulty: 2
+      tags:
+        - dates
+        - billing
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/Date
+      last_verified: '2026-10-27'
+      stem: The October billing report builds its start date as below on a server with `TZ=America/New_York`. What does it log?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const periodStart = new Date(2026, 10, 1); // October billing period
+              console.log(periodStart.toDateString());
+      choices:
+        options:
+          A: '`Thu Oct 01 2026`'
+          B: '`Mon Nov 02 2026`'
+          C: '`Sat Oct 31 2026`'
+          D: '`Sun Nov 01 2026`'
+      answer:
+        key: D
+      reveal:
+        why: The month argument is a 0-based index (0 is January, 11 is December), so `10` is November, while the day of the month starts at 1. The components are read in local time, so the date does not shift. October is `new Date(2026, 9, 1)`.
+        why_not:
+          - type: ul
+            items:
+              - A) Reads the month as 1-based, like the day.
+              - B) Treats the day as 0-based too; only the month index starts at 0.
+              - C) Expects UTC midnight shown in New York time, which is how a date-only string parses; numeric components are local time.
+        verified_output:
+          - type: code
+            lang:
+            text: Sun Nov 01 2026
+          - type: p
+            text: node:26, v26.12.1 with `TZ=America/New_York`.
+  - op: put
+    id: typescript-L2-08-strings-regex-dates-q10
+    base: new
+    question:
+      id: typescript-L2-08-strings-regex-dates-q10
+      lesson_id: typescript-L2-08-strings-regex-dates
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - dates
+        - time-zones
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/parse
+      last_verified: '2026-10-27'
+      stem: A due-date field sends `2026-10-25` to an API server running with `TZ=America/New_York`. What does this log?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const due = new Date('2026-10-25'); // value of <input type="date">
+              console.log(due.getDate());
+      choices:
+        options:
+          A: '`24`'
+          B: '`25`'
+          C: '`26`'
+          D: '`NaN`'
+      answer:
+        key: A
+      reveal:
+        why: A date-only ISO string parses as UTC midnight, while a date-time string without an offset parses as local time. UTC midnight on 25 October is 20:00 on 24 October in New York (UTC-4 in October), and `getDate` reads local time. Parse `'2026-10-25T00:00'` for local midnight, or read the parts with `getUTCDate`.
+        why_not:
+          - type: ul
+            items:
+              - B) Expects local midnight, which is how a date-time string without an offset parses; a date-only string is UTC.
+              - 'C) Shifts the wrong way: New York is behind UTC, so UTC midnight is the evening before there.'
+              - D) Expects a string without a time to be rejected; the date-only ISO form is one the parser must accept.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              24
+              -- checks --
+              Sat Oct 24 2026 20:00:00 GMT-0400 (Eastern Daylight Time)
+              date-time without offset: 25
+          - type: p
+            text: node:26, v26.12.1 with `TZ=America/New_York`.
+  - op: put
+    id: typescript-L2-08-strings-regex-dates-q11
+    base: new
+    question:
+      id: typescript-L2-08-strings-regex-dates-q11
+      lesson_id: typescript-L2-08-strings-regex-dates
+      format: fill-blank
+      status: verified
+      difficulty: 3
+      tags:
+        - dates
+        - daylight-saving
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/setDate
+      last_verified: '2026-10-27'
+      stem: A reminder job running with `TZ=Europe/Berlin` found tomorrow's local midnight by adding `86_400_000` ms, and on 25 October 2026 it fired at 23:00 the same day. Fill in the method that moves the date one calendar day.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const start = new Date(2026, 9, 25); // local midnight, 25 Oct 2026
+              const next = new Date(start);
+              next.____(next.getDate() + 1);
+              console.log(next.toString());
+      answer:
+        accepted:
+          - setDate
+        text: '`setDate`'
+      reveal:
+        why: '`setDate` changes the day of the month in local time, so it lands on 26 October at 00:00 even though 25 October has 25 hours in Berlin, where clocks go back from 03:00 to 02:00. A fixed 24 hours of milliseconds ends an hour early, at 23:00 on the 25th. Out-of-range days roll over too: `setDate(32)` in August gives 1 September.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              Mon Oct 26 2026 00:00:00 GMT+0100 (Central European Standard Time)
+              -- adding 86_400_000 ms instead --
+              Sun Oct 25 2026 23:00:00 GMT+0100 (Central European Standard Time)
+          - type: p
+            text: node:26, v26.12.1 with `TZ=Europe/Berlin`; the first line is the code above with `setDate` filled in.
+  - op: put
+    id: typescript-L2-08-strings-regex-dates-q12
+    base: new
+    question:
+      id: typescript-L2-08-strings-regex-dates-q12
+      lesson_id: typescript-L2-08-strings-regex-dates
+      format: mcq
+      status: verified
+      difficulty: 2
+      tags:
+        - number-formatting
+        - invoices
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat
+      last_verified: '2026-10-27'
+      stem: Invoices for German customers must show the amount `1234.5` as `1.234,50 €`, with the no-break space (U+00A0) that German currency formatting puts before the euro sign. Which expression produces that text?
+      choices:
+        options:
+          A: "`amount.toLocaleString('de-DE')`"
+          B: "`new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(amount)`"
+          C: "`new Intl.NumberFormat('de-DE', { currency: 'EUR' }).format(amount)`"
+          D: "`amount.toFixed(2).replace('.', ',') + ' €'`"
+      answer:
+        key: B
+      reveal:
+        why: "`style` defaults to `'decimal'`, which ignores `currency` and prints at most three fraction digits, giving `1.234,5`. Only `style: 'currency'` adds the symbol and the currency's minor-unit digits, two for EUR. The German format puts a no-break space (U+00A0) before the euro sign, so tests should compare against the formatter's output, not a typed space."
+        why_not:
+          - type: ul
+            items:
+              - 'A) A locale alone gives decimal style: grouping and a decimal comma, but no symbol and no fixed two decimals.'
+              - C) Expects `currency` alone to switch the style; it is read only when `style` is `currency`.
+              - D) A hand-built decimal comma skips the thousands separator and prints `1234,50 €`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              A 1.234,5
+              B 1.234,50<NBSP>€
+              C 1.234,5
+              D 1234,50 €
+          - type: p
+            text: node:26, v26.12.1; no-break spaces printed as `<NBSP>`.

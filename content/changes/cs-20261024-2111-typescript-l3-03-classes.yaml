@@ -1,0 +1,746 @@
+id: cs-20261024-2111-typescript-l3-03-classes
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L3-03-classes-fields-private (js-semantics)'
+created: '2026-10-24T21:11:04Z'
+entries:
+  - op: lesson
+    id: typescript-L3-03-classes-fields-private
+    base: new
+    lesson:
+      id: typescript-L3-03-classes-fields-private
+      track: typescript
+      domain: js-semantics
+      level: L3
+      title: 'Classes: fields, private names, static and super'
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L3-03-classes-fields-private-q01
+    base: new
+    question:
+      id: typescript-L3-03-classes-fields-private-q01
+      lesson_id: typescript-L3-03-classes-fields-private
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - field-initialization
+        - derived-classes
+        - constructors
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Public_class_fields
+      last_verified: '2026-10-27'
+      stem: The analytics base class calls `this.init()` from its constructor, and the page tracker overrides `init` to log its page name. What do the two log lines print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class Tracker {
+                constructor() {
+                  this.init();
+                }
+                init() {}
+              }
+
+              class PageTracker extends Tracker {
+                page = 'home';
+                init() {
+                  console.log(`init: ${this.page}`);
+                }
+              }
+
+              const t = new PageTracker();
+              console.log(`after: ${t.page}`);
+      choices:
+        options:
+          A: '`init: home`, then `after: home`, since class fields exist before any constructor runs'
+          B: '`init: undefined`, then `after: home`, since subclass fields are set after `super()` returns'
+          C: A `ReferenceError`, since `init` reads `this` before the subclass constructor calls `super()`
+          D: 'Only `after: home`, since the base constructor dispatches to the empty base `init()`'
+      answer:
+        key: B
+      reveal:
+        why: The base constructor runs inside `super()`, and a derived class's fields are defined only after `super()` returns, so the override called from the base constructor reads `this.page` before the field exists. The field initializer then sets `page` to `'home'`. Call `init()` after construction, or pass the value through constructor arguments.
+        why_not:
+          - type: ul
+            items:
+              - A) Holds for fields of the base class itself; fields of a subclass wait until `super()` returns.
+              - C) `this` exists as soon as the base constructor starts, since `super()` is what creates it; only derived-constructor code before `super()` throws.
+              - D) Carries over C++ construction rules; JavaScript looks `init` up on the real prototype chain, so the override runs.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              init: undefined
+              after: home
+          - type: p
+            text: node:26, v26.12.1, run as an ES module.
+  - op: put
+    id: typescript-L3-03-classes-fields-private-q02
+    base: new
+    question:
+      id: typescript-L3-03-classes-fields-private-q02
+      lesson_id: typescript-L3-03-classes-fields-private
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - class-fields
+        - subclassing
+        - click-handlers
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Public_class_fields
+      last_verified: '2026-10-27'
+      stem: A teammate subclasses `Widget` to log every click, but no `click` line ever prints while the counter keeps counting. Why?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class Widget {
+                clicks = 0;
+                onClick = () => {
+                  this.clicks++;
+                };
+              }
+
+              class LoggedWidget extends Widget {
+                onClick() {
+                  console.log('click');
+                  super.onClick();
+                }
+              }
+
+              const w = new LoggedWidget();
+              const handler = w.onClick; // what addEventListener receives
+              handler();
+              handler();
+              console.log(`clicks: ${w.clicks}`);
+          - type: code
+            lang:
+            text: 'clicks: 2'
+      choices:
+        options:
+          A: The handler is detached from `w`, so `this` is `undefined` and the override is skipped
+          B: '`super.onClick` is not on `Widget.prototype`, so the override returns before it logs'
+          C: The base arrow field is an own property of `w`, so it shadows the subclass method
+          D: Class methods are non-enumerable, so reading `w.onClick` skips them for the field
+      answer:
+        key: C
+      reveal:
+        why: "`onClick = () => {…}` in `Widget` is a field, so `Widget`'s constructor defines it as an own property of every instance, while `LoggedWidget`'s `onClick()` lives on `LoggedWidget.prototype`. Lookup checks own properties first, so the override is never reached. Make the base a prototype method (bound in the constructor if it is passed as a callback) so subclasses can override it."
+        why_not:
+          - type: ul
+            items:
+              - A) The arrow field captured `this` when the base constructor ran, which is why the detached call still counts; the override is simply never looked up.
+              - B) Had the override run, `super.onClick` would indeed be missing and throw a `TypeError`, but nothing threw and the counter moved.
+              - D) Enumerability affects `for...in` and `Object.keys`, not property lookup; the own field wins because own properties come before the prototype.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              clicks: 2
+              own onClick: true
+              click
+              override called directly: TypeError: (intermediate value).onClick is not a function
+              with a bound prototype method in Widget instead:
+              click
+              fix clicks: 1
+          - type: p
+            text: node:26, v26.12.1; line 2 logs `Object.hasOwn(w, 'onClick')`, lines 3 and 4 come from calling `LoggedWidget.prototype.onClick` on `w` directly, and the last three from the fixed version.
+  - op: put
+    id: typescript-L3-03-classes-fields-private-q03
+    base: new
+    question:
+      id: typescript-L3-03-classes-fields-private-q03
+      lesson_id: typescript-L3-03-classes-fields-private
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - derived-constructors
+        - super-call
+        - startup-crash
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/super
+      last_verified: '2026-10-27'
+      stem: Service startup crashes when the retrying API client is constructed. What causes the error below?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class ApiClient {
+                constructor(baseUrl) {
+                  this.baseUrl = baseUrl;
+                }
+              }
+
+              class RetryingClient extends ApiClient {
+                constructor(baseUrl, retries) {
+                  if (!baseUrl) throw new Error('baseUrl required');
+                  this.retries = retries;
+                  super(baseUrl);
+                }
+              }
+
+              try {
+                new RetryingClient('https://api.example.test', 3);
+              } catch (e) {
+                console.log(`${e.constructor.name}: ${e.message}`);
+              }
+          - type: code
+            lang:
+            text: "ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor"
+      choices:
+        options:
+          A: '`this.retries` is set before `super(baseUrl)`, and `this` is unset until `super()` returns'
+          B: The `baseUrl` guard runs before `super()`, and no statement may come before that call
+          C: '`retries` is not declared as a class field, so `this.retries` has nowhere to be stored'
+          D: '`ApiClient` assigns `this.baseUrl`, and a parent may not write `this` for its subclass'
+      answer:
+        key: A
+      reveal:
+        why: In a derived constructor the `this` binding stays uninitialized until `super()` returns, because the base constructor creates the object; touching `this` earlier throws this `ReferenceError`. Statements that do not use `this`, like the guard, may run first. Move `this.retries = retries` below `super(baseUrl)`.
+        why_not:
+          - type: ul
+            items:
+              - B) Java's rule, not JavaScript's; the guard does not touch `this`, and the fixed version keeps it above `super()`.
+              - 'C) A class field does not help: subclass fields are added after `super()` returns, and a run with `retries = 3` declared throws the same `ReferenceError`.'
+              - D) The base constructor writing to `this` is normal; that object is what the subclass gets once `super()` returns.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor
+              fixed: https://api.example.test 3
+              with field: ReferenceError
+          - type: p
+            text: node:26, v26.12.1; `fixed` moves the assignment below `super(baseUrl)`, `with field` declares `retries = 3` and keeps the early assignment.
+  - op: put
+    id: typescript-L3-03-classes-fields-private-q04
+    base: new
+    question:
+      id: typescript-L3-03-classes-fields-private-q04
+      lesson_id: typescript-L3-03-classes-fields-private
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - private-fields
+        - equality
+        - api-payloads
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_properties
+      last_verified: '2026-10-27'
+      stem: '`UserId.equals` compares private ids, and a sync job calls it with a plain object parsed from the API. What does the script print?'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class UserId {
+                #id;
+                constructor(id) {
+                  this.#id = id;
+                }
+                equals(other) {
+                  return this.#id === other.#id;
+                }
+              }
+
+              const a = new UserId(42);
+              console.log(a.equals(new UserId(42)));
+              try {
+                console.log(a.equals({ id: 42 })); // a plain object from the API payload
+              } catch (e) {
+                console.log(`${e.constructor.name}: ${e.message}`);
+              }
+      choices:
+        options:
+          A: '`true`, then `false`, since the plain object has no `#id` to match against'
+          B: '`true`, then `true`, since `other.#id` falls back to the public `id` property'
+          C: '`false`, then `false`, since `#id` is readable only on the instance that owns it'
+          D: '`true`, then a `TypeError` about reading `#id` from an object that lacks it'
+      answer:
+        key: D
+      reveal:
+        why: A private name belongs to the class, so a `UserId` method can read `#id` on any `UserId` instance, which makes the first call `true`. Reading a private element from an object that does not have it throws a `TypeError` instead of returning `undefined` the way a missing property does. Guard with `#id in other` first.
+        why_not:
+          - type: ul
+            items:
+              - A) Treats `#id` like a normal property whose absence reads as `undefined`; a missing private element throws.
+              - B) `#id` and `id` are unrelated; a private name never falls back to string-keyed properties.
+              - "C) Privacy is per class, not per instance: one `UserId` can read another's `#id`, as the first line shows."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              true
+              TypeError: Cannot read private member #id from an object whose class did not declare it
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L3-03-classes-fields-private-q05
+    base: new
+    question:
+      id: typescript-L3-03-classes-fields-private-q05
+      lesson_id: typescript-L3-03-classes-fields-private
+      format: fill-blank
+      status: verified
+      difficulty: 3
+      tags:
+        - private-fields
+        - brand-check
+        - equality
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_properties
+      last_verified: '2026-10-27'
+      stem: Fill the blank so `equals` returns `false` instead of throwing for the plain API object and for `cached`, an object the session cache revives with `Object.create(UserId.prototype)`.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class UserId {
+                #id;
+                constructor(id) {
+                  this.#id = id;
+                }
+                equals(other) {
+                  return ____ && this.#id === other.#id;
+                }
+              }
+
+              const a = new UserId(42);
+              const cached = Object.create(UserId.prototype); // revived from the session cache
+              console.log(a.equals(new UserId(42)), a.equals(new UserId(7)), a.equals({ id: 42 }), a.equals(cached));
+              // true false false false
+      answer:
+        accepted:
+          - '#id in other'
+          - (#id in other)
+        text: '`#id in other`'
+      reveal:
+        why: '`#id in other` is the brand check: it is `true` only when `other` carries the `#id` private element, which only the constructor installs, and `false` otherwise, without throwing. `other instanceof UserId` checks the prototype chain instead, so it is `true` for `cached` and the following `other.#id` throws. `in` still needs an object, so `null` or a primitive throws.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              q05__id_in_other_.mjs:
+              true false false false
+              q05_other_instanceof_UserId_.mjs:
+              TypeError: Cannot read private member #id from an object whose class did not declare it
+              q05_null.mjs:
+              TypeError: Cannot use 'in' operator to search for '#id' in null
+          - type: p
+            text: node:26, v26.12.1; one ES module per fill-in, plus `a.equals(null)` with the key; the runner prints each file name.
+  - op: put
+    id: typescript-L3-03-classes-fields-private-q06
+    base: new
+    question:
+      id: typescript-L3-03-classes-fields-private-q06
+      lesson_id: typescript-L3-03-classes-fields-private
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - class-accessors
+        - api-response
+        - serialization
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify
+      last_verified: '2026-10-27'
+      stem: The orders endpoint returns `JSON.stringify(order)`, and the mobile client reports that the order total is missing from the response. What does the script print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class Order {
+                #items = [];
+                currency = 'EUR';
+                add(price) {
+                  this.#items.push(price);
+                  return this;
+                }
+                get total() {
+                  return this.#items.reduce((sum, p) => sum + p, 0);
+                }
+              }
+
+              const order = new Order().add(30).add(12);
+              console.log(order.total, JSON.stringify(order));
+      choices:
+        options:
+          A: '`42 {"currency":"EUR","total":42}`, since `JSON.stringify` reads each getter'
+          B: '`42 {"currency":"EUR"}`, since `total` lives on `Order.prototype`, not the order'
+          C: '`42 {"currency":"EUR","#items":[30,12]}`, since private fields keep their `#` name'
+          D: '`42 {}`, since `JSON.stringify` skips every field that a class body declares'
+      answer:
+        key: B
+      reveal:
+        why: "`JSON.stringify` visits only an object's own enumerable properties. A class field such as `currency` is an own property of each instance, but `get total()` is an accessor defined once on `Order.prototype`, and `#items` is a private element, not a property at all. Add a `toJSON()` that returns the fields the API needs, such as `{ currency: this.currency, total: this.total }`."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects serialization to read accessors the way `order.total` does; only own properties are visited, and the getter is inherited.
+              - C) Private elements are not property keys, so nothing enumerates or serializes them.
+              - D) Public class fields are created on the instance as ordinary own properties, so `currency` is serialized.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              q06.mjs:
+              42 {"currency":"EUR"}
+              q06why.mjs:
+              [ 'currency' ] false true {"currency":"EUR","total":42}
+          - type: p
+            text: node:26, v26.12.1; `q06why.mjs` logs `Object.keys(o)`, `Object.hasOwn(o, 'total')`, `Object.hasOwn(Order.prototype, 'total')` and `JSON.stringify(o)` after adding a `toJSON()` that returns `currency` and `total`; the runner prints each file name.
+  - op: put
+    id: typescript-L3-03-classes-fields-private-q07
+    base: new
+    question:
+      id: typescript-L3-03-classes-fields-private-q07
+      lesson_id: typescript-L3-03-classes-fields-private
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - static-methods
+        - inheritance
+        - query-builder
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/static
+      last_verified: '2026-10-27'
+      stem: The ORM base class builds queries from a static `table` field, and `User` declares its own. What does the script print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class Model {
+                static table = 'models';
+                static selectAll() {
+                  return `SELECT * FROM ${this.table}`;
+                }
+              }
+
+              class User extends Model {
+                static table = 'users';
+              }
+
+              console.log(User.selectAll());
+      choices:
+        options:
+          A: '`SELECT * FROM models`, since a static method resolves `this` to its defining class'
+          B: '`SELECT * FROM undefined`, since static fields are not inherited by subclasses'
+          C: '`SELECT * FROM users`, since `this` is `User`, the class the method is called on'
+          D: A `TypeError`, since static methods have no `this` and must name their class
+      answer:
+        key: C
+      reveal:
+        why: "A static method is an ordinary method of the constructor object, so `this` is whatever it is called on: `User.selectAll()` runs with `this === User`, and `User.table` is `'users'`. Writing `Model.table` in the method would pin every subclass to `'models'`."
+        why_not:
+          - type: ul
+            items:
+              - A) Confuses `this` with a hard-coded class name; only `Model.table` would read `models`.
+              - B) Static fields are reachable through the subclass constructor's prototype chain, and `User` declares its own anyway.
+              - D) `this` in a static method is the constructor it was called on; MDN uses `this` for calls between static members.
+        verified_output:
+          - type: code
+            lang:
+            text: SELECT * FROM users
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L3-03-classes-fields-private-q08
+    base: new
+    question:
+      id: typescript-L3-03-classes-fields-private-q08
+      lesson_id: typescript-L3-03-classes-fields-private
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - static-fields
+        - inheritance
+        - counters
+      trap: true
+      source: https://tc39.es/ecma262/#sec-ordinarysetwithowndescriptor
+      last_verified: '2026-10-27'
+      stem: The admin dashboard shows `Model.created` as the number of records created this session. After two users and one order, what does the dashboard show?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              class Model {
+                static created = 0;
+                static create() {
+                  this.created++;
+                  return new this();
+                }
+              }
+
+              class User extends Model {}
+              class Order extends Model {}
+
+              User.create();
+              User.create();
+              Order.create();
+              console.log('Model.created:', Model.created);
+      choices:
+        options:
+          A: '`0`, since `this.created++` on `User` and `Order` writes their own static fields'
+          B: '`3`, since `this.created++` updates the single field the subclasses inherit'
+          C: '`1`, since `Order.create()` resets the shared counter after the two users'
+          D: A `TypeError`, since an inherited static field is read-only on a subclass
+      answer:
+        key: A
+      reveal:
+        why: "`this.created++` reads `created` through `User`'s prototype chain and finds `Model.created`, `0`, but writes with `User` as the receiver, and assigning an inherited writable data property creates an own property on the receiver. So `User.created` becomes 2, `Order.created` 1, and `Model.created` stays 0. Write `Model.created++` to keep one counter."
+        why_not:
+          - type: ul
+            items:
+              - B) Reads follow the prototype chain, but the write lands on the object assigned to; the inherited field is never updated.
+              - C) Each subclass gets its own counter; `Order` starts from the inherited `0` and never touches `User`'s.
+              - D) Inherited writable data properties can be assigned; the write just creates an own property.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              Model.created: 0
+              User.created: 2 Order.created: 1
+              own on User: true
+              with Model.created++ in create():
+              fix Model.created: 3 own on User: false
+          - type: p
+            text: node:26, v26.12.1; lines 2 and 3 are extra logs; the fix run creates the same two users and one order.
+  - op: put
+    id: typescript-L3-03-classes-fields-private-q09
+    base: new
+    question:
+      id: typescript-L3-03-classes-fields-private-q09
+      lesson_id: typescript-L3-03-classes-fields-private
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - accessors
+        - price-rules
+        - cart-update
+      source: https://tc39.es/ecma262/#sec-ordinarysetwithowndescriptor
+      last_verified: '2026-10-27'
+      stem: After `SaleProduct` overrode `price` to take 10% off, `cart.update()` crashes when it sets a new list price in this ES module. What causes the error below?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class Product {
+                #price = 0;
+                get price() {
+                  return this.#price;
+                }
+                set price(value) {
+                  this.#price = value;
+                }
+              }
+
+              class SaleProduct extends Product {
+                get price() {
+                  return super.price * 0.9;
+                }
+              }
+
+              const item = new SaleProduct();
+              try {
+                item.price = 50; // cart.update() sets the new list price
+                console.log(item.price);
+              } catch (e) {
+                console.log(`${e.constructor.name}: ${e.message}`);
+              }
+          - type: code
+            lang:
+            text: 'TypeError: Cannot set property price of #<SaleProduct> which has only a getter'
+      choices:
+        options:
+          A: '`#price` is private to `Product`, so its setter cannot write it for a `SaleProduct`'
+          B: Class accessors are non-writable by default, so any assignment to `price` throws
+          C: The subclass getter returns a computed value, and computed values cannot be assigned
+          D: Defining only `get price` in `SaleProduct` hides the inherited setter from the write
+      answer:
+        key: D
+      reveal:
+        why: "`get price()` in `SaleProduct` defines a `price` accessor on `SaleProduct.prototype` with no setter, and a write stops at the first object in the chain that has `price`, so `Product`'s setter is never reached. An accessor without a setter rejects the write, and in strict code (every ES module) that is a `TypeError`; sloppy code ignores it silently. Add `set price(v) { super.price = v; }` to the subclass."
+        why_not:
+          - type: ul
+            items:
+              - A) `Product`'s constructor installs `#price` on every instance it builds, subclass instances included; with a setter override the write works.
+              - B) Accessors have no `writable` attribute; one with a setter accepts assignment, as `Product` alone does.
+              - C) The getter's return value plays no part in a write; the missing setter on the nearest `price` does.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              TypeError: Cannot set property price of #<SaleProduct> which has only a getter
+              with set price(v) { super.price = v; } added:
+              fix price: 45
+              sloppy .cjs script: no error, price 0
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L3-03-classes-fields-private-q10
+    base: new
+    question:
+      id: typescript-L3-03-classes-fields-private-q10
+      lesson_id: typescript-L3-03-classes-fields-private
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - array-subclass
+        - species
+        - constructors
+      trap: true
+      source: https://tc39.es/ecma262/#sec-arrayspeciescreate
+      last_verified: '2026-10-27'
+      stem: A PR adds `Batch`, an `Array` subclass whose constructor takes the item list. What happens at the `batch.map(...)` call?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              class Batch extends Array {
+                constructor(items) {
+                  super(...items);
+                }
+              }
+
+              const batch = new Batch(['a', 'b']);
+              console.log(batch.length, batch instanceof Batch);
+              try {
+                const upper = batch.map((s) => s.toUpperCase());
+                console.log(upper);
+              } catch (e) {
+                console.log(`${e.constructor.name}: ${e.message}`);
+              }
+      choices:
+        options:
+          A: It returns a plain `Array`, since `map` builds its result with the `Array` constructor
+          B: It throws a `TypeError`, since `map` calls `new Batch(2)` and the constructor spreads `2`
+          C: It returns a `Batch` of `['A', 'B']`, since `map` copies the subclass through its constructor
+          D: It returns a `Batch` of two empty slots, since the constructor never receives the mapped items
+      answer:
+        key: B
+      reveal:
+        why: 'Array methods that build a new array, such as `map`, take the constructor from `constructor[Symbol.species]`, which for a subclass is the subclass itself, and call it with the result length: `new Batch(2)`. The custom constructor then evaluates `super(...2)`, and a number is not iterable, so `map` throws before any callback runs. Keep the `Array` constructor signature, or add `static get [Symbol.species]() { return Array; }`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Happens only after overriding `Symbol.species` to return `Array`; by default the species is the subclass.
+              - C) `map` does call the subclass constructor, but with a length, not with the items, and that is what breaks.
+              - D) The constructor does receive the length and spreads it; spreading `2` throws before any slot exists.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              2 true
+              TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function
+              with static get [Symbol.species]() { return Array; }:
+              [ 'A', 'B' ] false
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L3-03-classes-fields-private-q11
+    base: new
+    question:
+      id: typescript-L3-03-classes-fields-private-q11
+      lesson_id: typescript-L3-03-classes-fields-private
+      format: fill-blank
+      status: verified
+      difficulty: 3
+      tags:
+        - super-property
+        - accessors
+        - pricing
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/super
+      last_verified: '2026-10-27'
+      stem: Half-price items must reuse the base price logic, tax included. Fill the blank so `new SaleProduct().price` is `25`.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class Product {
+                base = 40;
+                taxRate = 0.25;
+                get price() {
+                  return this.base * (1 + this.taxRate);
+                }
+              }
+
+              class SaleProduct extends Product {
+                get price() {
+                  return ____ * 0.5;
+                }
+              }
+
+              console.log(new SaleProduct().price); // 25
+      answer:
+        accepted:
+          - super.price
+          - Reflect.get(Product.prototype, 'price', this)
+        text: '`super.price`'
+      reveal:
+        why: "`super.price` looks `price` up on the parent prototype, `Product.prototype`, and runs that getter with `this` still the current instance, so it returns the taxed 50 and the sale halves it to 25. `this.base` skips the parent's logic and gives 20, and `this.price` calls the subclass getter again and recurses until the stack overflows."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              q11_super_price_.mjs:
+              25
+              q11_this_base_.mjs:
+              20
+              q11_this_price_.mjs:
+              RangeError: Maximum call stack size exceeded
+          - type: p
+            text: node:26, v26.12.1; one ES module per fill-in; the runner prints each file name.
+  - op: put
+    id: typescript-L3-03-classes-fields-private-q12
+    base: new
+    question:
+      id: typescript-L3-03-classes-fields-private-q12
+      lesson_id: typescript-L3-03-classes-fields-private
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - class-fields
+        - methods
+        - memory
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Public_class_fields
+      last_verified: '2026-10-27'
+      stem: A list renders 10,000 `Row` instances, and a PR turns `select() {}` into the field `select = () => {}` so it can be passed as a callback. What changes at runtime?
+      choices:
+        options:
+          A: Each instance gets its own `select` function, so `rowA.select === rowB.select` is `false`
+          B: The arrow is created once on `Row.prototype` and shared, so memory use stays the same
+          C: The arrow binds `this` to `Row` itself, since field initializers run at class definition
+          D: Nothing changes at runtime, since fields and methods both become prototype entries
+      answer:
+        key: A
+      reveal:
+        why: A field initializer runs on every construction and defines an own property on that instance, so 10,000 rows hold 10,000 closures, while a method is one function on `Row.prototype`. That per-instance closure is what fixes the arrow's `this`; the cost is memory and the loss of prototype overriding.
+        why_not:
+          - type: ul
+            items:
+              - B) Only methods live on the prototype; after the change `Row.prototype.select` is `undefined`.
+              - C) Instance field initializers run during each construction with `this` as the new instance; only static field initializers see the class.
+              - D) Fields are defined on each instance, methods on the prototype; the run shows the difference.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              method shared: true own: false
+              arrow field shared: false own: true
+              on prototype: undefined
+          - type: p
+            text: node:26, v26.12.1; `RowA` uses the method, `RowB` the arrow field.

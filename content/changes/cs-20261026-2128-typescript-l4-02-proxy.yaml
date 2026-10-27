@@ -1,0 +1,696 @@
+id: cs-20261026-2128-typescript-l4-02-proxy
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L4-02-proxy-reflect (js-semantics)'
+created: '2026-10-26T21:28:45Z'
+entries:
+  - op: lesson
+    id: typescript-L4-02-proxy-reflect
+    base: new
+    lesson:
+      id: typescript-L4-02-proxy-reflect
+      track: typescript
+      domain: js-semantics
+      level: L4
+      title: Proxy traps, Reflect and their invariants
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L4-02-proxy-reflect-q01
+    base: new
+    question:
+      id: typescript-L4-02-proxy-reflect-q01
+      lesson_id: typescript-L4-02-proxy-reflect
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - validation-proxy
+        - set-trap
+        - cart-guard
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy/Proxy/set
+      last_verified: '2026-10-27'
+      stem: A PR adds a guard proxy so a cart line cannot go negative, and the reviewer asks what this ES module logs when the UI sends `-3`.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const line = { sku: 'A-17', qty: 1 };
+              const checked = new Proxy(line, {
+                set(target, key, value) {
+                  if (key === 'qty' && value < 0) return false;
+                  target[key] = value;
+                  return true;
+                },
+              });
+              try {
+                checked.qty = -3;
+                console.log('qty is', line.qty);
+              } catch (e) {
+                console.log(`${e.name}: ${e.message}`);
+              }
+      choices:
+        options:
+          A: '`qty is 1`: the write is dropped and the old quantity stays'
+          B: '`qty is -3`: the trap result is ignored, so the write still lands'
+          C: a `TypeError` saying the trap returned falsish for `qty`
+          D: a `RangeError`, the error a refused numeric write raises
+      answer:
+        key: C
+      reveal:
+        why: In strict code, which every ES module is, an assignment whose `[[Set]]` returns `false` throws a `TypeError`, and a set trap returning `false` is exactly that. A sloppy CommonJS script ignores the failure instead, so the same lines as a `.cjs` file print `qty is 1`. To reject a value with a clear message, throw your own `RangeError` from the trap.
+        why_not:
+          - type: ul
+            items:
+              - 'A) Sloppy-mode behaviour: a CommonJS script without `"use strict"` ignores the `false` and keeps `1`; module code throws.'
+              - B) Expects `false` to fall back to the default write; the trap replaces the write, and `target[key] = value` never ran.
+              - D) No built-in raises a `RangeError` for a refused property write; the engine reports the falsish trap result as a `TypeError`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              as q01.mjs:
+              TypeError: 'set' on proxy: trap returned falsish for property 'qty'
+              same code as q01-sloppy.cjs:
+              qty is 1
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L4-02-proxy-reflect-q02
+    base: new
+    question:
+      id: typescript-L4-02-proxy-reflect-q02
+      lesson_id: typescript-L4-02-proxy-reflect
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - tracing-proxy
+        - get-trap
+        - price-cache
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy
+      last_verified: '2026-10-27'
+      stem: You wrap the price cache in a tracing proxy to count lookups, and the first `prices.get` call throws the error below. Which change to the `get` trap fixes it?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const calls = [];
+              function traced(target) {
+                return new Proxy(target, {
+                  get(t, key, receiver) {
+                    calls.push(String(key));
+                    return Reflect.get(t, key, receiver);
+                  },
+                });
+              }
+              const prices = traced(new Map([['A-17', 999]]));
+              try {
+                console.log(prices.get('A-17'));
+              } catch (e) {
+                console.log(`${e.name}: ${e.message}`);
+              }
+          - type: code
+            lang:
+            text: 'TypeError: Method Map.prototype.get called on incompatible receiver #<Map>'
+      choices:
+        options:
+          A: Add a `has` trap that forwards to `Reflect.has`, so the map lookup reaches the target
+          B: Return `t[key]` in place of `Reflect.get(t, key, receiver)`, so the method comes from the map
+          C: Return `Reflect.get(t, key, t)`, passing the map itself as the receiver of the lookup
+          D: When the value is a function, return `value.bind(t)`, so the method runs on the map
+      answer:
+        key: D
+      reveal:
+        why: '`Map` methods read the internal slot `[[MapData]]` from `this`, and the call `prices.get(...)` makes `this` the proxy, which has no such slot. Binding functions to the target keeps the trap counting every lookup while the method runs against the real map.'
+        why_not:
+          - type: ul
+            items:
+              - A) The failing step is the method call, not a key test; `has` traps only `in`, and `Map.prototype.get` still runs with the proxy as `this`.
+              - B) `t[key]` returns the same `Map.prototype.get` function; the call `prices.get(...)` still passes the proxy as `this`.
+              - C) The receiver becomes `this` only for getters such as `size`; a method call sets `this` from the call site, which is the proxy.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              variants of the trap:
+              t[key]: TypeError: Method Map.prototype.get called on incompatible receiver #<Map>
+              receiver t, size: 1
+              receiver t, get(): TypeError: Method Map.prototype.get called on incompatible receiver #<Map>
+              with value.bind(t) (q02fix.mjs): result, size, logged keys:
+              999 1 [ 'get', 'size' ]
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L4-02-proxy-reflect-q03
+    base: new
+    question:
+      id: typescript-L4-02-proxy-reflect-q03
+      lesson_id: typescript-L4-02-proxy-reflect
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - audit-proxy
+        - template-fields
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Reflect/get
+      last_verified: '2026-10-27'
+      stem: An audit proxy must log every field a template reads, and the template reads only `display`. What does `console.log(seen)` print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const user = {
+                first: 'Ada',
+                last: 'Lovelace',
+                get display() { return `${this.first} ${this.last}`; },
+              };
+              function audited(target, log) {
+                return new Proxy(target, {
+                  get(t, key, receiver) {
+                    log.push(key);
+                    return t[key];
+                  },
+                });
+              }
+              const seen = [];
+              audited(user, seen).display;
+              console.log(seen);
+      choices:
+        options:
+          A: "`[ 'display' ]`"
+          B: "`[ 'display', 'first', 'last' ]`"
+          C: "`[ 'first', 'last', 'display' ]`"
+          D: "`[ 'first', 'last' ]`"
+      answer:
+        key: A
+      reveal:
+        why: The trap runs once, for `display`, and `t[key]` calls the getter with `this` set to the raw target, so `this.first` and `this.last` read the object directly and never pass through the proxy. Forward with `Reflect.get(t, key, receiver)` and the getter runs with the proxy as `this`, logging all three reads.
+        why_not:
+          - type: ul
+            items:
+              - B) What the `Reflect.get(t, key, receiver)` version logs; `t[key]` runs the getter against the target, so its inner reads bypass the trap.
+              - C) Expects the getter body to run before the trap records the outer read; the trap logs `display` before it returns anything.
+              - D) Expects the getter to replace the outer read; the trap sees `display`, and only the reads inside the getter are lost.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              [ 'display' ]
+              same proxy forwarding with Reflect.get(t, key, receiver):
+              [ 'display', 'first', 'last' ]
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L4-02-proxy-reflect-q04
+    base: new
+    question:
+      id: typescript-L4-02-proxy-reflect-q04
+      lesson_id: typescript-L4-02-proxy-reflect
+      format: fill-blank
+      status: verified
+      difficulty: 5
+      tags:
+        - prototype-proxy
+        - shared-defaults
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy/Proxy/set
+      last_verified: '2026-10-27'
+      stem: Per-user settings inherit from a validating proxy over the defaults, and a bug report says Bob's theme turned `dark` when Alice changed hers. Fill the blank so each write lands on the user's own object.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const defaults = { theme: 'light' };
+              const proto = new Proxy(defaults, {
+                set(target, key, value, receiver) {
+                  if (typeof value !== 'string') throw new TypeError(`${String(key)} must be a string`);
+                  return Reflect.set(target, key, value, ____);
+                },
+              });
+              const alice = Object.create(proto);
+              const bob = Object.create(proto);
+              alice.theme = 'dark';
+              console.log(alice.theme, bob.theme, Object.hasOwn(alice, 'theme'));
+      answer:
+        accepted:
+          - receiver
+        text: '`receiver`'
+      reveal:
+        why: "`alice.theme = 'dark'` finds no own `theme`, walks to the prototype, which is the proxy, and calls its set trap with `receiver` set to `alice`. `Reflect.set` without a receiver defaults it to `target`, so the value is written onto the shared defaults every user inherits; passing `receiver` makes the default write create an own property on `alice`."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              alice.theme, bob.theme, Object.hasOwn(alice, "theme"):
+              with receiver:
+              dark light true
+              without receiver (q04bug.mjs):
+              dark dark false
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L4-02-proxy-reflect-q05
+    base: new
+    question:
+      id: typescript-L4-02-proxy-reflect-q05
+      lesson_id: typescript-L4-02-proxy-reflect
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - change-tracking
+        - memo-cache
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy
+      last_verified: '2026-10-27'
+      stem: A PR makes the store hand out `new Proxy(state.cart, {})` in place of the raw cart, while totals stay memoized in a `WeakMap` that earlier code filled with raw carts. What breaks?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const state = { cart: { items: [1, 2] } };
+              const totals = new WeakMap();
+              function total(cart) {
+                if (!totals.has(cart)) { console.log('recompute'); totals.set(cart, cart.items.length); }
+                return totals.get(cart);
+              }
+              total(state.cart);
+              const tracked = new Proxy(state.cart, {});
+              total(tracked);
+      choices:
+        options:
+          A: '`JSON.stringify(tracked)` throws, since a proxy holds no own data to serialize'
+          B: Every memo lookup with the proxy misses, since it is a different object than the cart
+          C: '`Object.keys(tracked)` returns `[]`, since an empty handler exposes none of the keys'
+          D: '`tracked instanceof Object` is `false`, since a proxy has no prototype chain to walk'
+      answer:
+        key: B
+      reveal:
+        why: A proxy is an object with its own identity, so `tracked === state.cart` is false and `WeakMap`, `Map`, `Set` and `===` treat it as a new key; the run recomputes on the second call. An empty handler forwards every internal method, so serializing, listing keys and `instanceof` behave as on the target. Key the memo table by one of the two objects everywhere.
+        why_not:
+          - type: ul
+            items:
+              - A) An empty handler forwards `[[OwnPropertyKeys]]` and `[[Get]]`, so `JSON.stringify` reads the target and prints `{"items":[1,2]}`.
+              - C) `Object.keys` goes through the forwarded defaults and returns `[ 'items' ]`.
+              - D) `getPrototypeOf` is forwarded too, so `instanceof` walks the target's chain and reports `true`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              recompute
+              recompute
+              same object: false
+              JSON: {"items":[1,2]} keys: [ 'items' ] instanceof Object: true
+          - type: p
+            text: node:26, v26.12.1; the last two lines come from extra checks after the scenario code.
+  - op: put
+    id: typescript-L4-02-proxy-reflect-q06
+    base: new
+    question:
+      id: typescript-L4-02-proxy-reflect-q06
+      lesson_id: typescript-L4-02-proxy-reflect
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - frozen-config
+        - get-trap
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy/Proxy/get
+      last_verified: '2026-10-27'
+      stem: A test overrides one value of the frozen app config through a proxy to make a timeout test fast. What does the run print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const config = Object.freeze({ timeoutMs: 1000, retries: 3 });
+              const testConfig = new Proxy(config, {
+                get(target, key, receiver) {
+                  if (key === 'timeoutMs') return 5;
+                  return Reflect.get(target, key, receiver);
+                },
+              });
+              console.log('proxy created');
+              try {
+                console.log(testConfig.timeoutMs);
+              } catch (e) {
+                console.log(`${e.name}: ${e.message}`);
+              }
+      choices:
+        options:
+          A: '`proxy created` then `5`, the value the trap returns for `timeoutMs`'
+          B: '`proxy created` then `1000`, since a frozen target bypasses the trap'
+          C: a `TypeError` from `new Proxy`, before `proxy created` is printed
+          D: '`proxy created` then a `TypeError`, since the trap misreports `timeoutMs`'
+      answer:
+        key: D
+      reveal:
+        why: "`Object.freeze` makes `timeoutMs` a non-writable, non-configurable data property, and a get trap must report that property's actual value. Returning `5` breaks the invariant, and the engine throws at the read, not when the proxy is built. Override an unfrozen copy, `new Proxy({ ...config }, …)`, or pass the test config in directly."
+        why_not:
+          - type: ul
+            items:
+              - A) Holds for an unfrozen target; after the trap returns, the engine compares the result with a frozen property and rejects a different value.
+              - B) The trap still runs for a frozen target; the engine checks its result instead of skipping it.
+              - C) `new Proxy` does not inspect the target's properties; invariants are checked per operation, here at the read.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              proxy created
+              TypeError: 'get' on proxy: property 'timeoutMs' is a read-only and non-configurable data property on the proxy target but the proxy did not return its actual value (expected '1000' but got '5')
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L4-02-proxy-reflect-q07
+    base: new
+    question:
+      id: typescript-L4-02-proxy-reflect-q07
+      lesson_id: typescript-L4-02-proxy-reflect
+      format: debug-snippet
+      status: verified
+      difficulty: 5
+      tags:
+        - redaction-proxy
+        - ownkeys-trap
+        - frozen-object
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy/Proxy/ownKeys
+      last_verified: '2026-10-27'
+      stem: A logging helper redacts passwords with the proxy below, and serializing it throws the error shown. Which change keeps the redaction and stops the error?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const user = Object.freeze({ id: 7, email: 'ada@example.com', password: 'hunter2' });
+              const redacted = new Proxy(user, {
+                ownKeys: (t) => Reflect.ownKeys(t).filter((k) => k !== 'password'),
+              });
+              try {
+                console.log(JSON.stringify(redacted));
+              } catch (e) {
+                console.log(`${e.name}: ${e.message}`);
+              }
+          - type: code
+            lang:
+            text: "TypeError: 'ownKeys' on proxy: trap result did not include 'password'"
+      choices:
+        options:
+          A: Wrap a shallow copy, `new Proxy({ ...user }, …)`, whose properties are configurable
+          B: Add a `getOwnPropertyDescriptor` trap that reports `password` as non-enumerable
+          C: Seal the user with `Object.seal` in place of `Object.freeze`, so values stay writable
+          D: Build the key list with `Object.keys(t)` in place of `Reflect.ownKeys(t)` in the trap
+      answer:
+        key: A
+      reveal:
+        why: A frozen object's properties are non-configurable, and an `ownKeys` trap must list every non-configurable own key of its target, so filtering `password` out breaks the invariant. A spread copy has ordinary configurable properties, so the same trap may hide `password`.
+        why_not:
+          - type: ul
+            items:
+              - B) A descriptor reported for a non-configurable property must match the target's, `enumerable` included, so this trap throws its own `TypeError`.
+              - C) `Object.seal` also makes every property non-configurable, so the `ownKeys` check fails the same way.
+              - D) The invariant checks the keys returned, not how they were gathered; leaving `password` out of any list fails.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              each option applied (q07alt.mjs):
+              copy: {"id":7,"email":"ada@example.com"}
+              gOPD: TypeError: 'getOwnPropertyDescriptor' on proxy: trap returned descriptor for property 'password' that is incompatible with the existing property in the proxy target
+              seal: TypeError: 'ownKeys' on proxy: trap result did not include 'password'
+              keys: TypeError: 'ownKeys' on proxy: trap result did not include 'password'
+          - type: p
+            text: node:26, v26.12.1; `copy` is option A, `gOPD` B, `seal` C, `keys` D.
+  - op: put
+    id: typescript-L4-02-proxy-reflect-q08
+    base: new
+    question:
+      id: typescript-L4-02-proxy-reflect-q08
+      lesson_id: typescript-L4-02-proxy-reflect
+      format: mcq
+      status: verified
+      difficulty: 4
+      tags:
+        - private-fields
+        - empty-handler
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy
+      last_verified: '2026-10-27'
+      stem:
+        - type: p
+          text: A dashboard wraps an `Account` in an empty proxy to watch it, and the first read of `watched.balance` throws a `TypeError` about `#balance`. What causes it?
+        - type: code
+          lang: js
+          text: |-
+            class Account {
+              #balance = 0;
+              deposit(n) { this.#balance += n; }
+              get balance() { return this.#balance; }
+            }
+            const acct = new Account();
+            const watched = new Proxy(acct, {});
+            watched.balance; // TypeError
+      choices:
+        options:
+          A: The empty handler forwards nothing, so `balance` resolves before the class can run
+          B: Private fields are non-enumerable, so the default `get` skips them while forwarding
+          C: The getter runs with the proxy as `this`, and the proxy has no `#balance` field
+          D: Class instances are sealed once constructed, so a proxy cannot reach their fields
+      answer:
+        key: C
+      reveal:
+        why: An empty handler forwards `[[Get]]` with the proxy as receiver, so the `balance` getter runs with `this` set to the proxy. Private fields are attached to the instance the class constructed, not stored as properties, and the proxy is a different object, so `this.#balance` throws. In a get trap, read with `Reflect.get(t, key, t)` and bind methods to `t` so class code runs against the instance.
+        why_not:
+          - type: ul
+            items:
+              - A) An empty handler forwards every operation to the target; the getter is found and runs, and the throw happens inside it.
+              - B) `#balance` is not a property, so enumerability never applies; access is checked against the object the class created.
+              - D) Instances are ordinary extensible objects; `Object.keys(acct)` is `[]` only because private fields are not properties.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              TypeError: Cannot read private member #balance from an object whose class did not declare it
+              enumerable keys of acct: []
+              with get trap Reflect.get(t, key, t) and methods bound to t, after deposit(40) and watched.deposit(2):
+              42
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L4-02-proxy-reflect-q09
+    base: new
+    question:
+      id: typescript-L4-02-proxy-reflect-q09
+      lesson_id: typescript-L4-02-proxy-reflect
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - undo-log
+        - array-proxy
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/push
+      last_verified: '2026-10-27'
+      stem: An undo log records every write to the job queue through the proxy below, and a reviewer asks what one `push` adds to it. What does it print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const log = [];
+              const queue = new Proxy(['a', 'b'], {
+                set(target, key, value, receiver) {
+                  log.push(`set ${String(key)}`);
+                  return Reflect.set(target, key, value, receiver);
+                },
+              });
+              queue.push('c');
+              console.log(log.join(', '));
+      choices:
+        options:
+          A: '`set 2`'
+          B: '`set 2, set length`'
+          C: '`set length, set 2`'
+          D: '`set 0, set 1, set 2, set length`'
+      answer:
+        key: B
+      reveal:
+        why: '`push` reads `length`, writes the new element at index `length`, then assigns the new `length`, and each write goes through `[[Set]]` on the proxy. The trap therefore sees `2` and then `length`; a write log should skip `length` or record at the method level.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects `length` to update on its own as on a plain array; `push` assigns it explicitly, so the trap sees that write too.
+              - C) The element is written first, at the old length, and `length` is assigned last.
+              - D) `push` writes only the new index; existing elements are not rewritten.
+        verified_output:
+          - type: code
+            lang:
+            text: set 2, set length
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L4-02-proxy-reflect-q10
+    base: new
+    question:
+      id: typescript-L4-02-proxy-reflect-q10
+      lesson_id: typescript-L4-02-proxy-reflect
+      format: mcq
+      status: verified
+      difficulty: 4
+      tags:
+        - dependency-injection
+        - construct-trap
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy/Proxy/construct
+      last_verified: '2026-10-27'
+      stem:
+        - type: p
+          text: A DI container wraps factory arrows in proxies with a `construct` trap so callers can write `new Mailer(opts)`, and that line throws. Why?
+        - type: code
+          lang: js
+          text: |-
+            const makeMailer = (opts) => ({ send: () => opts.host });
+            const Mailer = new Proxy(makeMailer, {
+              construct(target, args) { return target(...args); },
+            });
+            new Mailer({ host: 'smtp' }); // TypeError: Mailer is not a constructor
+      choices:
+        options:
+          A: A proxy gets `[[Construct]]` only when its target has one, and an arrow has none
+          B: A `construct` trap must call `Reflect.construct`; a factory result is refused
+          C: A proxy around a function has `typeof` `object`, so `new` sees a plain object
+          D: A `construct` trap must return an instance of `target.prototype`, which it does not
+      answer:
+        key: A
+      reveal:
+        why: "Creating a proxy copies `[[Call]]` and `[[Construct]]` only when the target has them: an arrow is callable but not a constructor, so the proxy is callable (`typeof` is `'function'`, `Mailer(opts)` works) and `new` throws before the trap runs. With a `function` declaration as the target, the same trap works."
+        why_not:
+          - type: ul
+            items:
+              - B) The trap may return any object; with a `function` declaration target the same trap returns the factory's object without error.
+              - C) A proxy of a callable target is callable, and `typeof` reports `'function'`, as the run's first line shows.
+              - D) The only check on the result is that it is an object; it need not inherit from `target.prototype`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              typeof Mailer, Mailer(opts).send():
+              function smtp
+              TypeError: Mailer is not a constructor
+              function declaration target: smtp
+          - type: p
+            text: node:26, v26.12.1; the last line wraps a `function` declaration with the same trap.
+  - op: put
+    id: typescript-L4-02-proxy-reflect-q11
+    base: new
+    question:
+      id: typescript-L4-02-proxy-reflect-q11
+      lesson_id: typescript-L4-02-proxy-reflect
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - logout
+        - revocable-proxy
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy/revocable
+      last_verified: '2026-10-27'
+      stem: On logout the app revokes the session proxy, but a timer scheduled earlier still reads it. What does the timer print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const { proxy: session, revoke } = Proxy.revocable({ user: 'ada' }, {});
+              setTimeout(() => {
+                console.log(typeof session);
+                try {
+                  console.log(session.user);
+                } catch (e) {
+                  console.log(`${e.name}: ${e.message}`);
+                }
+              }, 10);
+              revoke();
+      choices:
+        options:
+          A: '`undefined` then `undefined`'
+          B: '`object` then `undefined`'
+          C: '`object` then a `TypeError` about the revoked proxy'
+          D: a `TypeError` from `typeof`, before anything is printed
+      answer:
+        key: C
+      reveal:
+        why: After `revoke()`, every operation that would reach a trap, a property read included, throws a `TypeError`. `typeof` triggers no trap, so it still reports `'object'`. Cancel the timers on logout instead of reading the session and hoping for `undefined`.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects revoking to turn the proxy into `undefined`; the binding still holds the same proxy object.
+              - B) Expects a revoked proxy to act like an empty object; reads throw instead of returning `undefined`.
+              - D) `typeof` reads no property and calls no trap, so it works on a revoked proxy.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              object
+              TypeError: Cannot perform 'get' on a proxy that has been revoked
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L4-02-proxy-reflect-q12
+    base: new
+    question:
+      id: typescript-L4-02-proxy-reflect-q12
+      lesson_id: typescript-L4-02-proxy-reflect
+      format: what-breaks
+      status: verified
+      difficulty: 5
+      tags:
+        - feature-flags
+        - has-trap
+      trap: true
+      source: https://tc39.es/ecma262/#sec-hasownproperty
+      last_verified: '2026-10-27'
+      stem: Feature flags are a proxy whose `has` and `get` traps answer from a `Set`, and a PR swaps `'beta-checkout' in flags` for `Object.hasOwn(flags, 'beta-checkout')` to satisfy a lint rule. What breaks?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const enabled = new Set(['beta-checkout']);
+              const flags = new Proxy({}, {
+                has: (target, name) => enabled.has(name),
+                get: (target, name) => enabled.has(name),
+              });
+
+              if (Object.hasOwn(flags, 'beta-checkout')) showBetaCheckout(); // was: 'beta-checkout' in flags
+      choices:
+        options:
+          A: 'Nothing: `Object.hasOwn` calls the `has` trap, so both checks return `true`'
+          B: '`Object.hasOwn` returns `false`: it asks for an own descriptor no trap supplies'
+          C: 'Both checks throw a `TypeError`: `has` reports a key the target does not hold'
+          D: 'Both checks return `false`: own keys of a proxy come from its empty target'
+      answer:
+        key: B
+      reveal:
+        why: '`in` runs `[[HasProperty]]`, which the `has` trap answers, but `Object.hasOwn` runs HasOwnProperty, which calls `[[GetOwnProperty]]`; with no `getOwnPropertyDescriptor` trap that falls through to the empty target and finds nothing, so the beta checkout disappears. Keep `in`, or add a `getOwnPropertyDescriptor` trap that reports enabled flags as configurable own properties.'
+        why_not:
+          - type: ul
+            items:
+              - A) `has` traps only `in`, `with` and `Reflect.has`; `Object.hasOwn` goes through `getOwnPropertyDescriptor`.
+              - C) Reporting an extra key is allowed while the target is extensible; the invariants forbid hiding keys, not adding them.
+              - D) `in` still goes through the `has` trap and returns `true`; only the own-property check misses.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              in: true
+              Object.hasOwn: false
+              get: true
+              with a getOwnPropertyDescriptor trap added (q12fix.mjs), beta-checkout and other:
+              true false
+          - type: p
+            text: node:26, v26.12.1.

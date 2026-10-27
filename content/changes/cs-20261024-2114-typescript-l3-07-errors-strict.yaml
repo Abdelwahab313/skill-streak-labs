@@ -1,0 +1,656 @@
+id: cs-20261024-2114-typescript-l3-07-errors-strict
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L3-07-errors-strict-mode (js-semantics)'
+created: '2026-10-24T21:14:16Z'
+entries:
+  - op: lesson
+    id: typescript-L3-07-errors-strict-mode
+    base: new
+    lesson:
+      id: typescript-L3-07-errors-strict-mode
+      track: typescript
+      domain: js-semantics
+      level: L3
+      title: Error handling and strict mode
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L3-07-errors-strict-mode-q01
+    base: new
+    question:
+      id: typescript-L3-07-errors-strict-mode-q01
+      lesson_id: typescript-L3-07-errors-strict-mode
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - finally-block
+        - return-value
+        - csv-export
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch
+      last_verified: '2026-10-27'
+      stem: In review, a teammate added the `return` inside `finally` so callers can see the lock state. What does the export log print now?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              let locked = false;
+              function exportCsv(rows) {
+                locked = true;
+                try {
+                  return rows.map((r) => r.join(',')).join('\n');
+                } finally {
+                  locked = false;
+                  return locked; // added in review: "report the lock state"
+                }
+              }
+              console.log(JSON.stringify(exportCsv([['a', 1], ['b', 2]])));
+      choices:
+        options:
+          A: '`"a,1\nb,2"`, since `finally` runs cleanup but cannot change a value already returned'
+          B: '`undefined`, since a `return` in `finally` discards both results and yields nothing'
+          C: '`false`, since the `return` in `finally` replaces the CSV string the `try` returned'
+          D: a `SyntaxError`, since `finally` may not hold a `return` once the `try` has one
+      answer:
+        key: C
+      reveal:
+        why: A `return` in `try` is deferred until `finally` finishes, and when the last statement `finally` runs is itself a `return`, that statement overrides the deferred one, value included. The function returns `locked`, which is `false` by then. Keep `finally` to cleanup and let the `try` carry the result.
+        why_not:
+          - type: ul
+            items:
+              - A) Holds for a `finally` without control flow, which cannot touch the returned value; a `return` inside `finally` replaces it.
+              - B) The overriding `return` carries its own value, `locked`; it does not erase the result to `undefined`.
+              - D) `return` is legal in `finally`; it parses and runs, which is what makes it dangerous.
+        verified_output:
+          - type: code
+            lang:
+            text: 'false'
+          - type: p
+            text: node:26, v26.12.1, as an ES module.
+  - op: put
+    id: typescript-L3-07-errors-strict-mode-q02
+    base: new
+    question:
+      id: typescript-L3-07-errors-strict-mode-q02
+      lesson_id: typescript-L3-07-errors-strict-mode
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - finally-block
+        - swallowed-error
+        - payments
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch
+      last_verified: '2026-10-27'
+      stem: A PR adds the last line of `finally` so the dashboard gets the attempt count from every call. What happens when the gateway throws `CardDeclined`?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              function settle(gateway, invoice) {
+                let attempts = 0;
+                try {
+                  attempts++;
+                  return gateway.charge(invoice); // throws CardDeclined for a refused card
+                } finally {
+                  metrics.record('settle.attempts', attempts);
+                  return attempts; // the PR's new line
+                }
+              }
+
+              try {
+                settle(gateway, invoice);
+              } catch (err) {
+                notifyCustomer(err);
+              }
+      choices:
+        options:
+          A: '`settle` returns `1`; the decline is discarded and `notifyCustomer` is not called'
+          B: The decline reaches the caller's `catch` after `finally` runs, since a throw outranks a return
+          C: The file fails to load with a `SyntaxError`, since `finally` cannot return after a `try` throws
+          D: '`settle` returns the `CardDeclined` object, since `finally` hands back the pending completion'
+      answer:
+        key: A
+      reveal:
+        why: A throw from `try` is deferred while `finally` runs, and a `return` as the last statement of `finally` overrides it, so the exception is dropped and `settle` returns `attempts`. The caller's `catch` never sees the decline, and the customer is not told. Record the metric in `finally` without returning from it.
+        why_not:
+          - type: ul
+            items:
+              - B) Assumes exceptions take priority over returns; any control-flow statement that ends `finally` wins over the deferred throw.
+              - C) The parser does not track what the `try` will do at run time; `return` in `finally` is always legal syntax.
+              - D) `finally` does not expose the pending exception as a value; its own `return attempts` is what the caller gets.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              metric settle.attempts=1
+              settle returned 1
+          - type: p
+            text: "node:26, v26.12.1; stub `metrics`, `gateway` (throws `CardDeclined`) and `notifyCustomer`, with the call logged as `console.log('settle returned', settle(gateway, { id: 7 }))`. `notify:` never prints."
+  - op: put
+    id: typescript-L3-07-errors-strict-mode-q03
+    base: new
+    question:
+      id: typescript-L3-07-errors-strict-mode-q03
+      lesson_id: typescript-L3-07-errors-strict-mode
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - finally-block
+        - evaluation-order
+        - id-allocator
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch
+      last_verified: '2026-10-27'
+      stem: An id allocator bumps its counter in `finally`, and a new test expects the first id handed out to be `42`. What does the log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              let nextId = 41;
+              function takeId() {
+                try {
+                  return nextId;
+                } finally {
+                  nextId++;
+                }
+              }
+              const id = takeId();
+              console.log(id, nextId);
+      choices:
+        options:
+          A: '`42 42`, since the return value is read after `finally` has run'
+          B: '`41 41`, since `finally` is skipped once the `try` has returned'
+          C: '`undefined 42`, since a `finally` with no `return` clears the value'
+          D: '`41 42`, since the return value is read before `finally` runs'
+      answer:
+        key: D
+      reveal:
+        why: The `return` expression is evaluated when the `return` statement runs, before control enters `finally`; only the exit is deferred. `takeId` hands back `41`, then `finally` bumps the counter to `42`. The test is wrong, or the increment belongs before the `return`.
+        why_not:
+          - type: ul
+            items:
+              - A) Treats the returned expression as evaluated on the way out; it is captured before `finally` starts.
+              - B) `finally` runs on every exit from `try`, a `return` included.
+              - C) A `finally` without its own control flow leaves the deferred return, and its value, untouched.
+        verified_output:
+          - type: code
+            lang:
+            text: 41 42
+          - type: p
+            text: node:26, v26.12.1.
+  - op: put
+    id: typescript-L3-07-errors-strict-mode-q04
+    base: new
+    question:
+      id: typescript-L3-07-errors-strict-mode-q04
+      lesson_id: typescript-L3-07-errors-strict-mode
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - error-wrapping
+        - config-loading
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/Error
+      last_verified: '2026-10-27'
+      stem: The error tracker shows `config … is unreadable` with no cause attached, so nobody can tell a missing file from bad JSON. Why is the original error lost?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              import { readFile } from 'node:fs/promises';
+
+              async function loadConfig(path) {
+                try {
+                  return JSON.parse(await readFile(path, 'utf8'));
+                } catch (err) {
+                  throw new Error(`config ${path} is unreadable`, err);
+                }
+              }
+          - type: code
+            lang:
+            text: |-
+              config /w/missing.json is unreadable
+              'cause' in e: false
+      choices:
+        options:
+          A: '`Error` takes the cause as its third argument; the second one is the legacy file name'
+          B: "`Error` reads only an options object's `cause` key; `err` itself has no such property"
+          C: The cause is attached but not enumerable, so the tracker's serializer skips over it
+          D: An error created inside `catch` cannot hold the original; rethrow `err` with a new message
+      answer:
+        key: B
+      reveal:
+        why: 'The second argument is an options object, and `Error` copies `options.cause` only when that object has a `cause` property. The caught error has none, so the new error gets no `cause` at all. Pass `{ cause: err }`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Mixes up the non-standard `Error(message, fileName, lineNumber)` signature; no position takes a cause positionally.
+              - "C) `cause` is non-enumerable when it is set, but here `'cause' in e` is `false`: it was never set."
+              - D) Wrapping in `catch` is the intended use of `cause`; nothing stops a new error from carrying the old one.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              config /w/missing.json is unreadable
+              'cause' in e: false
+              true SyntaxError []
+              false
+          - type: p
+            text: "node:26, v26.12.1. Lines 3 and 4 come from the fix, `new Error('config is unreadable', { cause: err })` (`'cause' in`, `cause.name`, `Object.keys`), and from `new Error('x', undefined, new Error('orig'))`."
+  - op: put
+    id: typescript-L3-07-errors-strict-mode-q05
+    base: new
+    question:
+      id: typescript-L3-07-errors-strict-mode-q05
+      lesson_id: typescript-L3-07-errors-strict-mode
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - custom-errors
+        - error-routing
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/name
+      last_verified: '2026-10-27'
+      stem: Alerts route on `err.name`, and payment declines land in the generic `Error` bucket even though `instanceof` works. Which change fixes the routing?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class PaymentDeclinedError extends Error {
+                constructor(message, code) {
+                  super(message);
+                  this.code = code;
+                }
+              }
+
+              try {
+                throw new PaymentDeclinedError('card refused', 'insufficient_funds');
+              } catch (err) {
+                console.log(`${err.name}: ${err.message}`, err instanceof PaymentDeclinedError);
+              }
+          - type: code
+            lang:
+            text: 'Error: card refused true'
+      choices:
+        options:
+          A: Call `Error.captureStackTrace(this, PaymentDeclinedError)`, which records the class as `name`
+          B: Add `Object.setPrototypeOf(this, PaymentDeclinedError.prototype)` after the `super` call
+          C: "Pass the name through the options bag, `super(message, { name: 'PaymentDeclinedError' })`"
+          D: Assign `this.name = 'PaymentDeclinedError'` in the constructor, after the `super` call
+      answer:
+        key: D
+      reveal:
+        why: "`name` is not derived from the class: instances inherit it from `Error.prototype.name`, whose value is `\"Error\"`. A subclass has to set its own, usually `this.name = 'PaymentDeclinedError'` in the constructor, and then `String(err)` reads `PaymentDeclinedError: card refused`."
+        why_not:
+          - type: ul
+            items:
+              - A) `captureStackTrace` sets `stack` and trims frames; `name` stays `Error`, as the run shows.
+              - B) The prototype chain is already right, which is why `instanceof` prints `true`; the fix is for ES5 transpiled output.
+              - C) The options bag carries only `cause`; a `name` key there is ignored.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              Error: card refused true
+              PaymentDeclinedError: card refused
+              Error
+              Error
+          - type: p
+            text: "node:26, v26.12.1. Line 2 is the fix; lines 3 and 4 are the `name` of an instance built with `Error.captureStackTrace(this, …)` and with `super(m, { name: 'PaymentDeclinedError' })`."
+  - op: put
+    id: typescript-L3-07-errors-strict-mode-q06
+    base: new
+    question:
+      id: typescript-L3-07-errors-strict-mode-q06
+      lesson_id: typescript-L3-07-errors-strict-mode
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - try-catch
+        - timers
+        - job-runner
+      source: https://nodejs.org/api/process.html#event-uncaughtexception
+      last_verified: '2026-10-27'
+      stem: The job runner wraps scheduling in `try/catch` so a failing job is logged, not fatal. What happens when this ES module runs?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function runLater(job) {
+                try {
+                  setTimeout(job, 10);
+                } catch (err) {
+                  console.log('job failed:', err.message);
+                }
+              }
+
+              runLater(() => { throw new Error('disk full'); });
+              console.log('scheduled');
+      choices:
+        options:
+          A: 'It prints `scheduled`, then the process exits on an uncaught `Error: disk full`'
+          B: 'It prints `scheduled`, then `job failed: disk full`, and the process stays up'
+          C: 'It prints `job failed: disk full`, then `scheduled`, and the process stays up'
+          D: It prints `scheduled` only; Node drops errors thrown from timer callbacks
+      answer:
+        key: A
+      reveal:
+        why: '`try` only covers code that runs while it is on the stack. `setTimeout` returns at once, the `try` block finishes, and 10 ms later the callback throws from a fresh timer task with no handler around it. Node prints the stack and exits with code 1; catch inside the callback instead.'
+        why_not:
+          - type: ul
+            items:
+              - B) A `catch` is not remembered for callbacks scheduled inside its `try`; by the time the job runs, that `try` is gone.
+              - C) A 10 ms timer runs after the current script finishes, never in the middle of `runLater`.
+              - D) Errors from timers are uncaught exceptions; Node's default is to print the stack and exit with code 1.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              scheduled
+              file:///w/q06.mjs:9
+              runLater(() => { throw new Error('disk full'); });
+                               ^
+
+              Error: disk full
+                  at Timeout._onTimeout (file:///w/q06.mjs:9:24)
+                  at listOnTimeout (node:internal/timers:685:17)
+                  at process.processTimers (node:internal/timers:618:7)
+
+              Node.js v26.12.1
+              exit 1
+          - type: p
+            text: node:26, v26.12.1; `exit 1` is the shell's `echo "exit $?"` after `node q06.mjs`.
+  - op: put
+    id: typescript-L3-07-errors-strict-mode-q07
+    base: new
+    question:
+      id: typescript-L3-07-errors-strict-mode-q07
+      lesson_id: typescript-L3-07-errors-strict-mode
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - syntax-error
+        - module-loading
+        - hotfix
+      source: https://tc39.es/ecma262/#sec-parsemodule
+      last_verified: '2026-10-27'
+      stem:
+        - type: p
+          text: A hotfix to `server.mjs` leaves a stray `}` after `start`. What does `node server.mjs` print?
+        - type: code
+          lang: js
+          text: |-
+            console.log('booting');
+            const port = 8080;
+            function start() {
+              console.log('listening on', port);
+            }
+            }
+            start();
+      choices:
+        options:
+          A: '`booting`, then a `SyntaxError` once execution reaches the stray brace'
+          B: '`booting` and `listening on 8080`; Node skips the unparsable line'
+          C: Only a `SyntaxError` at the stray brace; no line of the module runs
+          D: '`booting`, then a `ReferenceError` from `start`, which never got defined'
+      answer:
+        key: C
+      reveal:
+        why: "A module is parsed in full before any of it is evaluated: `ParseModule` returns a list of `SyntaxError`s instead of a module record, so nothing executes, not even the first `console.log`. Node reports `SyntaxError: Unexpected token '}'` and exits with code 1."
+        why_not:
+          - type: ul
+            items:
+              - A) Pictures the file being parsed line by line as it runs; parse errors are found before evaluation starts.
+              - B) JavaScript has no error recovery that skips a bad statement; one syntax error rejects the whole file.
+              - D) `start` is fine as written; the run never gets far enough to call it.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              file:///w/q07.mjs:6
+              }
+              ^
+
+              SyntaxError: Unexpected token '}'
+                  at compileSourceTextModule (node:internal/modules/esm/utils:355:16)
+          - type: p
+            text: node:26, v26.12.1, the file run as `q07.mjs` (first stack frame shown); exit code 1, and `booting` is never printed.
+  - op: put
+    id: typescript-L3-07-errors-strict-mode-q08
+    base: new
+    question:
+      id: typescript-L3-07-errors-strict-mode-q08
+      lesson_id: typescript-L3-07-errors-strict-mode
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - esm-migration
+        - package-type
+        - billing
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Strict_mode
+      last_verified: '2026-10-27'
+      stem: 'The billing package switches to `"type": "module"`, and `tally` is untouched; its tests passed under CommonJS. What happens when a test calls `tally([{ amount: 5 }, { amount: 7 }])` now?'
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              export function tally(lines) {
+                total = 0;
+                for (const line of lines) total += line.amount;
+                return total;
+              }
+      choices:
+        options:
+          A: It returns `12`, as before; the module switch changes only how files are loaded
+          B: 'It throws `ReferenceError: total is not defined`, since module code is strict'
+          C: 'It throws `TypeError: Assignment to constant variable`; module names are read-only'
+          D: It returns `12`, but `total` now sits on `globalThis`, shared with other modules
+      answer:
+        key: B
+      reveal:
+        why: 'Module code is strict mode code, and in strict mode assigning to a name that was never declared throws a `ReferenceError` instead of creating a global. Under CommonJS the file was sloppy, so `total = 0` quietly made `globalThis.total`. Declare it: `let total = 0`.'
+        why_not:
+          - type: ul
+            items:
+              - A) The switch also turns on strict mode for the whole file, which changes what an undeclared assignment does.
+              - C) Only imported bindings are read-only in a module; `total` is not an import, it is undeclared.
+              - D) That is the CommonJS behaviour this code relied on; strict code never creates the global.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              ReferenceError: total is not defined
+              12 number
+          - type: p
+            text: 'node:26, v26.12.1. Line 1: `tally` imported from `q08.mjs` and called in a `try`. Line 2: the same function in a `.cjs` file, logging the result and `typeof globalThis.total`.'
+  - op: put
+    id: typescript-L3-07-errors-strict-mode-q09
+    base: new
+    question:
+      id: typescript-L3-07-errors-strict-mode-q09
+      lesson_id: typescript-L3-07-errors-strict-mode
+      format: mcq
+      status: verified
+      difficulty: 4
+      tags:
+        - arrow-functions
+        - parameter-names
+        - lint-autofix
+      source: https://tc39.es/ecma262/#sec-parameter-lists-static-semantics-early-errors
+      last_verified: '2026-10-27'
+      stem: "A lint autofix renamed both unused parameters in `legacy.cjs`, which has no `'use strict'`, to `_`: `rows.forEach((_, _) => count++)`. What happens when Node loads the file?"
+      choices:
+        options:
+          A: '`SyntaxError: Duplicate parameter name not allowed in this context`, before any line runs'
+          B: It loads and runs; sloppy code allows duplicate names, and the second `_` shadows the first
+          C: It loads and runs; `_` is a placeholder the parser does not bind, so the names never clash
+          D: "`SyntaxError: Identifier '_' has already been declared`, raised when the callback first runs"
+      answer:
+        key: A
+      reveal:
+        why: Arrow function parameters are `UniqueFormalParameters`, which the spec rejects as an early error when any name repeats, in sloppy and strict code alike. Only a plain `function` with simple parameters in sloppy code may repeat a name. The file fails to compile; name them `_a` and `_b`, or drop the second one.
+        why_not:
+          - type: ul
+            items:
+              - B) True only for an old-style `function (_, _)` in sloppy code; arrows never allow it.
+              - C) `_` is an ordinary identifier in JavaScript, not a discard as in Go, Rust or Python patterns.
+              - D) Duplicate parameters are a parse-time error with a different message; no callback ever runs.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              /w/q09.cjs:3
+              rows.forEach((_, _) => count++);
+                               ^
+
+              SyntaxError: Duplicate parameter name not allowed in this context
+          - type: p
+            text: node:26, v26.12.1, the file run as `q09.cjs`; exit code 1. The same file with `function legacy(_, _) { return _; }` instead prints `2`.
+  - op: put
+    id: typescript-L3-07-errors-strict-mode-q10
+    base: new
+    question:
+      id: typescript-L3-07-errors-strict-mode-q10
+      lesson_id: typescript-L3-07-errors-strict-mode
+      format: fill-blank
+      status: verified
+      difficulty: 3
+      tags:
+        - use-strict
+        - commonjs
+        - typos
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Strict_mode
+      last_verified: '2026-10-27'
+      stem: Fill the first line of this CommonJS file so the typo throws a `ReferenceError` instead of quietly creating a global `totl`.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              ____
+              function addFee(order) {
+                totl = order.total + 2.5; // typo for `total`
+                return order.total;
+              }
+      answer:
+        accepted:
+          - "'use strict';"
+          - '"use strict";'
+          - "'use strict'"
+          - '"use strict"'
+        text: "`'use strict';`"
+      reveal:
+        why: "A `.cjs` file is sloppy unless it opts in, and in sloppy mode an assignment to an undeclared name creates a property on the global object. The `'use strict'` directive before any other statement makes the whole file strict, so the typo throws `ReferenceError: totl is not defined`."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              ReferenceError: totl is not defined
+              10 12.5
+          - type: p
+            text: "node:26, v26.12.1. Line 1: the file with `'use strict';` calling `addFee({ total: 10 })` in a `try`. Line 2: the same file without it, logging the result and `globalThis.totl`."
+  - op: put
+    id: typescript-L3-07-errors-strict-mode-q11
+    base: new
+    question:
+      id: typescript-L3-07-errors-strict-mode-q11
+      lesson_id: typescript-L3-07-errors-strict-mode
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - class-bodies
+        - commonjs
+        - refactor
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Strict_mode
+      last_verified: '2026-10-27'
+      stem: A refactor adds the first `class` to a legacy CommonJS file that has no `'use strict'`. What does it print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function setLabel(x) { label = x; return label; }
+              class Tag { set(x) { tagLabel = x; return tagLabel; } }
+
+              console.log(setLabel('a'));
+              try {
+                console.log(new Tag().set('b'));
+              } catch (e) {
+                console.log(`${e.name}: ${e.message}`);
+              }
+      choices:
+        options:
+          A: "`a`, then `b`, since class methods follow the file's sloppy mode"
+          B: '`ReferenceError: label is not defined`, since a class makes the file strict'
+          C: "`a`, then `b`, with the method's assignment landing on the instance"
+          D: '`a`, then `ReferenceError: tagLabel is not defined` from the method'
+      answer:
+        key: D
+      reveal:
+        why: Every part of a class body is strict mode code, whatever the surrounding file is. `setLabel` lives in sloppy code, so `label = x` creates a global and returns `a`; the method body is strict, so `tagLabel = x` throws. The class does not change the mode of the code around it.
+        why_not:
+          - type: ul
+            items:
+              - A) Class bodies do not inherit sloppy mode; they are strict on their own.
+              - B) Strictness applies to the class body only, not to the whole file.
+              - C) A bare assignment never targets `this`; it resolves a variable, and in strict code an undeclared one throws.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              a
+              ReferenceError: tagLabel is not defined
+          - type: p
+            text: node:26, v26.12.1, the file run as `q11.cjs`.
+  - op: put
+    id: typescript-L3-07-errors-strict-mode-q12
+    base: new
+    question:
+      id: typescript-L3-07-errors-strict-mode-q12
+      lesson_id: typescript-L3-07-errors-strict-mode
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - error-types
+        - alerting
+        - method-typo
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/Not_a_function
+      last_verified: '2026-10-27'
+      stem: On-call pages only for `ReferenceError`, and a deploy ships `await api.fetchUsr(id)` where the method is `fetchUser`; `api` itself is defined. What does the error tracker record?
+      choices:
+        options:
+          A: '`ReferenceError: fetchUsr is not defined`, which pages on-call'
+          B: '`TypeError: api.fetchUsr is not a function`, which does not page'
+          C: No error; the missing method reads as `undefined`, and so does the call
+          D: A `SyntaxError` at load, since `api` never declared a `fetchUsr` method
+      answer:
+        key: B
+      reveal:
+        why: '`api` resolves, so there is no `ReferenceError`; reading a missing property gives `undefined`, and calling `undefined` throws a `TypeError` naming the expression. `ReferenceError` is for identifiers that do not resolve, such as a bare `fetchUsr(id)`. The alert rule misses this whole class of typo.'
+        why_not:
+          - type: ul
+            items:
+              - A) That message belongs to a bare identifier; a property lookup on a defined object returns `undefined` instead.
+              - C) Reading the property is silent, but calling the `undefined` it returns throws.
+              - D) JavaScript does not check property names when parsing; only a type checker would flag the typo.
+        verified_output:
+          - type: code
+            lang:
+            text: 'TypeError: api.fetchUsr is not a function'
+          - type: p
+            text: 'node:26, v26.12.1, as an ES module with `api = { fetchUser: async (id) => ({ id }) }`.'

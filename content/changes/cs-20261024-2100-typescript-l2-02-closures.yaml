@@ -381,7 +381,7 @@ entries:
         - event-listeners
         - memory
       source: https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener
-      last_verified: '2026-10-25'
+      last_verified: '2026-10-27'
       stem: The dashboard calls `openReport` each time a user opens a report, and memory climbs with every report opened. What breaks?
       body:
         scenario:
@@ -417,7 +417,7 @@ entries:
               export Q2
               export Q3
           - type: p
-            text: node:26, v26.12.1 with `--expose-gc`; a Node `EventTarget` stands in for the button, three reports are opened, `gc()` runs, `WeakRef`s count the reports still alive, then one click is dispatched.
+            text: 'Engine-specific evidence: node:26, v26.12.1 with `--expose-gc`, the same output on 10 of 10 runs; a Node `EventTarget` stands in for the button, three reports are opened, `gc()` runs, `WeakRef`s count the reports still alive, then one click is dispatched. The key rests on reachability: a reachable object is never collected, whatever the engine.'
   - op: put
     id: typescript-L2-02-closures-q09
     base: new

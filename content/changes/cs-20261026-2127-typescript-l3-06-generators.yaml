@@ -1,0 +1,681 @@
+id: cs-20261026-2127-typescript-l3-06-generators
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L3-06-iterators-generators (js-semantics)'
+created: '2026-10-26T21:27:22Z'
+entries:
+  - op: lesson
+    id: typescript-L3-06-iterators-generators
+    base: new
+    lesson:
+      id: typescript-L3-06-iterators-generators
+      track: typescript
+      domain: js-semantics
+      level: L3
+      title: Iterators, generators and async iteration
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L3-06-iterators-generators-q01
+    base: new
+    question:
+      id: typescript-L3-06-iterators-generators-q01
+      lesson_id: typescript-L3-06-iterators-generators
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - for-of
+        - object-loop
+        - refactor
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols
+      last_verified: '2026-10-27'
+      stem: A review comment asks you to swap `for...in` for `for...of` in the flag logger below, since `for...of` is the modern loop. What happens when the refactored script runs?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const flags = { darkMode: true, betaSearch: false };
+
+              for (const flag of flags) {
+                console.log(flag);
+              }
+      choices:
+        options:
+          A: It logs the keys `darkMode` and `betaSearch`, as `for...in` did
+          B: 'It throws `TypeError: flags is not iterable` at the loop'
+          C: It logs the values `true` and `false`, one per iteration
+          D: It logs `[key, value]` pairs, as iterating a `Map` does
+      answer:
+        key: B
+      reveal:
+        why: '`for...of` asks its operand for a `[Symbol.iterator]()` method, and a plain object has none: `Array`, `String`, `Map` and `Set` are built-in iterables, `Object` is not. So the loop throws before its first iteration. Loop over `Object.keys(flags)` or `Object.entries(flags)`, which return arrays.'
+        why_not:
+          - type: ul
+            items:
+              - A) Carries over `for...in`, which walks enumerable property keys; `for...of` uses the iteration protocol, which a plain object does not implement.
+              - C) Expects `for...of` to read values from any object; it reads only from iterables, such as the array `Object.values(flags)` returns.
+              - D) Mixes a plain object up with a `Map`, whose default iterator yields `[key, value]` entries; an object has no default iterator at all.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              file:///w/q01.mjs:3
+              for (const flag of flags) {
+                                 ^
+
+              TypeError: flags is not iterable
+          - type: p
+            text: node:26, v26.12.1; stack frames omitted.
+  - op: put
+    id: typescript-L3-06-iterators-generators-q02
+    base: new
+    question:
+      id: typescript-L3-06-iterators-generators-q02
+      lesson_id: typescript-L3-06-iterators-generators
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - symbol-iterator
+        - custom-iterable
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols
+      last_verified: '2026-10-27'
+      stem: A teammate made `Cart` iterable so the template can loop over it, and the first render crashes with the error below. Which change fixes the iterator method?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class Cart {
+                constructor(items) { this.items = items; }
+                [Symbol.iterator]() {
+                  return this.items[Symbol.iterator];
+                }
+              }
+
+              const cart = new Cart(['apple', 'pear']);
+              for (const item of cart) console.log(item);
+          - type: code
+            lang:
+            text: |-
+              file:///w/q02.mjs:9
+              for (const item of cart) console.log(item);
+                         ^
+
+              TypeError: undefined is not a function
+      choices:
+        options:
+          A: Bind the method in the constructor so `this` inside it is the cart
+          B: Return `this.items` itself, since an array is an iterable object
+          C: Return `this.items[Symbol.iterator]()`, calling the method
+          D: Rename it `iterator()`, the method name `for...of` looks up
+      answer:
+        key: C
+      reveal:
+        why: "`[Symbol.iterator]()` must return an iterator, an object with a callable `next()`. The method hands back the array's iterator function without calling it, so `for...of` receives a function object, reads its `next` property, finds `undefined` and throws. Calling it returns the array's iterator; a generator method, `*[Symbol.iterator]() { yield* this.items; }`, also works."
+        why_not:
+          - type: ul
+            items:
+              - A) `for...of` calls the method on the cart, so `this` is already the cart; the run with a bound method throws the same `TypeError`, because the return value is the bug.
+              - 'B) An array is iterable, not an iterator: it has no `next()` method, and returning it throws the same `TypeError`.'
+              - D) `for...of` looks up the well-known symbol `Symbol.iterator`; a method named `iterator` is an ordinary string key, and the loop throws `cart is not iterable`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              file:///w/q02.mjs:9
+              for (const item of cart) console.log(item);
+                         ^
+
+              TypeError: undefined is not a function
+          - type: p
+            text: 'node:26, v26.12.1; stack frames omitted. With the call added (or as a generator method) the loop prints `apple` and `pear`; returning `this.items` or binding the method still throws `TypeError: undefined is not a function`.'
+  - op: put
+    id: typescript-L3-06-iterators-generators-q03
+    base: new
+    question:
+      id: typescript-L3-06-iterators-generators-q03
+      lesson_id: typescript-L3-06-iterators-generators
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - generator-object
+        - import-preview
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...of
+      last_verified: '2026-10-27'
+      stem: The import screen builds a two-row preview and then a row count from the same `rows`. What does the debug line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function* readRows() {
+                yield { sku: 'A1' };
+                yield { sku: 'B2' };
+                yield { sku: 'C3' };
+              }
+
+              const rows = readRows();
+              const preview = [...rows].slice(0, 2);
+              const count = [...rows].length;
+              console.log(preview.length, count);
+      choices:
+        options:
+          A: '`2 3`'
+          B: '`2 1`'
+          C: a `TypeError` on the second spread
+          D: '`2 0`'
+      answer:
+        key: D
+      reveal:
+        why: A generator object is its own iterator and runs once. The first spread drives it to `done`, and `slice(0, 2)` cuts the finished array without un-reading anything; the second spread asks the same finished generator for values and gets none, so `count` is `0`. Spread once into an array and reuse it, or call `readRows()` again for a fresh pass.
+        why_not:
+          - type: ul
+            items:
+              - A) Expects each spread to restart the generator; calling `readRows()` makes a new one, but spreading the same `rows` again does not.
+              - B) Expects `slice(0, 2)` to limit the read; the spread reads every row into an array before `slice` runs.
+              - 'C) A finished generator is not an error: its `next()` keeps returning `{ value: undefined, done: true }`, so the second spread is just empty.'
+        verified_output:
+          - type: code
+            lang:
+            text: 2 0
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L3-06-iterators-generators-q04
+    base: new
+    question:
+      id: typescript-L3-06-iterators-generators-q04
+      lesson_id: typescript-L3-06-iterators-generators
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - generator-start
+        - argument-validation
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/function*
+      last_verified: '2026-10-27'
+      stem: A unit test asserts `expect(() => chunks([1, 2, 3], 0)).toThrow(RangeError)` for the generator below, and it fails. What breaks?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              function* chunks(items, size) {
+                if (size <= 0) throw new RangeError('size must be positive');
+                for (let i = 0; i < items.length; i += size) yield items.slice(i, i + size);
+              }
+      choices:
+        options:
+          A: The call returns a generator without running the body; the throw waits for `next()`
+          B: 'A generator cannot throw; the `throw` turns into a `{ done: true }` result that ends the iteration'
+          C: The guard throws at the call, but generator errors become rejected promises that `toThrow` misses
+          D: The call queues the body on a microtask, so the throw arrives after `toThrow` has returned
+      answer:
+        key: A
+      reveal:
+        why: Calling a generator function only creates the generator object, suspended before the first statement of its body; the body, guard included, runs when `next()` is first called. So `chunks([1, 2, 3], 0)` returns normally and the test callback never throws, while the `RangeError` comes out of the first `next()`. To validate eagerly, check the arguments in a plain function that then returns the generator.
+        why_not:
+          - type: ul
+            items:
+              - 'B) Generators throw like any function once their body runs: the first `next()` throws the `RangeError`, as the run shows.'
+              - C) Confuses a generator with an async function; a sync generator returns no promise, and its errors are thrown synchronously from `next()`.
+              - 'D) Nothing is queued: the body runs synchronously inside the first `next()` call, whenever that comes, and until then it does not run at all.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              threw at call: false
+              first next(): RangeError: size must be positive
+          - type: p
+            text: node:26, v26.12.1; a probe that wraps `chunks([1, 2, 3], 0)` in `try/catch`, then calls `next()` on the result in a second `try/catch`.
+  - op: put
+    id: typescript-L3-06-iterators-generators-q05
+    base: new
+    question:
+      id: typescript-L3-06-iterators-generators-q05
+      lesson_id: typescript-L3-06-iterators-generators
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - generator-next
+        - wizard-flow
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/function*
+      last_verified: '2026-10-27'
+      stem: The signup wizard below passes the email to both of its first two `next()` calls. What does the script print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function* signup() {
+                const email = yield 'ask email';
+                const plan = yield `confirm ${email}`;
+                return `${email} on ${plan}`;
+              }
+
+              const flow = signup();
+              flow.next('ada@example.com');
+              console.log(flow.next('ada@example.com').value);
+              console.log(flow.next('pro').value);
+      choices:
+        options:
+          A: '`ada@example.com on ada@example.com`, then `undefined`'
+          B: '`confirm ada@example.com`, then `ada@example.com on pro`'
+          C: '`ask email`, then `confirm ada@example.com`'
+          D: '`confirm undefined`, then `undefined on pro`'
+      answer:
+        key: B
+      reveal:
+        why: 'The first `next()` starts the body and runs it to the first `yield`; no `yield` is waiting yet, so its argument is dropped. Each later `next(v)` resumes the paused `yield`, which evaluates to `v`: the second call sets `email` and stops at the confirm `yield`, the third sets `plan` and reaches the `return`.'
+        why_not:
+          - type: ul
+            items:
+              - A) Expects the first `next()` argument to fill `email`; no `yield` is paused when the body starts, so that argument is discarded.
+              - C) Expects each call to return the `yield` its argument answers; `next()` returns the value of the next `yield` the body reaches.
+              - D) Shifts the hand-off one call late; the argument of a `next()` call is the result of the `yield` that call resumes, so the second call fills `email`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              confirm ada@example.com
+              ada@example.com on pro
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L3-06-iterators-generators-q06
+    base: new
+    question:
+      id: typescript-L3-06-iterators-generators-q06
+      lesson_id: typescript-L3-06-iterators-generators
+      format: mcq
+      status: verified
+      difficulty: 3
+      tags:
+        - generator-return
+        - ci-steps
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/function*
+      last_verified: '2026-10-27'
+      stem:
+        - type: p
+          text: A CI runner executes the steps a generator produces with `for (const step of pipeline())`, and the `deploy` step never runs. Why?
+        - type: code
+          lang: js
+          text: |-
+            function* pipeline() {
+              yield 'lint';
+              yield 'test';
+              return 'deploy';
+            }
+      choices:
+        options:
+          A: A generator's `return` discards its value; only `yield` hands data to the caller
+          B: '`for...of` drops a `return` value, while spreading `pipeline()` would include `deploy`'
+          C: '`for...of` stops at the first `done: true` result, the one that carries `deploy`'
+          D: Only async generators keep a `return` value; a sync generator finishes with `undefined`
+      answer:
+        key: C
+      reveal:
+        why: "A `return` in a generator finishes it: `next()` returns `{ value: 'deploy', done: true }`. `for...of`, spread and `Array.from` all stop at the first result with `done: true` and ignore its `value`, so `deploy` never reaches the loop body. Yield the last step instead, and keep `return` for a summary a caller reads from `next()`."
+        why_not:
+          - type: ul
+            items:
+              - "A) The value is kept: the third `next()` returns `{ value: 'deploy', done: true }`, as the run shows; loops just do not read it."
+              - "B) Spread stops at `done: true` the same way, and the run prints `[ 'lint', 'test' ]`."
+              - "D) Sync and async generators both put the returned value on the final result; the sync run shows `value: 'deploy'`."
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              run lint
+              run test
+              [ 'lint', 'test' ]
+              { value: 'deploy', done: true }
+          - type: p
+            text: node:26, v26.12.1; the generator from the stem run through a `for...of` loop, a spread, and three manual `next()` calls.
+  - op: put
+    id: typescript-L3-06-iterators-generators-q07
+    base: new
+    question:
+      id: typescript-L3-06-iterators-generators-q07
+      lesson_id: typescript-L3-06-iterators-generators
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - generator-cleanup
+        - early-exit
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols
+      last_verified: '2026-10-27'
+      stem: The report job stops at the first matching row, and the DBA asks whether the connection is released. What does the script print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function* queryRows() {
+                console.log('open connection');
+                try {
+                  yield 'row 1';
+                  yield 'row 2';
+                  yield 'row 3';
+                } finally {
+                  console.log('close connection');
+                }
+              }
+
+              for (const row of queryRows()) {
+                console.log(row);
+                if (row === 'row 1') break;
+              }
+              console.log('done');
+      choices:
+        options:
+          A: '`open connection`, `row 1`, `close connection`, `done`'
+          B: '`open connection`, `row 1`, `done`, and the connection stays open'
+          C: '`open connection`, `row 1`, `done`, `close connection`'
+          D: '`open connection`, `row 1`, `row 2`, `close connection`, `done`'
+      answer:
+        key: A
+      reveal:
+        why: Leaving a `for...of` early calls the iterator's `return()`. On a generator, `return()` resumes it at the paused `yield` as if a `return` statement stood there, so the `finally` block runs before the loop exits and `close connection` prints before `done`. The same cleanup runs when the loop body returns or throws.
+        why_not:
+          - type: ul
+            items:
+              - B) Expects `break` to abandon the generator mid-`try`; leaving a `for...of` early calls the iterator's `return()`, which runs the `finally`.
+              - C) Expects the cleanup to wait for the loop or the process to end; `return()` runs before the loop is left, so it prints before `done`.
+              - D) Expects one more value to be produced; the loop runs `break` before it calls `next()` again, so `row 2` is never yielded.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              open connection
+              row 1
+              close connection
+              done
+          - type: p
+            text: node:26, v26.12.1; a `return` and a `throw` out of the loop body also log the `finally` cleanup in a second run.
+  - op: put
+    id: typescript-L3-06-iterators-generators-q08
+    base: new
+    question:
+      id: typescript-L3-06-iterators-generators-q08
+      lesson_id: typescript-L3-06-iterators-generators
+      format: fill-blank
+      status: verified
+      difficulty: 3
+      tags:
+        - manual-iteration
+        - file-handle
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols
+      last_verified: '2026-10-27'
+      stem: The importer reads only the header line with a manual `next()` call, and the file handle stays open. Fill the call that runs the generator's `finally` block.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function* csvLines() {
+                console.log('open file');
+                try {
+                  yield 'id,name';
+                  yield '1,Ada';
+                } finally {
+                  console.log('close file');
+                }
+              }
+
+              const lines = csvLines();
+              const header = lines.next().value;
+              console.log('header:', header);
+              lines.____();
+      answer:
+        accepted:
+          - return
+        text: '`return`'
+      reveal:
+        why: 'No loop is involved, so nothing calls `return()` for you: a generator paused at a `yield` stays suspended, and its `finally` runs only when it is resumed to the end or closed. `lines.return()` resumes the paused `yield` as a `return`, the `finally` logs `close file`, and the generator is done; without the call the run prints only `open file` and the header.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              open file
+              header: id,name
+              close file
+          - type: p
+            text: node:26, v26.12.1; without `lines.return()` the same script prints only the first two lines.
+  - op: put
+    id: typescript-L3-06-iterators-generators-q09
+    base: new
+    question:
+      id: typescript-L3-06-iterators-generators-q09
+      lesson_id: typescript-L3-06-iterators-generators
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - generator-delegation
+        - paged-export
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/yield*
+      last_verified: '2026-10-27'
+      stem: The export expects one entry per order, but it reports `2` orders for three. Which change in `allOrders` fixes it?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const pages = [[{ id: 1 }, { id: 2 }], [{ id: 3 }]];
+
+              function* allOrders(pages) {
+                for (const page of pages) {
+                  yield page;
+                }
+              }
+
+              const orders = [...allOrders(pages)];
+              console.log(orders.length, orders[0]);
+          - type: code
+            lang:
+            text: '2 [ { id: 1 }, { id: 2 } ]'
+      choices:
+        options:
+          A: Replace `yield page` with `yield ...page`, which spreads the page's orders
+          B: Replace `yield page` with `return page`, which hands back the page's orders
+          C: Replace `yield page` with `yield page.flat()`, which flattens the page first
+          D: Replace `yield page` with `yield* page`, which yields each order in turn
+      answer:
+        key: D
+      reveal:
+        why: '`yield` emits one value, here a whole page array. `yield*` takes an iterable and delegates to its iterator, yielding each of its values, so three orders come out. `.flat()` flattens arrays nested inside a page, not the page into the stream.'
+        why_not:
+          - type: ul
+            items:
+              - "A) Spread is not allowed after `yield`: node rejects the file with `SyntaxError: Unexpected token '...'`."
+              - B) `return` ends the generator on the first page, and spread ignores a return value, so the export gets `0` orders.
+              - C) `page.flat()` returns a copy of the same flat page, so each `yield` still emits one array; the count stays `2`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              2 [ { id: 1 }, { id: 2 } ]
+              yield* 3
+              return 0
+              page.flat() 2
+          - type: p
+            text: "node:26, v26.12.1; the second to fourth lines come from the three rewrites run on the same pages; `yield ...page` fails to parse with `SyntaxError: Unexpected token '...'`."
+  - op: put
+    id: typescript-L3-06-iterators-generators-q10
+    base: new
+    question:
+      id: typescript-L3-06-iterators-generators-q10
+      lesson_id: typescript-L3-06-iterators-generators
+      format: what-breaks
+      status: verified
+      difficulty: 3
+      tags:
+        - infinite-sequence
+        - id-allocation
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Iterator/take
+      last_verified: '2026-10-27'
+      stem: A PR replaces a hand-written `take()` helper with the one-liner below to grab the next ten ids. What happens when it runs?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              function* orderIds() {
+                let id = 1000;
+                while (true) yield id++;
+              }
+
+              const firstTen = [...orderIds()].slice(0, 10);
+              console.log(firstTen);
+      choices:
+        options:
+          A: It logs ten ids, since `slice(0, 10)` tells the spread how many values to read
+          B: 'The spread never finishes: it drains the endless generator until the heap runs out'
+          C: It logs an empty array, since a generator that never returns never reports a value
+          D: It throws a `RangeError` once the array passes the maximum array length
+      answer:
+        key: B
+      reveal:
+        why: 'Spread reads its iterable until `next()` reports `done: true`, and `orderIds()` never does, so the array keeps growing and `slice` never runs. With a 64 MB heap the run aborts with `JavaScript heap out of memory`. Take the prefix lazily instead: `orderIds().take(10).toArray()` stops after ten values.'
+        why_not:
+          - type: ul
+            items:
+              - A) The spread builds its whole array before `slice` is called; nothing tells it to stop early.
+              - C) A generator reports a value at every `yield`; only `done` is missing, which is why the spread keeps reading.
+              - D) The length limit is 2^32 - 1 elements; the heap is exhausted long before, and the run aborts with an out-of-memory error.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+              exit status 134
+          - type: p
+            text: node:26, v26.12.1 with `--max-old-space-size=64` so the abort comes in under a second (GC trace and native stack omitted); the `take(10).toArray()` rewrite prints `1000` to `1009`.
+  - op: put
+    id: typescript-L3-06-iterators-generators-q11
+    base: new
+    question:
+      id: typescript-L3-06-iterators-generators-q11
+      lesson_id: typescript-L3-06-iterators-generators
+      format: predict-output
+      status: verified
+      difficulty: 3
+      tags:
+        - iterator-helpers
+        - lazy-pipeline
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Iterator
+      last_verified: '2026-10-27'
+      stem: A reviewer worries that chaining `filter` and `map` onto the endless `naturals()` generator will loop forever. What does the snippet print on Node 26?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              function* naturals() {
+                let n = 1;
+                while (true) yield n++;
+              }
+
+              const oddSquares = naturals()
+                .filter((n) => n % 2 === 1)
+                .map((n) => n * n)
+                .take(3)
+                .toArray();
+              console.log(oddSquares);
+      choices:
+        options:
+          A: 'Nothing: `filter` reads the endless generator to the end before `map` runs'
+          B: '`TypeError: naturals(...).filter is not a function`'
+          C: '`[ 1, 9, 25 ]`'
+          D: '`[ 1, 9 ]`'
+      answer:
+        key: C
+      reveal:
+        why: 'Iterator helpers are lazy: `toArray()` pulls from `take`, which pulls from `map`, which pulls from `filter`, one value at a time, and `take(3)` stops the chain after its third value, so the generator only runs up to `5`. On Node 20 the chain throws, because generator objects had no `filter` method then.'
+        why_not:
+          - type: ul
+            items:
+              - A) Treats the helper like `Array.prototype.filter`, which needs the whole array; the iterator helper yields each match as it is pulled.
+              - B) That is what Node 20 prints; since Node 22 a generator inherits `filter`, `map`, `take` and `toArray` from `Iterator.prototype`.
+              - D) Expects `take(3)` to cap the generator's output; it caps what reaches it, three squares that already passed `filter` and `map`.
+        verified_output:
+          - type: code
+            lang:
+            text: '[ 1, 9, 25 ]'
+          - type: p
+            text: 'node:26, v26.12.1; node:22 (v22.23.4) prints the same; node:20 (v20.20.2) throws `TypeError: naturals(...).filter is not a function`.'
+  - op: put
+    id: typescript-L3-06-iterators-generators-q12
+    base: new
+    question:
+      id: typescript-L3-06-iterators-generators-q12
+      lesson_id: typescript-L3-06-iterators-generators
+      format: debug-snippet
+      status: verified
+      difficulty: 3
+      tags:
+        - async-generator
+        - paged-sync
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for-await...of
+      last_verified: '2026-10-27'
+      stem: The order sync switched `fetchPages` to an async generator, and the job now dies with the error below. Which change fixes the loop?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              async function* fetchPages() {
+                for (let page = 1; page <= 2; page++) {
+                  yield [`order-${page}a`, `order-${page}b`];
+                }
+              }
+
+              for (const page of fetchPages()) {
+                console.log(page);
+              }
+          - type: code
+            lang:
+            text: |-
+              file:///w/q12.mjs:7
+              for (const page of fetchPages()) {
+                                 ^
+
+              TypeError: fetchPages is not a function or its return value is not iterable
+      choices:
+        options:
+          A: Loop with `for await (const page of fetchPages())` instead
+          B: "`await fetchPages()` first, so the loop gets the generator's resolved pages"
+          C: Wrap the call in `Array.from(fetchPages())` so the loop gets a plain array
+          D: Put `yield*` before each page array so every page becomes sync iterable
+      answer:
+        key: A
+      reveal:
+        why: 'An async generator object implements only the async iteration protocol: it has `[Symbol.asyncIterator]` and no `[Symbol.iterator]`, so `for...of` throws. `for await...of` calls `[Symbol.asyncIterator]()` and awaits each result; it works inside an async function or at the top level of a module, as in this `.mjs` file.'
+        why_not:
+          - type: ul
+            items:
+              - B) Awaiting the generator object resolves to the same object, since it is not a promise; `for...of` still throws a not-iterable `TypeError`.
+              - C) `Array.from` finds neither a sync iterator nor a `length`, so it returns `[]` and the job syncs nothing, silently.
+              - D) `yield*` changes what the generator yields, not what kind of generator it is; the object is still async-only.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              file:///w/q12.mjs:7
+              for (const page of fetchPages()) {
+                                 ^
+
+              TypeError: fetchPages is not a function or its return value is not iterable
+          - type: p
+            text: node:26, v26.12.1; stack frames omitted. The `for await` rewrite prints both pages, and `typeof` on the generator shows `undefined` for `Symbol.iterator` and `function` for `Symbol.asyncIterator`.

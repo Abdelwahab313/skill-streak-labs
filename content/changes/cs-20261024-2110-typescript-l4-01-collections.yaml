@@ -1,0 +1,617 @@
+id: cs-20261024-2110-typescript-l4-01-collections
+author: abdelwahab
+reason: 'ADR-0020: author typescript-L4-01-collections-weak-symbols (js-semantics)'
+created: '2026-10-24T21:10:59Z'
+entries:
+  - op: lesson
+    id: typescript-L4-01-collections-weak-symbols
+    base: new
+    lesson:
+      id: typescript-L4-01-collections-weak-symbols
+      track: typescript
+      domain: js-semantics
+      level: L4
+      title: Map, Set, weak references and symbols
+      status: verified
+      target_q: 12
+      schema_version: 1
+      version_pin: Node 26
+  - op: put
+    id: typescript-L4-01-collections-weak-symbols-q01
+    base: new
+    question:
+      id: typescript-L4-01-collections-weak-symbols-q01
+      lesson_id: typescript-L4-01-collections-weak-symbols
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - tag-counter
+        - plain-object-dictionary
+        - user-supplied-keys
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/proto
+      last_verified: '2026-10-27'
+      stem: The tag cloud counts user-typed tags in a plain object, and one post is tagged `__proto__`. What does the log line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const words = ['js', '__proto__', 'js'];   // tags typed by users
+              const counts = {};
+              for (const w of words) counts[w] = (counts[w] || 0) + 1;
+              console.log(JSON.stringify(counts), Object.keys(counts).length);
+      choices:
+        options:
+          A: '`{"js":2,"__proto__":1} 2`'
+          B: '`{"js":2} 1`'
+          C: a `TypeError` from the `__proto__` assignment
+          D: '`{"js":2,"__proto__":"[object Object]1"} 2`'
+      answer:
+        key: B
+      reveal:
+        why: "`counts['__proto__']` reads the accessor inherited from `Object.prototype`, which returns the prototype object, so `(counts[w] || 0) + 1` is the string `'[object Object]1'`. Assigning that to `__proto__` calls the setter, and a value that is not an object or `null` \"will do nothing\", so the tag disappears without an error. Count user-supplied keys in a `Map` or an `Object.create(null)` object."
+        why_not:
+          - type: ul
+            items:
+              - A) Expects bracket access to make an own property like any other name; `__proto__` hits the inherited accessor instead.
+              - C) The setter ignores non-object values; it throws only for a non-extensible object or an immutable prototype.
+              - D) The string `'[object Object]1'` is computed, but the setter discards it rather than storing it as a property.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              {"js":2} 1
+              [ [ 'js', 2 ], [ '__proto__', 1 ] ]
+          - type: p
+            text: node:26, v26.12.1; the second line is the same loop over a `Map` with `get`/`set`, printed as `[...counts]`.
+  - op: put
+    id: typescript-L4-01-collections-weak-symbols-q02
+    base: new
+    question:
+      id: typescript-L4-01-collections-weak-symbols-q02
+      lesson_id: typescript-L4-01-collections-weak-symbols
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - session-restore
+        - serialization
+        - checkout-state
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify
+      last_verified: '2026-10-27'
+      stem: Checkout saves its state with `JSON.stringify` before redirecting to the payment page and restores it with `JSON.parse` on return. What breaks after the restore?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const state = { user: 'ada', cart: new Map([['sku-1', 2], ['sku-7', 1]]) };
+              sessionStorage.setItem('checkout', JSON.stringify(state));
+              // ... payment page, then back
+              const restored = JSON.parse(sessionStorage.getItem('checkout'));
+              const qty = restored.cart.get('sku-1');
+      choices:
+        options:
+          A: Nothing; `JSON.stringify` writes a Map's entries, so the cart restores intact
+          B: The cart restores as `{}`, so the next `restored.cart.get(...)` throws a `TypeError`
+          C: '`JSON.stringify` throws a `TypeError` on the Map, the way it throws on a BigInt'
+          D: The cart restores as `{"sku-1":2,"sku-7":1}`, so only the `.get(...)` calls need rewriting
+      answer:
+        key: B
+      reveal:
+        why: '`JSON.stringify` visits only enumerable own properties, and a Map keeps its entries in an internal slot, so the cart is written as `{}` and parsed back as an empty plain object with no `get` method. Serialize the entries (`[...state.cart]`) and rebuild with `new Map(saved.cart)` on restore.'
+        why_not:
+          - type: ul
+            items:
+              - A) Assumes JSON knows about Map; it sees an object with no own enumerable properties and writes `{}`.
+              - C) Only BigInt has no JSON form and throws; a Map is an ordinary object to JSON and becomes `{}`.
+              - D) Map entries are not properties, so no SKU keys reach the JSON; the saved string holds `"cart":{}`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              {"user":"ada","cart":{}}
+              {}
+              TypeError: restored.cart.get is not a function
+              {} {"cart":[["sku-1",2],["sku-7",1]]}
+          - type: p
+            text: 'node:26, v26.12.1; a string variable stands in for `sessionStorage`; the last line prints `JSON.stringify(new Set([1, 2]))` and the entries form `JSON.stringify({ cart: [...state.cart] })`.'
+  - op: put
+    id: typescript-L4-01-collections-weak-symbols-q03
+    base: new
+    question:
+      id: typescript-L4-01-collections-weak-symbols-q03
+      lesson_id: typescript-L4-01-collections-weak-symbols
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - chart-axis
+        - negative-zero
+        - map-keys
+      trap: true
+      source: https://tc39.es/ecma262/#sec-canonicalizekeyedcollectionkey
+      last_verified: '2026-10-27'
+      stem: A chart caches axis labels in a `Map` keyed by the rounded tick value, and a small negative reading rounds to `-0`. What does the debug line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const labels = new Map();
+              const tick = Math.round(-0.4);                    // the y-axis tick for a small negative value
+              labels.set(tick, 'zero line');
+              const [stored] = labels.keys();
+              console.log(labels.get(0), Object.is(stored, -0), Object.is(tick, -0));
+      choices:
+        options:
+          A: '`undefined false true`'
+          B: '`zero line true true`'
+          C: '`zero line false true`'
+          D: '`undefined true true`'
+      answer:
+        key: C
+      reveal:
+        why: '`Math.round(-0.4)` is `-0`, but `Map.prototype.set` first runs CanonicalizeKeyedCollectionKey, which turns `-0` into `+0`, so the entry is stored under `0`. A lookup with `0` finds it, and the key read back from `keys()` is `+0`. Set does the same, so `-0` and `0` are one member.'
+        why_not:
+          - type: ul
+            items:
+              - A) Applies `Object.is`, which tells `-0` from `0`; Map lookups treat them as the same key.
+              - B) Expects the key to be stored as passed; `set` canonicalizes `-0` to `+0` before storing it.
+              - D) Gets the stored key right but expects the lookup with `0` to miss; it finds the entry.
+        verified_output:
+          - type: code
+            lang:
+            text: zero line false true
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L4-01-collections-weak-symbols-q04
+    base: new
+    question:
+      id: typescript-L4-01-collections-weak-symbols-q04
+      lesson_id: typescript-L4-01-collections-weak-symbols
+      format: fill-blank
+      status: verified
+      difficulty: 4
+      tags:
+        - permission-check
+        - set-methods
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set/difference
+      last_verified: '2026-10-27'
+      stem: The deploy gate reports the permissions a service account still lacks, using the built-in Set methods. Fill the blank so `missing` holds them.
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const required = new Set(['orders:read', 'orders:write', 'refunds:create']);
+              const granted = new Set(['orders:read', 'orders:write']);
+              const missing = required.____(granted);
+              console.log(missing);   // Set(1) { 'refunds:create' }
+      answer:
+        accepted:
+          - difference
+        text: '`difference`'
+      reveal:
+        why: '`required.difference(granted)` returns a new Set with the members of `required` that are not in `granted`, which is the list of missing grants. `intersection` would give what the account already has, and `symmetricDifference` would also report grants nobody required. The methods are Baseline 2024 and ship in Node 22 and later.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              Set(1) { 'refunds:create' }
+              Set(2) { 'orders:read', 'orders:write' } true
+          - type: p
+            text: node:26, v26.12.1; the second line prints `required.intersection(granted)` and `granted.isSubsetOf(required)`; in node:22 (v22.23.4) `typeof new Set().difference` is `function`.
+  - op: put
+    id: typescript-L4-01-collections-weak-symbols-q05
+    base: new
+    question:
+      id: typescript-L4-01-collections-weak-symbols-q05
+      lesson_id: typescript-L4-01-collections-weak-symbols
+      format: what-breaks
+      status: verified
+      difficulty: 4
+      tags:
+        - tenant-cache
+        - weak-collections
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap
+      last_verified: '2026-10-27'
+      stem: A PR caches per-tenant settings in a `WeakMap` keyed by `req.tenantId`, a string, "so entries free themselves". What happens on the first request?
+      body:
+        scenario:
+          - type: code
+            lang: js
+            text: |-
+              const cache = new WeakMap();
+              function tenantSettings(req) {
+                if (!cache.has(req.tenantId)) cache.set(req.tenantId, { theme: 'dark' });
+                return cache.get(req.tenantId);
+              }
+              tenantSettings({ tenantId: 'acme' });
+      choices:
+        options:
+          A: 'The first `set` throws a `TypeError`: weak keys must be objects or unregistered symbols'
+          B: It works, but the entries stay for good, since engines intern strings and keep them alive
+          C: It works, and each entry is freed as soon as no request still holds that tenant id string
+          D: '`set` ignores string keys, so every request misses the cache and rebuilds the settings'
+      answer:
+        key: A
+      reveal:
+        why: 'WeakMap keys must be garbage-collectable, which means objects or non-registered symbols; a string can be recreated equal at any time, so it has no lifetime to track and `set` throws `TypeError: Invalid value used as weak map key`. `has` with such a key just returns false, so the throw comes from the `set`. Use a `Map` with explicit eviction, or key by an object whose lifetime the entry should follow.'
+        why_not:
+          - type: ul
+            items:
+              - B) Assumes strings are accepted and asks how long they live; `set` rejects them before collection matters.
+              - C) Treats a string like an object with a lifetime; primitives other than unregistered symbols cannot be weak keys.
+              - D) `has` and `get` quietly return false and `undefined` for an invalid key, but `set` throws rather than ignoring it.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              TypeError: Invalid value used as weak map key
+              false
+          - type: p
+            text: node:26, v26.12.1; the second line is `cache.has('acme')` after the failed call.
+  - op: put
+    id: typescript-L4-01-collections-weak-symbols-q06
+    base: new
+    question:
+      id: typescript-L4-01-collections-weak-symbols-q06
+      lesson_id: typescript-L4-01-collections-weak-symbols
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - plugin-tokens
+        - duplicate-packages
+        - symbol-registry
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/for
+      last_verified: '2026-10-27'
+      stem: A plugin keys its config by a symbol, and the app ends up with two copies of the plugin package in `node_modules`. The snippet stands in for both copies; what does it print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              // two copies of the same plugin package end up in node_modules
+              const fromCopyA = { local: Symbol('app.config'), shared: Symbol.for('app.config') };
+              const fromCopyB = { local: Symbol('app.config'), shared: Symbol.for('app.config') };
+              console.log(fromCopyA.local === fromCopyB.local, fromCopyA.shared === fromCopyB.shared);
+              console.log(Symbol.keyFor(fromCopyA.local), Symbol.keyFor(fromCopyA.shared));
+      choices:
+        options:
+          A: '`true true`, then `app.config app.config`'
+          B: '`false false`, then `undefined undefined`'
+          C: '`true false`, then `app.config undefined`'
+          D: '`false true`, then `undefined app.config`'
+      answer:
+        key: D
+      reveal:
+        why: Every `Symbol()` call creates a new unique symbol; the description is only a label. `Symbol.for(key)` looks the key up in the runtime-wide registry and returns the same symbol each time, and `Symbol.keyFor` returns the key only for such registered symbols. Two package copies therefore agree on a `Symbol.for` token and never on a `Symbol()` one.
+        why_not:
+          - type: ul
+            items:
+              - A) Treats the description as identity; two `Symbol()` calls with the same text are different symbols.
+              - B) Expects `Symbol.for` to mint a new symbol per call too; it returns the registered one.
+              - 'C) Swaps the two: the description-only symbols are the unique ones, and only registered symbols have a key.'
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              false true
+              undefined app.config
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L4-01-collections-weak-symbols-q07
+    base: new
+    question:
+      id: typescript-L4-01-collections-weak-symbols-q07
+      lesson_id: typescript-L4-01-collections-weak-symbols
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - connection-pool
+        - cleanup-callbacks
+        - flaky-test
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/FinalizationRegistry
+      last_verified: '2026-10-27'
+      stem: 'The pool wrapper releases connections through a `FinalizationRegistry`, and its unit test fails: the connection was dropped 100 ms ago but `closed` is still 0. What is the defect?'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              let closed = 0;
+              const registry = new FinalizationRegistry((id) => { closed++; });
+              function openConnection(id) {
+                const conn = { id, query: async (sql) => sql };
+                registry.register(conn, id);           // "closes itself once nobody holds it"
+                return conn;
+              }
+              let conn = openConnection(1);
+              await conn.query('SELECT 1');
+              conn = null;                             // drop the last reference
+              await new Promise((r) => setTimeout(r, 100));
+              console.log(`closed after 100 ms: ${closed}`);
+          - type: code
+            lang:
+            text: 'closed after 100 ms: 0'
+      choices:
+        options:
+          A: Cleanup runs only after the engine collects the object, if ever, so release cannot rely on it
+          B: The held value `id` is a primitive, so the registry drops it and skips the callback
+          C: The registry holds `conn` strongly until `unregister` runs, so the object stays reachable
+          D: Callbacks run on the next event-loop turn, so the test has to `await` a `setImmediate` first
+      answer:
+        key: A
+      reveal:
+        why: 'The callback can run only after the engine reclaims the target, and the engine decides when, or whether, to collect: MDN says callbacks may run "some time later, or not at all". A small heap gives the collector no reason to run, so the count stays 0. Release connections explicitly in `finally` and keep a registry, if at all, as a leak detector.'
+        why_not:
+          - type: ul
+            items:
+              - B) Held values may be primitives; the registry passes them to the callback, as the forced-collection run shows.
+              - C) The registry holds its targets weakly, since holding them strongly would stop them from ever being reclaimed.
+              - D) No particular turn of the event loop runs cleanup; the test already waited 100 ms of turns and got nothing.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              closed after 100 ms: 0
+              with a forced gc: 1
+          - type: p
+            text: 'Engine-specific evidence: node:26, v26.12.1; the first line printed on 10 of 10 runs, the second comes from a variant run with `--expose-gc` that calls `globalThis.gc()` after dropping the reference. The key rests on the language guarantee, not on these counts.'
+  - op: put
+    id: typescript-L4-01-collections-weak-symbols-q08
+    base: new
+    question:
+      id: typescript-L4-01-collections-weak-symbols-q08
+      lesson_id: typescript-L4-01-collections-weak-symbols
+      format: mcq
+      status: verified
+      difficulty: 5
+      tags:
+        - thumbnail-cache
+        - weak-references
+        - test-assertions
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakRef
+      last_verified: '2026-10-27'
+      stem:
+        - type: p
+          text: A test for a thumbnail cache, run on Node 26 with `--expose-gc`, asserts both lines this script prints. Which expectation does the WeakRef specification guarantee, whatever the collector does?
+        - type: code
+          lang: js
+          text: |-
+            let thumbnail = { pixels: new Uint8Array(1e6) };
+            const ref = new WeakRef(thumbnail);
+            thumbnail = null;
+            globalThis.gc();
+            console.log('same job:', ref.deref() === undefined ? 'collected' : 'alive');
+            setTimeout(() => {
+              globalThis.gc();
+              console.log('next task:', ref.deref() === undefined ? 'collected' : 'alive');
+            }, 0);
+      choices:
+        options:
+          A: '`same job: alive` holds; whether `next task:` says `collected` is up to the engine'
+          B: '`same job: collected` holds, since a forced `gc()` reclaims an unreferenced object'
+          C: '`next task: collected` holds, since a collection after the job must reclaim it'
+          D: '`next task: alive` holds, since a `WeakRef` keeps its target until it is cleared'
+      answer:
+        key: A
+      reveal:
+        why: "Creating a `WeakRef`, or calling `deref`, keeps the target from being reclaimed until the end of the current job, so `same job: alive` is guaranteed. After that, when or whether the object is collected is the engine's choice: `deref` may keep returning it indefinitely, and `gc()` is a V8 testing hook, not a language promise. Node 26 prints `collected` in the timer, but asserting that line tests V8, not the cache."
+        why_not:
+          - type: ul
+            items:
+              - B) The target is kept alive until the current job ends, so no collection inside the same synchronous run can reclaim it.
+              - C) The spec permits collection after the job but never requires it; an engine may keep the object as long as it likes.
+              - D) A `WeakRef` holds its target only through the current job; after that the object may be reclaimed at any point.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              same job: alive
+              next task: collected
+          - type: p
+            text: 'Engine-specific evidence: node:26, v26.12.1, `node --expose-gc q08.mjs`, the same output on 10 of 10 runs. Only the first line is guaranteed by the language.'
+  - op: put
+    id: typescript-L4-01-collections-weak-symbols-q09
+    base: new
+    question:
+      id: typescript-L4-01-collections-weak-symbols-q09
+      lesson_id: typescript-L4-01-collections-weak-symbols
+      format: predict-output
+      status: verified
+      difficulty: 4
+      tags:
+        - request-context
+        - audit-log
+        - symbol-keys
+      source: https://tc39.es/ecma262/#sec-copydataproperties
+      last_verified: '2026-10-27'
+      stem: Auth middleware keeps the user under a symbol key on the request context, and the audit logger copies the context with spread before logging it. What does the line print?
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              const USER = Symbol('user');
+              const ctx = { path: '/orders', [USER]: { id: 7 } };   // auth middleware's private slot
+              const forLog = { ...ctx };
+              console.log(JSON.stringify(forLog), Object.keys(forLog).length, forLog[USER].id);
+      choices:
+        options:
+          A: '`{"path":"/orders","Symbol(user)":{"id":7}} 2 7`'
+          B: '`{"path":"/orders"} 1`, then a `TypeError` reading `id`'
+          C: '`{"path":"/orders"} 2 7`'
+          D: '`{"path":"/orders"} 1 7`'
+      answer:
+        key: D
+      reveal:
+        why: Object spread runs CopyDataProperties over the source's own property keys, symbols included, and copies every enumerable one, so `forLog[USER]` is the user. `JSON.stringify` ignores symbol-keyed properties and `Object.keys` lists string keys only, so the log shows one key. A symbol key hides a value from those APIs; it does not keep a copy from carrying it.
+        why_not:
+          - type: ul
+            items:
+              - A) `JSON.stringify` skips symbol-keyed properties entirely; it does not write them under their description.
+              - B) Spread copies enumerable symbol-keyed properties along with string ones, so `forLog[USER]` exists.
+              - C) `Object.keys` returns string keys only; `Object.getOwnPropertySymbols` is the call that lists symbols.
+        verified_output:
+          - type: code
+            lang:
+            text: '{"path":"/orders"} 1 7'
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L4-01-collections-weak-symbols-q10
+    base: new
+    question:
+      id: typescript-L4-01-collections-weak-symbols-q10
+      lesson_id: typescript-L4-01-collections-weak-symbols
+      format: fill-blank
+      status: verified
+      difficulty: 4
+      tags:
+        - money-type
+        - coercion-hooks
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/toPrimitive
+      last_verified: '2026-10-27'
+      stem: '`Money` should print as euros in templates but multiply as cents. Fill the well-known symbol whose method both conversions call.'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class Money {
+                constructor(cents) { this.cents = cents; }
+                [Symbol.____](hint) {
+                  return hint === 'number' ? this.cents : `€${(this.cents / 100).toFixed(2)}`;
+                }
+              }
+              const price = new Money(1250);
+              console.log(`${price}`, price * 2, price + '');   // €12.50 2500 €12.50
+      answer:
+        accepted:
+          - toPrimitive
+        text: '`toPrimitive`'
+      reveal:
+        why: 'Converting an object to a primitive first looks for a `[Symbol.toPrimitive]` method and calls it with a hint: `"string"` for a template literal, `"number"` for `*`, `"default"` for `+`. Only when it is absent does the engine fall back to `valueOf` and `toString`. This method returns cents for the number hint and the euro string otherwise.'
+        verified_output:
+          - type: code
+            lang:
+            text: €12.50 2500 €12.50
+          - type: p
+            text: node:26, v26.12.1
+  - op: put
+    id: typescript-L4-01-collections-weak-symbols-q11
+    base: new
+    question:
+      id: typescript-L4-01-collections-weak-symbols-q11
+      lesson_id: typescript-L4-01-collections-weak-symbols
+      format: debug-snippet
+      status: verified
+      difficulty: 4
+      tags:
+        - lru-cache
+        - eviction-order
+        - user-service
+      trap: true
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map
+      last_verified: '2026-10-27'
+      stem: 'The LRU cache in the user service evicts its hottest entry: after reading user 7 and adding a third user, 7 is gone. What is wrong?'
+      body:
+        code:
+          - type: code
+            lang: js
+            text: |-
+              class LruCache {
+                constructor(limit) { this.limit = limit; this.map = new Map(); }
+                get(key) {
+                  if (!this.map.has(key)) return undefined;
+                  const value = this.map.get(key);
+                  this.map.set(key, value);                          // mark as recently used
+                  return value;
+                }
+                set(key, value) {
+                  this.map.set(key, value);
+                  if (this.map.size > this.limit) this.map.delete(this.map.keys().next().value);
+                }
+              }
+              const users = new LruCache(2);
+              users.set(7, 'ada'); users.set(42, 'linus');
+              users.get(7);                                          // 7 is the hot entry
+              users.set(99, 'grace');
+              console.log([...users.map.keys()]);
+          - type: code
+            lang:
+            text: '[ 42, 99 ]'
+      choices:
+        options:
+          A: '`keys()` walks a Map in hash order, so its first key is an arbitrary entry'
+          B: Deleting while `keys()` is open breaks the iterator, so the wrong key is removed
+          C: Setting an existing key updates it in place, so the read leaves 7 at the front
+          D: A Map orders integer keys ascending like an object does, so the smallest id goes first
+      answer:
+        key: C
+      reveal:
+        why: A Map iterates in insertion order, the order in which each key was first inserted, and `set` on a key that already exists replaces the value in place. The "mark as recently used" line therefore leaves 7 first, and eviction removes it. Delete the key, then set it again, to move it to the end.
+        why_not:
+          - type: ul
+            items:
+              - A) Map iteration order is specified as insertion order, not hash order, so the first key is the oldest insertion.
+              - B) `keys().next().value` is read before `delete` runs; the iterator is not used afterwards.
+              - D) The integer-first ordering applies to ordinary objects; a Map keeps insertion order for every key type, `[ 42, 7 ]` stays `[ 42, 7 ]`.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              [ 42, 99 ]
+              [ 7, 99 ]
+              [ 42, 7 ] [ '7', '42' ]
+          - type: p
+            text: "node:26, v26.12.1; line 2 is the delete-then-set fix, line 3 prints the keys of `new Map([[42, 'a'], [7, 'b']])` and of the object `{ 42: 'a', 7: 'b' }`."
+  - op: put
+    id: typescript-L4-01-collections-weak-symbols-q12
+    base: new
+    question:
+      id: typescript-L4-01-collections-weak-symbols-q12
+      lesson_id: typescript-L4-01-collections-weak-symbols
+      format: mcq
+      status: verified
+      difficulty: 4
+      tags:
+        - third-party-objects
+        - side-tables
+      source: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap
+      last_verified: '2026-10-27'
+      stem: You attach layout data to objects a third-party widget owns, without adding properties to them or keeping a removed widget's objects alive. Which store do you use?
+      choices:
+        options:
+          A: A `Map` keyed by the object, with a `FinalizationRegistry` deleting each entry
+          B: A `WeakMap` keyed by the object, holding the layout data as its value
+          C: A `WeakSet` of `[object, data]` pairs, checked with `has` on each lookup
+          D: A `Map` keyed by `new WeakRef(object)`, so the wrapper lets the object go
+      answer:
+        key: B
+      reveal:
+        why: A WeakMap finds entries by object identity without adding anything to the object, and its key does not keep the object alive; once the object is collected, its value can be collected too. That is exactly a side table for objects you do not own.
+        why_not:
+          - type: ul
+            items:
+              - A) The Map key is a strong reference, so the object never becomes unreachable and the cleanup never runs.
+              - C) Each pair is a fresh array, so the set holds an object nobody else has and `has` with a new pair finds nothing.
+              - D) Each `WeakRef` is its own key object, so a lookup by the widget object returns `undefined` and the data stays.
+        verified_output:
+          - type: code
+            lang:
+            text: |-
+              { width: 320 }
+              false
+              undefined
+          - type: p
+            text: node:26, v26.12.1; the lines are the WeakMap lookup, `has` on a WeakSet of pairs with a new pair, and `get(node)` on a Map keyed by a `WeakRef`.
