@@ -1,0 +1,340 @@
+package jobq
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"sort"
+	"sync"
+	"time"
+)
+
+type Clock interface {
+	Now() time.Time
+}
+
+type State string
+
+const (
+	StateReady      State = "ready"
+	StateInProgress State = "in_progress"
+	StateDone       State = "done"
+	StateDead       State = "dead"
+)
+
+type Job struct {
+	ID             string
+	Payload        []byte
+	State          State
+	Attempts       int // number of times the job has been claimed
+	RunAt          time.Time
+	Owner          string
+	LeaseUntil     time.Time
+	Token          int64 // fencing token: increases on every claim
+	IdempotencyKey string
+	LastError      string
+	Seq            int64
+}
+
+// Lease is what a worker holds while it owns a job.
+type Lease struct {
+	JobID   string
+	Owner   string
+	Token   int64
+	Payload []byte
+	Attempt int
+}
+
+type Config struct {
+	LeaseDuration time.Duration // default 30s
+	BaseBackoff   time.Duration // delay after failure n is in [d, 1.5d], d = min(Base*2^(n-1), MaxBackoff)
+	MaxBackoff    time.Duration // 0 = no cap
+	MaxAttempts   int           // 0 = unlimited
+}
+
+var (
+	ErrEmpty           = errors.New("jobq: no job ready")
+	ErrNotFound        = errors.New("jobq: job not found")
+	ErrLeaseLost       = errors.New("jobq: lease lost")
+	ErrInvalidArgument = errors.New("jobq: invalid argument")
+	ErrNotDead         = errors.New("jobq: job is not dead-lettered")
+)
+
+type snapshot struct {
+	Seq  int64
+	Jobs map[string]*Job
+	Keys map[string]string
+}
+
+type Queue struct {
+	path  string
+	clock Clock
+	cfg   Config
+
+	mu   sync.Mutex
+	data snapshot
+}
+
+// Open loads the queue from path, creating it if missing. path "" keeps it in memory only.
+func Open(path string, clock Clock, cfg Config) (*Queue, error) {
+	if cfg.LeaseDuration <= 0 {
+		cfg.LeaseDuration = 30 * time.Second
+	}
+	q := &Queue{path: path, clock: clock, cfg: cfg,
+		data: snapshot{Jobs: map[string]*Job{}, Keys: map[string]string{}}}
+	if path == "" {
+		return q, nil
+	}
+	b, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return q, q.persistLocked()
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(b, &q.data); err != nil {
+		return nil, err
+	}
+	return q, nil
+}
+
+func (q *Queue) Close() error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.persistLocked()
+}
+
+// Stage 1
+
+func (q *Queue) Enqueue(payload []byte) (string, error) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	j := q.newJobLocked(payload, "")
+	return j.ID, q.persistLocked()
+}
+
+func (q *Queue) Dequeue(workerID string) (Lease, error) {
+	if workerID == "" {
+		return Lease{}, ErrInvalidArgument
+	}
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	now := q.clock.Now()
+	var best *Job
+	changed := false
+	for _, j := range q.data.Jobs {
+		if j.State == StateInProgress && !now.Before(j.LeaseUntil) {
+			if q.cfg.MaxAttempts > 0 && j.Attempts >= q.cfg.MaxAttempts {
+				j.State, j.Owner, j.LastError = StateDead, "", "lease expired"
+				changed = true
+				continue
+			}
+		} else if j.State != StateReady || now.Before(j.RunAt) {
+			continue
+		}
+		if best == nil || j.RunAt.Before(best.RunAt) || (j.RunAt.Equal(best.RunAt) && j.Seq < best.Seq) {
+			best = j
+		}
+	}
+	if best == nil {
+		if changed {
+			if err := q.persistLocked(); err != nil {
+				return Lease{}, err
+			}
+		}
+		return Lease{}, ErrEmpty
+	}
+	best.State = StateInProgress
+	best.Owner = workerID
+	best.LeaseUntil = now.Add(q.cfg.LeaseDuration)
+	best.Attempts++
+	best.Token++
+	if err := q.persistLocked(); err != nil {
+		return Lease{}, err
+	}
+	return Lease{JobID: best.ID, Owner: workerID, Token: best.Token, Payload: best.Payload, Attempt: best.Attempts}, nil
+}
+
+func (q *Queue) Ack(l Lease) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	j, err := q.ownedLocked(l)
+	if errors.Is(err, ErrLeaseLost) && j != nil && j.State == StateDone && j.Token == l.Token {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	j.State, j.Owner = StateDone, ""
+	return q.persistLocked()
+}
+
+func (q *Queue) Get(id string) (Job, error) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	j, ok := q.data.Jobs[id]
+	if !ok {
+		return Job{}, ErrNotFound
+	}
+	return *j, nil
+}
+
+// Stage 2
+
+func (q *Queue) Fail(l Lease, reason string) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	j, err := q.ownedLocked(l)
+	if err != nil {
+		return err
+	}
+	j.Owner, j.LastError = "", reason
+	if q.cfg.MaxAttempts > 0 && j.Attempts >= q.cfg.MaxAttempts {
+		j.State = StateDead
+		return q.persistLocked()
+	}
+	j.State = StateReady
+	j.RunAt = q.clock.Now().Add(q.backoff(j.Attempts))
+	return q.persistLocked()
+}
+
+func (q *Queue) backoff(failures int) time.Duration {
+	d := q.cfg.BaseBackoff
+	for i := 1; i < failures && d > 0; i++ {
+		d *= 2
+		if q.cfg.MaxBackoff > 0 && d >= q.cfg.MaxBackoff {
+			break
+		}
+	}
+	if q.cfg.MaxBackoff > 0 && d > q.cfg.MaxBackoff {
+		d = q.cfg.MaxBackoff
+	}
+	if d <= 0 {
+		return 0
+	}
+	return d + time.Duration(rand.Int64N(int64(d)/2+1))
+}
+
+// Stage 3
+
+func (q *Queue) Heartbeat(l Lease) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	j, err := q.ownedLocked(l)
+	if err != nil {
+		return err
+	}
+	j.LeaseUntil = q.clock.Now().Add(q.cfg.LeaseDuration)
+	return q.persistLocked()
+}
+
+// Stage 4
+
+func (q *Queue) EnqueueWithKey(key string, payload []byte) (string, bool, error) {
+	if key == "" {
+		return "", false, ErrInvalidArgument
+	}
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if id, ok := q.data.Keys[key]; ok {
+		return id, false, nil
+	}
+	j := q.newJobLocked(payload, key)
+	q.data.Keys[key] = j.ID
+	return j.ID, true, q.persistLocked()
+}
+
+func (q *Queue) DeadLetters() []Job {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	var out []Job
+	for _, j := range q.data.Jobs {
+		if j.State == StateDead {
+			out = append(out, *j)
+		}
+	}
+	sort.Slice(out, func(a, b int) bool { return out[a].Seq < out[b].Seq })
+	return out
+}
+
+func (q *Queue) Requeue(id string) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	j, ok := q.data.Jobs[id]
+	if !ok {
+		return ErrNotFound
+	}
+	if j.State != StateDead {
+		return ErrNotDead
+	}
+	j.State, j.Attempts, j.RunAt = StateReady, 0, q.clock.Now()
+	return q.persistLocked()
+}
+
+// helpers; callers hold q.mu
+
+func (q *Queue) newJobLocked(payload []byte, key string) *Job {
+	q.data.Seq++
+	j := &Job{
+		ID:             fmt.Sprintf("job-%06d", q.data.Seq),
+		Payload:        append([]byte(nil), payload...),
+		State:          StateReady,
+		RunAt:          q.clock.Now(),
+		IdempotencyKey: key,
+		Seq:            q.data.Seq,
+	}
+	q.data.Jobs[j.ID] = j
+	return j
+}
+
+// ownedLocked returns the job and nil if l is still the current lease on an in-progress job.
+func (q *Queue) ownedLocked(l Lease) (*Job, error) {
+	j, ok := q.data.Jobs[l.JobID]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	if j.State != StateInProgress || j.Token != l.Token || j.Owner != l.Owner {
+		return j, ErrLeaseLost
+	}
+	return j, nil
+}
+
+func (q *Queue) persistLocked() error {
+	if q.path == "" {
+		return nil
+	}
+	b, err := json.Marshal(q.data)
+	if err != nil {
+		return err
+	}
+	// Write, fsync, rename, then fsync the directory: rename alone is atomic on a
+	// process crash but not durable across power loss.
+	tmp := q.path + ".tmp"
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(b); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, q.path); err != nil {
+		return err
+	}
+	d, err := os.Open(filepath.Dir(q.path))
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	return d.Sync()
+}

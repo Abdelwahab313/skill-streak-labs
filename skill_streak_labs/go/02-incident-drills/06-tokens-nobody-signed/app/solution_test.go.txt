@@ -1,0 +1,29 @@
+package app
+
+import (
+	"encoding/json"
+	"testing"
+)
+
+// Hand-craft tokens so the test does not depend on Sign's safe defaults.
+func craft(t *testing.T, alg string, c Claims, sig string) string {
+	t.Helper()
+	h, _ := json.Marshal(map[string]string{"alg": alg, "typ": "JWT"})
+	p, _ := json.Marshal(c)
+	return b64.EncodeToString(h) + "." + b64.EncodeToString(p) + "." + sig
+}
+
+func TestRejects_ForgedAdminTokens(t *testing.T) {
+	admin := claims("admin")
+	for name, tok := range map[string]string{
+		"alg none":        craft(t, "none", admin, ""),
+		"alg None":        craft(t, "None", admin, ""),
+		"alg empty":       craft(t, "", admin, ""),
+		"alg RS256":       craft(t, "RS256", admin, "AAAA"),
+		"alg HS256 nosig": craft(t, "HS256", admin, ""),
+	} {
+		if code := do(t, newServer(), "POST", "/admin/users/usr_7/ban", tok); code != 401 {
+			t.Errorf("%s: status = %d, want 401", name, code)
+		}
+	}
+}

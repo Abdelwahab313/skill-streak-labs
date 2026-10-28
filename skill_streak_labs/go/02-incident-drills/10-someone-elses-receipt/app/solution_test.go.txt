@@ -1,0 +1,35 @@
+package app
+
+import "testing"
+
+// Two tenants independently pick the same key (both SDKs use the order number).
+func TestCharge_SameKeyDifferentTenantsAreIndependent(t *testing.T) {
+	h, api := newTestServer()
+
+	a := post(h, "sk_acme", "order-1001", `{"amount_cents":5000,"currency":"USD"}`)
+	b := post(h, "sk_globex", "order-1001", `{"amount_cents":1200,"currency":"EUR"}`)
+
+	cb := decode(t, b)
+	if cb.TenantID != "tn_globex" {
+		t.Errorf("globex received a charge for tenant %s (id %s)", cb.TenantID, cb.ID)
+	}
+	if cb.AmountCents != 1200 {
+		t.Errorf("globex amount = %d, want 1200", cb.AmountCents)
+	}
+	if b.Header().Get("Idempotent-Replayed") == "true" {
+		t.Errorf("globex got a replay of acme's response: %s", a.Body)
+	}
+	if n := api.Count("tn_globex"); n != 1 {
+		t.Errorf("globex charges = %d, want 1", n)
+	}
+}
+
+// Same tenant, same key, different body: a client bug that must not be silently replayed.
+func TestCharge_SameKeyDifferentBodyIsRejected(t *testing.T) {
+	h, _ := newTestServer()
+	post(h, "sk_acme", "order-1002", `{"amount_cents":5000,"currency":"USD"}`)
+	rec := post(h, "sk_acme", "order-1002", `{"amount_cents":9000,"currency":"USD"}`)
+	if rec.Code != 422 {
+		t.Errorf("status = %d, want 422", rec.Code)
+	}
+}

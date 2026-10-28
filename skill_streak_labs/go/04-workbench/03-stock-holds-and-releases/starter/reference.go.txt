@@ -1,0 +1,294 @@
+package inventory
+
+import (
+	"errors"
+	"fmt"
+	"sort"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+type Clock interface {
+	Now() time.Time
+}
+
+type State string
+
+const (
+	StateReserved  State = "reserved"
+	StateConfirmed State = "confirmed"
+	StateCancelled State = "cancelled"
+	StateExpired   State = "expired"
+)
+
+// Stock invariant: Supplied == Available + Reserved + Sold.
+type Stock struct {
+	Supplied  int64
+	Available int64
+	Reserved  int64
+	Sold      int64
+}
+
+type Item struct {
+	SKU string
+	Qty int64
+}
+
+var (
+	ErrInvalidQuantity    = errors.New("inventory: quantity must be positive")
+	ErrUnknownSKU         = errors.New("inventory: unknown sku")
+	ErrInsufficientStock  = errors.New("inventory: insufficient stock")
+	ErrUnknownReservation = errors.New("inventory: unknown reservation")
+	ErrInvalidTransition  = errors.New("inventory: invalid state transition")
+	ErrExpired            = errors.New("inventory: reservation expired")
+)
+
+type skuEntry struct {
+	mu   sync.Mutex
+	name string
+	st   Stock
+}
+
+type reservation struct {
+	id        string
+	items     []Item      // immutable, sorted by SKU, one entry per SKU
+	skus      []*skuEntry // same order as items
+	expiresAt time.Time
+	state     State // guarded by the locks of all skus
+}
+
+type Service struct {
+	clock Clock
+	ttl   time.Duration
+	seq   atomic.Int64
+
+	mu           sync.RWMutex
+	skus         map[string]*skuEntry
+	reservations map[string]*reservation
+	active       map[string]*reservation
+}
+
+func New(clock Clock, ttl time.Duration) *Service {
+	return &Service{
+		clock: clock, ttl: ttl,
+		skus:         map[string]*skuEntry{},
+		reservations: map[string]*reservation{},
+		active:       map[string]*reservation{},
+	}
+}
+
+// Stage 1
+
+func (s *Service) AddStock(sku string, qty int64) error {
+	if qty <= 0 {
+		return ErrInvalidQuantity
+	}
+	s.mu.Lock()
+	e, ok := s.skus[sku]
+	if !ok {
+		e = &skuEntry{name: sku}
+		s.skus[sku] = e
+	}
+	s.mu.Unlock()
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.st.Supplied += qty
+	e.st.Available += qty
+	return nil
+}
+
+func (s *Service) Stock(sku string) (Stock, error) {
+	e, err := s.sku(sku)
+	if err != nil {
+		return Stock{}, err
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.st, nil
+}
+
+func (s *Service) Reserve(sku string, qty int64) (string, error) {
+	return s.ReserveMany([]Item{{sku, qty}})
+}
+
+// Stage 2
+
+func (s *Service) Confirm(id string) error {
+	r, err := s.reservation(id)
+	if err != nil {
+		return err
+	}
+	unlock := lockAll(r.skus)
+	defer unlock()
+	s.expireIfDueLocked(r)
+	switch r.state {
+	case StateConfirmed:
+		return nil
+	case StateExpired:
+		return ErrExpired
+	case StateCancelled:
+		return ErrInvalidTransition
+	}
+	for i, it := range r.items {
+		r.skus[i].st.Reserved -= it.Qty
+		r.skus[i].st.Sold += it.Qty
+	}
+	s.finishLocked(r, StateConfirmed)
+	return nil
+}
+
+func (s *Service) Cancel(id string) error {
+	r, err := s.reservation(id)
+	if err != nil {
+		return err
+	}
+	unlock := lockAll(r.skus)
+	defer unlock()
+	s.expireIfDueLocked(r)
+	switch r.state {
+	case StateCancelled, StateExpired:
+		return nil
+	case StateConfirmed:
+		return ErrInvalidTransition
+	}
+	s.releaseLocked(r, StateCancelled)
+	return nil
+}
+
+func (s *Service) State(id string) (State, error) {
+	r, err := s.reservation(id)
+	if err != nil {
+		return "", err
+	}
+	unlock := lockAll(r.skus)
+	defer unlock()
+	s.expireIfDueLocked(r)
+	return r.state, nil
+}
+
+// Stage 3
+
+func (s *Service) ReserveMany(items []Item) (string, error) {
+	if len(items) == 0 {
+		return "", ErrInvalidQuantity
+	}
+	merged := map[string]int64{}
+	for _, it := range items {
+		if it.Qty <= 0 {
+			return "", ErrInvalidQuantity
+		}
+		merged[it.SKU] += it.Qty
+	}
+	r := &reservation{}
+	for name, qty := range merged {
+		r.items = append(r.items, Item{name, qty})
+	}
+	sort.Slice(r.items, func(i, j int) bool { return r.items[i].SKU < r.items[j].SKU })
+	for _, it := range r.items {
+		e, err := s.sku(it.SKU)
+		if err != nil {
+			return "", err
+		}
+		r.skus = append(r.skus, e)
+	}
+
+	unlock := lockAll(r.skus)
+	defer unlock()
+	for i, it := range r.items {
+		if r.skus[i].st.Available < it.Qty {
+			return "", ErrInsufficientStock
+		}
+	}
+	for i, it := range r.items {
+		r.skus[i].st.Available -= it.Qty
+		r.skus[i].st.Reserved += it.Qty
+	}
+	r.id = fmt.Sprintf("res-%d", s.seq.Add(1))
+	r.state = StateReserved
+	if s.ttl > 0 {
+		r.expiresAt = s.clock.Now().Add(s.ttl)
+	}
+	s.mu.Lock()
+	s.reservations[r.id] = r
+	s.active[r.id] = r
+	s.mu.Unlock()
+	return r.id, nil
+}
+
+// Stage 4
+
+func (s *Service) ExpireDue() int {
+	s.mu.RLock()
+	candidates := make([]*reservation, 0, len(s.active))
+	for _, r := range s.active {
+		candidates = append(candidates, r)
+	}
+	s.mu.RUnlock()
+	n := 0
+	for _, r := range candidates {
+		unlock := lockAll(r.skus)
+		if s.expireIfDueLocked(r) {
+			n++
+		}
+		unlock()
+	}
+	return n
+}
+
+// helpers; callers hold all of r's sku locks
+
+func (s *Service) expireIfDueLocked(r *reservation) bool {
+	if r.state != StateReserved || s.ttl <= 0 || s.clock.Now().Before(r.expiresAt) {
+		return false
+	}
+	s.releaseLocked(r, StateExpired)
+	return true
+}
+
+func (s *Service) releaseLocked(r *reservation, to State) {
+	for i, it := range r.items {
+		r.skus[i].st.Reserved -= it.Qty
+		r.skus[i].st.Available += it.Qty
+	}
+	s.finishLocked(r, to)
+}
+
+func (s *Service) finishLocked(r *reservation, to State) {
+	r.state = to
+	s.mu.Lock()
+	delete(s.active, r.id)
+	s.mu.Unlock()
+}
+
+func (s *Service) sku(name string) (*skuEntry, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	e, ok := s.skus[name]
+	if !ok {
+		return nil, ErrUnknownSKU
+	}
+	return e, nil
+}
+
+func (s *Service) reservation(id string) (*reservation, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	r, ok := s.reservations[id]
+	if !ok {
+		return nil, ErrUnknownReservation
+	}
+	return r, nil
+}
+
+// lockAll locks entries in the given order; callers pass them sorted by SKU.
+func lockAll(es []*skuEntry) func() {
+	for _, e := range es {
+		e.mu.Lock()
+	}
+	return func() {
+		for i := len(es) - 1; i >= 0; i-- {
+			es[i].mu.Unlock()
+		}
+	}
+}

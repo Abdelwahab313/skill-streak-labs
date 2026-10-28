@@ -1,0 +1,36 @@
+package app
+
+import (
+	"context"
+	"testing"
+)
+
+func TestCreateOrder_BackgroundSpansStayInRequestTrace(t *testing.T) {
+	f := newFixture()
+
+	// The request ctx is cancelled as soon as the handler returns, as net/http does.
+	reqCtx, cancel := context.WithCancel(context.Background())
+	if err := f.svc.CreateOrder(reqCtx, Order{ID: "ord_9", CustomerEmail: "c@x.io", TotalCents: 900}); err != nil {
+		t.Fatal(err)
+	}
+	cancel()
+	f.bg.Wait()
+
+	root, _ := f.tr.ByName("orders.create")
+	for _, name := range []string{"email.send", "audit.write"} {
+		s, ok := f.tr.ByName(name)
+		if !ok {
+			t.Errorf("%s: span missing (did the request cancel kill the task?)", name)
+			continue
+		}
+		if s.TraceID != root.TraceID {
+			t.Errorf("%s: trace %s, want request trace %s", name, s.TraceID, root.TraceID)
+		}
+		if s.ParentID != root.SpanID {
+			t.Errorf("%s: parent %q, want %s", name, s.ParentID, root.SpanID)
+		}
+	}
+	if len(f.mailer.sent) != 1 {
+		t.Errorf("email not sent after request ctx was cancelled")
+	}
+}

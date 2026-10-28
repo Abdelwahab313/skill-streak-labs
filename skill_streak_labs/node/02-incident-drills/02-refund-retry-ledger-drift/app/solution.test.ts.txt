@@ -1,0 +1,23 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PSPUnavailableError, RefundService, Store, type PSP } from './refunds.ts';
+
+// Fails the first call, like a PSP timeout after our writes landed.
+class FlakyPSP implements PSP {
+  calls = 0;
+  async confirmRefund(): Promise<void> {
+    this.calls++;
+    if (this.calls === 1) throw new PSPUnavailableError();
+  }
+}
+
+test('retry after partial failure keeps ledger and wallet in step', async () => {
+  const store = new Store();
+  const svc = new RefundService(store, new FlakyPSP());
+
+  await svc.refundWithRetry({ refundId: 'rf_9', accountId: 'acct_1', amountCents: 4_000 }, 3);
+
+  const refunds = store.entries('acct_1').filter((e) => e.refundId === 'rf_9').length;
+  assert.equal(refunds, 1, `ledger has ${refunds} entries for rf_9`);
+  assert.equal(store.drift('acct_1'), 0);
+});

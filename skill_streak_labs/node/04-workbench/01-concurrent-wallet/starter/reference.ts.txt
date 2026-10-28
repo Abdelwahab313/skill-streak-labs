@@ -1,0 +1,149 @@
+// Reference solution. Copy over wallet.ts to run it:
+//   cp starter/reference.ts.txt starter/wallet.ts
+import type { Store } from './store.ts';
+import {
+  type Currency, type Money, InsufficientFundsError, InvalidAmountError, InvalidCurrencyError,
+  SameWalletError, UnknownRateError, USD, WalletExistsError, WalletNotFoundError,
+} from './types.ts';
+
+interface WalletRecord { balances: Record<string, number> }
+interface Rate { num: number; den: number }
+
+// Per-key async mutex: a promise chain per key. Node runs one callback at a
+// time, but every `await` lets another request in, so read-check-write on the
+// store needs a lock exactly like it would with threads.
+class KeyedMutex {
+  #tails = new Map<string, Promise<void>>();
+
+  async #lock(key: string): Promise<() => void> {
+    const prev = this.#tails.get(key) ?? Promise.resolve();
+    let release!: () => void;
+    const mine = new Promise<void>((r) => { release = r; });
+    const tail = prev.then(() => mine);
+    this.#tails.set(key, tail);
+    await prev;
+    return () => {
+      release();
+      if (this.#tails.get(key) === tail) this.#tails.delete(key);
+    };
+  }
+
+  // Locks in sorted order: a global order breaks circular wait (no deadlock).
+  async with<T>(keys: string[], fn: () => Promise<T>): Promise<T> {
+    const releases: Array<() => void> = [];
+    try {
+      for (const k of [...new Set(keys)].sort()) releases.push(await this.#lock(k));
+      return await fn();
+    } finally {
+      for (const r of releases.reverse()) r();
+    }
+  }
+}
+
+const walletKey = (id: string) => `wallet:${id}`;
+const rateKey = (from: Currency, to: Currency) => `rate:${from}:${to}`;
+
+function checkAmount(n: number): void {
+  if (!Number.isSafeInteger(n) || n <= 0) throw new InvalidAmountError();
+}
+function checkMoney(m: Money): void {
+  if (!m.currency) throw new InvalidCurrencyError();
+  checkAmount(m.amount);
+}
+
+export class WalletService {
+  #store: Store;
+  #locks = new KeyedMutex();
+
+  constructor(store: Store) {
+    this.#store = store;
+  }
+
+  async #load(id: string): Promise<WalletRecord> {
+    const w = await this.#store.get<WalletRecord>(walletKey(id));
+    if (!w) throw new WalletNotFoundError(id);
+    return w;
+  }
+
+  async create(id: string): Promise<void> {
+    await this.#locks.with([walletKey(id)], async () => {
+      if (await this.#store.get(walletKey(id))) throw new WalletExistsError(id);
+      await this.#store.set<WalletRecord>(walletKey(id), { balances: {} });
+    });
+  }
+
+  deposit(id: string, amount: number): Promise<void> { return this.depositIn(id, { amount, currency: USD }); }
+  withdraw(id: string, amount: number): Promise<void> { return this.withdrawIn(id, { amount, currency: USD }); }
+  balance(id: string): Promise<number> { return this.balanceIn(id, USD); }
+  transfer(from: string, to: string, amount: number): Promise<void> {
+    return this.transferIn(from, to, { amount, currency: USD });
+  }
+
+  async depositIn(id: string, m: Money): Promise<void> {
+    checkMoney(m);
+    await this.#locks.with([walletKey(id)], async () => {
+      const w = await this.#load(id);
+      w.balances[m.currency] = (w.balances[m.currency] ?? 0) + m.amount;
+      await this.#store.set(walletKey(id), w);
+    });
+  }
+
+  async withdrawIn(id: string, m: Money): Promise<void> {
+    checkMoney(m);
+    await this.#locks.with([walletKey(id)], async () => {
+      const w = await this.#load(id);
+      const have = w.balances[m.currency] ?? 0;
+      if (have < m.amount) throw new InsufficientFundsError();
+      w.balances[m.currency] = have - m.amount;
+      await this.#store.set(walletKey(id), w);
+    });
+  }
+
+  async balanceIn(id: string, c: Currency): Promise<number> {
+    if (!c) throw new InvalidCurrencyError();
+    const w = await this.#load(id);
+    return w.balances[c] ?? 0;
+  }
+
+  async transferIn(from: string, to: string, m: Money): Promise<void> {
+    checkMoney(m);
+    if (from === to) throw new SameWalletError();
+    await this.#locks.with([walletKey(from), walletKey(to)], async () => {
+      const src = await this.#load(from);
+      const dst = await this.#load(to);
+      const have = src.balances[m.currency] ?? 0;
+      if (have < m.amount) throw new InsufficientFundsError();
+      src.balances[m.currency] = have - m.amount;
+      dst.balances[m.currency] = (dst.balances[m.currency] ?? 0) + m.amount;
+      // Two writes, no crash in this model; with a real DB this is one transaction.
+      await this.#store.set(walletKey(from), src);
+      await this.#store.set(walletKey(to), dst);
+    });
+  }
+
+  async setRate(from: Currency, to: Currency, num: number, den: number): Promise<void> {
+    if (!from || !to) throw new InvalidCurrencyError();
+    checkAmount(num);
+    checkAmount(den);
+    await this.#store.set<Rate>(rateKey(from, to), { num, den });
+  }
+
+  async convert(id: string, m: Money, to: Currency): Promise<Money> {
+    checkMoney(m);
+    if (!to) throw new InvalidCurrencyError();
+    const rate = await this.#store.get<Rate>(rateKey(m.currency, to));
+    if (!rate) throw new UnknownRateError(m.currency, to);
+    // BigInt keeps amount*num exact past 2^53; division floors.
+    const credited = Number((BigInt(m.amount) * BigInt(rate.num)) / BigInt(rate.den));
+    if (credited <= 0) throw new InvalidAmountError();
+    return this.#locks.with([walletKey(id)], async () => {
+      const w = await this.#load(id);
+      const have = w.balances[m.currency] ?? 0;
+      if (have < m.amount) throw new InsufficientFundsError();
+      w.balances[m.currency] = have - m.amount;
+      w.balances[to] = (w.balances[to] ?? 0) + credited;
+      await this.#store.set(walletKey(id), w);
+      return { amount: credited, currency: to };
+    });
+  }
+}

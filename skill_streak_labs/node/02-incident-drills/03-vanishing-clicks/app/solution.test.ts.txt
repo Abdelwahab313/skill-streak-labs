@@ -1,0 +1,48 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { Counter, MemorySink, type Sink } from './clicks.ts';
+
+test('clicks that arrive during an in-flight flush are not lost', async () => {
+  const sink = new MemorySink();
+  const c = new Counter(sink);
+  for (let i = 0; i < 5; i++) c.inc('a');
+
+  const inFlight = c.flush();
+  for (let i = 0; i < 100; i++) c.inc('a');
+  await inFlight;
+  await c.flush();
+
+  assert.equal(sink.total('a'), 105);
+});
+
+class FailsOnceSink implements Sink {
+  readonly inner = new MemorySink();
+  private failed = false;
+  async write(batch: ReadonlyMap<string, number>): Promise<void> {
+    if (!this.failed) {
+      this.failed = true;
+      throw new Error('sink write timeout after 2000ms');
+    }
+    await this.inner.write(batch);
+  }
+}
+
+test('a failed periodic flush neither escapes as an unhandled rejection nor loses clicks', async () => {
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown) => unhandled.push(reason);
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    const sink = new FailsOnceSink();
+    const c = new Counter(sink);
+    for (let i = 0; i < 3; i++) c.inc('a');
+    c.start(5);
+    await sleep(40);
+    await c.stop();
+
+    assert.equal(unhandled.length, 0, `unhandled rejections: ${unhandled.map(String).join('; ')}`);
+    assert.equal(sink.inner.total('a'), 3);
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+  }
+});

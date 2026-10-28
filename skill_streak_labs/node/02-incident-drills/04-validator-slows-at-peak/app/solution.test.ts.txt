@@ -1,0 +1,32 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { performance } from 'node:perf_hooks';
+import { DEFAULT_RULES, Validator, type DomainSource } from './validate.ts';
+import { disposableDomains, validPayload } from './fixtures.ts';
+
+class CountingSource implements DomainSource {
+  calls = 0;
+  private readonly inner = disposableDomains();
+  list(): readonly string[] {
+    this.calls++;
+    return this.inner.list();
+  }
+}
+
+// Per-request work must not depend on the blocklist size: load it once, not per call.
+test('blocklist is loaded once, not on every request', () => {
+  const source = new CountingSource();
+  const v = new Validator(DEFAULT_RULES, source);
+  for (let i = 0; i < 100; i++) v.validate(validPayload());
+  assert.ok(source.calls <= 1, `blocklist loaded ${source.calls} times for 100 requests`);
+});
+
+// Coarse budget with generous headroom over the fixed version, so it is not flaky on a slow CI box.
+test('1,000 validations stay well under one event-loop-blocking second', () => {
+  const v = new Validator(DEFAULT_RULES, disposableDomains());
+  v.validate(validPayload());
+  const start = performance.now();
+  for (let i = 0; i < 1_000; i++) v.validate(validPayload());
+  const ms = performance.now() - start;
+  assert.ok(ms < 250, `1,000 validations took ${ms.toFixed(0)} ms of synchronous CPU`);
+});

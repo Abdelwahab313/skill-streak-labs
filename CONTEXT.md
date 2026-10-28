@@ -43,8 +43,12 @@ The intent a learner declares per skill: **Learn** (new to me), **Refresh** (kne
 _Avoid_: Mode, Acquire, Keep
 
 **Skin**:
-A named vocabulary and visual dressing laid over the same screens and mechanics: **Terminal** (pass/fail, exit codes, uptime, pts) or **Plain** (correct/incorrect, streak, points). The learner picks one; a skin changes words, glyphs and colours, never what a screen does or when.
+A named vocabulary and visual dressing laid over the same screens and mechanics. The product ships one skin and the learner does not choose it; a skin changes words, glyphs and colours, never what a screen does or when.
 _Avoid_: Theme, mode, persona, dark mode (a skin is not a light/dark switch)
+
+**Appearance**:
+The brightness variant the skin is shown in: **Dark** or **Light** (a grey canvas, not white). It follows the device's setting unless the learner picks one; it never changes words or what a screen does.
+_Avoid_: Theme, skin, dark mode (as the name of the setting), grey mode
 
 ### Paying
 

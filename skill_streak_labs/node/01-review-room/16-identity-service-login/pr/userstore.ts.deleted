@@ -1,0 +1,80 @@
+// DELETED BY THIS PR: src/login/userstore.ts (previous login path, -212 lines).
+// Shown in full so the reviewer can compare behaviour before and after.
+// Not compiled (.deleted extension).
+
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Pool } from 'pg';
+import type { PasswordChecker, Sessions } from './login.ts';
+
+interface LocalUser {
+  id: number; // bigint users.id — sessions, orders, addresses and carts reference it
+  email: string;
+  password_hash: string;
+  suspended: boolean;
+  email_verified: boolean;
+  failed_attempts: number;
+  locked_until: Date | null;
+}
+
+export interface AuditLog {
+  record(userId: number, event: string, ip: string): Promise<void>;
+}
+
+const normalizeEmail = (e: string) => e.trim().toLowerCase();
+
+export class LegacyLoginService {
+  constructor(
+    private readonly db: Pool,
+    private readonly pw: PasswordChecker,
+    private readonly sessions: Sessions,
+    private readonly audit: AuditLog,
+  ) {}
+
+  handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    let body: { email: string; password: string };
+    try {
+      body = JSON.parse(await readBody(req));
+    } catch {
+      return send(res, 400, { error: 'bad request' });
+    }
+    const email = normalizeEmail(body.email);
+    const ip = req.socket.remoteAddress ?? '';
+
+    let u: LocalUser | undefined;
+    try {
+      u = await this.findByEmail(email);
+    } catch {
+      return send(res, 503, { error: 'service unavailable' });
+    }
+    if (!u) {
+      await this.pw.compare(DUMMY_HASH, body.password); // keep timing uniform
+      return send(res, 401, { error: 'invalid email or password' });
+    }
+    if (u.locked_until && u.locked_until > new Date()) {
+      return send(res, 423, { error: 'account temporarily locked' });
+    }
+    if (!(await this.pw.compare(u.password_hash, body.password))) {
+      await this.bumpFailures(u); // persisted; 5 failures -> locked_until = now() + 15 min
+      await this.audit.record(u.id, 'login_failed', ip);
+      return send(res, 401, { error: 'invalid email or password' });
+    }
+    if (u.suspended) {
+      await this.audit.record(u.id, 'login_suspended', ip);
+      return send(res, 403, { error: 'account suspended' });
+    }
+    if (!u.email_verified) {
+      return send(res, 403, { error: 'verify your email first' });
+    }
+    await this.resetFailures(u);
+    await this.audit.record(u.id, 'login_ok', ip);
+
+    try {
+      const token = await this.sessions.create(String(u.id));
+      send(res, 200, { token });
+    } catch {
+      send(res, 500, { error: 'internal error' });
+    }
+  };
+
+  // findByEmail, bumpFailures, resetFailures, DUMMY_HASH, readBody, send: elided (plain SQL on users).
+}

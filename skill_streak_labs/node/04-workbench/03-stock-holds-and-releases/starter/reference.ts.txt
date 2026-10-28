@@ -1,0 +1,187 @@
+// Reference solution. Copy over inventory.ts to run it:
+//   cp starter/reference.ts.txt starter/inventory.ts
+import { randomUUID } from 'node:crypto';
+import type { Store } from './store.ts';
+import {
+  type Clock, ExpiredError, InsufficientStockError, InvalidQuantityError, InvalidTransitionError,
+  type Item, type State, type Stock, UnknownReservationError, UnknownSKUError,
+} from './types.ts';
+
+interface Reservation {
+  id: string;
+  items: Item[]; // aggregated per SKU, immutable after creation
+  state: State;
+  createdAt: number;
+}
+
+class KeyedMutex {
+  #tails = new Map<string, Promise<void>>();
+
+  async #lock(key: string): Promise<() => void> {
+    const prev = this.#tails.get(key) ?? Promise.resolve();
+    let release!: () => void;
+    const mine = new Promise<void>((r) => { release = r; });
+    const tail = prev.then(() => mine);
+    this.#tails.set(key, tail);
+    await prev;
+    return () => {
+      release();
+      if (this.#tails.get(key) === tail) this.#tails.delete(key);
+    };
+  }
+
+  // One global order for every key (res:* sorts before sku:*): no circular wait.
+  async with<T>(keys: string[], fn: () => Promise<T>): Promise<T> {
+    const releases: Array<() => void> = [];
+    try {
+      for (const k of [...new Set(keys)].sort()) releases.push(await this.#lock(k));
+      return await fn();
+    } finally {
+      for (const r of releases.reverse()) r();
+    }
+  }
+}
+
+const skuKey = (sku: string) => `sku:${sku}`;
+const resKey = (id: string) => `res:${id}`;
+const checkQty = (q: number) => {
+  if (!Number.isSafeInteger(q) || q <= 0) throw new InvalidQuantityError();
+};
+
+export class InventoryService {
+  #store: Store;
+  #clock: Clock;
+  #ttlMs: number;
+  #locks = new KeyedMutex();
+
+  constructor(store: Store, clock: Clock, ttlMs = 0) {
+    this.#store = store;
+    this.#clock = clock;
+    this.#ttlMs = ttlMs;
+  }
+
+  async addStock(sku: string, qty: number): Promise<void> {
+    checkQty(qty);
+    await this.#locks.with([skuKey(sku)], async () => {
+      const st = (await this.#store.get<Stock>(skuKey(sku))) ?? { supplied: 0, available: 0, reserved: 0, sold: 0 };
+      st.supplied += qty;
+      st.available += qty;
+      await this.#store.set(skuKey(sku), st);
+    });
+  }
+
+  async stock(sku: string): Promise<Stock> {
+    const st = await this.#store.get<Stock>(skuKey(sku));
+    if (!st) throw new UnknownSKUError(sku);
+    return st;
+  }
+
+  reserve(sku: string, qty: number): Promise<string> {
+    return this.reserveMany([{ sku, qty }]);
+  }
+
+  async reserveMany(items: Item[]): Promise<string> {
+    if (items.length === 0) throw new InvalidQuantityError();
+    const want = new Map<string, number>();
+    for (const { sku, qty } of items) {
+      checkQty(qty);
+      want.set(sku, (want.get(sku) ?? 0) + qty);
+    }
+    const id = randomUUID();
+    return this.#locks.with([...want.keys()].map(skuKey), async () => {
+      const stocks = new Map<string, Stock>();
+      for (const sku of want.keys()) {
+        const st = await this.#store.get<Stock>(skuKey(sku));
+        if (!st) throw new UnknownSKUError(sku);
+        stocks.set(sku, st);
+      }
+      for (const [sku, qty] of want) if (stocks.get(sku)!.available < qty) throw new InsufficientStockError(sku);
+      // All checks passed before any write: all-or-nothing.
+      for (const [sku, qty] of want) {
+        const st = stocks.get(sku)!;
+        st.available -= qty;
+        st.reserved += qty;
+        await this.#store.set(skuKey(sku), st);
+      }
+      const res: Reservation = {
+        id, items: [...want].map(([sku, qty]) => ({ sku, qty })), state: 'reserved', createdAt: this.#clock.now(),
+      };
+      await this.#store.set(resKey(id), res);
+      return id;
+    });
+  }
+
+  confirm(id: string): Promise<void> {
+    return this.#transition(id, async (res) => {
+      if (res.state === 'confirmed') return;
+      if (res.state === 'cancelled') throw new InvalidTransitionError(res.state, 'confirm');
+      if (res.state === 'expired') throw new ExpiredError(id);
+      await this.#move(res, 'confirmed');
+    });
+  }
+
+  cancel(id: string): Promise<void> {
+    return this.#transition(id, async (res) => {
+      if (res.state === 'cancelled' || res.state === 'expired') return;
+      if (res.state === 'confirmed') throw new InvalidTransitionError(res.state, 'cancel');
+      await this.#move(res, 'cancelled');
+    });
+  }
+
+  async state(id: string): Promise<State> {
+    let state: State = 'reserved';
+    await this.#transition(id, async (res) => { state = res.state; });
+    return state;
+  }
+
+  async expireDue(): Promise<number> {
+    if (this.#ttlMs <= 0) return 0;
+    const now = this.#clock.now();
+    let n = 0;
+    for (const [, res] of await this.#store.entries<Reservation>('res:')) {
+      if (res.state !== 'reserved' || now < res.createdAt + this.#ttlMs) continue;
+      await this.#locked(res, async (fresh) => {
+        if (fresh.state === 'reserved' && this.#due(fresh)) {
+          await this.#move(fresh, 'expired');
+          n++;
+        }
+      });
+    }
+    return n;
+  }
+
+  #due(res: Reservation): boolean {
+    return this.#ttlMs > 0 && this.#clock.now() >= res.createdAt + this.#ttlMs;
+  }
+
+  // Lock the reservation and its SKUs, re-read it, expire it lazily if due, then run fn.
+  async #transition(id: string, fn: (res: Reservation) => Promise<void>): Promise<void> {
+    const res = await this.#store.get<Reservation>(resKey(id));
+    if (!res) throw new UnknownReservationError(id);
+    await this.#locked(res, async (fresh) => {
+      if (fresh.state === 'reserved' && this.#due(fresh)) await this.#move(fresh, 'expired');
+      await fn(fresh);
+    });
+  }
+
+  #locked(res: Reservation, fn: (fresh: Reservation) => Promise<void>): Promise<void> {
+    const keys = [resKey(res.id), ...res.items.map((i) => skuKey(i.sku))];
+    return this.#locks.with(keys, async () => {
+      const fresh = await this.#store.get<Reservation>(resKey(res.id));
+      await fn(fresh!);
+    });
+  }
+
+  // Caller holds the locks; res.state is 'reserved'.
+  async #move(res: Reservation, to: 'confirmed' | 'cancelled' | 'expired'): Promise<void> {
+    for (const { sku, qty } of res.items) {
+      const st = (await this.#store.get<Stock>(skuKey(sku)))!;
+      st.reserved -= qty;
+      if (to === 'confirmed') st.sold += qty;
+      else st.available += qty;
+      await this.#store.set(skuKey(sku), st);
+    }
+    res.state = to;
+    await this.#store.set(resKey(res.id), res);
+  }
+}

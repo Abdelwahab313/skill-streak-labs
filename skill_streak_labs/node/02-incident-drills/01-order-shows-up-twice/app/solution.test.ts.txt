@@ -1,0 +1,32 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { OrderService, Store } from './orders.ts';
+import { seed } from './fixtures.ts';
+
+// Walk every page the API advertises and check the union is exact.
+test('walking all pages returns every order exactly once', () => {
+  const cases = [
+    { total: 25, size: 10 },
+    { total: 10, size: 10 },
+    { total: 11, size: 10 },
+    { total: 3, size: 1 },
+  ];
+  for (const { total, size } of cases) {
+    const s = new Store();
+    seed(s, 'cus_1', total);
+    const svc = new OrderService(s);
+
+    const seen = new Map<string, number>();
+    let page: number | undefined = 1;
+    for (let guard = 0; page !== undefined && guard < 100; guard++) {
+      const p = svc.listOrders('cus_1', page, size);
+      assert.ok(p.items.length <= size, `total=${total} size=${size} page=${page}: ${p.items.length} items exceeds page size`);
+      for (const o of p.items) {
+        seen.set(o.id, (seen.get(o.id) ?? 0) + 1);
+        assert.equal(seen.get(o.id), 1, `total=${total} size=${size}: ${o.id} returned again on page ${page}`);
+      }
+      page = p.nextPage;
+    }
+    assert.equal(seen.size, total, `total=${total} size=${size}: saw ${seen.size} distinct orders`);
+  }
+});

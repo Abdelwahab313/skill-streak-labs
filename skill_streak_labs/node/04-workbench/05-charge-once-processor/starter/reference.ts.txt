@@ -1,0 +1,203 @@
+// Reference solution. Copy over payments.ts to run it:
+//   cp starter/reference.ts.txt starter/payments.ts
+import {
+  type ChargeRequest, type ChargeResponse, type Config, DeclinedError, type EventType, IdempotencyMismatchError,
+  InvalidAmountError, InvalidArgumentError, InvalidTransitionError, NotFoundError, OutcomeUnknownError,
+  type Payment, type PaymentEvent, type PSP, RefundExceedsCaptureError, RelayError, type Status,
+} from './types.ts';
+
+interface IdemRecord {
+  fingerprint: string;
+  paymentId: string;
+  // 'unknown' = a PSP call may have charged the card; the next attempt must look it up first.
+  state: 'unknown' | 'done';
+  response?: ChargeResponse;
+  declineReason?: string;
+  inflight?: Promise<ChargeResponse>;
+}
+
+const checkAmount = (n: number) => {
+  if (!Number.isSafeInteger(n) || n <= 0) throw new InvalidAmountError();
+};
+
+export class PaymentProcessor {
+  #psp: PSP;
+  #hook: (next: Payment) => void;
+  #payments = new Map<string, Payment>();
+  #records = new Map<string, IdemRecord>(); // `${merchant}\u0000${key}`
+  #outbox: PaymentEvent[] = [];
+  #sent = new Set<string>();
+  #seq = 0;
+  #nextPayment = 0;
+  #relaying: Promise<unknown> = Promise.resolve();
+
+  constructor(psp: PSP, config: Config = {}) {
+    this.#psp = psp;
+    this.#hook = config.commitHook ?? (() => {});
+  }
+
+  // A commit is synchronous: no await between the hook, the state write and the
+  // outbox append, so in Node it is atomic. With a DB this is one transaction.
+  #commit(next: Payment, events: EventType[]): Payment {
+    this.#hook(structuredClone(next));
+    this.#payments.set(next.id, next);
+    for (const type of events) {
+      const seq = ++this.#seq;
+      this.#outbox.push({ id: `evt_${seq}`, paymentId: next.id, type, seq });
+    }
+    return structuredClone(next);
+  }
+
+  #load(id: string): Payment {
+    const p = this.#payments.get(id);
+    if (!p) throw new NotFoundError(id);
+    return structuredClone(p);
+  }
+
+  #move(id: string, from: Status, to: Status, action: string, event: EventType | null, patch: Partial<Payment> = {}) {
+    const p = this.#load(id);
+    if (p.status !== from) throw new InvalidTransitionError(p.status, action);
+    return this.#commit({ ...p, ...patch, status: to }, event ? [event] : []);
+  }
+
+  async create(merchantId: string, amount: number, currency: string): Promise<Payment> {
+    checkAmount(amount);
+    if (!merchantId) throw new InvalidArgumentError('merchantId');
+    if (!currency) throw new InvalidArgumentError('currency');
+    const id = `pay_${++this.#nextPayment}`;
+    return this.#commit(
+      { id, merchantId, amount, currency, captured: 0, refunded: 0, status: 'created', chargeId: '' }, [],
+    );
+  }
+
+  async get(id: string): Promise<Payment> { return this.#load(id); }
+
+  async authorize(id: string): Promise<Payment> {
+    return this.#move(id, 'created', 'authorized', 'authorize', 'payment.authorized');
+  }
+
+  async capture(id: string): Promise<Payment> {
+    const p = this.#load(id);
+    return this.#move(id, 'authorized', 'captured', 'capture', 'payment.captured', { captured: p.amount });
+  }
+
+  async void(id: string): Promise<Payment> {
+    return this.#move(id, 'authorized', 'voided', 'void', 'payment.voided');
+  }
+
+  async fail(id: string): Promise<Payment> {
+    return this.#move(id, 'created', 'failed', 'fail', 'payment.failed');
+  }
+
+  async refund(id: string, amount: number): Promise<Payment> {
+    const p = this.#load(id);
+    checkAmount(amount);
+    if (p.status !== 'captured') throw new InvalidTransitionError(p.status, 'refund');
+    if (p.refunded + amount > p.captured) throw new RefundExceedsCaptureError();
+    const refunded = p.refunded + amount;
+    return this.#commit(
+      { ...p, refunded, status: refunded === p.captured ? 'refunded' : 'captured' }, ['payment.refunded'],
+    );
+  }
+
+  async charge(req: ChargeRequest): Promise<ChargeResponse> {
+    if (!req.idempotencyKey) throw new InvalidArgumentError('idempotencyKey');
+    if (!req.merchantId) throw new InvalidArgumentError('merchantId');
+    if (!req.currency) throw new InvalidArgumentError('currency');
+    checkAmount(req.amount);
+
+    const scope = `${req.merchantId}\u0000${req.idempotencyKey}`;
+    const fingerprint = `${req.amount}\u0000${req.currency}`;
+    // Everything up to the first await runs in one turn: the record exists
+    // before any other request can look for it.
+    let rec = this.#records.get(scope);
+    if (rec && rec.fingerprint !== fingerprint) throw new IdempotencyMismatchError();
+    if (rec?.inflight) return structuredClone(await rec.inflight);
+    if (rec?.state === 'done') return this.#replay(rec);
+    if (!rec) {
+      rec = { fingerprint, paymentId: '', state: 'unknown' };
+      this.#records.set(scope, rec);
+    }
+    const run = this.#execute(rec, req);
+    rec.inflight = run;
+    try {
+      return structuredClone(await run);
+    } finally {
+      rec.inflight = undefined;
+    }
+  }
+
+  #replay(rec: IdemRecord): ChargeResponse {
+    if (rec.declineReason !== undefined) throw new DeclinedError(rec.declineReason, structuredClone(rec.response));
+    return structuredClone(rec.response!);
+  }
+
+  async #execute(rec: IdemRecord, req: ChargeRequest): Promise<ChargeResponse> {
+    if (!rec.paymentId) {
+      rec.paymentId = (await this.create(req.merchantId, req.amount, req.currency)).id;
+    } else {
+      // A previous attempt's outcome is unknown: ask the PSP before charging again.
+      let found: string | null;
+      try {
+        found = await this.#psp.lookup(req.merchantId, req.idempotencyKey);
+      } catch (err) {
+        throw new OutcomeUnknownError(err);
+      }
+      if (found) return this.#finishCaptured(rec, found);
+    }
+
+    let chargeId: string;
+    try {
+      chargeId = await this.#psp.charge({ ...req });
+    } catch (err) {
+      if (err instanceof DeclinedError) {
+        const failed = this.#commit({ ...this.#load(rec.paymentId), status: 'failed' }, ['payment.failed']);
+        rec.state = 'done';
+        rec.declineReason = err.message;
+        rec.response = { paymentId: failed.id, chargeId: '', status: 'failed', amount: failed.amount };
+        return this.#replay(rec);
+      }
+      throw new OutcomeUnknownError(err);
+    }
+    return this.#finishCaptured(rec, chargeId);
+  }
+
+  // created → captured in one commit with both events. If the commit fails the
+  // record stays 'unknown', so the retry recovers via lookup and never re-charges.
+  #finishCaptured(rec: IdemRecord, chargeId: string): ChargeResponse {
+    const p = this.#load(rec.paymentId);
+    let done: Payment;
+    try {
+      done = this.#commit({ ...p, status: 'captured', captured: p.amount, chargeId },
+        ['payment.authorized', 'payment.captured']);
+    } catch (err) {
+      throw new OutcomeUnknownError(err);
+    }
+    rec.state = 'done';
+    rec.response = { paymentId: done.id, chargeId, status: 'captured', amount: done.amount };
+    return structuredClone(rec.response);
+  }
+
+  pending(): PaymentEvent[] {
+    return this.#outbox.filter((e) => !this.#sent.has(e.id)).map((e) => ({ ...e }));
+  }
+
+  // Serialized so two relays never publish the same event concurrently.
+  relay(publish: (e: PaymentEvent) => Promise<void>): Promise<number> {
+    const run = this.#relaying.then(async () => {
+      let sent = 0;
+      for (const e of this.pending()) {
+        try {
+          await publish(e);
+        } catch (err) {
+          throw new RelayError(sent, err);
+        }
+        this.#sent.add(e.id); // mark only after the broker accepted it: at-least-once
+        sent++;
+      }
+      return sent;
+    });
+    this.#relaying = run.catch(() => {});
+    return run;
+  }
+}

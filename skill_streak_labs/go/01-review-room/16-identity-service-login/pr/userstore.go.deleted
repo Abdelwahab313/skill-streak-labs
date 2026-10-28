@@ -1,0 +1,87 @@
+// DELETED BY THIS PR: internal/login/userstore.go (previous login path, -212 lines).
+// Shown in full so the reviewer can compare behaviour before and after.
+
+package login
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+)
+
+type localUser struct {
+	ID             int64
+	Email          string
+	PasswordHash   string
+	Suspended      bool
+	EmailVerified  bool
+	FailedAttempts int
+	LockedUntil    sql.NullTime
+}
+
+type LegacyService struct {
+	db       *sql.DB
+	pw       PasswordChecker
+	sessions Sessions
+	audit    AuditLog
+}
+
+type AuditLog interface {
+	Record(ctx context.Context, userID int64, event, ip string)
+}
+
+func normalizeEmail(e string) string { return strings.ToLower(strings.TrimSpace(e)) }
+
+func (s *LegacyService) Login(w http.ResponseWriter, r *http.Request) {
+	var req loginRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	email := normalizeEmail(req.Email)
+
+	u, err := s.findByEmail(r.Context(), email)
+	if err == sql.ErrNoRows {
+		s.pw.Compare(dummyHash, req.Password) // keep timing uniform
+		http.Error(w, "invalid email or password", http.StatusUnauthorized)
+		return
+	}
+	if err != nil {
+		http.Error(w, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if u.LockedUntil.Valid && u.LockedUntil.Time.After(time.Now()) {
+		http.Error(w, "account temporarily locked", http.StatusLocked)
+		return
+	}
+	if !s.pw.Compare(u.PasswordHash, req.Password) {
+		s.bumpFailures(r.Context(), u) // persisted; 5 failures -> LockedUntil = now+15m
+		s.audit.Record(r.Context(), u.ID, "login_failed", r.RemoteAddr)
+		http.Error(w, "invalid email or password", http.StatusUnauthorized)
+		return
+	}
+	if u.Suspended {
+		s.audit.Record(r.Context(), u.ID, "login_suspended", r.RemoteAddr)
+		http.Error(w, "account suspended", http.StatusForbidden)
+		return
+	}
+	if !u.EmailVerified {
+		http.Error(w, "verify your email first", http.StatusForbidden)
+		return
+	}
+	s.resetFailures(r.Context(), u)
+	s.audit.Record(r.Context(), u.ID, "login_ok", r.RemoteAddr)
+
+	token, err := s.sessions.Create(r.Context(), strconv.FormatInt(u.ID, 10))
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(map[string]string{"token": token})
+}
+
+// findByEmail, bumpFailures, resetFailures, dummyHash: elided (plain SQL on users).

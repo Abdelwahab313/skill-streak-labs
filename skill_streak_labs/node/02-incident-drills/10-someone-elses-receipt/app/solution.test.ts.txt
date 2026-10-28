@@ -1,0 +1,26 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from './fixtures.ts';
+
+// Two tenants independently pick the same key (both plugins use the order number).
+test('the same key from different tenants is independent', async (t) => {
+  const s = await startServer();
+  t.after(s.close);
+
+  const a = await s.post('sk_acme', 'order-1001', '{"amount_cents":5000,"currency":"USD"}');
+  const b = await s.post('sk_globex', 'order-1001', '{"amount_cents":1200,"currency":"EUR"}');
+
+  assert.equal(b.replayed, false, `globex got a replay of acme's response: ${a.text}`);
+  assert.equal(b.json.tenant_id, 'tn_globex', `globex received charge ${String(b.json.id)} for ${String(b.json.tenant_id)}`);
+  assert.equal(b.json.amount_cents, 1200);
+  assert.equal(s.api.count('tn_globex'), 1);
+});
+
+// Same tenant, same key, different body: a client bug that must not be silently replayed.
+test('the same key with a different body is rejected', async (t) => {
+  const s = await startServer();
+  t.after(s.close);
+  await s.post('sk_acme', 'order-1002', '{"amount_cents":5000,"currency":"USD"}');
+  const r = await s.post('sk_acme', 'order-1002', '{"amount_cents":9000,"currency":"USD"}');
+  assert.equal(r.status, 422);
+});

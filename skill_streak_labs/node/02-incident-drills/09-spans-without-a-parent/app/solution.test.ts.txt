@@ -1,0 +1,21 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newFixture } from './fixtures.ts';
+
+test('background spans stay in the request trace', async (t) => {
+  const f = newFixture();
+  t.after(() => f.bg.close());
+
+  await f.svc.createOrder({ id: 'ord_9', customerEmail: 'c@x.io', totalCents: 900 });
+  await f.bg.idle();
+
+  const root = f.tracer.byName('orders.create');
+  assert.ok(root, 'request span missing');
+  for (const name of ['email.send', 'audit.write']) {
+    const s = f.tracer.byName(name);
+    assert.ok(s, `${name}: span missing`);
+    assert.equal(s.traceId, root.traceId, `${name}: trace ${s.traceId}, want request trace ${root.traceId}`);
+    assert.equal(s.parentId, root.spanId, `${name}: parent ${s.parentId}, want ${root.spanId}`);
+  }
+  assert.deepEqual(f.mailer.sent, ['c@x.io']);
+});

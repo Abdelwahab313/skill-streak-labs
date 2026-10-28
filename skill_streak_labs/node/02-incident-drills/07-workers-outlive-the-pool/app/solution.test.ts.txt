@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { JobQueue, JobService, Pool } from './pool.ts';
+import { TestScheduler } from './fixtures.ts';
+
+test('stop releases every worker timer', async (t) => {
+  const sched = new TestScheduler();
+  t.after(() => sched.dispose());
+  const p = new Pool(8, new JobQueue(), { pollMs: 2, scheduler: sched });
+  p.start();
+  assert.equal(sched.live.size, 8);
+  await p.stop();
+  assert.equal(sched.live.size, 0, `${sched.live.size} worker timers still live after stop()`);
+});
+
+test('reloads do not accumulate workers', async (t) => {
+  const sched = new TestScheduler();
+  t.after(() => sched.dispose());
+  const s = new JobService({ workers: 4, pollMs: 2 }, { scheduler: sched });
+  for (let i = 0; i < 20; i++) await s.reload({ workers: 4, pollMs: 2 });
+  assert.equal(sched.live.size, 4, `${sched.live.size} worker timers live after 20 reloads`);
+  await s.shutdown();
+});
+
+test('a stopped pool does not take jobs off the shared queue', async (t) => {
+  const sched = new TestScheduler();
+  t.after(() => sched.dispose());
+  const queue = new JobQueue();
+  const failures: string[] = [];
+  const p = new Pool(2, queue, { pollMs: 2, scheduler: sched, onError: (job) => failures.push(job.name) });
+  p.start();
+  await p.stop();
+
+  queue.push({ name: 'send_receipt', run: async (signal) => signal.throwIfAborted() });
+  await sleep(30);
+
+  assert.equal(queue.length, 1, 'job was consumed by a stopped pool');
+  assert.deepEqual(failures, []);
+});

@@ -1,0 +1,34 @@
+package app
+
+import "testing"
+
+// Walk every page the API advertises and check the union is exact.
+func TestListOrders_WalkAllPagesNoDuplicates(t *testing.T) {
+	for _, tc := range []struct{ total, size int }{{25, 10}, {10, 10}, {11, 10}, {3, 1}} {
+		s := NewStore()
+		seed(t, s, "cus_1", tc.total)
+		svc := NewService(s)
+
+		seen := map[string]int{}
+		page := 1
+		for guard := 0; guard < 100; guard++ {
+			p := svc.ListOrders("cus_1", page, tc.size)
+			if len(p.Items) > tc.size {
+				t.Errorf("total=%d size=%d page=%d: %d items exceeds page size", tc.total, tc.size, page, len(p.Items))
+			}
+			for _, o := range p.Items {
+				seen[o.ID]++
+				if seen[o.ID] > 1 {
+					t.Errorf("total=%d size=%d: %s returned again on page %d", tc.total, tc.size, o.ID, page)
+				}
+			}
+			if p.NextPage == nil {
+				break
+			}
+			page = *p.NextPage
+		}
+		if len(seen) != tc.total {
+			t.Errorf("total=%d size=%d: saw %d distinct orders", tc.total, tc.size, len(seen))
+		}
+	}
+}

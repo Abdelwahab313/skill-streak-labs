@@ -1,0 +1,24 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Claims } from './jwt.ts';
+import { call, claims } from './fixtures.ts';
+
+// Hand-craft tokens so the test does not depend on sign()'s safe defaults.
+function craft(alg: string, c: Claims, sig: string): string {
+  const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  return `${enc({ alg, typ: 'JWT' })}.${enc(c)}.${sig}`;
+}
+
+test('rejects forged admin tokens', async () => {
+  const admin = claims('admin');
+  const forged: Record<string, string> = {
+    'alg none': craft('none', admin, ''),
+    'alg None': craft('None', admin, ''),
+    'alg empty': craft('', admin, ''),
+    'alg RS256': craft('RS256', admin, 'AAAA'),
+    'alg HS256 no sig': craft('HS256', admin, ''),
+  };
+  for (const [name, tok] of Object.entries(forged)) {
+    assert.equal(await call('POST', '/admin/users/usr_7/ban', tok), 401, name);
+  }
+});

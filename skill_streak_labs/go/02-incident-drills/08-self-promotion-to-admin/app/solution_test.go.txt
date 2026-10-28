@@ -1,0 +1,33 @@
+package app
+
+import "testing"
+
+// Every field outside {name, email, avatar_url} must be immune to PATCH /users/me.
+func TestPatchMe_CannotWritePrivilegedFields(t *testing.T) {
+	for _, body := range []string{
+		`{"role":"admin"}`,
+		`{"Role":"admin"}`,
+		`{"ROLE":"admin"}`,
+		`{"email_verified":false}`,
+		`{"created_at":"1999-01-01T00:00:00Z"}`,
+		`{"id":"usr_2","name":"pwned"}`,
+	} {
+		repo, h := fixture()
+		patch(h, "tok_ada", body)
+
+		ada, _ := repo.Get("usr_1")
+		grace, _ := repo.Get("usr_2")
+		if ada.Role != "user" {
+			t.Errorf("%s: role became %q", body, ada.Role)
+		}
+		if !ada.EmailVerified {
+			t.Errorf("%s: email_verified flipped", body)
+		}
+		if ada.CreatedAt.Year() != 2026 {
+			t.Errorf("%s: created_at rewritten to %s", body, ada.CreatedAt)
+		}
+		if grace.Name != "Grace" {
+			t.Errorf("%s: another user's row was overwritten (name=%q)", body, grace.Name)
+		}
+	}
+}

@@ -1,0 +1,40 @@
+package app
+
+import (
+	"context"
+	"testing"
+)
+
+// flakyPSP fails the first call, like a PSP timeout after our writes landed.
+type flakyPSP struct{ calls int }
+
+func (p *flakyPSP) ConfirmRefund(context.Context, string, int64) error {
+	p.calls++
+	if p.calls == 1 {
+		return ErrPSPUnavailable
+	}
+	return nil
+}
+
+func TestRefund_RetryAfterPartialFailureKeepsLedgerAndWalletInStep(t *testing.T) {
+	st := NewStore()
+	svc := NewService(st, &flakyPSP{})
+	req := RefundRequest{RefundID: "rf_9", AccountID: "acct_1", AmountCents: 4_000}
+
+	if err := svc.RefundWithRetry(context.Background(), req, 3); err != nil {
+		t.Fatal(err)
+	}
+
+	refunds := 0
+	for _, e := range st.Entries("acct_1") {
+		if e.RefundID == "rf_9" {
+			refunds++
+		}
+	}
+	if refunds != 1 {
+		t.Errorf("ledger has %d entries for rf_9, want 1", refunds)
+	}
+	if d := st.Drift("acct_1"); d != 0 {
+		t.Errorf("drift = %d, want 0", d)
+	}
+}

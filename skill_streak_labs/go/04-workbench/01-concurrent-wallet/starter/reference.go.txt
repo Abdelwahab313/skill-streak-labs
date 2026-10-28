@@ -1,0 +1,222 @@
+package wallet
+
+import (
+	"errors"
+	"math"
+	"math/bits"
+	"sync"
+)
+
+type Currency string
+
+const (
+	USD Currency = "USD"
+	EUR Currency = "EUR"
+	GBP Currency = "GBP"
+)
+
+// Money is an amount in minor units (cents) of one currency.
+type Money struct {
+	Amount   int64
+	Currency Currency
+}
+
+var (
+	ErrInvalidAmount     = errors.New("wallet: amount must be positive")
+	ErrInvalidCurrency   = errors.New("wallet: currency must be set")
+	ErrInsufficientFunds = errors.New("wallet: insufficient funds")
+	ErrWalletNotFound    = errors.New("wallet: not found")
+	ErrWalletExists      = errors.New("wallet: already exists")
+	ErrSameWallet        = errors.New("wallet: source and destination are the same")
+	ErrUnknownRate       = errors.New("wallet: no exchange rate")
+)
+
+type account struct {
+	mu  sync.Mutex
+	id  string
+	bal map[Currency]int64
+}
+
+type rate struct{ num, den int64 }
+
+type Service struct {
+	mu       sync.RWMutex
+	accounts map[string]*account
+	ratesMu  sync.RWMutex
+	rates    map[[2]Currency]rate
+}
+
+func New() *Service {
+	return &Service{accounts: map[string]*account{}, rates: map[[2]Currency]rate{}}
+}
+
+// Stage 1
+
+func (s *Service) Create(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.accounts[id]; ok {
+		return ErrWalletExists
+	}
+	s.accounts[id] = &account{id: id, bal: map[Currency]int64{}}
+	return nil
+}
+
+func (s *Service) Deposit(id string, amount int64) error {
+	return s.DepositIn(id, Money{amount, USD})
+}
+
+func (s *Service) Withdraw(id string, amount int64) error {
+	return s.WithdrawIn(id, Money{amount, USD})
+}
+
+func (s *Service) Balance(id string) (int64, error) {
+	return s.BalanceIn(id, USD)
+}
+
+// Stage 2
+
+func (s *Service) Transfer(from, to string, amount int64) error {
+	return s.TransferIn(from, to, Money{amount, USD})
+}
+
+// Stage 4
+
+func (s *Service) DepositIn(id string, m Money) error {
+	if err := validate(m); err != nil {
+		return err
+	}
+	a, err := s.get(id)
+	if err != nil {
+		return err
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.bal[m.Currency] += m.Amount
+	return nil
+}
+
+func (s *Service) WithdrawIn(id string, m Money) error {
+	if err := validate(m); err != nil {
+		return err
+	}
+	a, err := s.get(id)
+	if err != nil {
+		return err
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.bal[m.Currency] < m.Amount {
+		return ErrInsufficientFunds
+	}
+	a.bal[m.Currency] -= m.Amount
+	return nil
+}
+
+func (s *Service) BalanceIn(id string, c Currency) (int64, error) {
+	a, err := s.get(id)
+	if err != nil {
+		return 0, err
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.bal[c], nil
+}
+
+func (s *Service) TransferIn(from, to string, m Money) error {
+	if err := validate(m); err != nil {
+		return err
+	}
+	if from == to {
+		return ErrSameWallet
+	}
+	src, err := s.get(from)
+	if err != nil {
+		return err
+	}
+	dst, err := s.get(to)
+	if err != nil {
+		return err
+	}
+	first, second := src, dst
+	if second.id < first.id {
+		first, second = second, first
+	}
+	first.mu.Lock()
+	defer first.mu.Unlock()
+	second.mu.Lock()
+	defer second.mu.Unlock()
+	if src.bal[m.Currency] < m.Amount {
+		return ErrInsufficientFunds
+	}
+	src.bal[m.Currency] -= m.Amount
+	dst.bal[m.Currency] += m.Amount
+	return nil
+}
+
+func (s *Service) SetRate(from, to Currency, num, den int64) error {
+	if num <= 0 || den <= 0 {
+		return ErrInvalidAmount
+	}
+	if from == "" || to == "" {
+		return ErrInvalidCurrency
+	}
+	s.ratesMu.Lock()
+	defer s.ratesMu.Unlock()
+	s.rates[[2]Currency{from, to}] = rate{num, den}
+	return nil
+}
+
+func (s *Service) Convert(id string, m Money, to Currency) (Money, error) {
+	if err := validate(m); err != nil {
+		return Money{}, err
+	}
+	s.ratesMu.RLock()
+	r, ok := s.rates[[2]Currency{m.Currency, to}]
+	s.ratesMu.RUnlock()
+	if !ok {
+		return Money{}, ErrUnknownRate
+	}
+	// 128-bit product keeps amount*num exact; division floors.
+	hi, lo := bits.Mul64(uint64(m.Amount), uint64(r.num))
+	if hi >= uint64(r.den) {
+		return Money{}, ErrInvalidAmount // quotient would not fit in 64 bits
+	}
+	q, _ := bits.Div64(hi, lo, uint64(r.den))
+	if q == 0 || q > math.MaxInt64 {
+		return Money{}, ErrInvalidAmount
+	}
+	credited := int64(q)
+	a, err := s.get(id)
+	if err != nil {
+		return Money{}, err
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.bal[m.Currency] < m.Amount {
+		return Money{}, ErrInsufficientFunds
+	}
+	a.bal[m.Currency] -= m.Amount
+	a.bal[to] += credited
+	return Money{credited, to}, nil
+}
+
+func (s *Service) get(id string) (*account, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	a, ok := s.accounts[id]
+	if !ok {
+		return nil, ErrWalletNotFound
+	}
+	return a, nil
+}
+
+func validate(m Money) error {
+	if m.Amount <= 0 {
+		return ErrInvalidAmount
+	}
+	if m.Currency == "" {
+		return ErrInvalidCurrency
+	}
+	return nil
+}

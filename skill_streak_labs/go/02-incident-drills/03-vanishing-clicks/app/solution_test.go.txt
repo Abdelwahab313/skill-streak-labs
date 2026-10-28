@@ -1,0 +1,57 @@
+package app
+
+import (
+	"fmt"
+	"sync"
+	"testing"
+)
+
+// Run with: go test -race ./02-incident-drills/03-vanishing-clicks/app/
+// Without -race the buggy version usually dies with "fatal error: concurrent map writes".
+func TestCounter_ConcurrentIncAndFlushConservesClicks(t *testing.T) {
+	const writers, perWriter = 50, 1000
+	sink := NewMemorySink()
+	c := NewCounter(sink)
+
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for w := 0; w < writers; w++ {
+		wg.Add(1)
+		go func(w int) {
+			defer wg.Done()
+			<-start
+			for i := 0; i < perWriter; i++ {
+				c.Inc(fmt.Sprintf("campaign-%d", w%5))
+			}
+		}(w)
+	}
+	stopFlusher := make(chan struct{})
+	flusherDone := make(chan struct{})
+	go func() {
+		defer close(flusherDone)
+		for {
+			select {
+			case <-stopFlusher:
+				return
+			default:
+				_ = c.Flush()
+			}
+		}
+	}()
+
+	close(start)
+	wg.Wait()
+	close(stopFlusher)
+	<-flusherDone
+	if err := c.Flush(); err != nil {
+		t.Fatal(err)
+	}
+
+	var total int64
+	for k := 0; k < 5; k++ {
+		total += sink.Total(fmt.Sprintf("campaign-%d", k))
+	}
+	if total != writers*perWriter {
+		t.Fatalf("stored %d clicks, want %d", total, writers*perWriter)
+	}
+}

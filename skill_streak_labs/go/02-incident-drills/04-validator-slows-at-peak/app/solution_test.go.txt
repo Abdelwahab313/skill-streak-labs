@@ -1,0 +1,26 @@
+package app
+
+import "testing"
+
+// A valid payload should cost a handful of allocations, not a regex compile per field.
+func TestValidate_HotPathAllocationBudget(t *testing.T) {
+	v := NewValidator(DefaultRules)
+	p := validPayload()
+	allocs := testing.AllocsPerRun(200, func() { v.Validate(p) })
+	if allocs > 10 {
+		t.Fatalf("Validate allocates %.0f objects per call, budget is 10", allocs)
+	}
+}
+
+// Compare: go test -bench Validate -cpu 1,4,8 ./02-incident-drills/04-validator-slows-at-peak/app/
+// On the buggy version ns/op does not drop as -cpu rises: every call queues on one mutex.
+func BenchmarkValidateParallel(b *testing.B) {
+	v := NewValidator(DefaultRules)
+	p := validPayload()
+	b.ReportAllocs()
+	b.RunParallel(func(pb *testing.PB) {
+		for pb.Next() {
+			v.Validate(p)
+		}
+	})
+}

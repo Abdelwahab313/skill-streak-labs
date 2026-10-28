@@ -1,0 +1,379 @@
+package payments
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+)
+
+type Status string
+
+const (
+	StatusCreated    Status = "created"
+	StatusAuthorized Status = "authorized"
+	StatusCaptured   Status = "captured"
+	StatusRefunded   Status = "refunded"
+	StatusVoided     Status = "voided"
+	StatusFailed     Status = "failed"
+)
+
+type Payment struct {
+	ID         string
+	MerchantID string
+	Amount     int64 // minor units
+	Currency   string
+	Captured   int64
+	Refunded   int64
+	Status     Status
+	ChargeID   string // PSP charge, set once captured through Charge
+}
+
+// PSP is the external payment processor. Charge returns an error wrapping
+// ErrDeclined for a definitive decline; any other error means the outcome is
+// unknown (the card may or may not have been charged).
+type PSP interface {
+	Charge(ctx context.Context, req PSPCharge) (chargeID string, err error)
+	Lookup(ctx context.Context, merchantID, idempotencyKey string) (chargeID string, found bool, err error)
+}
+
+type PSPCharge struct {
+	MerchantID     string
+	IdempotencyKey string
+	Amount         int64
+	Currency       string
+}
+
+type ChargeRequest struct {
+	MerchantID     string
+	IdempotencyKey string
+	Amount         int64
+	Currency       string
+}
+
+type ChargeResponse struct {
+	PaymentID string
+	ChargeID  string
+	Status    Status
+	Amount    int64
+}
+
+// Event is an outbox row. Seq is a global, strictly increasing commit order.
+type Event struct {
+	ID        string
+	PaymentID string
+	Type      string // payment.authorized | payment.captured | payment.refunded | payment.voided | payment.failed
+	Seq       int64
+}
+
+type Config struct {
+	// CommitHook runs inside every state-change commit, before anything is
+	// applied. A non-nil error aborts the commit: no state change, no event.
+	CommitHook func(p Payment) error
+}
+
+var (
+	ErrInvalidArgument      = errors.New("payments: invalid argument")
+	ErrInvalidAmount        = errors.New("payments: amount must be positive")
+	ErrNotFound             = errors.New("payments: payment not found")
+	ErrInvalidTransition    = errors.New("payments: invalid state transition")
+	ErrRefundExceedsCapture = errors.New("payments: refund exceeds captured amount")
+	ErrIdempotencyMismatch  = errors.New("payments: idempotency key reused with a different request")
+	ErrDeclined             = errors.New("payments: card declined")
+)
+
+type recState int
+
+const (
+	recInProgress recState = iota
+	recDone
+	recUnknown
+)
+
+type record struct {
+	hash      string
+	state     recState
+	paymentID string
+	resp      ChargeResponse
+	err       error
+	done      chan struct{} // closed when the record leaves recInProgress
+}
+
+type outboxRow struct {
+	ev   Event
+	sent bool
+}
+
+type Processor struct {
+	psp PSP
+	cfg Config
+
+	mu       sync.Mutex
+	seq      int64
+	paySeq   int64
+	payments map[string]Payment
+	records  map[[2]string]*record
+	outbox   []*outboxRow
+
+	relayMu sync.Mutex
+}
+
+func New(psp PSP, cfg Config) *Processor {
+	return &Processor{psp: psp, cfg: cfg, payments: map[string]Payment{}, records: map[[2]string]*record{}}
+}
+
+// Stage 1
+
+func (p *Processor) Create(merchantID string, amount int64, currency string) (Payment, error) {
+	if merchantID == "" || currency == "" {
+		return Payment{}, ErrInvalidArgument
+	}
+	if amount <= 0 {
+		return Payment{}, ErrInvalidAmount
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.createLocked(merchantID, amount, currency), nil
+}
+
+func (p *Processor) Get(id string) (Payment, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	pay, ok := p.payments[id]
+	if !ok {
+		return Payment{}, ErrNotFound
+	}
+	return pay, nil
+}
+
+func (p *Processor) Authorize(id string) (Payment, error) {
+	return p.update(id, func(pay Payment) (Payment, []string, error) {
+		if pay.Status != StatusCreated {
+			return pay, nil, ErrInvalidTransition
+		}
+		pay.Status = StatusAuthorized
+		return pay, []string{"payment.authorized"}, nil
+	})
+}
+
+func (p *Processor) Capture(id string) (Payment, error) {
+	return p.update(id, func(pay Payment) (Payment, []string, error) {
+		if pay.Status != StatusAuthorized {
+			return pay, nil, ErrInvalidTransition
+		}
+		pay.Status, pay.Captured = StatusCaptured, pay.Amount
+		return pay, []string{"payment.captured"}, nil
+	})
+}
+
+func (p *Processor) Void(id string) (Payment, error) {
+	return p.update(id, func(pay Payment) (Payment, []string, error) {
+		if pay.Status != StatusAuthorized {
+			return pay, nil, ErrInvalidTransition
+		}
+		pay.Status = StatusVoided
+		return pay, []string{"payment.voided"}, nil
+	})
+}
+
+func (p *Processor) Fail(id string) (Payment, error) {
+	return p.update(id, func(pay Payment) (Payment, []string, error) {
+		if pay.Status != StatusCreated {
+			return pay, nil, ErrInvalidTransition
+		}
+		pay.Status = StatusFailed
+		return pay, []string{"payment.failed"}, nil
+	})
+}
+
+func (p *Processor) Refund(id string, amount int64) (Payment, error) {
+	if amount <= 0 {
+		return Payment{}, ErrInvalidAmount
+	}
+	return p.update(id, func(pay Payment) (Payment, []string, error) {
+		if pay.Status != StatusCaptured {
+			return pay, nil, ErrInvalidTransition
+		}
+		if pay.Refunded+amount > pay.Captured {
+			return pay, nil, ErrRefundExceedsCapture
+		}
+		pay.Refunded += amount
+		if pay.Refunded == pay.Captured {
+			pay.Status = StatusRefunded
+		}
+		return pay, []string{"payment.refunded"}, nil
+	})
+}
+
+// Stage 2 + 3
+
+func (p *Processor) Charge(ctx context.Context, req ChargeRequest) (ChargeResponse, error) {
+	if req.MerchantID == "" || req.IdempotencyKey == "" || req.Currency == "" {
+		return ChargeResponse{}, ErrInvalidArgument
+	}
+	if req.Amount <= 0 {
+		return ChargeResponse{}, ErrInvalidAmount
+	}
+	key := [2]string{req.MerchantID, req.IdempotencyKey}
+	hash := fmt.Sprintf("%d|%s", req.Amount, req.Currency)
+	for {
+		p.mu.Lock()
+		rec, ok := p.records[key]
+		if !ok {
+			pay := p.createLocked(req.MerchantID, req.Amount, req.Currency)
+			rec = &record{hash: hash, state: recInProgress, paymentID: pay.ID, done: make(chan struct{})}
+			p.records[key] = rec
+			p.mu.Unlock()
+			return p.execute(ctx, rec, req, false)
+		}
+		if rec.hash != hash {
+			p.mu.Unlock()
+			return ChargeResponse{}, ErrIdempotencyMismatch
+		}
+		switch rec.state {
+		case recDone:
+			resp, err := rec.resp, rec.err
+			p.mu.Unlock()
+			return resp, err
+		case recUnknown:
+			rec.state, rec.done = recInProgress, make(chan struct{})
+			p.mu.Unlock()
+			return p.execute(ctx, rec, req, true)
+		}
+		wait := rec.done
+		p.mu.Unlock()
+		select {
+		case <-wait:
+		case <-ctx.Done():
+			return ChargeResponse{}, ctx.Err()
+		}
+	}
+}
+
+func (p *Processor) execute(ctx context.Context, rec *record, req ChargeRequest, lookupFirst bool) (ChargeResponse, error) {
+	var chargeID string
+	if lookupFirst {
+		id, found, err := p.psp.Lookup(ctx, req.MerchantID, req.IdempotencyKey)
+		if err != nil {
+			return p.finishUnknown(rec, err)
+		}
+		if found {
+			chargeID = id
+		}
+	}
+	if chargeID == "" {
+		id, err := p.psp.Charge(ctx, PSPCharge(req))
+		if errors.Is(err, ErrDeclined) {
+			if _, cerr := p.Fail(rec.paymentID); cerr != nil {
+				return p.finishUnknown(rec, cerr)
+			}
+			return p.finishDone(rec, ChargeResponse{PaymentID: rec.paymentID, Status: StatusFailed, Amount: req.Amount}, err)
+		}
+		if err != nil {
+			return p.finishUnknown(rec, err)
+		}
+		chargeID = id
+	}
+	_, err := p.update(rec.paymentID, func(pay Payment) (Payment, []string, error) {
+		pay.Status, pay.Captured, pay.ChargeID = StatusCaptured, pay.Amount, chargeID
+		return pay, []string{"payment.authorized", "payment.captured"}, nil
+	})
+	if err != nil {
+		return p.finishUnknown(rec, err)
+	}
+	return p.finishDone(rec, ChargeResponse{PaymentID: rec.paymentID, ChargeID: chargeID, Status: StatusCaptured, Amount: req.Amount}, nil)
+}
+
+func (p *Processor) finishDone(rec *record, resp ChargeResponse, err error) (ChargeResponse, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	rec.state, rec.resp, rec.err = recDone, resp, err
+	close(rec.done)
+	return resp, err
+}
+
+func (p *Processor) finishUnknown(rec *record, err error) (ChargeResponse, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	rec.state = recUnknown
+	close(rec.done)
+	return ChargeResponse{PaymentID: rec.paymentID}, fmt.Errorf("payments: outcome unknown, retry with the same key: %w", err)
+}
+
+// Stage 4
+
+func (p *Processor) Pending() []Event {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	var out []Event
+	for _, r := range p.outbox {
+		if !r.sent {
+			out = append(out, r.ev)
+		}
+	}
+	return out
+}
+
+func (p *Processor) Relay(ctx context.Context, publish func(Event) error) (int, error) {
+	p.relayMu.Lock()
+	defer p.relayMu.Unlock()
+	n := 0
+	for {
+		if err := ctx.Err(); err != nil {
+			return n, err
+		}
+		p.mu.Lock()
+		var next *outboxRow
+		for _, r := range p.outbox {
+			if !r.sent {
+				next = r
+				break
+			}
+		}
+		p.mu.Unlock()
+		if next == nil {
+			return n, nil
+		}
+		if err := publish(next.ev); err != nil {
+			return n, err
+		}
+		p.mu.Lock()
+		next.sent = true
+		p.mu.Unlock()
+		n++
+	}
+}
+
+// helpers
+
+func (p *Processor) createLocked(merchantID string, amount int64, currency string) Payment {
+	p.paySeq++
+	pay := Payment{ID: fmt.Sprintf("pay-%d", p.paySeq), MerchantID: merchantID, Amount: amount, Currency: currency, Status: StatusCreated}
+	p.payments[pay.ID] = pay
+	return pay
+}
+
+// update applies fn and commits its result plus events atomically.
+func (p *Processor) update(id string, fn func(Payment) (Payment, []string, error)) (Payment, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	cur, ok := p.payments[id]
+	if !ok {
+		return Payment{}, ErrNotFound
+	}
+	next, events, err := fn(cur)
+	if err != nil {
+		return cur, err
+	}
+	if p.cfg.CommitHook != nil {
+		if err := p.cfg.CommitHook(next); err != nil {
+			return cur, err
+		}
+	}
+	p.payments[id] = next
+	for _, typ := range events {
+		p.seq++
+		p.outbox = append(p.outbox, &outboxRow{ev: Event{ID: fmt.Sprintf("evt-%d", p.seq), PaymentID: id, Type: typ, Seq: p.seq}})
+	}
+	return next, nil
+}

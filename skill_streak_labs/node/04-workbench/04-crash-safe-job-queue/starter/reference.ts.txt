@@ -1,0 +1,187 @@
+// Reference solution. Copy over jobq.ts to run it:
+//   cp starter/reference.ts.txt starter/jobq.ts
+import type { Store } from './store.ts';
+import {
+  type Clock, type Config, InvalidArgumentError, type Job, type Lease, LeaseLostError, NotDeadError,
+  NotFoundError,
+} from './types.ts';
+
+class KeyedMutex {
+  #tails = new Map<string, Promise<void>>();
+
+  async #lock(key: string): Promise<() => void> {
+    const prev = this.#tails.get(key) ?? Promise.resolve();
+    let release!: () => void;
+    const mine = new Promise<void>((r) => { release = r; });
+    const tail = prev.then(() => mine);
+    this.#tails.set(key, tail);
+    await prev;
+    return () => {
+      release();
+      if (this.#tails.get(key) === tail) this.#tails.delete(key);
+    };
+  }
+
+  async with<T>(keys: string[], fn: () => Promise<T>): Promise<T> {
+    const releases: Array<() => void> = [];
+    try {
+      for (const k of [...new Set(keys)].sort()) releases.push(await this.#lock(k));
+      return await fn();
+    } finally {
+      for (const r of releases.reverse()) r();
+    }
+  }
+}
+
+const jobKey = (id: string) => `job:${id}`;
+const idemKey = (k: string) => `idem:${k}`;
+const SEQ = 'meta:seq';
+
+export class JobQueue {
+  #store: Store;
+  #clock: Clock;
+  #leaseMs: number;
+  #baseBackoffMs: number;
+  #maxBackoffMs: number;
+  #maxAttempts: number;
+  #locks = new KeyedMutex();
+
+  private constructor(store: Store, clock: Clock, config: Config) {
+    this.#store = store;
+    this.#clock = clock;
+    this.#leaseMs = config.leaseMs ?? 30_000;
+    this.#baseBackoffMs = config.baseBackoffMs ?? 0;
+    this.#maxBackoffMs = config.maxBackoffMs ?? 0;
+    this.#maxAttempts = config.maxAttempts ?? 0;
+  }
+
+  static async open(store: Store, clock: Clock, config: Config = {}): Promise<JobQueue> {
+    return new JobQueue(store, clock, config);
+  }
+
+  async #nextSeq(): Promise<number> {
+    return this.#locks.with([SEQ], async () => {
+      const seq = ((await this.#store.get<number>(SEQ)) ?? 0) + 1;
+      await this.#store.set(SEQ, seq);
+      return seq;
+    });
+  }
+
+  async enqueue(payload: string, idempotencyKey = ''): Promise<string> {
+    const seq = await this.#nextSeq();
+    const job: Job = {
+      id: `job-${seq}`, payload, state: 'ready', attempts: 0, runAt: this.#clock.now(), owner: '',
+      leaseUntil: 0, token: 0, idempotencyKey, lastError: '', seq,
+    };
+    await this.#store.set(jobKey(job.id), job);
+    return job.id;
+  }
+
+  async get(id: string): Promise<Job> {
+    const j = await this.#store.get<Job>(jobKey(id));
+    if (!j) throw new NotFoundError(id);
+    return j;
+  }
+
+  #claimable(j: Job, now: number): boolean {
+    if (j.state === 'ready') return j.runAt <= now;
+    return j.state === 'in_progress' && j.leaseUntil <= now;
+  }
+
+  // Scan without a lock, then lock each candidate and re-check it: the Node
+  // equivalent of SELECT ... FOR UPDATE SKIP LOCKED. Losers move on.
+  async dequeue(workerId: string): Promise<Lease | null> {
+    if (!workerId) throw new InvalidArgumentError('workerId');
+    const now = this.#clock.now();
+    const candidates = (await this.#store.entries<Job>('job:'))
+      .map(([, j]) => j)
+      .filter((j) => this.#claimable(j, now))
+      .sort((a, b) => a.seq - b.seq);
+    for (const c of candidates) {
+      const lease = await this.#locks.with([jobKey(c.id)], async () => {
+        const j = await this.#store.get<Job>(jobKey(c.id));
+        if (!j || !this.#claimable(j, this.#clock.now())) return null;
+        if (j.state === 'in_progress' && this.#maxAttempts > 0 && j.attempts >= this.#maxAttempts) {
+          j.state = 'dead';
+          j.owner = '';
+          j.lastError = j.lastError || 'lease expired';
+          await this.#store.set(jobKey(j.id), j);
+          return null;
+        }
+        j.state = 'in_progress';
+        j.attempts++;
+        j.token++;
+        j.owner = workerId;
+        j.leaseUntil = this.#clock.now() + this.#leaseMs;
+        await this.#store.set(jobKey(j.id), j);
+        return { jobId: j.id, owner: workerId, token: j.token, payload: j.payload, attempt: j.attempts };
+      });
+      if (lease) return lease;
+    }
+    return null;
+  }
+
+  // Runs fn on the job only if the lease is still the current claim.
+  async #withLease(l: Lease, fn: (j: Job) => void): Promise<void> {
+    await this.#locks.with([jobKey(l.jobId)], async () => {
+      const j = await this.#store.get<Job>(jobKey(l.jobId));
+      if (!j) throw new NotFoundError(l.jobId);
+      if (j.state !== 'in_progress' || j.owner !== l.owner || j.token !== l.token) throw new LeaseLostError(l.jobId);
+      fn(j);
+      await this.#store.set(jobKey(j.id), j);
+    });
+  }
+
+  ack(l: Lease): Promise<void> {
+    return this.#withLease(l, (j) => { j.state = 'done'; j.owner = ''; });
+  }
+
+  fail(l: Lease, reason: string): Promise<void> {
+    return this.#withLease(l, (j) => {
+      j.lastError = reason;
+      j.owner = '';
+      if (this.#maxAttempts > 0 && j.attempts >= this.#maxAttempts) {
+        j.state = 'dead';
+        return;
+      }
+      let d = this.#baseBackoffMs * 2 ** (j.attempts - 1);
+      if (this.#maxBackoffMs > 0) d = Math.min(d, this.#maxBackoffMs);
+      j.state = 'ready';
+      j.runAt = this.#clock.now() + d + Math.random() * d * 0.5;
+    });
+  }
+
+  heartbeat(l: Lease): Promise<void> {
+    return this.#withLease(l, (j) => { j.leaseUntil = this.#clock.now() + this.#leaseMs; });
+  }
+
+  async enqueueWithKey(key: string, payload: string): Promise<{ id: string; created: boolean }> {
+    if (!key) throw new InvalidArgumentError('key');
+    return this.#locks.with([idemKey(key)], async () => {
+      const existing = await this.#store.get<string>(idemKey(key));
+      if (existing) return { id: existing, created: false };
+      const id = await this.enqueue(payload, key);
+      await this.#store.set(idemKey(key), id);
+      return { id, created: true };
+    });
+  }
+
+  async deadLetters(): Promise<Job[]> {
+    return (await this.#store.entries<Job>('job:'))
+      .map(([, j]) => j)
+      .filter((j) => j.state === 'dead')
+      .sort((a, b) => a.seq - b.seq);
+  }
+
+  async requeue(id: string): Promise<void> {
+    await this.#locks.with([jobKey(id)], async () => {
+      const j = await this.#store.get<Job>(jobKey(id));
+      if (!j) throw new NotFoundError(id);
+      if (j.state !== 'dead') throw new NotDeadError(id);
+      j.state = 'ready';
+      j.attempts = 0;
+      j.runAt = this.#clock.now();
+      await this.#store.set(jobKey(id), j);
+    });
+  }
+}

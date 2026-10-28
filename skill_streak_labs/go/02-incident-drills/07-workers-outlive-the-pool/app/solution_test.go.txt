@@ -1,0 +1,46 @@
+package app
+
+import (
+	"context"
+	"runtime"
+	"testing"
+	"time"
+)
+
+// waitForGoroutines polls because exiting goroutines take a moment to be reaped.
+func waitForGoroutines(t *testing.T, max int) {
+	t.Helper()
+	deadline := time.Now().Add(time.Second)
+	for runtime.NumGoroutine() > max {
+		if time.Now().After(deadline) {
+			t.Fatalf("goroutines = %d, want <= %d (leak)", runtime.NumGoroutine(), max)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestPool_StopReleasesAllWorkers(t *testing.T) {
+	base := runtime.NumGoroutine()
+	p := NewPool(8, 16, nil)
+	p.Start(context.Background())
+	for i := 0; i < 50; i++ {
+		_ = p.Submit(context.Background(), func(context.Context) error { return nil })
+	}
+	if err := p.Stop(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	waitForGoroutines(t, base)
+}
+
+func TestService_ReloadDoesNotAccumulateWorkers(t *testing.T) {
+	s := NewService(context.Background(), Config{Workers: 4, Queue: 4})
+	waitForGoroutines(t, runtime.NumGoroutine())
+	steady := runtime.NumGoroutine()
+	for i := 0; i < 20; i++ {
+		if err := s.Reload(Config{Workers: 4, Queue: 4}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	waitForGoroutines(t, steady)
+	_ = s.Shutdown(context.Background())
+}

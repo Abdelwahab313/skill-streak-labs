@@ -1,0 +1,128 @@
+// Reference solution. Copy over notify.ts to run it:
+//   cp starter/reference.ts.txt starter/notify.ts
+import {
+  AbortedError, CancelledError, type Clock, type Config, emptyReport, InvalidArgumentError,
+  InvalidTokenError, type Notification, type Provider, type Report, UnknownTokenError,
+} from './types.ts';
+
+export interface SendOptions {
+  signal?: AbortSignal;
+}
+
+type Outcome = keyof Report | 'none';
+
+export class NotificationService {
+  #provider: Provider;
+  #clock: Clock;
+  #concurrency: number;
+  #maxAttempts: number;
+  #baseBackoffMs: number;
+
+  #owner = new Map<string, string>(); // token -> user
+  #byUser = new Map<string, Set<string>>(); // user -> tokens
+  #optedOut = new Set<string>(); // `${user}\u0000${category}`
+  #cancelled = new Set<string>();
+
+  constructor(provider: Provider, clock: Clock, config: Config = {}) {
+    this.#provider = provider;
+    this.#clock = clock;
+    this.#concurrency = Math.max(1, config.concurrency ?? 1);
+    this.#maxAttempts = Math.max(1, config.maxAttempts ?? 1);
+    this.#baseBackoffMs = config.baseBackoffMs ?? 0;
+  }
+
+  registerDevice(userId: string, token: string): void {
+    if (!userId) throw new InvalidArgumentError('userId');
+    if (!token) throw new InvalidArgumentError('token');
+    const prev = this.#owner.get(token);
+    if (prev === userId) return;
+    if (prev !== undefined) this.#byUser.get(prev)?.delete(token);
+    this.#owner.set(token, userId);
+    let set = this.#byUser.get(userId);
+    if (!set) this.#byUser.set(userId, (set = new Set()));
+    set.add(token);
+  }
+
+  unregisterDevice(token: string): void {
+    const user = this.#owner.get(token);
+    if (user === undefined) throw new UnknownTokenError(token);
+    this.#owner.delete(token);
+    this.#byUser.get(user)?.delete(token);
+  }
+
+  devices(userId: string): string[] {
+    return [...(this.#byUser.get(userId) ?? [])].sort();
+  }
+
+  setPreference(userId: string, category: string, enabled: boolean): void {
+    const k = `${userId}\u0000${category}`;
+    if (enabled) this.#optedOut.delete(k);
+    else this.#optedOut.add(k);
+  }
+
+  cancel(notificationId: string): void {
+    this.#cancelled.add(notificationId);
+  }
+
+  send(n: Notification, opts: SendOptions = {}): Promise<Report> {
+    return this.sendToUsers([n.userId], n, opts);
+  }
+
+  async sendToUsers(userIds: string[], n: Notification, opts: SendOptions = {}): Promise<Report> {
+    if (!n.id) throw new InvalidArgumentError('notification id');
+    // Snapshot the audience once; a Map dedups tokens shared across listed users.
+    const targets = new Map<string, string>();
+    for (const u of userIds) for (const t of this.#byUser.get(u) ?? []) targets.set(t, u);
+    const queue = [...targets];
+
+    const report = emptyReport();
+    const signal = opts.signal ?? new AbortController().signal;
+    let next = 0;
+
+    // A fixed pool of workers pulling from a shared cursor bounds in-flight calls.
+    // Taking the next index is synchronous, so no two workers get the same device.
+    const worker = async () => {
+      while (next < queue.length && !signal.aborted) {
+        const [token, user] = queue[next++]!;
+        const outcome = await this.#deliver(token, user, n, signal);
+        if (outcome !== 'none') report[outcome]++;
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(this.#concurrency, queue.length) }, worker));
+
+    if (signal.aborted) {
+      // Devices never dispatched, or interrupted, still get one outcome each.
+      report.skipped += queue.length - (report.delivered + report.failed + report.skipped + report.expired);
+      throw new AbortedError(report, signal.reason);
+    }
+    if (this.#cancelled.has(n.id)) throw new CancelledError(report);
+    return report;
+  }
+
+  async #deliver(token: string, user: string, n: Notification, signal: AbortSignal): Promise<Outcome> {
+    for (let attempt = 1; ; attempt++) {
+      if (signal.aborted) return 'none';
+      if (this.#cancelled.has(n.id)) return 'skipped';
+      if (n.ttlMs && this.#clock.now() >= n.createdAt + n.ttlMs) return 'expired';
+      if (this.#optedOut.has(`${user}\u0000${n.category}`)) return 'skipped';
+      if (this.#owner.get(token) !== user) return 'skipped'; // moved or unregistered since the snapshot
+      try {
+        await this.#provider.send(token, n, signal);
+        return 'delivered';
+      } catch (err) {
+        if (err instanceof InvalidTokenError) {
+          if (this.#owner.get(token) === user) this.unregisterDevice(token);
+          return 'failed';
+        }
+        if (signal.aborted) return 'none';
+        if (attempt >= this.#maxAttempts) return 'failed';
+        const d = this.#baseBackoffMs * 2 ** (attempt - 1);
+        try {
+          await this.#clock.sleep(d + Math.random() * d * 0.5, signal);
+        } catch {
+          return 'none';
+        }
+      }
+    }
+  }
+}
