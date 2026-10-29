@@ -36,6 +36,7 @@ export type SessionEvent =
   | { type: 'select'; letter: string }
   | { type: 'place'; index: number }
   | { type: 'undo' }
+  | { type: 'unplace'; index: number }
   | { type: 'type'; text: string }
   | { type: 'reveal' }
   | { type: 'checked'; verdict: Verdict; response: string; reviewId: number | null }
@@ -89,6 +90,9 @@ export function reduceSession(state: SessionState, event: SessionEvent, cards: M
     case 'undo':
       if (state.phase !== 'selecting' || r.input !== 'order' || r.placed.length === 0) return state;
       return { ...state, response: { input: 'order', placed: r.placed.slice(0, -1) } };
+    case 'unplace':
+      if (state.phase !== 'selecting' || r.input !== 'order' || !r.placed.includes(event.index)) return state;
+      return { ...state, response: { input: 'order', placed: r.placed.filter((i) => i !== event.index) } };
     case 'type':
       if (state.phase !== 'selecting' || r.input !== 'typed') return state;
       return { ...state, response: { input: 'typed', text: event.text } };
@@ -205,6 +209,8 @@ export interface SessionFlow {
   select(letter: string): void;
   place(index: number): void;
   undo(): void;
+  /** Returns one placed step to the pool (014 FR-035, tap a placed step). */
+  unplace(index: number): void;
   type(text: string): void;
   reveal(): void;
   check(): void;
@@ -317,6 +323,7 @@ export function useSessionFlow({ bundle, session, ports, onDone }: UseSessionFlo
     select: (l) => dispatch({ type: 'select', letter: l }),
     place: (i) => dispatch({ type: 'place', index: i }),
     undo: () => dispatch({ type: 'undo' }),
+    unplace: (i) => dispatch({ type: 'unplace', index: i }),
     type: (text) => dispatch({ type: 'type', text }),
     reveal: () => dispatch({ type: 'reveal' }),
     check,

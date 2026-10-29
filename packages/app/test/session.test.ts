@@ -114,6 +114,13 @@ describe('order card', () => {
     expect(responseOf(s, order)).toBeNull();
   });
 
+  it('unplace returns one placed step to the pool and keeps the others in order (014 FR-035)', () => {
+    let s = run(start(), { type: 'place', index: 1 }, { type: 'place', index: 3 }, { type: 'place', index: 0 });
+    s = run(s, { type: 'unplace', index: 3 });
+    expect(s.response).toEqual({ input: 'order', placed: [1, 0] });
+    expect(run(s, { type: 'unplace', index: 4 })).toBe(s);
+  });
+
   it('undo with nothing placed is a no-op', () => {
     const s = start();
     expect(run(s, { type: 'undo' })).toBe(s);

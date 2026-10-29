@@ -286,7 +286,7 @@ every automated check in place. After this phase, nothing new can drift.
   shows the text. A kit state with the iostat block (199 columns, the
   bank's widest, `linux-L2-04-disk-io-tools-q08`) shows the column count.
   Lint passes.
-- [ ] T024 [P] [US4] `OrderSlots` (FR-035): numbered slots, ghosts, tap to
+- [x] T024 [P] [US4] `OrderSlots` (FR-035): numbered slots, ghosts, tap to
   return, Undo, per-slot marks with `card.shouldBe`, and keys `1`–`9` and
   `Backspace`. Board: § Card · order. **Verify**: `pnpm --filter web test --
   components/order` passes, including the keyboard cases ported from 012's

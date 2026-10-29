@@ -6,7 +6,7 @@ import { useApp } from '../app/context';
 import { Blocks } from '../components/Blocks';
 import { Button } from '../components/Button';
 import { OptionsInput } from '../components/OptionsInput';
-import { OrderInput } from '../components/OrderInput';
+import { OrderSlots } from '../components/OrderSlots';
 import { Reveal } from '../components/Reveal';
 import { RevealInput } from '../components/RevealInput';
 import { TypedInput, blankFill } from '../components/TypedInput';
@@ -63,7 +63,7 @@ export function Session({ bundle, session, onDone }: SessionProps) {
 
   let input;
   if (r.input === 'options') input = <OptionsInput card={card} chosen={r.chosen} checked={checked} onSelect={flow.select} />;
-  else if (r.input === 'order') input = <OrderInput card={card} order={flow.order} placed={r.placed} checked={checked} onPlace={flow.place} onUndo={flow.undo} />;
+  else if (r.input === 'order') input = <OrderSlots card={card} order={flow.order} placed={r.placed} checked={checked} onPlace={flow.place} onUnplace={flow.unplace} onUndo={flow.undo} />;
   else if (r.input === 'typed') input = <TypedInput text={r.text} checked={checked} verdict={state.answered?.verdict} onType={flow.type} onSubmit={flow.check} />;
   else input = <RevealInput card={card} revealed={r.revealed} checked={checked} onReveal={flow.reveal} onSelfGrade={flow.selfGrade} />;
   const blank = r.input === 'typed' ? blankFill(r.text, checked, state.answered?.verdict) : undefined;
