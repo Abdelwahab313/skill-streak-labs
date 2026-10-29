@@ -9,7 +9,8 @@ Rationale: two schedulers drift.
 
 ### II. Thin Go API
 The API is Go stdlib + `pgx` + `sqlc` on Postgres, limited to auth, review-log sync, the
-authoritative streak and timezone, push scheduling and payer-signal capture. No ORM, no
+authoritative streak and timezone, push scheduling, payer-signal capture and problem-report
+capture (014 spec decision 8). No ORM, no
 framework, no service layer that only forwards calls.
 
 ### III. Content is versioned data
@@ -44,4 +45,4 @@ This constitution defers to `CLAUDE.md` where they overlap. Amendments need user
 approval and a version bump (MAJOR: principle removed or redefined; MINOR: principle
 added; PATCH: wording).
 
-**Version**: 2.0.0 | **Ratified**: 2026-09-27 | **Last Amended**: 2026-09-29
+**Version**: 2.0.1 | **Ratified**: 2026-09-27 | **Last Amended**: 2026-10-29

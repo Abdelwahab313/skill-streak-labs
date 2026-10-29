@@ -449,7 +449,7 @@ every automated check in place. After this phase, nothing new can drift.
 
 ### Lane A (API)
 
-- [ ] T040 [P] [US6] Contract and governance:
+- [x] T040 [P] [US6] Contract and governance:
   - Copy [contracts/problem-api.md](./contracts/problem-api.md)'s route and
     the `last_day` field into `specs/1-mvp/003-api-sync/contracts/api.md`.
   - Amend `.specify/memory/constitution.md` principle II with "and

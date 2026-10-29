@@ -49,12 +49,14 @@ Response 200:
 ```json
 {
   "learner_id": "<uuid>",
-  "summary": { "days_done": 12, "active_tracks": ["go", "kubernetes"] }
+  "summary": { "days_done": 12, "active_tracks": ["go", "kubernetes"], "last_day": "2026-10-28" }
 }
 ```
 
-`days_done` counts distinct `local_day` with a done `daily_session`. The app
-uses the summary for the FR-012 choice.
+`days_done` counts distinct `local_day` with a done `daily_session`.
+`last_day` is the `YYYY-MM-DD` learner day of the learner's latest review, or
+`null` when they have none (014 FR-051). The app uses the summary for the
+FR-012 choice.
 
 ## `POST /v1/sync`
 
@@ -146,3 +148,12 @@ No auth. 200 when the pool can `SELECT 1`.
 No auth, no version check: the web client's content routes and the CORS
 preflight (`WEB_ORIGIN`), specified in
 [012 contracts/content-api.md](../../012-web-client/contracts/content-api.md).
+
+## `POST /v1/report`
+
+Optional auth (a missing, invalid or expired token stores the report as
+anonymous), no version check. A learner reports a problem with a card; the
+API stores a `problem_report` row, then emails the owner. Request, rules,
+responses (202, 400, 413, 415, 422 `unknown_card`, 429 `rate_limited` after
+10 per client key per hour) and side effects are specified in
+[014 contracts/problem-api.md](../../014-redesign/contracts/problem-api.md).
