@@ -13,7 +13,7 @@ export default defineConfig({
     command: 'vite build && vite preview --port 4173 --strictPort',
     url: 'http://localhost:4173',
     reuseExistingServer: true,
-    env: { VITE_E2E: '1' },
+    env: { VITE_E2E: '1', VITE_KIT: '1' },
     timeout: 120_000,
   },
 });

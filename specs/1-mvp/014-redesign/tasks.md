@@ -221,9 +221,9 @@ every automated check in place. After this phase, nothing new can drift.
 
 ### Lane D (components and kit)
 
-- [ ] T020 [US2] `/kit` scaffold (FR-021, author decision 8):
-  - Add the conditional lazy route in `src/app/router.tsx`, coordinated
-    with lane E. This is the one line D adds there.
+- [x] T020 [US2] `/kit` scaffold (FR-021, author decision 8):
+  - Mount the kit from `src/main.tsx` before boot, behind
+    `import.meta.env.VITE_KIT === '1'` (plan.md "`/kit`").
   - Write `src/kit/route.tsx` with `KIT_MARKER`, Dark/Light frames and
     `?w=360`, and the `import.meta.glob` registry.
   - Write `apps/web/scripts/assert-no-kit.mjs`. `build` =

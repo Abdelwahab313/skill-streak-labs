@@ -110,6 +110,7 @@
   --size-option-min: 56px;
   --size-input: 54px;
   --size-week-cell: 40px;
+  --size-edge-strong: 2px;
   --radius-mark: 4px;
   --radius-badge: 7px;
   --radius-cell: 10px;
@@ -177,7 +178,7 @@
   --motion-spinner-ease: var(--ease-linear);
 }
 
-:root[data-appearance="dark"] {
+[data-appearance="dark"] {
   color-scheme: dark;
   --color-canvas: #111213;
   --color-surface: #1A1B1D;
@@ -203,7 +204,7 @@
   --color-focus: #D3EC3A;
 }
 
-:root[data-appearance="light"] {
+[data-appearance="light"] {
   color-scheme: light;
   --color-canvas: #E4E4DF;
   --color-surface: #F0F0EC;
@@ -230,7 +231,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root[data-appearance="system"] {
+  [data-appearance="system"] {
     color-scheme: dark;
     --color-canvas: #111213;
     --color-surface: #1A1B1D;
@@ -258,7 +259,7 @@
 }
 
 @media (prefers-color-scheme: light) {
-  :root[data-appearance="system"] {
+  [data-appearance="system"] {
     color-scheme: light;
     --color-canvas: #E4E4DF;
     --color-surface: #F0F0EC;

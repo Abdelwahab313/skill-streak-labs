@@ -1,0 +1,60 @@
+/* /kit layout only (014 FR-021). Two columns, one per appearance; `?w=360` makes each a phone-wide
+   frame (gutter-phone × 18 = 360). */
+.kit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  min-height: 100vh;
+}
+
+.kit[data-width='phone'] {
+  grid-template-columns: repeat(2, calc(var(--gutter-phone) * 18));
+}
+
+.kit-frame,
+.kit-screen {
+  min-height: 100vh;
+  min-width: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+.kit-frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-7) var(--space-6);
+}
+
+.kit[data-width='phone'] .kit-frame {
+  padding: var(--space-6) var(--gutter-phone);
+}
+
+.kit-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.kit-name,
+.kit-caption {
+  color: var(--color-ink-3);
+}
+
+.kit-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.kit-state {
+  display: flex;
+  flex: 1 1 calc(var(--column-form) / 2);
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.kit[data-width='phone'] .kit-state {
+  flex-basis: 100%;
+}

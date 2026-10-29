@@ -172,9 +172,11 @@ three cases with new expectations. Output order:
    `--column-checked-aside`, `--column-form`; `--size-*`; `--radius-*`;
    `--ease-*`; `--motion-<name>` (duration), `--motion-<name>-delay`,
    `--motion-<name>-ease`.
-2. `:root[data-appearance="dark"]` and `:root[data-appearance="light"]` —
-   `--color-*` for each appearance, plus `color-scheme: dark|light`.
-3. `@media (prefers-color-scheme: dark) { :root[data-appearance="system"] {…dark…} }`
+2. `[data-appearance="dark"]` and `[data-appearance="light"]` — `--color-*`
+   for each appearance, plus `color-scheme: dark|light`. The selectors match
+   any element, not only `<html>`, so a `/kit` frame can carry its own
+   appearance.
+3. `@media (prefers-color-scheme: dark) { [data-appearance="system"] {…dark…} }`
    and the same for light.
 4. `@media (min-width: 900px) { :root { --type-<role>-size/line: <web> } }`
    for roles with `web`.
@@ -291,17 +293,20 @@ An unfilled `{name}` in rendered text fails any DOM test:
 
 **`/kit`** (FR-020, FR-021, author decision 8):
 
-- `apps/web/src/app/router.tsx` adds
-  `...(import.meta.env.VITE_KIT === '1' ? [{ path: '/kit/*', lazy: () => import('../kit/route') }] : [])`.
-  Vite replaces `import.meta.env.VITE_KIT` with a literal at build time, and
-  Rollup drops the dead branch and its dynamic import, so no kit chunk is
-  emitted. Without the route, `/kit` hits the `*` route, which redirects to
-  `/`.
-- `apps/web/src/kit/route.tsx` renders `/kit` (components) and
-  `/kit/screen/:screen/:state` (screen states). `?w=360` gives a 360-wide
-  frame with `--gutter-phone`. Without it there are two 1280-wide columns,
-  Dark and Light, each a frame with its own `data-appearance`.
-  `src/kit/route.tsx` exports `KIT_MARKER = 'ss-kit-7f3a'`.
+- `apps/web/src/main.tsx` mounts the kit before boot:
+  `if (import.meta.env.VITE_KIT === '1' && location.pathname.startsWith('/kit')) (await import('./kit/route')).mountKit(root)`.
+  The kit needs no storage, content or account, so it never waits on boot
+  or the API. Vite replaces `import.meta.env.VITE_KIT` with a literal at
+  build time, and Rollup drops the dead branch and its dynamic import, so no
+  kit chunk is emitted. Without `VITE_KIT`, `/kit` boots the app and hits
+  the router's `*` route, which redirects to `/`.
+- `apps/web/src/kit/route.tsx` (`mountKit`, its own browser router) renders
+  `/kit` (components) and `/kit/screen/:screen/:state` (screen states, with
+  `?appearance=dark|light|system`). `/kit` is two columns, Dark and Light,
+  each a frame with its own `data-appearance`, each half the viewport;
+  `?w=360` makes each column 360 wide with `--gutter-phone`.
+  `src/kit/route.tsx` exports `KIT_MARKER = 'ss-kit-7f3a'`. The entry type
+  is in `src/kit/types.ts`.
 - Entries live one per file, `src/kit/entries/<Component>.kit.tsx`, each
   exporting `{ name, states: [{ label, render }] }`. They are collected with
   `import.meta.glob('./entries/*.kit.tsx', { eager: true })`, so parallel
@@ -660,7 +665,7 @@ None. Checked against the ADR bar:
 | The work-email step is routed right after sign-in on the web | Verified: `apps/web/src/app/signIn.ts:18`, `apps/web/src/app/router.tsx:53-57`, 2026-10-29 |
 | `content.question` holds `title` and `doc`; `track` comes through `content.lesson` | Verified: `api/db/migrations/00002_content.sql:27-29,45-71`, 2026-10-29 |
 | The stem is `question.doc -> 'stem'`, a Blocks array (`p`, `ul`, `code`, `table`) | Verified: `content/SCHEMA.md:141` ("stem: Blocks") and `:150-152`; on `ss-pg` `SELECT jsonb_typeof(doc->'stem'), count(*) FROM content.question GROUP BY 1` gives `array` for all 5,616 rows, 2026-10-29 |
-| Vite replaces `import.meta.env.VITE_*` statically and Rollup drops the dead dynamic import | Assumed; T020's `assert-no-kit.mjs` run is the measurement |
+| Vite replaces `import.meta.env.VITE_*` statically and Rollup drops the dead dynamic import | Verified 2026-10-30 (T020): `pnpm --filter web build` prints `kit absent: 0 files`; `VITE_KIT=1 vite build` then `node scripts/assert-no-kit.mjs` prints `kit absent: 1 files` (`assets/route-*.js`) and exits 1 |
 | The repeated hour on fall-back days ends before 04:00 in every zone in the fixture, so `localDay` is monotonic there | Assumed for the six fixture zones; T030's hand table is the check |
 | A CLS of at most 0.01 is reachable on every screen state | Assumed (spec Claims); T061's first run measures it |
 | Any SMTP provider the owner picks offers STARTTLS on 587 with PLAIN auth | Assumed; T001 (owner) confirms with the chosen provider |

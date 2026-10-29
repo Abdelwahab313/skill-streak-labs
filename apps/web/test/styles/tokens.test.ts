@@ -33,10 +33,10 @@ describe('tokens.css', () => {
       Object.keys(t.motion.duration).length * 3;
     const colours = Object.keys(t.color.dark).length;
     expect(css.match(/^ {2}--/gm)?.length).toBe(shared + 2 * colours);
-    expect(css).toContain(':root[data-appearance="dark"] {\n  color-scheme: dark;');
-    expect(css).toContain(':root[data-appearance="light"] {\n  color-scheme: light;');
-    expect(css).toContain('@media (prefers-color-scheme: dark) {\n  :root[data-appearance="system"] {');
-    expect(css).toContain('@media (prefers-color-scheme: light) {\n  :root[data-appearance="system"] {');
+    expect(css).toContain('\n[data-appearance="dark"] {\n  color-scheme: dark;');
+    expect(css).toContain('\n[data-appearance="light"] {\n  color-scheme: light;');
+    expect(css).toContain('@media (prefers-color-scheme: dark) {\n  [data-appearance="system"] {');
+    expect(css).toContain('@media (prefers-color-scheme: light) {\n  [data-appearance="system"] {');
     expect(css).toContain(`@media (min-width: ${t.layout.breakpoint}px) {`);
     expect(css).toContain('@media (prefers-reduced-motion: reduce) {');
     expect(css).toContain(`--color-focus: ${t.color.dark.focus};`);

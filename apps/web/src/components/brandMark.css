@@ -1,0 +1,25 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink);
+}
+
+.brand-glyph {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  padding: var(--space-1);
+  border: 1px solid var(--color-highlighter-edge);
+  border-radius: var(--radius-mark);
+  background: var(--color-highlighter);
+  stroke: var(--color-on-highlighter);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.brand-word {
+  font: var(--type-brand-weight) var(--type-brand-size) / var(--type-brand-line) var(--type-brand-font);
+  letter-spacing: var(--type-brand-tracking);
+}

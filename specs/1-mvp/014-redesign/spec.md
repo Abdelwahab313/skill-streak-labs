@@ -256,7 +256,8 @@ without walking 40 screen states.
 **Independent Test**: start the dev server with `VITE_KIT=1`, open `/kit`,
 and confirm each component listed in FR-020 appears once per state per
 appearance per width. Build without `VITE_KIT` and confirm `/kit` redirects
-to `/`, and that `grep -r "kit" dist/assets` finds no kit module.
+to `/`, and that `node scripts/assert-no-kit.mjs` finds the kit marker in
+no file under `dist/`.
 
 **Acceptance Scenarios**:
 
