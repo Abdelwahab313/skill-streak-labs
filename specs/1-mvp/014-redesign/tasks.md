@@ -140,7 +140,7 @@ every automated check in place. After this phase, nothing new can drift.
   (expected 4.52, dark `on-disabled`); temporarily setting light
   `on-disabled` back to `#5F6166` makes it fail with that pair named
   (revert).
-- [ ] T014 [P] [US1] Fonts (FR-008, author decision 7): in `apps/web`, replace
+- [x] T014 [P] [US1] Fonts (FR-008, author decision 7): in `apps/web`, replace
   `@fontsource/inter` and `@fontsource/jetbrains-mono` with
   `@fontsource/schibsted-grotesk@5.3.0` and `@fontsource/ibm-plex-mono@5.3.0`
   (install rule above). `src/styles/fonts.css` imports Schibsted Grotesk
@@ -148,6 +148,9 @@ every automated check in place. After this phase, nothing new can drift.
   passes; `ls apps/web/dist/assets | grep -c woff2` > 0; in the shared
   Chromium, loading `vite preview` makes no request to any origin other than
   the app's and the API's (Network log), recorded here.
+  Recorded 2026-10-29: `vite preview` on :4179 in the shared Chromium made
+  13 requests to `http://localhost:4179` and 1 to the API
+  `http://localhost:8090`, none elsewhere; 25 woff2 files in `dist/assets`.
 - [ ] T015 [US1] Appearance before first paint (FR-004, FR-005 storage,
   author decision 3). Test first: `apps/web/test/app/appearance.test.ts`
   covers `readAppearance` defaults to `system`, `setAppearance` writes `kv`,

@@ -15,8 +15,8 @@
     "deploy": "wrangler pages deploy dist --project-name skillstreak-web"
   },
   "dependencies": {
-    "@fontsource/inter": "5.3.0",
-    "@fontsource/jetbrains-mono": "5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/schibsted-grotesk": "5.3.0",
     "@supabase/supabase-js": "2.117.2",
     "app": "workspace:*",
     "core": "workspace:*",
