@@ -110,7 +110,7 @@ every automated check in place. After this phase, nothing new can drift.
   --noEmit`, `pnpm --filter app test` and `pnpm --filter web test` all pass
   with no test expectation edited; `git diff --stat` shows only renames and
   path lines.
-- [ ] T011 [US1] Write `docs/design/tokens.json` and
+- [x] T011 [US1] Write `docs/design/tokens.json` and
   `docs/design/tokens.schema.json` in the plan.md shape (FR-001, FR-002):
   - values from `mockups/redesign-2026-10/tokens.json`
   - light `on-disabled` `#55575C`, and `focus` = `highlighter-edge` in both

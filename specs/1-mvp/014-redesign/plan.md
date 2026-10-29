@@ -149,7 +149,9 @@ The differences from the delivery, each from spec.md:
   | 18 | **`brand`** 18 / 1.0 / 800, tracking −0.02em (wordmark) |
   | 22 | **`summary`** 22 / 1.2 / 700 (Today's count line, Profile's streak line) |
 
-  Code blanks use `code` and inherit the well's size.
+  Code blanks use `code` and inherit the well's size. The delivery's
+  `code.wide` (11.5, the Open wide reader) becomes the role `code-wide`, and
+  `explain.measure` (64ch) stays on its role as `measure`.
 
 `tokens.schema.json` rejects unknown keys at every level
 (`additionalProperties: false`), requires `color.dark` and `color.light` to

@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SkillStreak design tokens (Marked by hand)",
+  "description": "Shape of docs/design/tokens.json. scripts/design-tokens-to-css.mjs validates against this file and adds two checks JSON Schema cannot express: color.dark and color.light have identical key sets, and every type role's weight is listed in font.<font>.weights.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "color", "font", "type", "space", "layout", "size", "radius", "motion"],
+  "properties": {
+    "version": { "const": 2 },
+    "color": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dark", "light"],
+      "properties": {
+        "dark": { "$ref": "#/$defs/palette" },
+        "light": { "$ref": "#/$defs/palette" }
+      }
+    },
+    "font": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sans", "mono"],
+      "properties": {
+        "sans": { "$ref": "#/$defs/font" },
+        "mono": { "$ref": "#/$defs/font" }
+      }
+    },
+    "type": {
+      "type": "object",
+      "minProperties": 1,
+      "patternProperties": { "^[a-z][a-z0-9-]*$": { "$ref": "#/$defs/role" } },
+      "additionalProperties": false
+    },
+    "space": {
+      "type": "object",
+      "patternProperties": { "^([1-9]|10)$": { "type": "integer", "minimum": 0 } },
+      "additionalProperties": false,
+      "required": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gutter-phone", "column-card", "column-checked", "column-form", "breakpoint"],
+      "properties": {
+        "gutter-phone": { "type": "integer", "minimum": 0 },
+        "column-card": { "type": "integer", "minimum": 0 },
+        "column-checked": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
+        "column-form": { "type": "integer", "minimum": 0 },
+        "breakpoint": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "size": {
+      "type": "object",
+      "patternProperties": { "^[a-z][a-z0-9-]*$": { "type": "integer", "minimum": 0 } },
+      "additionalProperties": false
+    },
+    "radius": {
+      "type": "object",
+      "patternProperties": {
+        "^[a-z][a-z0-9-]*$": {
+          "anyOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "string", "pattern": "^\\d+px( \\d+px){3}$" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "motion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["easing", "duration", "rules"],
+      "properties": {
+        "easing": {
+          "type": "object",
+          "patternProperties": {
+            "^[a-z][a-z0-9-]*$": { "type": "string", "pattern": "^(linear|cubic-bezier\\(-?[0-9.]+, -?[0-9.]+, -?[0-9.]+, -?[0-9.]+\\))$" }
+          },
+          "additionalProperties": false,
+          "required": ["out", "in", "in-out", "linear"]
+        },
+        "duration": {
+          "type": "object",
+          "patternProperties": { "^[a-z][a-z0-9-]*$": { "$ref": "#/$defs/duration" } },
+          "additionalProperties": false
+        },
+        "rules": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "colour": {
+      "type": "string",
+      "pattern": "^(#[0-9A-Fa-f]{6}|rgba\\(\\d+,\\s?\\d+,\\s?\\d+,\\s?(0|1|0?\\.\\d+)\\))$"
+    },
+    "palette": {
+      "type": "object",
+      "patternProperties": { "^[a-z][a-z0-9-]*$": { "$ref": "#/$defs/colour" } },
+      "additionalProperties": false,
+      "required": [
+        "canvas", "surface", "raised", "sunken", "hairline", "control-edge",
+        "ink", "ink-2", "ink-3", "highlighter", "highlighter-edge", "on-highlighter",
+        "highlighter-wash", "pen", "pen-wash", "hatch", "button", "on-button",
+        "disabled", "on-disabled", "scrim", "focus"
+      ]
+    },
+    "font": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "fallback", "weights"],
+      "properties": {
+        "family": { "type": "string" },
+        "fallback": { "type": "string" },
+        "weights": { "type": "array", "minItems": 1, "items": { "enum": [100, 200, 300, 400, 500, 600, 700, 800, 900] } }
+      }
+    },
+    "role": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["font", "size", "line", "weight", "tracking"],
+      "properties": {
+        "font": { "enum": ["sans", "mono"] },
+        "size": { "type": "number", "exclusiveMinimum": 0 },
+        "line": { "type": "number", "exclusiveMinimum": 0, "maximum": 3 },
+        "weight": { "type": "integer" },
+        "tracking": { "type": "number", "minimum": -0.2, "maximum": 0.2 },
+        "case": { "enum": ["upper"] },
+        "measure": { "type": "integer", "minimum": 20 },
+        "web": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["size", "line"],
+          "properties": {
+            "size": { "type": "number", "exclusiveMinimum": 0 },
+            "line": { "type": "number", "exclusiveMinimum": 0, "maximum": 3 }
+          }
+        }
+      }
+    },
+    "duration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ms", "delay", "easing", "reduced", "use"],
+      "properties": {
+        "ms": { "type": "integer", "minimum": 0 },
+        "delay": { "type": "integer", "minimum": 0 },
+        "easing": { "enum": ["out", "in", "in-out", "linear"] },
+        "reduced": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["ms"],
+              "properties": { "ms": { "type": "integer", "minimum": 0, "maximum": 120 } }
+            }
+          ]
+        },
+        "loop": { "const": true },
+        "use": { "type": "string" }
+      }
+    }
+  }
+}

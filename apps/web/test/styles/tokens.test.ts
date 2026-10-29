@@ -1,9 +1,11 @@
 // @vitest-environment node
 // FR-005 / SC-007: the committed tokens.css equals a fresh generation from docs/design/tokens.json.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 
 const script = fileURLToPath(new URL('../../../../scripts/design-tokens-to-css.mjs', import.meta.url));
 const committed = fileURLToPath(new URL('../../src/styles/tokens.css', import.meta.url));
@@ -31,5 +33,41 @@ describe('tokens.css', () => {
     const r = spawnSync(process.execPath, [script, '--print', bad], { encoding: 'utf8' });
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('color.canvas');
+  });
+});
+
+describe('tokens.schema.json (014 FR-002)', () => {
+  const source = fileURLToPath(new URL('../../../../docs/design/tokens.json', import.meta.url));
+  const dir = mkdtempSync(join(tmpdir(), 'ss-tokens-'));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  function generate(mutate: (t: Record<string, any>) => void) {
+    const tokens = JSON.parse(readFileSync(source, 'utf8'));
+    mutate(tokens);
+    const path = join(dir, `${Math.random().toString(36).slice(2)}.json`);
+    writeFileSync(path, JSON.stringify(tokens));
+    return spawnSync(process.execPath, [script, '--print', path], { encoding: 'utf8' });
+  }
+
+  it('accepts docs/design/tokens.json', () => {
+    expect(generate(() => {}).status).toBe(0);
+  });
+
+  it('refuses a colour present in one appearance only', () => {
+    const r = generate((t) => (t.color.dark.extra = '#000000'));
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('color.light.extra');
+  });
+
+  it('refuses an unknown top-level key', () => {
+    const r = generate((t) => (t.skins = {}));
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('skins');
+  });
+
+  it('refuses a weight the font block does not list', () => {
+    const r = generate((t) => (t.type.label.weight = 800));
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('type.label.weight');
   });
 });
