@@ -1,20 +1,29 @@
-import { useT } from '../app/copy';
-import type { Block, Card, Verdict } from 'core';
+import type { Block, Card, Verdict as Graded } from 'core';
+import { t } from '../app/copy';
 import { Blocks } from './Blocks';
 import { Button } from './Button';
+import { Verdict, type VerdictKind } from './Verdict';
+import './reveal.css';
 
 export interface RevealProps {
   card: Card;
-  verdict: Verdict;
+  verdict: Graded;
   /** What the learner submitted, in the form the flow gave `grade`. */
   response: string;
-  /** "I was right" (001 FR-005): shown while the flow allows it. */
+  /** The learner counted a typed answer as right (014 FR-032): the verdict reads "Counted as right". */
+  overruled?: boolean;
+  /** "Count mine as right": shown while the flow allows it. */
   canOverrule?: boolean;
   onOverrule?: () => void;
 }
 
 function correctAnswer(card: Card): string {
   return card.input === 'typed' ? (card.answer.accepted?.[0] ?? '') : (card.answer.key ?? '');
+}
+
+function kindOf(card: Card, verdict: Graded, overruled?: boolean): VerdictKind {
+  if (verdict === 'pass') return overruled ? 'overruled' : 'pass';
+  return card.input === 'reveal' ? 'selfFail' : 'fail';
 }
 
 function Section({ title, blocks }: { title: string; blocks?: Block[] }) {
@@ -27,18 +36,15 @@ function Section({ title, blocks }: { title: string; blocks?: Block[] }) {
   );
 }
 
-// 001 FR-007 order, inline below the input: verdict, chosen/correct diff on a fail, Why, Why not,
-// Handle, Deeper or Probe. Session owns the `aria-live` wrapper and the next button.
-export function Reveal({ card, verdict, response, canOverrule, onOverrule }: RevealProps) {
-  const t = useT();
-  const showDiff = verdict === 'fail' && card.input !== 'reveal';
+/** The verdict block under the input: the verdict line, the typed diff on a fail, then the explanation. */
+export function Reveal({ card, verdict, response, overruled, canOverrule, onOverrule }: RevealProps) {
+  const kind = kindOf(card, verdict, overruled);
+  const showDiff = kind === 'fail' && card.input === 'typed';
   return (
-    <div className="reveal">
-      <p data-testid="verdict" className="verdict t-verdict" data-verdict={verdict}>
-        {t(verdict === 'pass' ? 'verdict.pass' : 'verdict.fail')}
-      </p>
+    <div className="verdict-panel" data-kind={kind}>
+      <Verdict kind={kind} answer={card.input === 'options' ? card.answer.key : undefined} />
       {showDiff && (
-        <pre className="diff t-meta">
+        <pre className="diff t-code">
           <del data-testid="diff-chosen">{`${t('glyph.diffMinus')} ${response}`}</del>
           {'\n'}
           <ins data-testid="diff-correct">{`${t('glyph.diffPlus')} ${correctAnswer(card)}`}</ins>

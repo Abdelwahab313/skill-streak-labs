@@ -264,7 +264,7 @@ every automated check in place. After this phase, nothing new can drift.
 
 ### Lane D (card parts)
 
-- [ ] T022 [P] [US4] `OptionsInput` and `Option` (FR-020 option states),
+- [x] T022 [P] [US4] `OptionsInput` and `Option` (FR-020 option states),
   `Verdict` (Right with the `mark` swipe, Not quite with the `squiggle`,
   Counted as right), and `RevealInput` with `Reveal` grading (FR-034: only
   the answer on reveal; "I didn't" in ink with `card.selfFailNote`). Kit

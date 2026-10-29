@@ -1,0 +1,52 @@
+/* The verdict block (014 FR-020, FR-030, FR-031; motion `verdict`). Every value is a token. */
+.verdict-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  animation: verdict-rise var(--motion-verdict) var(--motion-verdict-ease) var(--motion-verdict-delay) both;
+}
+
+.verdict-panel .diff {
+  overflow-x: auto;
+  padding: var(--space-3);
+  border-radius: var(--radius-option);
+  background: var(--color-sunken);
+  white-space: pre;
+}
+
+.verdict-panel .diff del {
+  color: var(--color-pen);
+  text-decoration: none;
+}
+
+.verdict-panel .diff ins {
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+@keyframes verdict-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-4));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes verdict-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verdict-panel { animation: verdict-fade var(--motion-select) var(--ease-linear) both; }
+}
+
+[data-reduced-motion] .verdict-panel { animation: verdict-fade var(--motion-select) var(--ease-linear) both; }

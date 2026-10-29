@@ -1,5 +1,5 @@
 import type { Card } from 'core';
-import { Blocks } from './Blocks';
+import { Option, type OptionState } from './Option';
 
 export interface OptionsInputProps {
   card: Card;
@@ -12,37 +12,27 @@ export interface OptionsInputProps {
 
 const letter = (i: number) => String.fromCharCode(65 + i);
 
-type RowState = 'idle' | 'selected' | 'correct' | 'wrong' | 'dimmed';
+function stateOf(l: string, chosen: string | null, key: string | undefined, checked: boolean): OptionState {
+  if (checked) return l === key ? 'correct' : l === chosen ? 'wrong' : 'dimmed';
+  return l === chosen ? 'selected' : 'idle';
+}
 
-// Row states (011 FR-011) as `data-state`; app.css maps them to the ring and tint. All instant.
+/** The answer rows of an options card (014 FR-020); state changes follow the `select` motion. */
 export function OptionsInput({ card, chosen, checked, onSelect }: OptionsInputProps) {
-  const key = card.answer.key;
   return (
-    <div role="radiogroup" className="options">
+    <div role="radiogroup" className="opt-list">
       {(card.options ?? []).map((blocks, i) => {
         const l = letter(i);
-        const selected = chosen === l;
-        let state: RowState = 'idle';
-        if (checked) state = l === key ? 'correct' : selected ? 'wrong' : 'dimmed';
-        else if (selected) state = 'selected';
         return (
-          <button
+          <Option
             key={l}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            data-testid={`option-${l}`}
-            data-state={state}
-            className="option ring"
-            disabled={checked}
-            onClick={() => onSelect(l)}
-          >
-            <kbd className="keycap t-meta" aria-hidden="true">
-              {i + 1}
-            </kbd>
-            <span className="letter t-meta">{l}</span>
-            <Blocks blocks={blocks} muted={state === 'dimmed'} />
-          </button>
+            letter={l}
+            blocks={blocks}
+            state={stateOf(l, chosen, card.answer.key, checked)}
+            picked={chosen === l}
+            onSelect={() => onSelect(l)}
+            testid={`option-${l}`}
+          />
         );
       })}
     </div>

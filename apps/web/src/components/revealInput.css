@@ -1,0 +1,47 @@
+/* Reveal input (014 FR-034; board 2-onboarding-cards § Card · reveal). Every value is a token. */
+.rv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rv-think {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-control-edge);
+  border-radius: var(--radius-option);
+  color: var(--color-ink-2);
+}
+
+.rv-think svg {
+  flex: none;
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+.rv-answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.rv-label {
+  color: var(--color-ink-2);
+}
+
+.rv-short {
+  overflow-wrap: anywhere;
+}
+
+/* "I didn't" and "I knew it" side by side, "I knew it" on the thumb side. */
+.rv-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}

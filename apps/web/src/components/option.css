@@ -1,0 +1,129 @@
+/* Option rows (014 FR-020; board 2-onboarding-cards § Card · options). Every value is a token. */
+.opt-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.opt {
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--size-option-min);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-option);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-align: left;
+  transition:
+    border-color var(--motion-select) var(--motion-select-ease),
+    background-color var(--motion-select) var(--motion-select-ease),
+    transform var(--motion-press) var(--motion-press-ease);
+}
+
+.opt:active:not(:disabled),
+.opt[data-pressed] {
+  transform: scale(0.98);
+}
+
+.opt-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  margin-top: calc(var(--space-1) / 2);
+  border: 1px solid var(--color-control-edge);
+  border-radius: var(--radius-badge);
+  color: var(--color-ink);
+  letter-spacing: 0;
+  transition:
+    background-color var(--motion-select) var(--motion-select-ease),
+    color var(--motion-select) var(--motion-select-ease);
+}
+
+.opt-badge svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.opt-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Blocks sets a body type role on its paragraphs; inside an option they take the option role. */
+.opt-body p,
+.opt-body li {
+  font: inherit;
+}
+
+.opt-tag {
+  color: var(--color-ink);
+}
+
+/* Selected before Check: the strong edge and a filled badge. */
+.opt[data-state='selected'] {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 calc(var(--size-edge-strong) - 1px) var(--color-ink);
+}
+
+.opt[data-state='selected'] .opt-badge {
+  border-color: var(--color-button);
+  background: var(--color-button);
+  color: var(--color-on-button);
+}
+
+/* The answer: highlighter wash and a tick. */
+.opt[data-state='correct'] {
+  border-color: var(--color-highlighter-edge);
+  background: var(--color-highlighter-wash);
+}
+
+.opt[data-state='correct'] .opt-badge {
+  border-color: var(--color-highlighter-edge);
+  background: var(--color-highlighter);
+  color: var(--color-on-highlighter);
+}
+
+/* The learner's wrong pick: red pen. */
+.opt[data-state='wrong'] {
+  border-color: var(--color-pen);
+  background: var(--color-pen-wash);
+}
+
+.opt[data-state='wrong'] .opt-badge {
+  border-color: var(--color-pen);
+  background: var(--color-pen);
+  color: var(--color-on-button);
+}
+
+.opt[data-state='wrong'] .opt-tag {
+  color: var(--color-pen);
+}
+
+/* Not picked, not the answer, after Check. */
+.opt[data-state='dimmed'] {
+  color: var(--color-ink-2);
+}
+
+.opt[data-state='dimmed'] .opt-badge {
+  color: var(--color-ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opt,
+  .opt-badge { transition: none; }
+  .opt:active:not(:disabled),
+  .opt[data-pressed] { transform: none; }
+}
+
+[data-reduced-motion] .opt,
+[data-reduced-motion] .opt-badge { transition: none; }
+[data-reduced-motion] .opt:active:not(:disabled),
+[data-reduced-motion] .opt[data-pressed] { transform: none; }

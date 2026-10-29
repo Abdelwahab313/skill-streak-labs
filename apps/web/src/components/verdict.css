@@ -1,0 +1,127 @@
+/* Verdict line (014 FR-020, FR-034; motion `mark` and `squiggle`). Every value is a token. */
+.vd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.vd-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.vd-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-7);
+  height: var(--space-7);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
+}
+
+.vd-icon svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.vd[data-kind='pass'] .vd-icon,
+.vd[data-kind='overruled'] .vd-icon {
+  border-color: var(--color-highlighter-edge);
+  background: var(--color-highlighter);
+  color: var(--color-on-highlighter);
+}
+
+.vd[data-kind='fail'] .vd-icon {
+  border-color: var(--color-pen);
+  background: var(--color-pen);
+  color: var(--color-on-button);
+}
+
+.vd-word {
+  position: relative;
+  isolation: isolate;
+}
+
+.vd-text {
+  position: relative;
+  display: inline-block;
+}
+
+/* Right and Counted as right: the highlighter swipes in behind the word. */
+.vd[data-kind='pass'] .vd-text,
+.vd[data-kind='overruled'] .vd-text {
+  padding: var(--space-1) var(--space-1);
+  color: var(--color-on-highlighter);
+}
+
+.vd[data-kind='pass'] .vd-text::before,
+.vd[data-kind='overruled'] .vd-text::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--color-highlighter-edge);
+  border-radius: var(--radius-highlighter-mark);
+  background: var(--color-highlighter);
+  transform-origin: left center;
+  animation: vd-mark var(--motion-mark) var(--motion-mark-ease) var(--motion-mark-delay) both;
+}
+
+/* Not quite: red pen with a squiggle drawn left to right under it. */
+.vd[data-kind='fail'] .vd-word {
+  padding-bottom: var(--space-2);
+  color: var(--color-pen);
+}
+
+.vd-squiggle {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: var(--space-2);
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-pen);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  vector-effect: non-scaling-stroke;
+  animation: vd-squiggle var(--motion-squiggle) var(--motion-squiggle-ease) var(--motion-squiggle-delay) both;
+}
+
+.vd-squiggle path {
+  vector-effect: non-scaling-stroke;
+}
+
+.vd-answer {
+  margin-left: auto;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+}
+
+.vd-note {
+  color: var(--color-ink-2);
+}
+
+@keyframes vd-mark {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes vd-squiggle {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vd-text::before,
+  .vd-squiggle { animation: none; }
+}
+
+[data-reduced-motion] .vd-text::before,
+[data-reduced-motion] .vd-squiggle { animation: none; }
