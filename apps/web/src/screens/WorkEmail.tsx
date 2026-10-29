@@ -44,7 +44,7 @@ export function WorkEmail({ fromAccount = false }: { fromAccount?: boolean }) {
           value={flow.email}
           onChange={(e) => flow.setEmail(e.target.value)}
         />
-        <Button testid="work-save" type="submit" label={t('work.save')} primary block onClick={() => {}} />
+        <Button testid="work-save" type="submit" label={t('work.save')} variant="primary" block onClick={() => {}} />
         <Button testid="work-skip" label={t(fromAccount ? 'action.back' : 'work.skip')} block onClick={flow.skip} />
         {flow.error && (
           <p data-testid="work-error" role="alert" className="t-small error">

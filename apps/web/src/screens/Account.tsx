@@ -50,7 +50,7 @@ export function Account() {
       {confirmDelete ? (
         <div className="danger">
           <p className="t-small amber">{t('account.deleteWarnWeb')}</p>
-          <Button testid="delete-account-confirm" label={t('action.deleteEverything')} tone="fail" block disabled={flow.busy} onClick={() => void flow.deleteForGood()} />
+          <Button testid="delete-account-confirm" label={t('action.deleteEverything')} variant="destructive" block disabled={flow.busy} onClick={() => void flow.deleteForGood()} />
           <button type="button" data-testid="delete-account-cancel" className="link t-meta muted" onClick={flow.cancelDelete}>
             {t('action.keepAccount')}
           </button>

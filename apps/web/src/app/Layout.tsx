@@ -17,7 +17,7 @@ export function Layout() {
       </header>
       <Outlet />
       {view.updateRequired && (
-        <Notice testid="update-required" tone="amber" text={t('notice.reload')} action={{ label: t('action.reload'), onClick: () => location.reload(), testid: 'reload' }} />
+        <Notice testid="update-required" text={t('notice.reload')} action={{ label: t('action.reload'), onClick: () => location.reload(), testid: 'reload' }} />
       )}
     </>
   );

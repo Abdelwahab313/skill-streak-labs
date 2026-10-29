@@ -69,9 +69,9 @@ export function Session({ bundle, session, onDone }: SessionProps) {
 
   // One primary action: Check while selecting (a reveal card's self-grade is its Check), next once checked.
   let primary = null;
-  if (checked) primary = <Button testid="next" label={t('action.next')} primary block onClick={flow.next} />;
+  if (checked) primary = <Button testid="next" label={t('action.next')} variant="primary" block onClick={flow.next} />;
   else if (r.input !== 'reveal') {
-    primary = <Button testid={r.input === 'typed' ? 'submit' : 'check'} label={t('action.check')} primary block disabled={!flow.canCheck} onClick={flow.check} />;
+    primary = <Button testid={r.input === 'typed' ? 'submit' : 'check'} label={t('action.check')} variant="primary" block disabled={!flow.canCheck} onClick={flow.check} />;
   }
 
   return (

@@ -1,6 +1,5 @@
-/* Reset, canvas, type roles, ring and focus (spec FR-003, FR-005, FR-006). Every value is a
-   custom property from tokens.css; motion only in `.fade` (motion.md rule 2, never on the
-   answer path). */
+/* Reset, type roles, focus ring, column layout and the reduced-motion swaps (014 FR-020, FR-022,
+   FR-026). Every value is a custom property from tokens.css. */
 
 *,
 *::before,
@@ -12,9 +11,11 @@
 
 html {
   background: var(--color-canvas);
-  color: var(--color-text);
+  color: var(--color-ink);
   font: var(--type-body-weight) var(--type-body-size) / var(--type-body-line) var(--type-body-font);
   -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
@@ -23,7 +24,8 @@ body {
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   font: inherit;
 }
 
@@ -43,11 +45,8 @@ kbd {
   font-family: var(--font-mono);
 }
 
-pre {
-  overflow-x: auto;
-}
-
-input {
+input,
+textarea {
   font: inherit;
   color: inherit;
   background: none;
@@ -56,8 +55,8 @@ input {
 
 button {
   all: unset;
-  cursor: pointer;
   box-sizing: border-box;
+  cursor: pointer;
 }
 
 button[disabled],
@@ -65,48 +64,40 @@ button[aria-disabled='true'] {
   cursor: default;
 }
 
-/* Tap targets under 600 px (FR-003). */
-@media (max-width: 600px) {
-  button,
-  input {
-    min-height: 44px;
-  }
+svg {
+  display: block;
 }
 
-/* Type roles: one class per tokens.json role. The mono UI roles take the skin's label font
-   (tokens.json `skins`: terminal mono, plain sans); code, glyphs and the seal stay mono. */
-.t-display { font: var(--type-display-weight) var(--type-display-size) / var(--type-display-line) var(--type-display-font); }
-.t-title { font: var(--type-title-weight) var(--type-title-size) / var(--type-title-line) var(--type-title-font); }
-.t-body { font: var(--type-body-weight) var(--type-body-size) / var(--type-body-line) var(--type-body-font); }
-.t-summary { font: var(--type-summary-weight) var(--type-summary-size) / var(--type-summary-line) var(--font-label); }
-.t-verdict { font: var(--type-verdict-weight) var(--type-verdict-size) / var(--type-verdict-line) var(--font-label); }
-.t-row { font: var(--type-row-weight) var(--type-row-size) / var(--type-row-line) var(--font-label); }
-.t-button { font: var(--type-button-weight) var(--type-button-size) / var(--type-button-line) var(--font-label); }
-.t-action { font: var(--type-action-weight) var(--type-action-size) / var(--type-action-line) var(--font-label); }
-.t-meta { font: var(--type-meta-weight) var(--type-meta-size) / var(--type-meta-line) var(--font-label); }
-.t-meaning { font: var(--type-meaning-weight) var(--type-meaning-size) / var(--type-meaning-line) var(--type-meaning-font); }
-.t-small { font: var(--type-small-weight) var(--type-small-size) / var(--type-small-line) var(--font-label); }
-.t-label { font: var(--type-label-weight) var(--type-label-size) / var(--type-label-line) var(--type-label-font); }
-.t-code { font: var(--type-code-weight) var(--type-code-size) / var(--type-code-line) var(--type-code-font); }
-.t-inline-code { font: var(--type-inline-code-weight) var(--type-inline-code-size) / var(--type-inline-code-line) var(--type-inline-code-font); }
-.t-caption { font: var(--type-caption-weight) var(--type-caption-size) / var(--type-caption-line) var(--type-caption-font); }
-.t-section { font: var(--type-section-weight) var(--type-section-size) / var(--type-section-line) var(--font-label); }
-.t-seal { font: var(--type-seal-weight) var(--type-seal-size) / var(--type-seal-line) var(--type-seal-font); }
-.t-glyph { font: var(--type-glyph-weight) var(--type-glyph-size) / var(--type-glyph-line) var(--type-glyph-font); }
-.t-code-entry {
-  font: var(--type-code-entry-weight) var(--type-code-entry-size) / var(--type-code-entry-line) var(--type-code-entry-font);
-  letter-spacing: var(--type-code-entry-tracking);
+/* Type roles: one class per tokens.json `type` role. */
+.t-display { font: var(--type-display-weight) var(--type-display-size) / var(--type-display-line) var(--type-display-font); letter-spacing: var(--type-display-tracking); }
+.t-title { font: var(--type-title-weight) var(--type-title-size) / var(--type-title-line) var(--type-title-font); letter-spacing: var(--type-title-tracking); }
+.t-verdict { font: var(--type-verdict-weight) var(--type-verdict-size) / var(--type-verdict-line) var(--type-verdict-font); letter-spacing: var(--type-verdict-tracking); }
+.t-prompt { font: var(--type-prompt-weight) var(--type-prompt-size) / var(--type-prompt-line) var(--type-prompt-font); letter-spacing: var(--type-prompt-tracking); }
+.t-heading { font: var(--type-heading-weight) var(--type-heading-size) / var(--type-heading-line) var(--type-heading-font); letter-spacing: var(--type-heading-tracking); }
+.t-body { font: var(--type-body-weight) var(--type-body-size) / var(--type-body-line) var(--type-body-font); letter-spacing: var(--type-body-tracking); }
+.t-option { font: var(--type-option-weight) var(--type-option-size) / var(--type-option-line) var(--type-option-font); letter-spacing: var(--type-option-tracking); }
+.t-explain { font: var(--type-explain-weight) var(--type-explain-size) / var(--type-explain-line) var(--type-explain-font); letter-spacing: var(--type-explain-tracking); max-width: var(--type-explain-measure); }
+.t-caption { font: var(--type-caption-weight) var(--type-caption-size) / var(--type-caption-line) var(--type-caption-font); letter-spacing: var(--type-caption-tracking); }
+.t-label { font: var(--type-label-weight) var(--type-label-size) / var(--type-label-line) var(--type-label-font); letter-spacing: var(--type-label-tracking); text-transform: var(--type-label-case); }
+.t-code { font: var(--type-code-weight) var(--type-code-size) / var(--type-code-line) var(--type-code-font); letter-spacing: var(--type-code-tracking); }
+.t-code-wide { font: var(--type-code-wide-weight) var(--type-code-wide-size) / var(--type-code-wide-line) var(--type-code-wide-font); letter-spacing: var(--type-code-wide-tracking); }
+.t-answer { font: var(--type-answer-weight) var(--type-answer-size) / var(--type-answer-line) var(--type-answer-font); letter-spacing: var(--type-answer-tracking); }
+.t-row-title { font: var(--type-row-title-weight) var(--type-row-title-size) / var(--type-row-title-line) var(--type-row-title-font); letter-spacing: var(--type-row-title-tracking); }
+.t-brand { font: var(--type-brand-weight) var(--type-brand-size) / var(--type-brand-line) var(--type-brand-font); letter-spacing: var(--type-brand-tracking); }
+.t-summary { font: var(--type-summary-weight) var(--type-summary-size) / var(--type-summary-line) var(--type-summary-font); letter-spacing: var(--type-summary-tracking); }
+.t-button { font: var(--type-button-weight) var(--type-button-size) / var(--type-button-line) var(--type-button-font); letter-spacing: var(--type-button-tracking); }
+
+/* A page title takes the web title role from the layout breakpoint up. */
+@media (min-width: 900px) {
+  .t-title { font: var(--type-title-web-weight) var(--type-title-web-size) / var(--type-title-web-line) var(--type-title-web-font); letter-spacing: var(--type-title-web-tracking); }
 }
 
-/* The hairline ring every button and card wears (001 FR-016: no filled button). */
-.ring {
-  border: var(--ring-width) solid var(--color-hairline);
-  border-radius: var(--radius-md);
-}
+.ink-2 { color: var(--color-ink-2); }
+.ink-3 { color: var(--color-ink-3); }
 
 :focus-visible {
-  outline: var(--ring-width) solid var(--color-accent-ring);
-  outline-offset: 2px;
+  outline: var(--size-edge-strong) solid var(--color-focus);
+  outline-offset: var(--size-edge-strong);
 }
 
 .visually-hidden {
@@ -114,12 +105,31 @@ button[aria-disabled='true'] {
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
 }
 
-/* The one transition: a notice appearing (motion.md `transition`; 0 ms under reduced motion). */
-.fade {
-  transition: opacity var(--motion-transition);
+/* The content column every screen sits in: the card column by default, the form column for
+   sign-in and account forms; the phone gutter on both sides. */
+[data-layout='column'] {
+  width: 100%;
+  max-width: calc(var(--column-card) + 2 * var(--gutter-phone));
+  margin-inline: auto;
+  padding-inline: var(--gutter-phone);
 }
+
+[data-layout='column'][data-column='form'] {
+  max-width: calc(var(--column-form) + 2 * var(--gutter-phone));
+}
+
+/* Reduced motion: every transform goes; only fades of 120 ms or less remain (tokens.json motion
+   rules). `[data-reduced-motion]` lets /kit show the same swap without the media query. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-name: none; }
+  .btn:active:not(:disabled),
+  .btn[data-pressed] { transform: none; }
+}
+
+[data-reduced-motion] .spinner { animation-name: none; }
+[data-reduced-motion] .btn:active:not(:disabled),
+[data-reduced-motion] .btn[data-pressed] { transform: none; }

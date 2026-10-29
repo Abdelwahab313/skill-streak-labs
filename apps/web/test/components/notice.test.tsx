@@ -5,22 +5,22 @@ import { Notice } from '../../src/components/Notice';
 afterEach(cleanup);
 
 describe('Notice', () => {
-  it('is one status line in the given tone with an optional action button', () => {
+  it('is one status panel with text, a second line and a quiet action', () => {
     const onClick = vi.fn();
-    render(<Notice testid="n" text="reload to keep your progress backed up" tone="amber" action={{ label: 'reload', onClick, testid: 'reload' }} />);
-    const p = screen.getByTestId('n');
-    expect(p.tagName).toBe('P');
-    expect(p.getAttribute('role')).toBe('status');
-    expect(p.dataset.tone).toBe('amber');
-    expect(p.textContent).toBe('reload to keep your progress backed up reload');
+    render(<Notice testid="n" text="A new version is ready." sub="Reload to keep backing up." action={{ label: 'Reload', onClick, testid: 'reload' }} />);
+    const n = screen.getByTestId('n');
+    expect(n.getAttribute('role')).toBe('status');
+    expect(n.dataset.tone).toBe('plain');
+    expect(n.textContent).toBe('A new version is ready.Reload to keep backing up.Reload');
+    expect(screen.getByTestId('reload').dataset.variant).toBe('quiet');
     fireEvent.click(screen.getByTestId('reload'));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('defaults to the muted tone and renders no button without an action', () => {
-    render(<Notice testid="n" text="content pending" />);
-    const p = screen.getByTestId('n');
-    expect(p.dataset.tone).toBe('muted');
-    expect(p.querySelector('button')).toBeNull();
+  it('takes the error tone and renders no button without an action', () => {
+    render(<Notice testid="n" text="We couldn't load the cards" tone="error" />);
+    const n = screen.getByTestId('n');
+    expect(n.dataset.tone).toBe('error');
+    expect(n.querySelector('button')).toBeNull();
   });
 });

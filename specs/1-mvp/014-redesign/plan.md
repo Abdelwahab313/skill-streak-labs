@@ -129,6 +129,8 @@ The differences from the delivery, each from spec.md:
 - `color.light.on-disabled` is `#55575C` (author decision 4).
 - `color.*.focus` is added, equal to `highlighter-edge` (Boards versus
   tokens, item 7).
+- `size.edge-strong` (2) is added: the focus ring, the selected option's
+  edge and the spinner's stroke. Every other edge is 1px.
 - `layout` takes the delivery's `space.gutter-phone`, `column-*` and
   `size.breakpoint-web` so `space` is only the 4 px scale.
 - `motion.duration.*.reduced` becomes data: `{ "ms": n }` (a fade of at most
@@ -138,7 +140,7 @@ The differences from the delivery, each from spec.md:
   advance-in, sheet-in, sheet-out, refuse-msg → `{ "ms": 120 }`; spinner →
   `null` (static ring plus the busy label).
 - `type` roles for the off-scale sizes (Boards versus tokens, item 3). Each
-  board size maps to an existing role, except three that are added:
+  board size maps to an existing role, except four that are added:
 
   | Board size | Role |
   | --- | --- |
@@ -148,6 +150,7 @@ The differences from the delivery, each from spec.md:
   | 17 | **`row-title`** 17 / 1.3 / 600 (track names, door titles, Keep which sides) |
   | 18 | **`brand`** 18 / 1.0 / 800, tracking −0.02em (wordmark) |
   | 22 | **`summary`** 22 / 1.2 / 700 (Today's count line, Profile's streak line) |
+  | 16 (button labels) | **`button`** 16 / 1.25 / 600 (every Button and the selected segment) |
 
   Code blanks use `code` and inherit the well's size. The delivery's
   `code.wide` (11.5, the Open wide reader) becomes the role `code-wide`, and

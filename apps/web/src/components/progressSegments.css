@@ -1,0 +1,33 @@
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.progress-track {
+  display: flex;
+  flex: 1;
+  gap: var(--space-1);
+}
+
+.progress-segment {
+  flex: 1;
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-hairline);
+}
+
+.progress-segment[data-state='done'] {
+  background: var(--color-ink);
+}
+
+.progress-segment[data-state='current'] {
+  background: var(--color-ink-3);
+}
+
+.progress-count {
+  flex: none;
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
+}

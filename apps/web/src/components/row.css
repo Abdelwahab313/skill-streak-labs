@@ -1,0 +1,55 @@
+.row-group {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--size-option-min);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-ink);
+  text-align: left;
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-hairline);
+}
+
+button.row:active:not(:disabled) {
+  background: var(--color-raised);
+}
+
+.row:disabled,
+.row[data-disabled] {
+  color: var(--color-on-disabled);
+}
+
+.row:disabled .ink-2,
+.row[data-disabled] .ink-2 {
+  color: var(--color-on-disabled);
+}
+
+.row-icon {
+  display: flex;
+  flex: none;
+  color: var(--color-ink-2);
+}
+
+.row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-value,
+.row-chevron {
+  flex: none;
+}

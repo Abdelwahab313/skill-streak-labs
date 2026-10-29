@@ -2,13 +2,13 @@
    frame (gutter-phone × 18 = 360). */
 .kit {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   min-height: 100vh;
 }
 
 .kit[data-width='phone'] {
-  grid-template-columns: repeat(2, calc(var(--gutter-phone) * 18));
+  grid-template-columns: repeat(2, minmax(0, calc(var(--gutter-phone) * 18)));
 }
 
 .kit-frame,

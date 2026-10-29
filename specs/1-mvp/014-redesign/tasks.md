@@ -239,7 +239,7 @@ every automated check in place. After this phase, nothing new can drift.
   prints `kit absent: 0 files`. `VITE_KIT=1 pnpm --filter web exec vite
   build` contains the marker (the check is not vacuous). Record both in
   plan.md Claims (the Vite dead-code row).
-- [ ] T021 [P] [US2] Base and primitives (FR-020, FR-022). Rewrite
+- [x] T021 [P] [US2] Base and primitives (FR-020, FR-022). Rewrite
   `src/styles/base.css`:
   - reset
   - type role classes from `--type-*`

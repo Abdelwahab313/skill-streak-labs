@@ -1,32 +1,39 @@
+import { Spinner } from './Spinner';
+import './button.css';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'destructive' | 'quiet';
+
 export interface ButtonProps {
   label: string;
   onClick: () => void;
-  /** The screen's one primary action: accent ring and accent label (001 FR-016). */
-  primary?: boolean;
+  /** primary: ink fill, the screen's one main action; secondary: outline; destructive: pen fill; quiet: text only. */
+  variant?: ButtonVariant;
   disabled?: boolean;
-  /** Full width, centred, the `button` type role; otherwise an in-loop action (`action` role). */
+  /** Shows the ring before the label, sets `aria-busy` and stops clicks until the work ends. */
+  busy?: boolean;
+  /** Full width of its column. */
   block?: boolean;
-  tone?: 'default' | 'pass' | 'fail';
+  /** Holds the pressed look, for /kit only; a real press uses `:active`. */
+  pressed?: boolean;
   testid?: string;
   type?: 'button' | 'submit';
 }
 
-// The one button of the app: a hairline ring and a label in the skin's label font (`--font-label`).
-// No fill, no shadow; the primary action uses the accent for ring and label; a disabled button keeps
-// the hairline and mutes the label (011 FR-010). States are attributes so app.css owns every value.
-export function Button({ label, onClick, primary, disabled, block, tone = 'default', testid, type = 'button' }: ButtonProps) {
+export function Button({ label, onClick, variant = 'secondary', disabled, busy, block, pressed, testid, type = 'button' }: ButtonProps) {
   return (
     <button
       type={type}
       data-testid={testid}
-      className={`btn ring ${block ? 't-button' : 'btn-action'}`}
-      data-primary={primary || undefined}
+      className="btn t-button"
+      data-variant={variant}
       data-block={block || undefined}
-      data-tone={tone === 'default' ? undefined : tone}
-      disabled={disabled}
+      data-pressed={pressed || undefined}
+      aria-busy={busy || undefined}
+      disabled={disabled || busy}
       onClick={onClick}
     >
-      {label}
+      {busy && <Spinner />}
+      <span>{label}</span>
     </button>
   );
 }

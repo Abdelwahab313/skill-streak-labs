@@ -43,43 +43,6 @@
 
 /* ---------------------------------------------------------------- button */
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text);
-  padding: var(--space-4) var(--space-7);
-}
-
-.btn-action {
-  font: var(--type-action-weight) var(--type-action-size) / var(--type-action-line) var(--font-label);
-}
-
-.btn[data-block] {
-  display: flex;
-  width: 100%;
-  padding: var(--space-6) var(--space-7);
-}
-
-.btn[data-primary] {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  font-weight: var(--type-button-weight);
-}
-
-.btn[data-tone='pass'] {
-  color: var(--color-accent);
-}
-
-.btn[data-tone='fail'] {
-  color: var(--color-error);
-}
-
-.btn[disabled] {
-  border-color: var(--color-hairline);
-  color: var(--color-text-muted);
-}
-
 /* ------------------------------------------------------------------ dots */
 
 .dots {
@@ -195,17 +158,6 @@
   gap: var(--space-3);
 }
 
-.field {
-  display: block;
-  width: 100%;
-  background: var(--color-surface);
-  padding: var(--space-5);
-}
-
-.field::placeholder {
-  color: var(--color-text-muted);
-}
-
 .reveal {
   gap: var(--space-7);
 }
@@ -247,25 +199,6 @@
 
 /* ---------------------------------------------------------------- notice */
 
-.notice {
-  color: var(--color-text-muted);
-  font-family: var(--font-label);
-}
-
-.notice[data-tone='amber'] {
-  color: var(--color-amber);
-  border: var(--ring-width) solid var(--color-amber);
-  border-radius: var(--radius-md);
-  padding: var(--space-5);
-}
-
-.notice-action {
-  text-decoration: underline;
-  text-underline-offset: var(--space-0);
-  color: inherit;
-  min-height: 0;
-}
-
 /* ---------------------------------------------------------------- layout */
 
 #root {
@@ -286,28 +219,6 @@ main {
   flex-direction: column;
   gap: var(--space-9);
   padding: var(--space-8) var(--space-8) var(--space-11);
-}
-
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-10);
-  height: var(--space-10);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-}
-
-.avatar [data-initial] {
-  color: var(--color-text);
-}
-
-@media (max-width: 600px) {
-  .avatar {
-    width: var(--space-11);
-    height: var(--space-11);
-  }
 }
 
 /* --------------------------------------------------------------- session */
@@ -481,13 +392,6 @@ main {
   gap: var(--space-3);
 }
 
-.row {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-6) var(--space-7);
-}
-
 .skins {
   flex-direction: row;
   align-items: center;
@@ -534,13 +438,6 @@ main {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-.field {
-  background: var(--color-surface);
-  color: var(--color-text);
-  padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-md);
 }
 
 .error {

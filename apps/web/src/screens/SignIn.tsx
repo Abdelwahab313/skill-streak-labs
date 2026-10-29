@@ -48,7 +48,7 @@ export function SignIn() {
                 value={state.email}
                 onChange={(e) => flow.setEmail(e.target.value)}
               />
-              <Button testid="signin-send" type="submit" label={t('action.sendCode')} primary block onClick={() => {}} />
+              <Button testid="signin-send" type="submit" label={t('action.sendCode')} variant="primary" block onClick={() => {}} />
             </form>
           )}
         </>
@@ -75,7 +75,7 @@ export function SignIn() {
             value={state.code}
             onChange={(e) => flow.setCode(e.target.value)}
           />
-          <Button testid="signin-verify" type="submit" label={t('action.signIn')} primary block onClick={() => {}} />
+          <Button testid="signin-verify" type="submit" label={t('action.signIn')} variant="primary" block onClick={() => {}} />
           <button type="button" data-testid="signin-change-email" className="link t-meta muted" onClick={flow.otherEmail}>
             {t('signin.otherEmail')}
           </button>

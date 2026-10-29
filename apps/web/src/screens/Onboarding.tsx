@@ -74,7 +74,7 @@ export function Onboarding() {
             {t('onboarding.cap', { n: MAX_TRACKS, track: tapped })}
           </p>
         )}
-        <Button testid="continue" label={t('action.continue')} primary block disabled={picked.length === 0} onClick={() => navigate('?step=goals')} />
+        <Button testid="continue" label={t('action.continue')} variant="primary" block disabled={picked.length === 0} onClick={() => navigate('?step=goals')} />
         <button type="button" data-testid="onboarding-signin" className="link t-meta muted" onClick={() => navigate('/sign-in?from=/')}>
           {t('onboarding.haveAccount')}
         </button>
@@ -91,7 +91,7 @@ export function Onboarding() {
           <GoalChoice label={track} value={goals[track] ?? null} onChange={(goal) => flow.setGoal(track, goal)} />
         </section>
       ))}
-      <Button testid="confirm" label={t('action.startSession')} primary block disabled={!flow.ready || saving} onClick={flow.confirm} />
+      <Button testid="confirm" label={t('action.startSession')} variant="primary" block disabled={!flow.ready || saving} onClick={flow.confirm} />
       <button type="button" data-testid="back" className="link t-meta muted" onClick={() => navigate(-1)}>
         {t('glyph.back')} {t('action.back')}
       </button>

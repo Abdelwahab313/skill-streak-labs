@@ -17,7 +17,7 @@ export function DoorCard({ flow }: { flow: DoorsFlow }) {
         <>
           <p className="t-meaning muted">{t(door === 'pro' ? 'door.pro.body' : 'door.team.body')}</p>
           {flow.phase === 'offer' ? (
-            <Button testid="door-more" label={t('door.more')} primary block onClick={flow.tap} />
+            <Button testid="door-more" label={t('door.more')} variant="primary" block onClick={flow.tap} />
           ) : (
             <form
               className="field-form"
@@ -41,7 +41,7 @@ export function DoorCard({ flow }: { flow: DoorsFlow }) {
                 value={flow.email}
                 onChange={(e) => flow.setEmail(e.target.value)}
               />
-              <Button testid="door-invite" type="submit" label={t('door.invite')} primary block onClick={() => {}} />
+              <Button testid="door-invite" type="submit" label={t('door.invite')} variant="primary" block onClick={() => {}} />
               {flow.error && (
                 <p data-testid="door-error" role="alert" className="t-small error">
                   {t(asEnKey(flow.error))}

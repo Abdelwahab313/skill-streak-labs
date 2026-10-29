@@ -1,0 +1,25 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: calc(var(--size-touch-min) + 2 * var(--space-3));
+  padding: var(--space-3) var(--gutter-phone);
+}
+
+.header-start,
+.header-end {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+}
+
+.header-end {
+  justify-content: flex-end;
+}
+
+.header-center {
+  display: flex;
+  flex: 0 1 calc(var(--column-form) / 2);
+  justify-content: center;
+  min-width: 0;
+}

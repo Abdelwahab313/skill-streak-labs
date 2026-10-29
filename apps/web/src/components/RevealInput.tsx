@@ -19,8 +19,8 @@ export function RevealInput({ card, revealed, checked, onReveal, onSelfGrade }: 
     <div className="reveal-input">
       <Blocks blocks={card.answer.reveal ?? []} />
       <div className="actions">
-        <Button testid="pass" label={t('action.pass')} tone="pass" disabled={checked} onClick={() => onSelfGrade('pass')} />
-        <Button testid="fail" label={t('action.fail')} tone="fail" disabled={checked} onClick={() => onSelfGrade('fail')} />
+        <Button testid="pass" label={t('action.pass')} disabled={checked} onClick={() => onSelfGrade('pass')} />
+        <Button testid="fail" label={t('action.fail')} disabled={checked} onClick={() => onSelfGrade('fail')} />
       </div>
     </div>
   );

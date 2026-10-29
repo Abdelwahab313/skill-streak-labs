@@ -90,6 +90,11 @@
   --type-summary-weight: 700;
   --type-summary-tracking: 0em;
   --type-summary-font: var(--font-sans);
+  --type-button-size: 16px;
+  --type-button-line: 1.25;
+  --type-button-weight: 600;
+  --type-button-tracking: 0em;
+  --type-button-font: var(--font-sans);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;

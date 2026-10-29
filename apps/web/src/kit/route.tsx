@@ -29,7 +29,7 @@ function Components() {
   const [params] = useSearchParams();
   const width = params.get('w') === '360' ? 'phone' : 'web';
   return (
-    <main className="kit" data-kit={KIT_MARKER} data-width={width}>
+    <div className="kit" data-kit={KIT_MARKER} data-width={width}>
       {APPEARANCES.map((appearance) => (
         <section key={appearance} className="kit-frame" data-appearance={appearance} aria-label={appearance}>
           {kitEntries.map((entry) => (
@@ -47,7 +47,7 @@ function Components() {
           ))}
         </section>
       ))}
-    </main>
+    </div>
   );
 }
 
