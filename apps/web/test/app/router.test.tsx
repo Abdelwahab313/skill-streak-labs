@@ -53,12 +53,40 @@ describe('router (FR-002)', () => {
     ['/sign-in?from=/profile', 'screen-signin', {}],
     ['/sign-in/keep-which', 'screen-keepwhich', { keepPending: true }],
     ['/work-email', 'screen-workemail', { signedIn: true, tracks: ['go'] }],
-    ['/auth/callback', 'screen-authcallback', {}],
   ] as const)('%s resolves to its screen', async (p, testid, opts) => {
     const r = await at(p, opts);
     expect(path(r)).toBe(p);
     expect(screen.getByTestId(testid)).toBeTruthy();
     expect(screen.getByTestId('avatar')).toBeTruthy();
+  });
+
+  it('/auth/callback redirects to / (FR-050)', async () => {
+    expect(path(await at('/auth/callback', { tracks: ['go'] }))).toBe('/');
+  });
+
+  it('the header is the shared anchor with the brand mark and the avatar (FR-028)', async () => {
+    await at('/profile');
+    const anchor = document.querySelector('[data-anchor="header"]')!;
+    expect(anchor.querySelector('header')).not.toBeNull();
+    expect(anchor.querySelector('.brand')).not.toBeNull();
+    expect(anchor.querySelector('[data-testid="avatar"]')).not.toBeNull();
+  });
+
+  it.each([
+    ['/', 'card', { tracks: ['go'] }],
+    ['/profile', 'card', {}],
+    ['/profile/tracks', 'card', { tracks: ['go'] }],
+    ['/profile/account', 'form', { signedIn: true }],
+    ['/profile/account/work-email', 'form', { signedIn: true }],
+    ['/sign-in?from=/profile', 'form', {}],
+    ['/sign-in/keep-which', 'form', { keepPending: true }],
+    ['/work-email', 'form', { signedIn: true, tracks: ['go'] }],
+  ] as const)('%s sits in the %s column (FR-028)', async (p, column, opts) => {
+    await at(p, opts);
+    const columns = document.querySelectorAll('[data-layout="column"]');
+    expect(columns).toHaveLength(1);
+    expect(columns[0]!.getAttribute('data-column')).toBe(column);
+    expect(columns[0]!.querySelector('main')).not.toBeNull();
   });
 
   it('an unknown path redirects to /', async () => {

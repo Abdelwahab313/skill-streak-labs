@@ -2,9 +2,8 @@
 // to the parent when a precondition is missing; they read the store through `setGuards`, set once by App.
 import { redirect, type RouteObject } from 'react-router';
 import { workEmailDue, type StoragePort } from 'app';
-import { Layout } from './Layout';
+import { Layout, type RouteHandle } from './Layout';
 import { Account } from '../screens/Account';
-import { AuthCallback } from '../screens/AuthCallback';
 import { KeepWhich } from '../screens/KeepWhich';
 import { Onboarding } from '../screens/Onboarding';
 import { Profile } from '../screens/Profile';
@@ -38,6 +37,8 @@ const hasTracks = () => {
 const needTracks = () => (hasTracks() ? null : redirect('/onboarding'));
 const needSignedIn = async () => ((await g().signedIn()) ? null : redirect('/profile'));
 
+const form: RouteHandle = { column: 'form' };
+
 export const routes: RouteObject[] = [
   {
     element: <Layout />,
@@ -46,16 +47,17 @@ export const routes: RouteObject[] = [
       { path: '/onboarding', loader: () => (hasTracks() ? redirect('/') : null), element: <Onboarding /> },
       { path: '/profile', element: <Profile /> },
       { path: '/profile/tracks', loader: needTracks, element: <Tracks /> },
-      { path: '/profile/account', loader: needSignedIn, element: <Account /> },
-      { path: '/profile/account/work-email', loader: needSignedIn, element: <WorkEmail fromAccount /> },
-      { path: '/sign-in', element: <SignIn /> },
-      { path: '/sign-in/keep-which', loader: () => (g().storage.getKv('keep_which_pending') ? null : redirect('/')), element: <KeepWhich /> },
+      { path: '/profile/account', loader: needSignedIn, element: <Account />, handle: form },
+      { path: '/profile/account/work-email', loader: needSignedIn, element: <WorkEmail fromAccount />, handle: form },
+      { path: '/sign-in', element: <SignIn />, handle: form },
+      { path: '/sign-in/keep-which', loader: () => (g().storage.getKv('keep_which_pending') ? null : redirect('/')), element: <KeepWhich />, handle: form },
       {
         path: '/work-email',
         loader: async () => (workEmailDue(g().storage) && (await g().signedIn()) ? null : redirect('/')),
         element: <WorkEmail />,
+        handle: form,
       },
-      { path: '/auth/callback', element: <AuthCallback /> },
+      { path: '/auth/callback', loader: () => redirect('/') },
       { path: '*', loader: () => redirect('/') },
     ],
   },

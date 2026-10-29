@@ -1,10 +1,6 @@
 {
-  "rawValues": [
-    "src/app/app.css"
-  ],
-  "copy": [
-    "src/components/VerdictDots.tsx"
-  ],
+  "rawValues": [],
+  "copy": [],
   "keys": [
     "action.finish",
     "action.resume",

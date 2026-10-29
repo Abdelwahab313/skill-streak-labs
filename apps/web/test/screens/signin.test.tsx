@@ -7,7 +7,6 @@ import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx } from '../../src/app/context';
 import { t } from '../../src/app/copy';
 import { promptSignIn, returnRoute } from '../../src/app/signIn';
-import { AuthCallback } from '../../src/screens/AuthCallback';
 import { SignIn } from '../../src/screens/SignIn';
 
 afterEach(cleanup);
@@ -21,7 +20,6 @@ function mount(path: string, setup: (p: FakePorts) => void = () => {}) {
   const router = createMemoryRouter(
     [
       { path: '/sign-in', element: <SignIn /> },
-      { path: '/auth/callback', element: <AuthCallback /> },
       { path: '*', element: <p data-testid="elsewhere" /> },
     ],
     { initialEntries: [path] },
@@ -78,56 +76,41 @@ function ports0(p: FakePorts) {
   p.storage.setKv('work_email_asked', '1');
 }
 
-describe('/auth/callback (US3 AS1–AS3)', () => {
-  it('with a session: links, then opens the saved route and clears it', async () => {
-    const { where, ports } = mount('/auth/callback', (p) => {
-      p.auth.token = 'tok';
-      p.storage.setKv('oauth_return', '/sign-in?from=/profile');
-      ports0(p);
-    });
+describe('after the code (US3 AS1–AS3)', () => {
+  async function signIn(user: ReturnType<typeof mount>['user']) {
+    await user.type(screen.getByTestId('signin-email'), 'ada@example.com{Enter}');
+    await user.type(screen.getByTestId('signin-code'), '123456{Enter}');
     await act(async () => {});
-    expect(ports.network.calls).toContain('putMe');
-    expect(where()).toBe('/profile');
-    expect(ports.storage.getKv('oauth_return')).toBe('');
-  });
+  }
 
   it('keep_which: stores the choice and opens /sign-in/keep-which', async () => {
-    const { where, ports } = mount('/auth/callback', (p) => {
-      p.auth.token = 'tok';
+    const { where, ports, user } = mount('/sign-in?from=/', (p) => {
       p.storage.completeOnboarding([{ track: 'go', goal: 'learn' }]);
       p.network.me = { learner_id: 'L9', summary: { days_done: 4, active_tracks: ['linux'] } };
     });
-    await act(async () => {});
+    await signIn(user);
     expect(where()).toBe('/sign-in/keep-which');
     expect(JSON.parse(ports.storage.getKv('keep_which_pending')!)).toMatchObject({ learner_id: 'L9' });
   });
 
   it('first sign-in with local data goes to the work-email step', async () => {
-    const { where } = mount('/auth/callback', (p) => {
-      p.auth.token = 'tok';
+    const { where, user } = mount('/sign-in?from=/', (p) => {
       p.storage.completeOnboarding([{ track: 'go', goal: 'learn' }]);
     });
-    await act(async () => {});
+    await signIn(user);
     expect(where()).toBe('/work-email');
   });
 
   it('restore: pulls the account, reloads content before today is built, then opens the route', async () => {
-    const { where, ports, reloadContent } = mount('/auth/callback', (p) => {
-      p.auth.token = 'tok';
+    const { where, ports, reloadContent, user } = mount('/sign-in?from=/', (p) => {
       p.storage.setKv('work_email_asked', '1');
       p.network.me = { learner_id: 'L7', summary: { days_done: 9, active_tracks: ['go'] } };
     });
-    await act(async () => {});
+    await signIn(user);
     expect(ports.network.calls).toContain('restore L7');
     expect(reloadContent).toHaveBeenCalledTimes(1);
     expect(view.reloadToday).not.toHaveBeenCalled();
     expect(where()).toBe('/');
-  });
-
-  it('without a session shows signin.errSocial', async () => {
-    mount('/auth/callback');
-    await act(async () => {});
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(t('signin.errSocial'));
   });
 });
 

@@ -11,7 +11,6 @@ import { AppContext, type AppCtx } from '../../src/app/context';
 import { t, type EnKey } from '../../src/app/copy';
 import { Layout } from '../../src/app/Layout';
 import { Account } from '../../src/screens/Account';
-import { AuthCallback } from '../../src/screens/AuthCallback';
 import { ContentNotice } from '../../src/screens/ContentNotice';
 import { Done, NothingDue } from '../../src/screens/Done';
 import { Guard } from '../../src/screens/Guard';
@@ -67,7 +66,6 @@ const SCREENS: [string, React.ReactNode, string?][] = [
   ['WorkEmail', <WorkEmail />],
   ['SignIn', <SignIn />],
   ['KeepWhich', <KeepWhich />],
-  ['AuthCallback', <AuthCallback />],
   ['Guard', <Guard guard="otherTab" />],
   ['ContentNotice', <ContentNotice content={{ state: 'error', pending: [] }} tracks={[]} onRetry={() => {}} />],
 ];

@@ -367,7 +367,7 @@ every automated check in place. After this phase, nothing new can drift.
 
 ### Lane E (core-loop screens)
 
-- [ ] T050 [US5] Layout and router (FR-022, FR-028):
+- [x] T050 [US5] Layout and router (FR-022, FR-028):
   - `Layout.tsx` uses `Header`, `BrandMark` and `ProgressSegments` with
     `data-anchor="header"`. Each screen root is wrapped in
     `[data-layout="column"]` with its group's column.

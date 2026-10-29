@@ -1,436 +1,92 @@
-/* Screens and components (lane C). Every value is a custom property from tokens.css; states are
-   data attributes set by the components, so no colour or size literal lives in a .tsx file. */
-
-/* ---------------------------------------------------------------- button */
-
-/* ------------------------------------------------------------------ dots */
-
-.dots {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.dots li {
-  width: var(--space-4);
-  height: var(--space-4);
-  border-radius: var(--radius-dot);
-  border: var(--ring-width) solid var(--color-hairline);
-}
-
-.dots li[data-state='pass'] {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.dots li[data-state='fail'] {
-  background: var(--color-error);
-  border-color: var(--color-error);
-}
-
-.dots li[aria-current='step'] {
-  border-color: var(--color-text);
-}
-
-/* ---------------------------------------------------------- session inputs */
-
-.options,
-.steps,
-.goals,
-.order,
-.reveal-input,
-.reveal,
-.reveal-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.option,
-.step,
-.goal {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-5);
-  padding: var(--space-5);
-  text-align: left;
-  color: var(--color-text);
-}
-
-.option .blocks,
-.step .blocks,
-.placed .blocks {
-  flex: 1;
-}
-
-.option[data-state='selected'],
-.option[data-state='correct'] {
-  border-color: var(--color-accent);
-  background: var(--color-accent-tint);
-}
-
-.option[data-state='wrong'] {
-  border-color: var(--color-error);
-  background: var(--color-error-tint);
-}
-
-.option[data-state='dimmed'] .letter {
-  color: var(--color-text-dim);
-}
-
-.letter,
-.rank {
-  color: var(--color-text-muted);
-  min-width: var(--space-6);
-}
-
-/* Keycaps show only where a keyboard is likely (plan.md: viewports ≥ 600 px). */
-.keycap {
-  display: none;
-  color: var(--color-text-dim);
-  min-width: var(--space-6);
-}
-
-@media (min-width: 600px) {
-  .keycap {
-    display: inline;
-  }
-}
-
-.placed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.placed li {
-  display: flex;
-  gap: var(--space-5);
-  padding: var(--space-2) var(--space-5);
-  border-left: var(--ring-width) solid var(--color-text);
-}
-
-.step[data-placed] {
-  border-color: var(--color-text);
-}
-
-.actions {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.reveal {
-  gap: var(--space-7);
-}
-
-.verdict[data-verdict='pass'],
-.diff ins {
-  color: var(--color-accent);
-}
-
-.verdict[data-verdict='fail'],
-.diff del {
-  color: var(--color-error);
-}
-
-.diff ins,
-.diff del {
-  text-decoration: none;
-}
-
-.reveal-section h2 {
-  color: var(--color-text-muted);
-}
-
-.goal[aria-checked='true'] {
-  border-color: var(--color-accent);
-}
-
-.goal[aria-checked='true'] .goal-name {
-  color: var(--color-accent);
-}
-
-.goal-name {
-  min-width: var(--space-12);
-}
-
-.goal-meaning {
-  color: var(--color-text-muted);
-}
-
-/* ---------------------------------------------------------------- notice */
-
-/* ---------------------------------------------------------------- layout */
-
-#root {
-  max-width: calc(var(--space-12) * 12);
-  margin: 0 auto;
-}
-
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-5);
-  padding: var(--space-8) var(--space-8) var(--space-5);
-}
+/* Screen layout only (014 FR-022): stacks and gaps from the space tokens. Colour, type, edges and
+   radii belong to the components; the content column itself is `[data-layout='column']` in base.css. */
 
 main {
   display: flex;
   flex-direction: column;
-  gap: var(--space-9);
-  padding: var(--space-8) var(--space-8) var(--space-11);
+  gap: var(--space-7);
+  padding-block: var(--space-6) var(--space-9);
 }
 
-/* --------------------------------------------------------------- session */
-
-.card {
+.card,
+.verdict-region,
+.intro,
+.field-form,
+.rows,
+.track-list,
+.goal-block,
+.danger,
+.streak,
+.seal {
   display: flex;
   flex-direction: column;
+}
+
+.card,
+.verdict-region,
+.goal-block {
   gap: var(--space-5);
 }
 
-.card-title {
-  color: var(--color-text-muted);
+.intro {
+  gap: var(--space-2);
 }
 
-.verdict-region {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-9);
+.field-form,
+.danger,
+.streak {
+  gap: var(--space-4);
+}
+
+.rows,
+.track-list {
+  gap: var(--space-3);
+}
+
+.seal {
+  align-items: center;
+  gap: var(--space-7);
 }
 
 .verdict-region:focus {
   outline: none;
 }
 
-/* ------------------------------------------------------------------ done */
-
 .done {
   align-items: center;
   text-align: center;
-  padding-top: var(--space-12);
+  padding-top: var(--space-10);
 }
 
-.seal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-7);
+.notice-screen {
+  padding-top: var(--space-10);
 }
 
-.seal .dots li {
-  opacity: 0.15;
-}
-
-.seal .dots li[data-lit] {
-  opacity: 1;
-}
-
-.seal .t-seal {
-  color: var(--color-accent);
-  min-height: var(--type-seal-line);
-}
-
-.muted {
-  color: var(--color-text-muted);
-}
-
-.uptime-days {
-  color: var(--color-text);
-  transition: color var(--motion-transition);
-}
-
-.uptime-days.flash {
-  color: var(--color-accent);
-}
-
-.streak {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.week {
-  display: flex;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.week li {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-7);
-  height: var(--space-7);
-}
-
-.week li span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-hairline);
-}
-
-.week [data-cell='done'] span { background: var(--color-accent); border-color: var(--color-accent); }
-.week [data-cell='freeze'] span { border-color: var(--color-accent); }
-.week [data-cell='missed'] span { border-color: var(--color-error); }
-.week [data-cell='empty'] span { height: 2px; border: 0; background: var(--color-text-muted); }
-.week [data-cell='today'] span { border-color: var(--color-amber); }
-
-/* ------------------------------------------------------------ onboarding */
-
+.screen-head,
 .heading-row {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.track-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.track {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-6) var(--space-7);
-  color: var(--color-text-muted);
-}
-
-.track[aria-checked='true'] {
-  color: var(--color-text);
-  border-color: var(--color-accent);
-}
-
-.goal-block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.link {
-  align-self: center;
-  padding: var(--space-4);
-  text-decoration: underline;
-}
-
-.amber {
-  color: var(--color-amber);
-}
-
-/* --------------------------------------------------------- profile, tracks */
-
-.screen-head {
-  display: flex;
   align-items: center;
   gap: var(--space-5);
+}
+
+.heading-row {
+  justify-content: space-between;
 }
 
 .screen-head [data-testid='active-count'] {
   margin-left: auto;
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-10);
-  height: var(--space-10);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
-}
-
-.rows,
-.skins {
+.week {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.skins {
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.skin {
-  padding: var(--space-4) var(--space-7);
-  color: var(--color-text-muted);
-}
-
-.skin[aria-checked='true'] {
-  color: var(--color-text);
-  border-color: var(--color-accent);
-}
-
-.link[disabled] {
-  opacity: 0.4;
-  cursor: default;
-}
-
-@media (max-width: 600px) {
-  a.link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-
-  .back {
-    width: var(--space-11);
-    height: var(--space-11);
-  }
-}
-
-/* ---------------------------------------------------------------- sign-in */
-
-.intro {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-2);
 }
 
-.field-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.error {
-  color: var(--color-error);
-}
-
-.danger {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.door {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  width: 100%;
-  text-align: left;
-  padding: var(--space-7);
-  border-radius: var(--radius-lg);
-}
-
-.notice-screen {
-  padding-top: var(--space-12);
-}
-
-/* The update notice sits at the bottom, over the screen (states.md, as mobile). */
+/* The update notice sits at the bottom, over the screen, inside the column (states.md). */
 [data-testid='update-required'] {
   position: fixed;
-  left: var(--space-8);
-  right: var(--space-8);
-  bottom: var(--space-9);
-  max-width: calc(var(--space-12) * 10);
-  margin: 0 auto;
-  background: var(--color-canvas);
+  inset-inline: var(--gutter-phone);
+  bottom: var(--space-6);
+  max-width: var(--column-card);
+  margin-inline: auto;
 }
