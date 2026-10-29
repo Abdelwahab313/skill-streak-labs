@@ -445,7 +445,7 @@ every automated check in place. After this phase, nothing new can drift.
 
   **Verify**: `pnpm --filter web e2e -- goals` passes; the case count per
   goal is printed and is ≥ 1.
-- [ ] T064 [P] [US5] `e2e/learner-day.spec.ts` (US5 AS1, AS2):
+- [x] T064 [P] [US5] `e2e/learner-day.spec.ts` (US5 AS1, AS2):
   - At 00:30 on 2026-11-11 in Europe/Berlin, finishing the session records
     learner day 2026-11-10, and `done.next` shows 04:00.
   - At 03:59 Done still shows; at 04:00 a new session is built.
