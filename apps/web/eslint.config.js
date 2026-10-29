@@ -22,6 +22,10 @@ export default [
     rules: { 'no-unused-vars': 'off', 'no-undef': 'off' },
   },
   {
+    files: ['scripts/**/*.mjs', 'review/**/*.mjs'],
+    languageOptions: { globals: { console: 'readonly', process: 'readonly' } },
+  },
+  {
     // Classic scripts served as-is before the app loads (014 FR-004).
     files: ['public/**/*.js'],
     languageOptions: { sourceType: 'script', globals: { document: 'readonly', localStorage: 'readonly' } },

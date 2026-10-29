@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-raw-values.mjs",
     "test": "vitest run",
     "e2e": "playwright test",
     "tokens": "node ../../scripts/design-tokens-to-css.mjs",

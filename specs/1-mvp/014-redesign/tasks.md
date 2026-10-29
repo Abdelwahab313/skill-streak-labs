@@ -181,7 +181,7 @@ every automated check in place. After this phase, nothing new can drift.
   pnpm --filter web test` pass. `grep -rn "useCopy\|SkinContext" apps/web/src`
   is empty. Mobile and app suites are unchanged (`pnpm --filter mobile test`,
   `pnpm --filter app test`).
-- [ ] T017 [US3] Raw-value check (FR-025):
+- [x] T017 [US3] Raw-value check (FR-025):
   - Test first: `apps/web/test/styles/rawValues.test.ts` runs the checker on
     fixture strings (one per rule in plan.md "Raw values", plus allowed
     cases: `0`, `1px`, `transparent`, a `@media` line with `900px`, and
