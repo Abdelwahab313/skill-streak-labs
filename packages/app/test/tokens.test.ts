@@ -25,7 +25,7 @@ export function contrast(a: string, b: string): number {
 
 describe('tokens.json', () => {
   it('has the shape tokens.schema.json describes', () => {
-    const schema = JSON.parse(readFileSync(new URL('../../../docs/design/tokens.schema.json', import.meta.url), 'utf8'));
+    const schema = JSON.parse(readFileSync(new URL('../../../docs/design/legacy/tokens.schema.json', import.meta.url), 'utf8'));
     for (const key of schema.required as string[]) expect(tokens).toHaveProperty(key);
     for (const [name, value] of Object.entries(tokens.color)) {
       expect(HEX.test(value) || RGBA.test(value), `${name} = ${value}`).toBe(true);

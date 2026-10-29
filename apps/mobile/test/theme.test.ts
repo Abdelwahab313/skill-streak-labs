@@ -1,4 +1,4 @@
-// 011 FR-015: the mobile theme derives from docs/design/tokens.json and holds no design literal.
+// 011 FR-015: the mobile theme derives from docs/design/legacy/tokens.json and holds no design literal.
 import { readFileSync } from 'node:fs';
 import { tokens } from 'app';
 import { colors, durations, fontFor, ring, typeStyle } from '../src/theme';

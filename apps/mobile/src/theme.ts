@@ -1,4 +1,4 @@
-// The mobile theme is docs/design/tokens.json through the app package (011 FR-015). Only the
+// The mobile theme is docs/design/legacy/tokens.json through the app package (011 FR-015). Only the
 // Expo font file names are literal here: they name files under assets/fonts, not design values.
 import { tokens, type LabelFont } from 'app';
 

@@ -13,7 +13,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = 'docs/design/tokens.json';
+const SOURCE = 'docs/design/legacy/tokens.json';
 const TARGET = 'apps/web/src/styles/tokens.css';
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
@@ -74,12 +74,12 @@ const args = process.argv.slice(2);
 const print = args.includes('--print');
 const sourcePath = args.find((a) => !a.startsWith('--')) ?? resolve(ROOT, SOURCE);
 const tokens = JSON.parse(readFileSync(sourcePath, 'utf8'));
-const schema = JSON.parse(readFileSync(resolve(ROOT, 'docs/design/tokens.schema.json'), 'utf8'));
+const schema = JSON.parse(readFileSync(resolve(ROOT, 'docs/design/legacy/tokens.schema.json'), 'utf8'));
 const error = shapeError(tokens, schema);
 if (error) {
   console.error(`${sourcePath}: ${error} fails tokens.schema.json`);
   process.exit(1);
 }
-const css = render(tokens, SOURCE);
+const css = render(tokens, 'docs/design/tokens.json');
 if (print) process.stdout.write(css);
 else writeFileSync(resolve(ROOT, TARGET), css);

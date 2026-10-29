@@ -2,8 +2,8 @@
 // role per skin, and the hook every screen reads its words through. No flow imports
 // this module (FR-014): the skin changes words, glyphs and fonts, never behaviour.
 import { createContext, useContext } from 'react';
-import terminal from '../../../../docs/design/copy/terminal.json';
-import plain from '../../../../docs/design/copy/plain.json';
+import terminal from '../../../../docs/design/legacy/copy/terminal.json';
+import plain from '../../../../docs/design/legacy/copy/plain.json';
 import { tokens } from '../tokens';
 
 export type Skin = 'terminal' | 'plain';

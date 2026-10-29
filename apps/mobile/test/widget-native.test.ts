@@ -6,8 +6,8 @@ import { join } from 'path';
 const root = join(__dirname, '..', '..', '..');
 const moduleDir = join(root, 'apps/mobile/modules/skillstreak-widget');
 const kotlin = join(moduleDir, 'android/src/main/java/com/skillstreak/widget');
-const tokens = JSON.parse(readFileSync(join(root, 'docs/design/tokens.json'), 'utf8'));
-const terminal = JSON.parse(readFileSync(join(root, 'docs/design/copy/terminal.json'), 'utf8'));
+const tokens = JSON.parse(readFileSync(join(root, 'docs/design/legacy/tokens.json'), 'utf8'));
+const terminal = JSON.parse(readFileSync(join(root, 'docs/design/legacy/copy/terminal.json'), 'utf8'));
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

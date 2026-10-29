@@ -92,7 +92,7 @@ every automated check in place. After this phase, nothing new can drift.
 
 ### Lane C (design system)
 
-- [ ] T010 [US1] Freeze mobile on the legacy files (author decision 1,
+- [x] T010 [US1] Freeze mobile on the legacy files (author decision 1,
   FR-006):
   - `git mv` `docs/design/{tokens.json,tokens.schema.json,README.md,states.md,motion.md,contrast.md}`
     and `docs/design/copy/{terminal,plain}.json` into `docs/design/legacy/`,
