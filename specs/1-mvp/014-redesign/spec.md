@@ -676,9 +676,13 @@ inside the reviewer session.
     `nextLocalMidnight`, renamed to `nextDayStart`.
   - Their callers: `packages/core/src/session.ts:70`,
     `packages/app/src/flows/done.ts:33`, `packages/app/src/widget.ts:39,57`,
-    and the `en-CA` day formatter in `packages/app/src/flows/reminder.ts:43`.
-  - The Go mirror: the fallback "today" in
-    `api/internal/httpapi/server.go:182`, and the 005 metrics in
+    and `planReminders` in `packages/app/src/flows/reminder.ts`, where a
+    reminder minute before 04:00 falls on the next calendar date of its
+    learner day.
+  - The Go mirror (`api/internal/day`): the fallback "today" in
+    `api/internal/httpapi/server.go:182`, the 004 silent cancel's
+    `stillUseful` in `api/internal/httpapi/push.go:34` (same learner day, and
+    the reminder minute counted from the 04:00 start), and the 005 metrics in
     `api/internal/metrics/metrics.go:214` (done-at versus local day) and
     `:234` (end of day 30).
 
@@ -797,7 +801,8 @@ inside the reviewer session.
   on the shared fixture: at least 40 instants across 6 zones, including
   03:59, 04:00 and DST days.
 - **SC-010**: The mobile suite (`pnpm --filter mobile test`, `tsc`) passes
-  with no changed expectation.
+  with no changed expectation other than instants and times moved from the
+  midnight boundary to 04:00.
 - **SC-011**: Next card is visible without scrolling at 360×800 for every
   Appendix A card with the explanation collapsed.
 - **SC-012**: The owner reads the last reviewer report and its screenshots

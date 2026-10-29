@@ -337,7 +337,7 @@ every automated check in place. After this phase, nothing new can drift.
 
   **Verify**: `pnpm -r test` and `pnpm --filter mobile exec tsc --noEmit`
   pass; `git diff apps/mobile/test` changes only instants and that comment.
-- [ ] T032 [P] [US5] Go mirror (FR-040, SC-009):
+- [x] T032 [P] [US5] Go mirror (FR-040, SC-009):
   - Test first: `api/internal/day/day_test.go` reads
     `api/testdata/learner-day.json`.
   - Write `day.go` (`StartHour`, `LearnerDay`, `Start`).
@@ -467,7 +467,7 @@ every automated check in place. After this phase, nothing new can drift.
   Assert subject, recipients and body, and that a 5xx from the fake returns
   an error. **Verify**: `go -C api test ./internal/mail/... ./internal/config/...`
   passes.
-- [ ] T042 [US6] `POST /v1/report` (FR-057, SC-013):
+- [x] T042 [US6] `POST /v1/report` (FR-057, SC-013):
   - Find the stem's path in `question.doc` from `content/SCHEMA.md` and one
     `ss-pg` row, and record it in plan.md Claims.
   - Migration `00007_problem_report.sql`, `db/queries/problem.sql`,

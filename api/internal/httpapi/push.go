@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"skillstreak/api/db/sqlc"
+	learnerday "skillstreak/api/internal/day"
 	"skillstreak/api/internal/push"
 )
 
@@ -24,14 +25,16 @@ const (
 	cancelTTL       = 6 * 60 * 60
 )
 
-// stillUseful: it is still `day` in `zone` and the reminder minute has not passed there.
-func stillUseful(now time.Time, zone, day string, rem wireReminder) bool {
+// stillUseful: it is still learner day `today` in `zone` and the reminder minute has not
+// passed there, both counted from the 04:00 day start.
+func stillUseful(now time.Time, zone, today string, rem wireReminder) bool {
 	loc, err := time.LoadLocation(zone)
 	if err != nil {
 		return false
 	}
 	local := now.In(loc)
-	return rem.On && local.Format(time.DateOnly) == day && local.Hour()*60+local.Minute() < rem.Minute
+	return rem.On && learnerday.LearnerDay(now, loc) == today &&
+		learnerday.MinuteOfDay(local.Hour()*60+local.Minute()) < learnerday.MinuteOfDay(rem.Minute)
 }
 
 type pushJob struct {

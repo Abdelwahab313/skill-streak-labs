@@ -19,6 +19,7 @@ import (
 
 	"skillstreak/api/db/sqlc"
 	"skillstreak/api/internal/config"
+	learnerday "skillstreak/api/internal/day"
 	"skillstreak/api/internal/mail"
 	"skillstreak/api/internal/posthog"
 	"skillstreak/api/internal/push"
@@ -189,7 +190,7 @@ func (s *Server) streakOf(ctx context.Context, learner, install pgtype.UUID, tod
 		if err != nil {
 			loc = time.UTC
 		}
-		today = s.now().In(loc).Format(time.DateOnly)
+		today = learnerday.LearnerDay(s.now(), loc)
 	}
 	rows, err := s.q.LearnerDayRecords(ctx, learner)
 	if err != nil {

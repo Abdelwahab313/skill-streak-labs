@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 	_ "time/tzdata" // the report must not depend on the host's zoneinfo
+
+	"skillstreak/api/internal/day"
 )
 
 // Row is one done day as either source reports it, keyed by learner (FR-005).
@@ -211,7 +213,7 @@ func FlagRows(rows []Row, cohort []LearnerResult) Flags {
 			skew[r.Key] = true
 		}
 		if r.TimeZone != "" {
-			if loc, err := time.LoadLocation(r.TimeZone); err == nil && r.DoneAt.In(loc).Format(time.DateOnly) != r.LocalDay {
+			if loc, err := time.LoadLocation(r.TimeZone); err == nil && day.LearnerDay(r.DoneAt, loc) != r.LocalDay {
 				inconsistent[r.Key] = true
 			}
 			if prev, ok := latestZone[r.Key]; !ok || r.DoneAt.After(prev.DoneAt) {
@@ -230,8 +232,7 @@ func FlagRows(rows []Row, cohort []LearnerResult) Flags {
 				loc = parsed
 			}
 		}
-		d := DateOf(AddDays(l.Day0, 30))
-		endOfDay30 := time.Date(d.Year(), d.Month(), d.Day()+1, 0, 0, 0, 0, loc)
+		endOfDay30 := day.Start(AddDays(l.Day0, 31), loc)
 		if !lastReceived[l.Key].After(endOfDay30) && !lastReceived[l.Key].Equal(endOfDay30) {
 			pending = append(pending, l.Key)
 		}
