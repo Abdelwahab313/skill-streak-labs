@@ -112,7 +112,7 @@ count, broken down by input mode.
   then "I was right" on a typed fail.
 - **`Done`**: the summary (`real m:ss · NN% first-attempt`), the payoff seal
   (about 1.2 s with Reanimated, skipped under reduced motion), and "next session
-  opens at local midnight".
+  opens when the learner day turns (04:00 local)".
 - **`db.ts`**: the schema, and one function per transaction: `answer`,
   `overrule`, `saveSession`. Plain SQL, with no repository layer.
 - **Look**: the Terminal Prestige tokens from the design memory, as one

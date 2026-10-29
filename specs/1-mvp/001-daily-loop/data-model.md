@@ -43,7 +43,7 @@ Rows are updated in exactly one case: an overrule changes `verdict` and
 | `local_day` | TEXT PK | |
 | `card_ids` | TEXT | JSON array, fixed when the session is built |
 | `created_at` | INTEGER | |
-| `done_at` | INTEGER NULL | set when the last card is answered before local midnight |
+| `done_at` | INTEGER NULL | set when the last card is answered before the learner day turns (04:00 local) |
 
 Progress is derived, not stored: the answered positions are the `review` rows
 with this `local_day` whose `card_id` is in `card_ids`. So resuming means
