@@ -64,7 +64,7 @@ export interface StoragePort {
   getKv(key: string): string | null;
   setKv(key: string, value: string): void;
   hasLocalData(): boolean;
-  localSummary(): { daysDone: number; activeTracks: string[] };
+  localSummary(): { daysDone: number; activeTracks: string[]; lastDay: string | null };
   markAllUnsynced(): void;
   wipeLocal(): void;
   /** Rows not yet uploaded; shown before sign-out (003 US4 AS1). */
@@ -115,7 +115,7 @@ export interface WireReminder {
 
 export interface Me {
   learner_id: string;
-  summary: { days_done: number; active_tracks: string[]; streak?: WireStreak; reminder?: WireReminder };
+  summary: { days_done: number; active_tracks: string[]; last_day?: string | null; streak?: WireStreak; reminder?: WireReminder };
 }
 
 export interface NetworkPort {

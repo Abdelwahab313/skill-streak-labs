@@ -97,7 +97,12 @@ export class FakeStorage implements StoragePort {
     return this.reviews.length > 0 || this.tracks.length > 0;
   }
   localSummary() {
-    return { daysDone: [...this.sessions.values()].filter((s) => s.doneAt !== null).length, activeTracks: this.getActiveTracks().map((t) => t.track) };
+    const days = this.reviews.map((r) => r.localDay).sort();
+    return {
+      daysDone: [...this.sessions.values()].filter((s) => s.doneAt !== null).length,
+      activeTracks: this.getActiveTracks().map((t) => t.track),
+      lastDay: days.at(-1) ?? null,
+    };
   }
   markAllUnsynced() {
     this.events.push('markAllUnsynced');

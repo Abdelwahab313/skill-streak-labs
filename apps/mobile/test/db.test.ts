@@ -405,7 +405,11 @@ describe('sync helpers (003)', () => {
       );
       expect(getKv('install_id')).toBe(installId);
       expect(getKv('learner_id')).toBe('learner-1');
-      expect(localSummary()).toEqual({ daysDone: fx.expected.done_days.length, activeTracks: fx.active_tracks.map((t: Row) => t.track) });
+      expect(localSummary()).toEqual({
+        daysDone: fx.expected.done_days.length,
+        activeTracks: fx.active_tracks.map((t: Row) => t.track),
+        lastDay: fx.reviews.map((r: Row) => r.local_day).sort().at(-1),
+      });
       // 005: restored days were reported by the install that did them, so they are neither captured nor uploaded again.
       expect(raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM session WHERE install_synced = 0 OR event_captured = 0')!.n).toBe(0);
       expect(pendingInstallBatch(500)).toEqual({ days: [], signals: [], empty_days: [] });

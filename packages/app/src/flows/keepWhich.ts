@@ -8,6 +8,8 @@ export type Kept = 'phone' | 'account';
 export interface Side {
   daysDone: number;
   activeTracks: string[];
+  /** Latest learner day with an answer, `YYYY-MM-DD`, or null (014 FR-051). */
+  lastDay: string | null;
 }
 
 export interface KeepWhichFlow {
@@ -49,7 +51,7 @@ export function useKeepWhich({ me, ports, onDone }: { me: Me; ports: Pick<Ports,
 
   return {
     phone,
-    account: { daysDone: me.summary.days_done, activeTracks: me.summary.active_tracks },
+    account: { daysDone: me.summary.days_done, activeTracks: me.summary.active_tracks, lastDay: me.summary.last_day ?? null },
     busy,
     error,
     choose,

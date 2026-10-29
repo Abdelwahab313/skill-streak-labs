@@ -627,10 +627,11 @@ export function recordWorkDomain(domain: string): void {
   recordSignal('work_domain', null, null, domain);
 }
 
-/** What the phone holds, for the FR-012 "keep which" comparison. */
-export function localSummary(): { daysDone: number; activeTracks: string[] } {
+/** What the phone holds, for the FR-012 "keep which" comparison; `lastDay` is the latest answered learner day. */
+export function localSummary(): { daysDone: number; activeTracks: string[]; lastDay: string | null } {
   const daysDone = db.getFirstSync<{ n: number }>('SELECT count(DISTINCT local_day) AS n FROM session WHERE done_at IS NOT NULL')!.n;
-  return { daysDone, activeTracks: getActiveTracks().map((t) => t.track) };
+  const lastDay = db.getFirstSync<{ d: string | null }>('SELECT max(local_day) AS d FROM review')!.d;
+  return { daysDone, activeTracks: getActiveTracks().map((t) => t.track), lastDay };
 }
 
 export function hasLocalData(): boolean {

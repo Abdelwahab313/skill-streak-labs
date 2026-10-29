@@ -51,6 +51,10 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 beforeAll(() => openDb());
 
 describe('db', () => {
+  it('localSummary has no last day before any answer (014 FR-051)', () => {
+    expect(localSummary()).toEqual({ daysDone: 0, activeTracks: [], lastDay: null });
+  });
+
   it('starts with no active track and returns one once written', () => {
     expect(getActiveTracks()).toEqual([]);
     raw.execSync(`INSERT INTO active_track VALUES ('go', 'refresh', 0)`);
@@ -323,6 +327,8 @@ describe('sync helpers (003)', () => {
     const s = localSummary();
     expect(s.activeTracks).toEqual(getActiveTracks().map((t) => t.track));
     expect(s.daysDone).toBe(raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM session WHERE done_at IS NOT NULL')!.n);
+    const days = raw.getAllSync<{ local_day: string }>('SELECT local_day FROM review').map((r) => r.local_day).sort();
+    expect(s.lastDay).toBe(days.at(-1));
   });
 
   describe('replaceAll', () => {
@@ -378,7 +384,11 @@ describe('sync helpers (003)', () => {
       );
       expect(getKv('install_id')).toBe(installId);
       expect(getKv('learner_id')).toBe('learner-1');
-      expect(localSummary()).toEqual({ daysDone: fx.expected.done_days.length, activeTracks: fx.active_tracks.map((t: Row) => t.track) });
+      expect(localSummary()).toEqual({
+        daysDone: fx.expected.done_days.length,
+        activeTracks: fx.active_tracks.map((t: Row) => t.track),
+        lastDay: fx.reviews.map((r: Row) => r.local_day).sort().at(-1),
+      });
       // 005: restored days were reported by the install that did them, so they are neither captured nor uploaded again.
       expect(raw.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM session WHERE install_synced = 0 OR event_captured = 0')!.n).toBe(0);
       expect(pendingInstallBatch(500)).toEqual({ days: [], signals: [], empty_days: [] });

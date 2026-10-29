@@ -495,7 +495,7 @@ every automated check in place. After this phase, nothing new can drift.
 
 ### Lane B (store and flows for P3)
 
-- [ ] T035 [P] [US6] Keep which data (FR-051): add `lastDay` to `localSummary()`
+- [x] T035 [P] [US6] Keep which data (FR-051): add `lastDay` to `localSummary()`
   in `packages/store/src/db.ts`, to `Side` in
   `packages/app/src/flows/keepWhich.ts`, and to `last_day?` in
   `packages/app/src/ports.ts` `Me.summary`. Tests in

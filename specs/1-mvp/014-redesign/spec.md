@@ -802,7 +802,8 @@ inside the reviewer session.
   03:59, 04:00 and DST days.
 - **SC-010**: The mobile suite (`pnpm --filter mobile test`, `tsc`) passes
   with no changed expectation other than instants and times moved from the
-  midnight boundary to 04:00.
+  midnight boundary to 04:00, and the additive `lastDay` in the
+  `localSummary()` result (FR-051).
 - **SC-011**: Next card is visible without scrolling at 360×800 for every
   Appendix A card with the explanation collapsed.
 - **SC-012**: The owner reads the last reviewer report and its screenshots
