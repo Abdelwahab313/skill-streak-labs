@@ -21,6 +21,8 @@ test('stage 1: happy path with partial then full refund', async () => {
   pay = await p.refund(pay.id, 700);
   assert.deepEqual([pay.status, pay.refunded], ['refunded', 1000]);
   assert.deepEqual(await p.get(pay.id), pay);
+  await assert.rejects(p.refund(pay.id, 1), InvalidTransitionError, 'refund after a full refund');
+  assert.deepEqual(await p.get(pay.id), pay, 'rejected refund changed the payment');
 });
 
 test('stage 1: void and fail', async () => {

@@ -118,7 +118,7 @@ relay(publish: (e: PaymentEvent) => Promise<void>): Promise<number>
 
 Requirements:
 - Every state change writes its events **in the same commit**. A successful `charge` writes `payment.authorized` then `payment.captured`. `seq` strictly increases. A replayed retry writes nothing.
-- If `commitHook` throws, the whole commit is void: no state change and no event, and the call rejects with that error. This also applies to the capture after a successful PSP call. Treat that as an unknown outcome, so the retry recovers via `lookup` without charging twice.
+- If `commitHook` throws, the whole commit is void: no state change and no event. A direct state change (`authorize`, `capture`, `refund`, ...) rejects with the hook's error itself. The capture commit inside `charge`, after the PSP has charged the card, is an unknown outcome instead: `charge` rejects with `OutcomeUnknownError` whose `.cause` is the hook's error, and the retry recovers via `lookup` without charging twice.
 - `relay` publishes pending events in order and marks each sent only after `publish` resolves. If `publish` rejects, stop and reject with `RelayError` (`.sent` = how many were sent). The failed event stays pending (**at-least-once** delivery; consumers dedup by `event.id`).
 - Relaying while charges run concurrently must keep the per-payment order: `authorized` is published before `captured`.
 

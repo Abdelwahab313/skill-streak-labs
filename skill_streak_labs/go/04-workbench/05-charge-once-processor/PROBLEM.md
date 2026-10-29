@@ -118,7 +118,7 @@ func (p *Processor) Relay(ctx context.Context, publish func(Event) error) (int, 
 
 Requirements:
 - Every state change writes its events **in the same commit**. A successful `Charge` writes `payment.authorized` then `payment.captured`. `Seq` strictly increases. A replayed retry writes nothing.
-- If `CommitHook` returns an error, the whole commit is void: no state change and no event. This also applies to the capture after a successful PSP call. Treat that as an unknown outcome, so the retry recovers via `Lookup` without charging twice.
+- If `CommitHook` returns an error, the whole commit is void: no state change and no event, and the call returns an error that wraps it (`errors.Is(err, hookErr)`). This also applies to the capture commit inside `Charge`, after the PSP has charged the card. Treat that as an unknown outcome (an error that wraps the hook's error and is not `ErrDeclined`), so the retry recovers via `Lookup` without charging twice.
 - `Relay` publishes pending events in order and marks each sent only after `publish` returns nil. If `publish` fails, stop and return how many were sent plus the error. The failed event stays pending (**at-least-once** delivery; consumers dedup by `Event.ID`).
 - Relaying while charges run concurrently must keep the per-payment order: `authorized` is published before `captured`.
 

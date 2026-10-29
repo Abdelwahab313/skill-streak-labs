@@ -50,7 +50,7 @@ Almost every Kafka guarantee comes from one primitive: a partition is a log, rep
    1. An acked write is on at least 2 replicas. If fewer than 2 are in sync, writes fail rather than risking loss.
    2. Keys hash to different partitions after the change, so old and new events for a key sit in different logs.
    3. Store offsets in Postgres in the same transaction as the side effect, or dedup by event ID with a unique constraint.
-   4. Processing a batch takes longer than `max.poll.interval.ms`. Fix with smaller `max.poll.records`, faster processing, or handing work off while pausing partitions.
+   4. Processing a batch takes longer than `max.poll.interval.ms`. Fix with smaller batches (Java's `max.poll.records`; in franz-go, `PollRecords(ctx, n)`), faster processing, or handing work off while pausing partitions. franz-go has no poll-interval check, so there the trigger is a rebalance blocked by `BlockRebalanceOnPoll` past `RebalanceTimeout`.
    5. Retry a bounded number of times, then publish to a DLQ topic with error metadata and commit past it. Alert on DLQ growth.
    </details>
 2. Hands-on: run single-node `apache/kafka` (KRaft) in Docker and use `franz-go` or `kcat`.

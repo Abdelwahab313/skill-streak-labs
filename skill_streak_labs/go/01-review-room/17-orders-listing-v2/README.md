@@ -70,6 +70,8 @@ The v2 response worth committing to for years:
 - **major**: `per_page` is uncapped.
 - **minor**: pick one casing and one null convention.
 
+Verdict: block. This is a contract 140 partners will build against for years; pagination, money and the missing middleware can't be fixed after the newsletter goes out.
+
 ## Interview follow-ups
 - Versioning in URL vs header? URL is explicit and cache-friendly; a header keeps URLs stable.
 - How do you deprecate v1? `Deprecation` and `Sunset` headers, per-partner usage metrics, a published timeline.

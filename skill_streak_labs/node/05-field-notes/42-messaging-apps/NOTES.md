@@ -80,7 +80,7 @@ send(conv, clientId, body) {
 }
 ```
 
-Simulation: 3 clients each send 1000 messages with random 0–5 ms delays; 10% of sends "lose the ack" and are retried with the same client message id. Each client keeps a cursor and polls `since(conv, cursor)`, randomly "disconnecting" (skipping polls). Output on Node v22.22.3, 2026-10-27:
+Simulation: 3 clients each send 1000 messages with random 0–5 ms delays; 10% of sends "lose the ack" and are retried with the same client message id. Each client keeps a cursor and polls `since(conv, cursor)`, randomly "disconnecting" (skipping polls). Output on Node v22.22.3, 2026-10-27. The delays and drops are random, so the "no dedup" and "no serialization" counts move a little between runs (another run gave 3257 and 1428); the first line is exact on every run:
 
 ```
 dedup + per-conversation serialization: messages=3000 uniqueSeqs=3000 seqs1..N=true clientsMatchLog=true
@@ -89,8 +89,8 @@ dedup, but no serialization:            messages=3000 uniqueSeqs=1429 seqs1..N=f
 ```
 
 - With both: every client's local list equals the log (same bodies, same order), 3000 messages, seqs 1..3000 with no gaps.
-- Without dedup: 258 retried messages are stored twice.
-- Without serialization: 3000 messages share only 1429 distinct seqs — concurrent sends read the same counter across the `await`. Single-threaded does not mean race-free.
+- Without dedup: about 260 retried messages (here 258) are stored twice.
+- Without serialization: 3000 messages share only about 1,430 distinct seqs (here 1429) — concurrent sends read the same counter across the `await`. Single-threaded does not mean race-free.
 
 ## Node.js angle
 

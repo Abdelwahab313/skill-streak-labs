@@ -97,7 +97,7 @@ Requirements:
 
 Hidden tests: 6 tests, run with `-race`:
 - stock 100, 1,000 goroutines reserve 1 → exactly 100 succeed, 900 `ErrInsufficientStock`
-- 1,000 reservations, each hit by a concurrent Confirm and Cancel → exactly one winner each
+- 1,000 reservations, each hit by a concurrent Confirm and Cancel → exactly one winner each; the loser returns `ErrInvalidTransition`
 - 100 goroutines × 200 random reserve/confirm/cancel/repeat ops on 3 SKUs → invariant holds, `Sold` matches the successful confirms
 - `ReserveMany` all-or-nothing: insufficient stock, unknown SKU, a repeated SKU and an empty list each change nothing; a confirmed multi-SKU reservation sells every item
 - a `Reserve` on SKU A is paused inside its `Clock.Now()` call → a `Reserve` on SKU B still completes (skipped until your `Reserve` reads the clock, which it must once stage 4 records creation times)

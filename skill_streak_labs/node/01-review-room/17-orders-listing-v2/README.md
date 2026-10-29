@@ -17,7 +17,7 @@ v1's response shape was hard to evolve, so the team is locking in a v2 orders li
 7. **Field naming / nullability inconsistencies** — mixed `orderId` (camelCase) and `customer_email`/`created_at` (snake_case); `notes` is `null` when empty but `shipped_at` is omitted (`undefined` is dropped by `JSON.stringify`); no contract tests between v1 and v2 data.
 
 ## How to test it here
-Write `pr/review.test.ts` with the `MemStore` from `v2.test.ts`; for SQL-level checks run against Postgres in Docker. Run `node --test "01-review-room/17-*/**/*.test.ts"`. For the time-zone test, run with `TZ=Asia/Tokyo node --test ...` vs `TZ=UTC`.
+Write `pr/review.test.ts`, copying the `MemStore` from `v2.test.ts` (it exports nothing, and importing a test file would also run its tests); for SQL-level checks run against Postgres in Docker. Run `node --test "01-review-room/17-*/**/*.test.ts"`. For the time-zone test, run with `TZ=Asia/Tokyo node --test ...` vs `TZ=UTC`.
 - `test('insert during paging gives no duplicates and no skips')` — fetch page 1, add newer rows to the store, fetch page 2 — union equals the expected set, no repeats.
 - `test('same timestamp rows page stably')` — 50 rows with the same `created_at` — pages disjoint and complete.
 - `test('page size is capped')` — `per_page=100000` — ≤ 100 returned.
@@ -39,6 +39,8 @@ Write `pr/review.test.ts` with the `MemStore` from `v2.test.ts`; for SQL-level c
 - **major**: Top-level array locks us out of adding pagination metadata.
 - **major**: Local-time timestamps without offset differ by region.
 - **minor**: Pick one casing and one null convention.
+
+Verdict: block. This is a contract 140 partners will build against for years; pagination, money and the missing middleware can't be fixed after the newsletter goes out.
 
 ## Interview follow-ups
 - Versioning in URL vs header? URL is explicit and cache-friendly; header keeps URLs stable.

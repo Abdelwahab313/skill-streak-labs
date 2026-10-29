@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { setImmediate as yieldToLoop } from 'node:timers/promises';
 import { PaymentProcessor } from './payments.ts';
 import { create, eventTypes, FakePSP, range, req } from './testkit.ts';
-import { type PaymentEvent, RelayError } from './types.ts';
+import { OutcomeUnknownError, type PaymentEvent, RelayError } from './types.ts';
 
 const dbDown = new Error('db: commit failed');
 
@@ -46,7 +46,11 @@ test('stage 4: a failed commit after a successful PSP charge recovers without a 
       }
     },
   });
-  await assert.rejects(p.charge(req('m1', 'k1', 1000)));
+  await assert.rejects(p.charge(req('m1', 'k1', 1000)), (e: unknown) => {
+    assert.ok(e instanceof OutcomeUnknownError, `got ${e}, want OutcomeUnknownError`);
+    assert.equal(e.cause, dbDown, 'cause is the commit hook error');
+    return true;
+  });
   assert.equal(p.pending().length, 0, 'events for a failed commit');
   const resp = await p.charge(req('m1', 'k1', 1000));
   assert.equal(resp.status, 'captured');

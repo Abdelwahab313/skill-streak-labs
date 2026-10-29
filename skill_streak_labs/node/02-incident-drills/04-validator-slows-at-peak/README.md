@@ -5,7 +5,10 @@ Practice brief: [PROBLEM.md](PROBLEM.md) · code: [app/](app/)
 _Incident Drill · performance · 14 min_
 
 ## Symptom
-`/validate` p99 goes from 8ms to 280ms once traffic passes ~500 RPS. Something wasteful on the hot path scales badly.
+`/validate` p99 goes from 9 ms to over a second once traffic passes ~300 RPS per pod. Something wasteful on the hot path scales badly.
+
+## Reading the numbers (task 1)
+CPU on the event loop. CPU% grows exactly with load: 30% at 100 RPS is 3 ms of CPU per request, so one vCPU saturates near 330 RPS, and at 350 RPS the queue never drains. p50 never drops below that 3 ms service time, and event-loop delay p99 tracks p99 minus the service time: requests are waiting for the one JS thread, not for I/O. GC is a side effect, not the cause: `average mu = 0.91` means about 9% of time in scavenges, driven by the garbage the per-request work creates. Unrelated endpoints slow down because every handler shares that thread.
 
 ## Likely root causes
 1. **Per-request rebuild of static data.** Building a big `Set`/`Map` (a 50k-entry blocklist), re-reading a file with `readFileSync`, or compiling a JSON schema (Ajv `compile`) inside the handler. Pure synchronous CPU on the one event-loop thread, plus garbage that GC must collect.
@@ -29,7 +32,7 @@ Why everything slows: Node runs all JS on one thread. While one request burns 2�
 - Lock it with the counting test plus a benchmark in CI.
 
 ## Debugging approach to narrate in the interview
-1. p50 flat while p99 climbs, CPU near one full core, event-loop delay climbing in step with p99: the loop is saturated by synchronous work.
+1. p50 pinned near the per-request CPU cost while p99 climbs, CPU% proportional to RPS up to one full core, event-loop delay climbing in step with p99: the loop is saturated by synchronous work.
 2. Unrelated endpoints slowing too confirms it is the shared loop, not one handler's I/O.
 3. `--cpu-prof` (or `0x`, clinic flame) under load; the top self-time frame names the culprit.
 4. Fix, re-run the same load profile, compare p99 and event-loop delay.

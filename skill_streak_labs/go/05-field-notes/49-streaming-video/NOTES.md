@@ -62,11 +62,11 @@ Streaming video is mostly a **batch transcoding pipeline** plus a **giant static
 
 Needs `ffmpeg` (`brew install ffmpeg`) and any `in.mp4` (≥ 1 min). `-g 48` is a frame count, so it means "a keyframe every 2 s" only at 24 fps; `-r 24` forces that rate. Without it, a 30 fps source gets keyframes every 1.6 s and `-hls_time 4` cuts 4.8 s segments (measured with ffmpeg 9.0.2, 2026-10-28). Use `-hls_time 6` to match Apple's 6 s target (`-hls_time 4` also works; segment boundaries must land on keyframes, and 4 and 6 are both multiples of 2 s).
 
-`-maxrate`/`-bufsize` cap the peak bitrate, because a master playlist's `BANDWIDTH` must be the peak, not the average. `-master_pl_name` makes ffmpeg write a master playlist with *measured* values; the last line merges the two. On a 60 s 30 fps test clip it produced `BANDWIDTH=1010938,AVERAGE-BANDWIDTH=939271,RESOLUTION=640x360,CODECS="avc1.4d401f,mp4a.40.2"` for 360p (`avc1.4d401f` is H.264 Main at level 3.1, `mp4a.40.2` is AAC-LC). `CODECS` lets a player skip variants it can't decode without downloading them.
+`-pix_fmt yuv420p` keeps the output playable everywhere: Main profile has no 4:4:4, and a 4:4:4 source (screen recordings, synthetic test clips) otherwise stops libx264 with `main profile doesn't support 4:4:4` (checked with ffmpeg 9.0.2, 2026-10-29). `-maxrate`/`-bufsize` cap the peak bitrate, because a master playlist's `BANDWIDTH` must be the peak, not the average. `-master_pl_name` makes ffmpeg write a master playlist with *measured* values; the last line merges the two. On a 60 s 30 fps test clip it produced `BANDWIDTH=1010938,AVERAGE-BANDWIDTH=939271,RESOLUTION=640x360,CODECS="avc1.4d401f,mp4a.40.2"` for 360p (`avc1.4d401f` is H.264 Main at level 3.1, `mp4a.40.2` is AAC-LC). `CODECS` lets a player skip variants it can't decode without downloading them.
 
 ```bash
 for r in 360:800k 720:2800k; do h=${r%%:*}; b=${r##*:}
-ffmpeg -y -i in.mp4 -vf scale=-2:$h -c:v libx264 -profile:v main -level:v 3.1 \
+ffmpeg -y -i in.mp4 -vf scale=-2:$h -c:v libx264 -profile:v main -level:v 3.1 -pix_fmt yuv420p \
   -b:v $b -maxrate $b -bufsize $(( ${b%k} * 2 ))k -r 24 -g 48 -keyint_min 48 -sc_threshold 0 \
   -c:a aac -b:a 128k -hls_time 6 -hls_playlist_type vod -master_pl_name master_$h.m3u8 \
   -hls_segment_filename ${h}p_%03d.ts ${h}p.m3u8; done

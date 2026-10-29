@@ -53,6 +53,8 @@ After the fix, a DNS-rebinding test belongs with the egress client: a `net.Diale
 - **major**: the ping runs inline on `http.DefaultClient` with no timeout and an unbounded read.
 - **major**: the secret is returned on every GET and never used to sign.
 
+Verdict: block. A free-tier signup can read the node's IAM credentials through the ping response.
+
 ## Interview follow-ups
 - Why validate at dial time? DNS can change between check and connect (rebinding); only the IP you actually dial matters.
 - Does IMDSv2 fix this? It needs a PUT to get a session token, so a redirected GET gets nothing, and a hop limit of 1 keeps pods from reaching it. It's defence in depth, not the fix.

@@ -31,7 +31,7 @@ export interface Lease {
 
 export interface Config {
   leaseMs?: number; // default 30_000
-  baseBackoffMs?: number; // delay after failure n is in [d, 1.5d], d = min(base*2^(n-1), maxBackoffMs)
+  baseBackoffMs?: number; // default 0 (retry immediately); delay after failure n is in [d, 1.5d], d = min(base*2^(n-1), maxBackoffMs)
   maxBackoffMs?: number; // 0 or undefined = no cap
   maxAttempts?: number; // 0 or undefined = unlimited
 }

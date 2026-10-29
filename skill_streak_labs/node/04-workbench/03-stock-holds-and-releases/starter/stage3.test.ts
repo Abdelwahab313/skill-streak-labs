@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { InventoryService } from './inventory.ts';
 import { assertInvariant, FakeClock, GatedStore, newService, range, rng, wantState, wantStock, within } from './testkit.ts';
-import { InsufficientStockError, InvalidQuantityError, UnknownSKUError } from './types.ts';
+import { InsufficientStockError, InvalidQuantityError, InvalidTransitionError, UnknownSKUError } from './types.ts';
 
 test('stage 3: no oversell on a hot SKU', async () => {
   const { s } = newService();
@@ -30,11 +30,13 @@ test('stage 3: confirm racing cancel has exactly one winner', async () => {
   for (let i = 0; i < 1000; i++) ids.push(await s.reserve('A', 1));
   const results = await Promise.all(ids.map(async (id) => {
     const [c, x] = await Promise.allSettled([s.confirm(id), s.cancel(id)]);
-    return { id, confirmed: c.status === 'fulfilled', cancelled: x.status === 'fulfilled' };
+    const loser = [c, x].find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined;
+    return { id, confirmed: c.status === 'fulfilled', cancelled: x.status === 'fulfilled', loser: loser?.reason };
   }));
   let sold = 0;
   for (const r of results) {
     assert.notEqual(r.confirmed, r.cancelled, `${r.id}: confirm ok=${r.confirmed} cancel ok=${r.cancelled}`);
+    assert.ok(r.loser instanceof InvalidTransitionError, `${r.id}: losing call got ${r.loser}, want InvalidTransitionError`);
     if (r.confirmed) sold++;
     await wantState(s, r.id, r.confirmed ? 'confirmed' : 'cancelled');
   }

@@ -115,7 +115,7 @@ normal        2026-06-01 02:30
 - Delays above 2^31-1 ms (~24.8 days) overflow and fire after 1 ms with a `TimeoutOverflowWarning` (observed: `setTimeout(fn, 2**31)` fired after 2 ms on Node v22.22.3, 2026-10-27); never `setTimeout` until next month's run.
 - `Date` only knows the process `TZ`; per-job IANA zones need `Intl.DateTimeFormat` offset math (see `lab/dst.ts`) or a library. The TC39 `Temporal` API exposes the gap/overlap choice as `disambiguation: 'compatible' | 'earlier' | 'later' | 'reject'` but is not available in Node 22 (`typeof Temporal` is `'undefined'` on 22.22.3); check `typeof Temporal` on newer runtimes before relying on it.
 - On `SIGTERM`, stop claiming, abort in-flight work with an `AbortController`, and release leases before `process.exit`; otherwise leases stay stuck until they expire.
-- Queue libraries such as BullMQ (repeatable jobs on Redis) or pg-boss (Postgres, `SKIP LOCKED`) implement this pattern. Both are at-least-once: a worker that dies mid-job gets its job retried, so handlers must be idempotent. Both accept a cron pattern with an explicit time zone (`tz`); read how each treats a skipped or repeated local hour before trusting it with DST-sensitive jobs.
+- Queue libraries such as BullMQ (Job Schedulers on Redis: `queue.upsertJobScheduler(id, { pattern, tz })`, which replaced the older repeatable-jobs API in v5.16) or pg-boss (Postgres, `SKIP LOCKED`) implement this pattern. Both are at-least-once: a worker that dies mid-job gets its job retried, so handlers must be idempotent. Both accept a cron pattern with an explicit time zone (`tz`); read how each treats a skipped or repeated local hour before trusting it with DST-sensitive jobs.
 
 ## Further reading
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { create, newService, range, rng, wantBalance, within } from './testkit.ts';
-import { InsufficientFundsError } from './types.ts';
+import { InsufficientFundsError, SameWalletError } from './types.ts';
 import { WalletService } from './wallet.ts';
 
 test('stage 3: concurrent deposits lose no updates', async () => {
@@ -44,12 +44,22 @@ test('stage 3: random concurrent transfers conserve the total', async () => {
     await s.create(id);
     await s.deposit(id, 1000);
   }
+  let ok = 0;
+  const unexpected: unknown[] = [];
   await Promise.all(range(100).map(async (g) => {
     const r = rng(g + 1);
     for (let i = 0; i < 100; i++) {
-      await s.transfer(ids[r(ids.length)]!, ids[r(ids.length)]!, 1 + r(50)).catch(() => {});
+      try {
+        await s.transfer(ids[r(ids.length)]!, ids[r(ids.length)]!, 1 + r(50));
+        ok++;
+      } catch (e) {
+        if (!(e instanceof InsufficientFundsError || e instanceof SameWalletError)) unexpected.push(e);
+      }
     }
   }));
+  assert.equal(unexpected.length, 0,
+    `transfer failed with ${unexpected[0]}; only InsufficientFundsError or SameWalletError are expected`);
+  assert.ok(ok >= 5000, `only ${ok} of 10000 transfers succeeded; transfers must not fail under contention`);
   const fresh = new WalletService(store);
   let total = 0;
   for (const id of ids) {

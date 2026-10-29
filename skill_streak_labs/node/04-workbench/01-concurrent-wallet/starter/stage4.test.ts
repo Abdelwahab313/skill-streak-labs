@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { create, newService, range, rng, wantBalanceIn } from './testkit.ts';
 import {
-  EUR, GBP, InsufficientFundsError, InvalidAmountError, InvalidCurrencyError, UnknownRateError, USD,
+  EUR, GBP, InsufficientFundsError, InvalidAmountError, InvalidCurrencyError, SameWalletError, UnknownRateError, USD,
 } from './types.ts';
 
 test('stage 4: currencies are isolated', async () => {
@@ -67,14 +67,24 @@ test('stage 4: concurrent multi-currency transfers conserve each currency', asyn
     await s.depositIn(id, { amount: 1000, currency: EUR });
   }
   const currencies = [USD, EUR];
+  let ok = 0;
+  const unexpected: unknown[] = [];
   await Promise.all(range(100).map(async (g) => {
     const r = rng(1000 + g);
     for (let i = 0; i < 50; i++) {
-      await s.transferIn(ids[r(ids.length)]!, ids[r(ids.length)]!, {
-        amount: 1 + r(30), currency: currencies[r(2)]!,
-      }).catch(() => {});
+      try {
+        await s.transferIn(ids[r(ids.length)]!, ids[r(ids.length)]!, {
+          amount: 1 + r(30), currency: currencies[r(2)]!,
+        });
+        ok++;
+      } catch (e) {
+        if (!(e instanceof InsufficientFundsError || e instanceof SameWalletError)) unexpected.push(e);
+      }
     }
   }));
+  assert.equal(unexpected.length, 0,
+    `transfer failed with ${unexpected[0]}; only InsufficientFundsError or SameWalletError are expected`);
+  assert.ok(ok >= 2500, `only ${ok} of 5000 transfers succeeded; transfers must not fail under contention`);
   for (const c of currencies) {
     let total = 0;
     for (const id of ids) {

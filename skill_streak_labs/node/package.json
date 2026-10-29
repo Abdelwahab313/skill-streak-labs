@@ -6,7 +6,8 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test \"01-review-room/**/*.test.ts\" \"02-incident-drills/**/*.test.ts\"",
+    "test": "node --test \"01-review-room/**/!(review).test.ts\" \"02-incident-drills/**/!(zz_repro).test.ts\"",
+    "test:mine": "node --test \"01-review-room/**/review.test.ts\" \"02-incident-drills/**/zz_repro.test.ts\"",
     "test:build": "node --test \"04-workbench/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },

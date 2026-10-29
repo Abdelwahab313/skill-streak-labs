@@ -116,7 +116,7 @@ Then kill and restart the server with 10k clients that reconnect on `close`: wit
 
 ## Node.js angle
 
-- Node's `server.keepAliveTimeout` (5 s by default) must be longer than the load balancer's idle timeout (often 60 s), or Node closes idle sockets the LB still reuses and users see sporadic 502s; set `headersTimeout` above `keepAliveTimeout`.
+- Node's `server.keepAliveTimeout` (5 s by default) must be longer than the load balancer's idle timeout (often 60 s), or Node closes idle sockets the LB still reuses and users see sporadic 502s. `headersTimeout` (60 s by default) only bounds a request that has started arriving; on current Node idle keep-alive time doesn't count against it (an idle socket with `headersTimeout` 1 s and `keepAliveTimeout` 5 s stayed open on Node 22.22.3), so it doesn't need to exceed `keepAliveTimeout`.
 - Reuse connections: `fetch` (undici) pools per origin; creating a new `http.Agent` or undici `Agent` per request disables keep-alive and burns ephemeral ports.
 - `dns.lookup` (used by `http`/`fetch` by default) runs `getaddrinfo` on the libuv threadpool; slow DNS stalls file and crypto work too. Cache lookups or use a resolver with caching.
 - Node 22 has a global `WebSocket` client but no server; servers use `ws` or a framework. For SSE, compression middleware that buffers the response breaks streaming; disable it on that route.

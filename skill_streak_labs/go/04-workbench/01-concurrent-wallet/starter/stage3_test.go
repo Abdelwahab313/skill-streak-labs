@@ -70,6 +70,8 @@ func TestStage3_RandomTransfersConserveTotal(t *testing.T) {
 		mustDeposit(t, s, ids[i], 1000)
 	}
 	var wg sync.WaitGroup
+	var ok atomic.Int64
+	var unexpected atomic.Pointer[error]
 	for g := range 100 {
 		wg.Add(1)
 		go func() {
@@ -77,11 +79,24 @@ func TestStage3_RandomTransfersConserveTotal(t *testing.T) {
 			r := rand.New(rand.NewPCG(uint64(g), 42))
 			for range 500 {
 				from, to := ids[r.IntN(len(ids))], ids[r.IntN(len(ids))]
-				_ = s.Transfer(from, to, int64(1+r.IntN(50)))
+				err := s.Transfer(from, to, int64(1+r.IntN(50)))
+				switch {
+				case err == nil:
+					ok.Add(1)
+				case errors.Is(err, ErrInsufficientFunds), errors.Is(err, ErrSameWallet):
+				default:
+					unexpected.CompareAndSwap(nil, &err)
+				}
 			}
 		}()
 	}
 	wg.Wait()
+	if e := unexpected.Load(); e != nil {
+		t.Fatalf("transfer failed with %v; only ErrInsufficientFunds or ErrSameWallet are expected", *e)
+	}
+	if n := ok.Load(); n < 25_000 {
+		t.Fatalf("only %d of 50000 transfers succeeded; transfers must not fail under contention", n)
+	}
 	var total int64
 	for _, id := range ids {
 		b, err := s.Balance(id)

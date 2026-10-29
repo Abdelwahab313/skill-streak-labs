@@ -29,8 +29,8 @@ Structured logs:
 
 ```
 12:00:01.004 INFO orders.create  order=ord_58821 trace_id=t-9a01
-12:00:01.011 INFO audit.write    order=ord_58821 trace_id=t-9a05
-12:00:01.019 INFO email.send     order=ord_58821 trace_id=t-9a07 err="provider timeout"
+12:00:01.015 INFO audit.write    order=ord_58821 trace_id=t-9a05
+12:00:02.849 INFO email.send     order=ord_58821 trace_id=t-9a07 err="provider timeout"
 ```
 
 Spans created inside the request (`db.insert_order`) are parented correctly. The tracer and exporter configuration is the same for every span.

@@ -32,11 +32,15 @@ Run:
 
 ```sh
 # Go
-cd skill_streak_labs/go && go test -race ./01-review-room/... ./02-incident-drills/...
+cd skill_streak_labs/go && go test -race ./01-review-room/... ./02-incident-drills/...   # author tests; green as shipped
 go test -race ./01-review-room/11-bearer-token-auth/...   # one item, e.g. after adding your review_test.go
 go test -race ./04-workbench/01-concurrent-wallet/...     # Workbench stages; fail with "not implemented" until implemented
 
 # Node
-cd skill_streak_labs/node && npm install && npm run typecheck && npm test
+cd skill_streak_labs/node && npm install && npm run typecheck && npm test   # author tests; green as shipped
+node --test "01-review-room/11-*/**/*.test.ts"   # one item, author tests plus your pr/review.test.ts
+npm run test:mine    # every pr/review.test.ts and app/zz_repro.test.ts you have written
 npm run test:build   # Workbench stages; fail with "not implemented" until implemented
 ```
+
+Your own failing tests live next to the code under review. Node keeps them out of `npm test` by name (`review.test.ts`, `zz_repro.test.ts`). Go can't exclude a `_test.go` file from its package, so once you add `review_test.go` or a repro test, the suite-wide Go command fails by design; run that item on its own and delete or rename the file (for example to `review_test.go.txt`) when you're done.

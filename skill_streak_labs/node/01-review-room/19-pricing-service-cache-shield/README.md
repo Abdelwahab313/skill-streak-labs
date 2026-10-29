@@ -26,7 +26,7 @@ So the PR doesn't prevent a repeat: pricing-service is overloaded at 09:00 and e
 4. **Error caching and memory** — the rejected promise is cached like a success: one 503 from pricing-service makes every lookup of that SKU (every currency/segment, see 3) reject for the next 60 s, so checkout fails for hot items exactly when pricing is struggling. Entries are never evicted, only overwritten on the next miss — the `Map` grows with every SKU ever priced over a multi-day process lifetime (and ×27 once the key is fixed).
 
 ## How to test it here
-Write `pr/review.test.ts` with the `CountingPricer` from `cache.test.ts` and the injectable `c.now`. Run `node --test "01-review-room/19-*/**/*.test.ts"`.
+Write `pr/review.test.ts`, copying the `CountingPricer` from `cache.test.ts` (it exports nothing, and importing a test file would also run its tests), and use the injectable `c.now`. Run `node --test "01-review-room/19-*/**/*.test.ts"`.
 - `test('expiry is jittered')` — populate 1,000 keys at t=0, advance to t=60 s, count upstream calls — fewer than N at that single instant (today: all 1,000).
 - `test('refreshes before expiry without blocking callers')` — stale-while-revalidate: at t=55 s a lookup returns the cached price immediately and triggers one background refresh.
 - `test('key includes currency, region and segment')` — USD/retail then EUR/member for the same SKU — two upstream calls, different prices.
@@ -52,6 +52,8 @@ Write `pr/review.test.ts` with the `CountingPricer` from `cache.test.ts` and the
 - **major**: A rejected promise is cached for 60 s — one 503 takes checkout down for that SKU.
 - **major**: Checkout must not charge a cached price.
 - **minor**: Unbounded `Map` in a long-lived process; add an LRU cap.
+
+Verdict: block. It doesn't prevent a repeat of last month's overload, and it charges customers prices from the wrong currency and segment.
 
 ## Interview follow-ups
 - Is caching the promise a good idea? Yes for in-flight dedupe (Node's version of singleflight), but evict on rejection and don't let one promise outlive the TTL of its result.

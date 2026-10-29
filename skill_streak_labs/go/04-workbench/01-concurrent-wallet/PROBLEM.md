@@ -87,7 +87,7 @@ Requirements:
 Hidden tests: 4 tests, run with `-race`, 100 goroutines each:
 - 100 × 1,000 deposits of 1 → balance exactly 100,000
 - 200 withdraws of 10 against a balance of 1,000 → exactly 100 succeed
-- 100 goroutines × 500 random transfers across 10 wallets → total conserved
+- 100 goroutines × 500 random transfers across 10 wallets → total conserved; a transfer may fail only with `ErrInsufficientFunds` or `ErrSameWallet`, and at least half succeed (contention is not an error)
 - 100 goroutines doing opposite-direction transfers → must finish within 10 s
 
 </details>
@@ -128,7 +128,7 @@ Examples (rate USD→EUR = 9/10):
 - `Convert(a, {15 USD}, EUR)` → `{13 EUR}` (13.5 floored)
 - `Convert(a, {1 USD}, EUR)` → `ErrInvalidAmount`
 
-Hidden tests: 5 tests; the last runs 100 goroutines × 300 random multi-currency transfers and checks that each currency's total is conserved.
+Hidden tests: 5 tests; the last runs 100 goroutines × 300 random multi-currency transfers and checks that each currency's total is conserved, with the same rule: only `ErrInsufficientFunds` or `ErrSameWallet` failures, and at least half succeed.
 
 </details>
 

@@ -20,7 +20,7 @@ Target design in 3 lines: a rollup job (or incremental counter) writes `user_dai
 
 ## How to test it here
 Write `pr/review_test.go` in package `metrics`, reusing `MemStore`, with `Now` pinned to 2026-10-14 15:00 UTC, and run `go test -race ./01-review-room/09-daily-activity-totals/...` from `skill_streak_labs/go/`. Each test below fails on the PR as submitted.
-- `TestDaily_OtherOrgsUser_Forbidden` — caller is an admin of org A (set on the context the way auth does), path names a user of org B — expect 403 or 404 (the PR returns 200).
+- `TestDaily_OtherOrgsUser_Forbidden` — needs the seam your fix introduces: the PR never reads a caller, so add a context key and `WithCaller(ctx, Caller{OrgID, UserID, Role})` (and an org lookup on the store) with the fix. Caller is an admin of org A, path names a user of org B — expect 403 or 404 (the PR returns 200 for any request).
 - `TestDaily_TodaySoFar_NotRolling24h` — UTC user; events at 2026-10-13 20:00 UTC (yesterday) and 14:00 UTC today — `total_events` is 1 (the PR counts 2).
 - `TestDaily_NoRawPII` — an event with an IP, a user agent and a payload — the response contains none of them.
 - `TestDaily_SectionsFromOneSnapshot` — wrap `MemStore` so `CountSessions` appends a `session_start` event after counting — `sessions == events_by_type["session_start"]` and `len(recent) == total_events` (the PR gives 1 vs 2).

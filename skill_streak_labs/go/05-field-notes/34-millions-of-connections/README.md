@@ -46,7 +46,7 @@ This starts after you've already chosen WebSockets and have a million of them op
    </details>
 2. Hands-on: build a Go WebSocket server (`github.com/coder/websocket` or gorilla) and a load client that opens 10k connections.
    - Log `runtime.MemStats.HeapInuse / conns` and the open fd count.
-   - Restart the server and plot reconnect attempts per second: with no jitter, expect one spike; with 0–10 s jitter, a spread curve.
+   - Restart the server and plot reconnect attempts per second: with immediate reconnects, expect one spike of ~10k attempts within about a second; with exponential backoff plus full jitter (sleep `rand(0, min(30 s, 1 s × 2^attempt))`), attempts spread over tens of seconds.
 
 ## Links to practice items
 - Blueprints: Multi-Channel Messaging Platform

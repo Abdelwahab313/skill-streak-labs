@@ -52,6 +52,8 @@ The author's `TestValidTokenAttachesUser` signs a token with no `aud`; once `aud
 - **major**: `Bearer a.b.c` (or any `Basic` header) panics at `claims.Sub`; every such request drops the connection and dumps a stack trace.
 - **nit**: string context key `"user"` — use an unexported key type.
 
+Verdict: block. An unsigned token with an unknown `kid` is an admin session, and the handler runs even after a 401.
+
 ## Interview follow-ups
 - JWT vs opaque session tokens? JWT = stateless verify, hard to revoke; opaque = lookup per request, easy to revoke.
 - What does `net/http` do when a handler panics? Recovers it for that request, logs the stack, closes the connection (or RST_STREAM on HTTP/2). The process survives, unlike an uncaught throw in a Node `node:http` listener; `http.ErrAbortHandler` aborts without the log.

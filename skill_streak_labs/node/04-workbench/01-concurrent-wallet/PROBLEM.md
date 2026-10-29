@@ -98,7 +98,7 @@ No signature changes.
 Hidden tests: 4 tests, 100+ concurrent async tasks each:
 - 100 tasks × 100 deposits of 1 → balance exactly 10,000
 - 200 concurrent withdraws of 10 against 1,000 → exactly 100 succeed
-- 100 tasks × 100 random transfers across 10 wallets → total conserved, read back through a fresh service on the same store
+- 100 tasks × 100 random transfers across 10 wallets → total conserved, read back through a fresh service on the same store; a transfer may fail only with `InsufficientFundsError` or `SameWalletError`, and at least half succeed (contention is not an error)
 - 100 tasks doing opposite-direction transfers → must finish within 10 s
 
 If a test fails with `Promise resolution is still pending but the event loop has already resolved`, every task is waiting on a promise nobody will resolve. In async code, that's what a deadlock looks like.
@@ -127,7 +127,7 @@ Rules:
 - Balances in different currencies never mix. A transfer moves only its own currency.
 - Rates are integer rationals (`num/den`), not floats. Conversion **floors** the credited amount. The wallet keeps nothing extra and loses nothing it didn't agree to.
 - A conversion that would credit 0 is rejected (`InvalidAmountError`) and changes nothing.
-- Watch `amount * num`: past `Number.MAX_SAFE_INTEGER` a `number` silently loses precision.
+- Watch `amount * num`: past `Number.MAX_SAFE_INTEGER` a `number` silently loses precision. Compute it exactly (`BigInt`); if a credited amount or the resulting balance is not a safe integer, reject with `InvalidAmountError`.
 
 | Case | Error |
 |---|---|
@@ -141,7 +141,7 @@ Examples (rate USD→EUR = 9/10):
 - `convert(a, {amount: 15, currency: 'USD'}, 'EUR')` → `{amount: 13, currency: 'EUR'}` (13.5 floored)
 - `convert(a, {amount: 1, currency: 'USD'}, 'EUR')` → `InvalidAmountError`
 
-Hidden tests: 5 tests. The last runs 100 tasks × 50 random multi-currency transfers and checks that each currency's total is conserved.
+Hidden tests: 5 tests. The last runs 100 tasks × 50 random multi-currency transfers and checks that each currency's total is conserved, with the same rule: only `InsufficientFundsError` or `SameWalletError` failures, and at least half succeed.
 
 </details>
 

@@ -63,7 +63,7 @@ Dispatch is a **real-time market over a constantly moving map**. Three loops run
 docker run -d --name geolab -p 6380:6379 redis:8
 ```
 
-Node with `ioredis` 5 (scratch dir: `npm i ioredis`; `pipeline().geoadd(key, lon, lat, member)` and `redis.call(command, ...args)` checked in the ioredis API docs via ctx7, 2026-10-28):
+Node with `ioredis` 6 (scratch dir: `npm i ioredis`; v6 needs Node 20+ and speaks RESP3 by default, with the default `replyMapping: "legacy"` keeping RESP2-shaped replies, so the array result below is unchanged; set `protocol: 2` to stay on RESP2). `pipeline().geoadd(key, lon, lat, member)` and `redis.call(command, ...args)` are in the v6 typings (`lib/utils/RedisCommander.ts`, checked 2026-10-29):
 
 ```ts
 // 100k drivers in a Cairo-ish bounding box, pipelined in batches

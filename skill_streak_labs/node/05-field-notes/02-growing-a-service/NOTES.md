@@ -126,13 +126,13 @@ http
 ```
 
 ```bash
-node server.ts & sleep 1                        # single hot row
+node server.ts & pid=$!; sleep 1               # single hot row
 hey -z 20s -c 10  http://localhost:8080/
 hey -z 20s -c 100 http://localhost:8080/        # p99 jumps, RPS flat
-kill %1; sleep 1                                # free :8080 before restarting
-SHARDED=1 node server.ts & sleep 1
+kill $pid; sleep 1                              # free :8080 before restarting
+SHARDED=1 node server.ts & pid=$!; sleep 1
 hey -z 20s -c 100 http://localhost:8080/        # RPS rises
-kill %1
+kill $pid
 ```
 
 Expected: the same shape as Part A. Check `SELECT wait_event_type, count(*) FROM pg_stat_activity GROUP BY 1;` during the single-row run: many sessions wait on `Lock`. Node-specific: the `pg.Pool` `max` (default 10 — verified, node-postgres docs via Context7, 2026-10-27) is a second queue in front of the database; with `max: 10` and `-c 100`, 90 requests wait inside your process, invisible to Postgres metrics.

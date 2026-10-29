@@ -32,7 +32,7 @@ Questions to ask (each has an answer in the facts table)
 ## Back-of-envelope numbers
 - Arrivals: 2M users in 10 minutes ≈ 3,300/s on average, with a much sharper spike in the first seconds (the bot curveball is 100,000 sessions in one second).
 - Seat-map reads: if each waiting user refreshes every 5 s, 2M users generate about 400K reads/s. That is a CDN/cache problem, not a database problem: the availability of 50,000 seats is a 6.25 KB bitmap, rebuilt at most every 1–2 s and served from the edge within the 2-second staleness budget.
-- Supply: 50,000 seats at 2–6 per order is roughly 10,000–25,000 orders. Holds last 8 minutes, the payment provider takes up to 3 s, and about 2% decline, so the stadium sells out in minutes no matter how fast the backend is; the backend's job is to stay correct and protect the inventory store.
+- Supply: 50,000 seats at 2–6 per order is roughly 8,300–25,000 orders. Holds last 8 minutes, the payment provider takes up to 3 s, and about 2% decline, so the stadium sells out in minutes no matter how fast the backend is; the backend's job is to stay correct and protect the inventory store.
 - Hold attempts: most of 2M users wanting the same few thousand best seats means most attempts fail on contention. Admit users from a waiting room at a rate the inventory store sustains comfortably (hundreds of holds/s per event), rather than letting thousands of contended row updates per second reach it.
 - Inventory size: 50,000 seat rows × ~100 B ≈ 5 MB per event. Tiny; the problem is contention, not size.
 

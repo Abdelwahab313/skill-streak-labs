@@ -82,7 +82,7 @@ periods(month, status: open|closing|closed)
 - Late corrections: never update; post reversing entries.
 
 ## How to test the design here
-- Node note: JavaScript in one process runs on one thread, so "concurrent" tests interleave only at `await` points. Put a random `await setTimeout(Math.random() * 3)` between every read and write to surface races, fire callers with `Promise.all`, and use `worker_threads` or several processes against the shared store (Redis/Postgres) for real parallelism. Run with `node --test`.
+- Node note: JavaScript in one process runs on one thread, so "concurrent" tests interleave only at `await` points. Put a random `await setTimeout(Math.random() * 3)` between every read and write to surface races (import it from `node:timers/promises`; the global `setTimeout` needs a callback and can't be awaited), fire callers with `Promise.all`, and use `worker_threads` or several processes against the shared store (Redis/Postgres) for real parallelism. Run with `node --test`; the `TestXxx` names below are labels, written as `test('wallet never goes negative', ...)` titles in `node:test`.
 - Node (`pg`) + Postgres prototype of the posting service.
   - `TestUnbalancedTransactionRejected`: debits ≠ credits is rejected; nothing written.
   - `TestIdempotentPosting`: same key posted 10× concurrently creates 1 transaction; all callers get the same ID (fire with `Promise.all`; pool size ≥ 10 so they reach Postgres together).

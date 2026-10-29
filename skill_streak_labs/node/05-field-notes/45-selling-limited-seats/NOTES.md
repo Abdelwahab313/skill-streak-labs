@@ -87,7 +87,7 @@ if (rowCount === 1) successes++;
 ```
 Expected: `successes == 1` on every run (run 20 times).
 
-No-Docker version: `node lab/booking.ts` runs both versions against an in-memory fake where each statement is atomic but nothing holds between two statements. Output on Node v22.22.3, 2026-10-28:
+No-Docker version: `node lab/booking.ts` runs both versions against an in-memory fake where each statement is atomic but nothing holds between two statements. Output on Node v22.22.3, 2026-10-28; `first holder` is whichever buyer won that run, so it changes between runs, while every other value is fixed:
 
 ```
 version A (SELECT then UPDATE), 500 buyers x 20 runs: successes per run min=500 max=500

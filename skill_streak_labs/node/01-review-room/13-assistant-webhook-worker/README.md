@@ -45,6 +45,8 @@ Write `pr/review.test.ts` with a real `http.createServer(receiver.handle)` on po
 - **major**: Overflow events are parked in timers — unbounded memory. Bound and shed with 503.
 - **major**: Hard-coded fallback secret and full-payload logging (PII to a third party).
 
+Verdict: block. Every real (pretty-printed) webhook fails verification, acknowledged events die with the pod, and one permanently failing event crashes the process.
+
 ## Interview follow-ups
 - How do you review AI-generated code? Same bar; check security primitives and failure paths explicitly — comments describe intent, not behaviour ("normalize to ensure consistent signature" is the bug).
 - Why 503 under load? Provider retries; we keep durability without unbounded memory.

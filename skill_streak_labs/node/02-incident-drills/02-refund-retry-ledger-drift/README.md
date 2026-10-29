@@ -22,6 +22,7 @@ A retried refund sometimes leaves two refund entries in the ledger while the wal
 - `invariant`: a loop of random refunds, retries and injected failures; after each step assert `SUM(ledger) === balance`.
 
 ## Fix
+- In this app, `Store` stands in for both tables. Replace the separate `insertLedgerEntry` and `creditWallet` calls with one `Store.applyRefund(entry)` that returns `false` when `entry.refundId` is already applied, and otherwise pushes the ledger entry and credits the wallet with no `await` in between. That is the in-memory stand-in for one transaction plus `ON CONFLICT DO NOTHING`; the bullets below are the Postgres version.
 - Write the ledger entry and update the wallet in **one DB transaction** on one client (`BEGIN` … `COMMIT`/`ROLLBACK` in `try/finally`, then `client.release()`).
 - Unique constraint on `(refund_id, entry_type)`; `INSERT ... ON CONFLICT DO NOTHING RETURNING id`. No row back means a replay: skip the credit and return the stored result.
 - Reuse the refund's idempotency key on every attempt.

@@ -19,6 +19,7 @@ Black Friday overwhelmed the polling order processor (40 minutes behind, late co
 6. **Scaling ceiling, shutdown and observability**
    - `OrderEventsPartitions = 6`, "one per current processor pod": pods beyond 6 sit idle, and adding partitions later remaps keys.
    - `Run` returns on cancel without waiting for in-flight goroutines, and `process` uses `context.Background()`, so handlers and retry sleeps ignore shutdown until SIGKILL.
+   - A failed `Fetch` logs and `continue`s with no backoff, so a broker outage becomes a hot loop: millions of fetch attempts a second and a log flood that pins a core per pod.
    - No consumer-lag, retry or DLQ metric.
 
 ## How to test it here
@@ -33,6 +34,7 @@ go test -race ./01-review-room/12-kafka-order-consumer/...
 - `TestPoisonMessagesDoNotStopConsumer` — `concurrency` (2) malformed messages, then one good event — the good one is emailed within 1 s. Today `Run` is stuck on the semaphore.
 - `TestPerOrderOrderingUnderConcurrency` — `created`/`paid`/`shipped` for one order, concurrency 4, a store that sleeps 50 ms on `created` — final status `shipped`. Today: `created` (applied as paid, shipped, created).
 - `TestPublisherKeysByOrderID` — `string(broker.msgs[0].Key) == "o42"`. Today: empty.
+- `TestRun_FetchErrorsBackOff` — a reader whose `Fetch` always returns an error (`log.SetOutput(io.Discard)` for the run); `Run` with a 100 ms context — at most 20 fetches. Today: millions.
 - `TestRunReturnsOnlyAfterInFlightWorkSettles` — a mailer that takes 100 ms; cancel while it runs — the mailer must have finished before `Run` returns. Today `Run` returns immediately.
 
 The dual write (#2) lives in checkout and fulfilment, outside this diff; raise it as a design comment rather than a unit test.
@@ -55,6 +57,9 @@ The dual write (#2) lives in checkout and fulfilment, outside this diff; raise i
 - **major**: nil key + goroutine-per-message + unconditional `UPDATE` = out-of-order emails and statuses that move backwards.
 - **major**: 6 partitions caps us at 6 consumers; size for peak.
 - **minor**: `Run` doesn't wait for in-flight work and `process` ignores cancellation.
+- **minor**: fetch errors retry in a hot loop; back off with jitter.
+
+Verdict: block. As written it loses orders on every deploy and double-sends emails on every redelivery.
 
 ## Interview follow-ups
 - Exactly-once in Kafka? Idempotent producer + transactions give exactly-once only for Kafka-to-Kafka (read-process-write). External side effects like email need idempotency keys.

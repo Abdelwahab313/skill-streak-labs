@@ -27,6 +27,11 @@ func TestStage1_HappyPath(t *testing.T) {
 	if got := mustGet(t, p, pay.ID); got != pay {
 		t.Fatalf("Get = %+v, want %+v", got, pay)
 	}
+	_, err := p.Refund(pay.ID, 1)
+	wantErr(t, err, ErrInvalidTransition)
+	if got := mustGet(t, p, pay.ID); got != pay {
+		t.Fatalf("after rejected refund Get = %+v, want %+v", got, pay)
+	}
 }
 
 func TestStage1_VoidAndFail(t *testing.T) {

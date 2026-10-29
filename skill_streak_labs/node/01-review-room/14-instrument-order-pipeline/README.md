@@ -17,15 +17,21 @@ Order processor gets basic instrumentation: logs around each stage and a Prometh
 7. **Hot-path cost and lost failure signal** — `JSON.stringify(o, null, 2)` runs on every order even though `debug` is off (arguments are evaluated before the level check); notify failures are only a `warn` log — no metric, so they can't alert.
 
 ## How to test it here
-Write `pr/review.test.ts` with a capture sink (`createLogger({ level: 'info', sink: { write: (l) => lines.push(l) } })`). Note `orders_processed_total` registers in the module-level default registry, so a second `new Processor` in the same file throws — that's issue 3; to test the rest, pass a fresh `Registry` once the fix allows injecting one. Run `node --test "01-review-room/14-*/**/*.test.ts"`.
-- `test('label cardinality is bounded')` — 1,000 distinct orders — `processed.seriesCount()` stays ≤ a small constant.
-- `test('failures counted with a status label')` — capture throws — series `{status: 'error'}` == 1 and success total unchanged.
-- `test('duration histogram observed per order')` — once a histogram exists, one observation per order.
-- `test('constructing twice does not throw')` — `new Processor(...)` twice — `assert.doesNotThrow` (fails today).
-- `test('logs contain no PII')` — order with email/phone/card — no line contains them.
+Write `pr/review.test.ts` and run `node --test "01-review-room/14-*/**/*.test.ts"`. `node --test` runs each file in its own process, but within your file `orders_processed_total` registers in the module-level registry, so a second `new Processor` throws (issue 3). Harness that works on the PR as submitted:
+- Build **one** `Processor` at module scope and share it across tests.
+- Give it fakes whose behaviour a test can switch (`const fakes = { captureFails: false }`; `capture` throws when the flag is set).
+- Give it a delegating logger (`{ debug: (m, f) => target.debug(m, f), … }`) and swap `target` per test for `createLogger({ level, sink: { write: (l) => lines.push(l) } })` with a fresh `lines` array.
+- Assert on counter *deltas* (`processed.total()` before and after), because the shared counter accumulates.
+
+Each test below fails on the PR for the reason it names:
+- `test('label cardinality is bounded')` — 1,000 distinct orders — `processed.seriesCount()` ≤ 10 (the PR has 1,000).
+- `test('failures are not counted as throughput')` — capture throws — `processed.total()` unchanged (the PR adds 1).
+- `test('constructing twice does not throw')` — a second `new Processor(...)` — `assert.doesNotThrow` (the PR: "already been registered").
+- `test('logs contain no PII')` — order with email, phone, address and BIN — no line contains them.
 - `test('every record has order_id and trace_id fields')` — parse each JSON line.
-- `test('error logged once')` — failing capture plus a caller that logs — exactly one `level:"error"` line per failure.
-- `test('debug serialization skipped when debug is off')` — order with a `toJSON` spy, logger at `info` — spy not called. The `info` log of the full order (issue 2) also serializes it, so this test only goes green once both the PII log and the eager `JSON.stringify` are fixed; to isolate the debug path, run it with the logger at `warn`.
+- `test('error logged once per failure')` — failing capture plus a caller that logs the rejection — exactly one `level:"error"` line (the PR has 2).
+- `test('debug serialization skipped when debug is off')` — logger at `warn` (so the `info` log of the full order, issue 2, doesn't serialize it too), order with a `toJSON` spy — spy not called.
+- After the fix: `test('failures counted with a status label')` with a fresh injected `Registry` per test — series `{status: 'error'}` == 1; and `test('duration histogram observed per order')` — one observation per order.
 
 ## What a good fix looks like
 - Counter `orders_processed_total{stage,status}` with bounded label values; histogram `order_processing_seconds{status}`; increment after the outcome is known.
@@ -39,6 +45,8 @@ Write `pr/review.test.ts` with a capture sink (`createLogger({ level: 'info', si
 - **major**: Counter increments before processing and has no status — the last outage would still be invisible.
 - **major**: Add a duration histogram; throughput alone won't catch latency regressions.
 - **minor**: Use fields, not template strings; add `trace_id`; don't log-and-throw.
+
+Verdict: request changes. The two blockers would hurt every service sharing Prometheus and the log vendor; the counter as written would not have caught last week's outage.
 
 ## Interview follow-ups
 - Logs vs metrics vs traces? Metrics for alerting/aggregates, logs for details, traces for causality across services.

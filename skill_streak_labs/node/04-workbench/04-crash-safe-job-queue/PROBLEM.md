@@ -22,7 +22,7 @@ interface Job {
   idempotencyKey: string; lastError: string; seq: number;
 }
 interface Lease { jobId: string; owner: string; token: number; payload: string; attempt: number }
-interface Config { leaseMs?: number /* default 30_000 */; baseBackoffMs?: number; maxBackoffMs?: number; maxAttempts?: number /* 0 = unlimited */ }
+interface Config { leaseMs?: number /* default 30_000 */; baseBackoffMs?: number /* default 0: retry immediately */; maxBackoffMs?: number /* 0 = no cap */; maxAttempts?: number /* 0 = unlimited */ }
 
 class JobQueue { static open(store: Store, clock: Clock, config?: Config): Promise<JobQueue> }
 ```

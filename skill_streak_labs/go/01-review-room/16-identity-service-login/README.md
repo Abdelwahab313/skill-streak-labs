@@ -48,6 +48,8 @@ Two more once the fix adds the seams they need (a lockout store with a clock, an
 - **major**: 404 for an unknown email enables enumeration and skips the dummy hash compare.
 - **major**: no flag or shadow comparison before a big-bang cutover.
 
+Verdict: block. Suspended accounts can log in, an identity outage locks everyone out, and sessions point at the wrong user ids.
+
 ## Interview follow-ups
 - How do you migrate a critical path safely? Flag, shadow, compare, ramp, then delete.
 - What if the identity service is down? Fail closed for login with 503; keep existing sessions working.

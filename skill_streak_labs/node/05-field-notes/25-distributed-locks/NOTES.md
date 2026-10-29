@@ -178,7 +178,7 @@ Cleanup: `docker rm -f lock-redis`.
 - Single-threaded does not mean lock-free: several Node processes or pods need a distributed lock, and inside one process every `await` between a read and a write is a point where another request can interleave.
 - Event-loop stalls (a big `JSON.parse`, sync crypto, a long GC) are Node's version of the GC pause in the diagram. Measure them with `perf_hooks.monitorEventLoopDelay()`.
 - A `setInterval` renewal watchdog cannot fire while the loop is blocked, so the lease can expire during the very stall it should survive. Only fencing at the resource protects against that.
-- The `redlock` npm package implements Redlock; it has the same caveats as in the notes: no fencing token, timing assumptions.
+- The `redlock` npm package implements Redlock, but its latest release is 5.0.0-beta.2 from June 2022 and it is unmaintained. It has the same caveats as in the notes: no fencing token, timing assumptions.
 
 ## Further reading
 

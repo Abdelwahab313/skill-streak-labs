@@ -5,7 +5,7 @@ Mark a cell `x` when done; `~` partial.
 
 How to use each folder: practice from `PROBLEM.md` (no spoilers) with a timer, then compare with `README.md` (answer notes).
 Runnable code lives in one Go module here (`go.mod`, stdlib only); run from this folder:
-- Review Room `pr/` and Incident Drills `app/`: `go test -race ./01-review-room/... ./02-incident-drills/...` passes as shipped; your job is the test that fails. Run one item with its folder path, e.g. `go test -race ./01-review-room/11-bearer-token-auth/...`. Avoid `go test ./...` here: it also runs the Workbench starters, which fail by design.
+- Review Room `pr/` and Incident Drills `app/`: `go test -race ./01-review-room/... ./02-incident-drills/...` passes as shipped; your job is the test that fails. Run one item with its folder path, e.g. `go test -race ./01-review-room/11-bearer-token-auth/...`. Avoid `go test ./...` here: it also runs the Workbench starters, which fail by design. Your `review_test.go` or repro test joins the item's package, so after you add one the suite-wide command fails by design too; run that item alone, and rename the file (for example to `review_test.go.txt`) when you're done.
 - Workbench `starter/`: `go test -race ./04-workbench/01-concurrent-wallet/...` (use the item's full folder name; Go package patterns don't expand `*`) fails with "not implemented" until you build it; `reference.go.txt` is the answer.
 - Field Notes: `NOTES.md` is the full write-up. Hands-on snippets use third-party packages, so run them in a scratch module outside this folder (`go mod init scratch && go get <package>`); a `(verify)` marker, where one remains, flags a figure not yet checked against official docs.
 

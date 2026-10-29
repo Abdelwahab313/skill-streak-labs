@@ -50,6 +50,12 @@ function checkMoney(m: Money): void {
   if (!m.currency) throw new InvalidCurrencyError();
   checkAmount(m.amount);
 }
+// A credit past Number.MAX_SAFE_INTEGER would silently lose precision; reject it.
+function credit(balance: number | undefined, amount: number): number {
+  const next = (balance ?? 0) + amount;
+  if (!Number.isSafeInteger(next)) throw new InvalidAmountError();
+  return next;
+}
 
 export class WalletService {
   #store: Store;
@@ -83,7 +89,7 @@ export class WalletService {
     checkMoney(m);
     await this.#locks.with([walletKey(id)], async () => {
       const w = await this.#load(id);
-      w.balances[m.currency] = (w.balances[m.currency] ?? 0) + m.amount;
+      w.balances[m.currency] = credit(w.balances[m.currency], m.amount);
       await this.#store.set(walletKey(id), w);
     });
   }
@@ -113,8 +119,8 @@ export class WalletService {
       const dst = await this.#load(to);
       const have = src.balances[m.currency] ?? 0;
       if (have < m.amount) throw new InsufficientFundsError();
+      dst.balances[m.currency] = credit(dst.balances[m.currency], m.amount);
       src.balances[m.currency] = have - m.amount;
-      dst.balances[m.currency] = (dst.balances[m.currency] ?? 0) + m.amount;
       // Two writes, no crash in this model; with a real DB this is one transaction.
       await this.#store.set(walletKey(from), src);
       await this.#store.set(walletKey(to), dst);
@@ -140,8 +146,8 @@ export class WalletService {
       const w = await this.#load(id);
       const have = w.balances[m.currency] ?? 0;
       if (have < m.amount) throw new InsufficientFundsError();
+      w.balances[to] = credit(w.balances[to], credited);
       w.balances[m.currency] = have - m.amount;
-      w.balances[to] = (w.balances[to] ?? 0) + credited;
       await this.#store.set(walletKey(id), w);
       return { amount: credited, currency: to };
     });

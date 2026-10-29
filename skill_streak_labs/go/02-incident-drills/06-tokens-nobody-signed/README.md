@@ -16,7 +16,7 @@ P1 from security: an attacker can forge admin tokens that the auth middleware ac
 6. **Weak or hard-coded HMAC secret** (`"secret"`), brute-forceable offline with hashcat.
 7. **`kid`/`jku` header trusted** to pick a key from a path or URL.
 
-Walking the evidence: the first segment decodes to `{"alg":"none","typ":"JWT"}`, the payload to `{"sub":"usr_9001","role":"admin","iss":"auth.skillstreak.test","exp":1793102400}` (2026-10-27T12:00Z), and the signature segment is empty. `checkSignature` only handles `HS256` and `HS512` and returns `nil` for anything else, so the forged token skips the HMAC check, passes the issuer and expiry checks at 09:12, and `RequireRole("admin")` trusts its `role`. The researcher's note fits: a tampered HS256 token still hits `checkHMAC` and is rejected.
+Walking the evidence: the first segment decodes to `{"alg":"none","typ":"JWT"}`, the payload to `{"sub":"usr_9001","role":"admin","iss":"auth.skillstreak.app","exp":1793102400}` (2026-10-27T12:00Z), and the signature segment is empty. `checkSignature` only handles `HS256` and `HS512` and returns `nil` for anything else, so the forged token skips the HMAC check, passes the issuer and expiry checks at 09:12, and `RequireRole("admin")` trusts its `role`. The researcher's note fits: a tampered HS256 token still hits `checkHMAC` and is rejected.
 
 ## How to reproduce and test it here
 Go `testing` with `httptest`, against `Routes(NewVerifier(...))` and the fixed clock in `app_test.go` (09:12Z on the attack day).

@@ -14,11 +14,11 @@ var (
 )
 
 func newServer() http.Handler {
-	return Routes(NewVerifier(testKey, "auth.skillstreak.test", func() time.Time { return fixedNow }))
+	return Routes(NewVerifier(testKey, "auth.skillstreak.app", func() time.Time { return fixedNow }))
 }
 
 func claims(role string) Claims {
-	return Claims{Sub: "usr_42", Role: role, Iss: "auth.skillstreak.test", Exp: fixedNow.Add(time.Hour).Unix()}
+	return Claims{Sub: "usr_42", Role: role, Iss: "auth.skillstreak.app", Exp: fixedNow.Add(time.Hour).Unix()}
 }
 
 func do(t *testing.T, h http.Handler, method, path, token string) int {

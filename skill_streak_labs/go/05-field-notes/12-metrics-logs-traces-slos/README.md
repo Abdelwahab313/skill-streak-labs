@@ -35,7 +35,7 @@ Metrics, logs and traces and what each is for, why averages hide outages, and wh
    2. A small fraction of very slow/failed requests barely moves the mean.
    3. ~43 minutes per 30 days.
    4. Each value creates a new time series → memory and query blow-up.
-   5. Alert when errors consume the error budget faster than a threshold rate (e.g. 14x over 1h).
+   5. Alert when errors consume the error budget faster than a threshold rate, checked over a long and a short window together: e.g. page at a 14.4× burn rate over 1 h and 5 min (2% of a 30-day budget in an hour), also page at 6× over 6 h and 30 min, ticket at 1× over 3 days and 6 h.
    </details>
 2. Hands-on: Go service with `prometheus/client_golang` histogram + OpenTelemetry tracing to a local Jaeger (`jaegertracing/jaeger:2.22.0`, Jaeger v2). Make 2% of requests sleep 2s (with exactly 1%, p99 lands on the fast side). Expected: average latency barely moves, p99 jumps to about 1.75 s (bucket interpolation); Jaeger shows the slow span. Then start a goroutine with `context.Background()` and see it appear as a detached root span; `context.WithoutCancel(ctx)` fixes it.
 

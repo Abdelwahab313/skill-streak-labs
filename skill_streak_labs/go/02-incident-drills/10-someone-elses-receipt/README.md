@@ -15,7 +15,7 @@ Customer A submits a charge. Minutes later Customer B submits a charge and gets 
 5. **Key derived from something non-tenant-specific**, like a hash of the amount + currency only.
 
 ## How to reproduce and test it here
-Go, the middleware over `httptest` with an in-memory store, plus Redis via testcontainers for the real TTL semantics.
+Go, the middleware over `httptest` with the in-memory `Store` and an injected clock for TTL expiry.
 
 - `TestIdempotencyKeyScopedPerTenant`: A (auth=tenantA) POSTs `/charges` with key `abc`, amount 100. B (auth=tenantB) POSTs with key `abc`, amount 50. Assert B's response has B's charge id and amount 50, and that the charge handler ran twice.
 - `TestSameTenantSameKeyReplays`: A twice with an identical body. The handler runs once and the second response is byte-identical.
@@ -27,9 +27,11 @@ Go, the middleware over `httptest` with an in-memory store, plus Redis via testc
 ## Fix
 - Store key = `tenant_id + ":" + method + path + ":" + idempotency_key` (tenant taken from the auth context, never the body).
 - Store a request fingerprint (hash of the canonical body) with the record. On mismatch, return 422.
-- Copy response bytes before caching (`append([]byte(nil), buf.Bytes()...)`).
+- `r.Body` can be read once. To fingerprint it, read it in the middleware (`io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))`), hash the bytes, then put them back with `r.Body = io.NopCloser(bytes.NewReader(body))` before calling `next`, or the handler decodes an empty body and returns 400.
+- Keep copying the response bytes before caching (`append([]byte(nil), rec.buf.Bytes()...)`, as the code already does); storing `rec.buf.Bytes()` directly would alias a buffer that a pooled recorder reuses.
 - Reserve the record atomically (`SET NX` / unique insert with status `in_progress`) before running the handler, to handle concurrent duplicates.
 - Lock it with the cross-tenant test and the race test.
+- Verified 2026-10-29 in a scratch copy: the tenant/method/path-scoped key, SHA-256 fingerprint and restored `r.Body` pass both repro tests and the 4 existing tests under `-race`; without restoring `r.Body`, 3 of them fail.
 
 ## Debugging approach to narrate in the interview
 1. Take the two request ids. Compare their `Idempotency-Key` values. If they are equal, it is a collision; if different, it is buffer reuse.

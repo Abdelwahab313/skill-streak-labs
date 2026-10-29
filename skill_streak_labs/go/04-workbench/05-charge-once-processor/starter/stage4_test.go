@@ -82,6 +82,9 @@ func TestStage4_FailedCommitAfterChargeRecoversWithoutDoubleCharge(t *testing.T)
 	if err == nil {
 		t.Fatal("Charge succeeded although its commit failed")
 	}
+	if !errors.Is(err, errDBDown) || errors.Is(err, ErrDeclined) {
+		t.Fatalf("err = %v, want an unknown-outcome error wrapping the commit hook error", err)
+	}
 	if resp.PaymentID != "" {
 		if got := mustGet(t, p, resp.PaymentID); got.Status == StatusCaptured {
 			t.Fatal("payment shows captured although the commit failed")

@@ -22,6 +22,7 @@ Go `testing` against the in-memory `Store` with a fake `PSP` (swap in Postgres i
 - `TestLedgerBalanceInvariant`: a loop of random refunds, retries and injected PSP failures; after each step assert `Drift == 0`.
 
 ## Fix
+- In this app, `Store` stands in for both tables. Replace the separate `InsertLedgerEntry` and `CreditWallet` calls in `Refund` with one `Store.ApplyRefund(e LedgerEntry) bool` that, under `s.mu`, returns `false` when `e.RefundID` is already in `appliedRefunds`, and otherwise appends the ledger entry, marks the refund applied and credits the balance. That is the in-memory stand-in for one transaction plus `ON CONFLICT DO NOTHING`; the bullets below are the Postgres version.
 - Write the ledger entry and update the wallet in **one DB transaction**. Commit or roll back both.
 - Add a unique constraint on `(refund_id, entry_type)` and use `INSERT ... ON CONFLICT DO NOTHING RETURNING id`. No row back means a replay: skip the credit and return the stored result.
 - Reuse the refund's idempotency key as the dedup key on every attempt.
@@ -29,7 +30,7 @@ Go `testing` against the in-memory `Store` with a fake `PSP` (swap in Postgres i
 - Call the PSP after the commit, with the refund id as the PSP idempotency key, so a retry repeats only the PSP step.
 - Record the PSP outcome on the refund row (`pending_psp` → `confirmed`). Today the wallet is credited before the PSP confirms, so a PSP that fails on every attempt leaves a credit with no confirmed refund. A reconciler retries `pending_psp` refunds and, if the PSP rejects for good, posts a compensating ledger entry and debits the wallet in one transaction.
 - Lock it with the partial-failure and concurrent-duplicate tests.
-- Verified 2026-10-28 in a scratch copy: a store method that writes the ledger entry and credits the wallet under one lock, once per refund id (the in-memory stand-in for one transaction plus `ON CONFLICT DO NOTHING`), makes the repro and `TestRefund_ConcurrentDuplicates` pass, and the 3 existing tests stay green under `-race`.
+- Verified 2026-10-29 in a scratch copy: `ApplyRefund` as above makes the repro and a 20-goroutine concurrent-duplicates test pass, and the 3 existing tests stay green under `-race`.
 
 ## Debugging approach to narrate in the interview
 1. Find the drifted accounts with a reconciliation query: `SUM(ledger)` vs `wallet.balance`, grouped by account.

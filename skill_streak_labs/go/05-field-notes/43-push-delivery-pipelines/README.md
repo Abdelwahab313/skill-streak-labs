@@ -48,7 +48,7 @@ A large-scale notification pipeline:
    1. A separate high-priority queue with dedicated workers and quota. The bulk lane is rate-limited.
    2. Delete or deactivate the token (reason `Unregistered` or `ExpiredToken`). Don't retry. If it was `400 BadDeviceToken`, first check you didn't send a sandbox token to production.
    3. Mark it cancelled in the DB and cache. Workers check the flag before each send, and unprocessed batches are dropped.
-   4. Timeouts, 5xx, 429 (respect Retry-After). Not 400/403/410.
+   4. Timeouts, 5xx, 429 (respect Retry-After). Not 400/410, and not most 403s. The exception is APNs `403 ExpiredProviderToken`: your provider JWT is stale, so mint a new one and retry the same send.
    5. Record a per-(notification, device) send key before or atomically with the send. On redelivery, skip if it's already marked sent. Accept a tiny at-least-once window at the provider.
    </details>
 2. Hands-on: a Go fake provider (`httptest`) that returns `429` 5% of the time, `410` for 2% of tokens, and 200 ms latency.

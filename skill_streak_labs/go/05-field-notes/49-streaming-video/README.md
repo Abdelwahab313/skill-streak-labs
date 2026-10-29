@@ -52,10 +52,10 @@ Uploading a video is the easy 5%. The other 95%:
    </details>
 2. Hands-on: with `ffmpeg`, produce two renditions:
    ```
-   ffmpeg -i in.mp4 -vf scale=-2:360 -c:v libx264 -profile:v main -level:v 3.1 -b:v 800k -maxrate 800k -bufsize 1600k -r 24 -g 48 -keyint_min 48 -sc_threshold 0 -c:a aac -hls_time 4 -hls_playlist_type vod -master_pl_name master_360.m3u8 -hls_segment_filename 360p_%03d.ts 360p.m3u8
-   ffmpeg -i in.mp4 -vf scale=-2:720 -c:v libx264 -profile:v main -level:v 3.1 -b:v 2800k -maxrate 2800k -bufsize 5600k -r 24 -g 48 -keyint_min 48 -sc_threshold 0 -c:a aac -hls_time 4 -hls_playlist_type vod -master_pl_name master_720.m3u8 -hls_segment_filename 720p_%03d.ts 720p.m3u8
+   ffmpeg -i in.mp4 -vf scale=-2:360 -c:v libx264 -profile:v main -level:v 3.1 -pix_fmt yuv420p -b:v 800k -maxrate 800k -bufsize 1600k -r 24 -g 48 -keyint_min 48 -sc_threshold 0 -c:a aac -b:a 128k -hls_time 6 -hls_playlist_type vod -master_pl_name master_360.m3u8 -hls_segment_filename 360p_%03d.ts 360p.m3u8
+   ffmpeg -i in.mp4 -vf scale=-2:720 -c:v libx264 -profile:v main -level:v 3.1 -pix_fmt yuv420p -b:v 2800k -maxrate 2800k -bufsize 5600k -r 24 -g 48 -keyint_min 48 -sc_threshold 0 -c:a aac -b:a 128k -hls_time 6 -hls_playlist_type vod -master_pl_name master_720.m3u8 -hls_segment_filename 720p_%03d.ts 720p.m3u8
    ```
-   Then merge the two generated masters (measured `BANDWIDTH`, `AVERAGE-BANDWIDTH` and `CODECS`) into `master.m3u8`: `{ echo '#EXTM3U'; echo '#EXT-X-VERSION:3'; grep -h -A1 EXT-X-STREAM-INF master_360.m3u8 master_720.m3u8; } > master.m3u8`. `-r 24` makes `-g 48` a 2 s keyframe interval whatever the source frame rate; `-maxrate` caps the peak that `BANDWIDTH` must describe.
+   Then merge the two generated masters (measured `BANDWIDTH`, `AVERAGE-BANDWIDTH` and `CODECS`) into `master.m3u8`: `{ echo '#EXTM3U'; echo '#EXT-X-VERSION:3'; grep -h -A1 EXT-X-STREAM-INF master_360.m3u8 master_720.m3u8; } > master.m3u8`. `-r 24` makes `-g 48` a 2 s keyframe interval whatever the source frame rate, so each 6 s segment (Apple's recommended target) holds exactly three GOPs; `-maxrate` caps the peak that `BANDWIDTH` must describe.
    - Serve the folder with the stdlib `serve.go` from NOTES.md (adds `Access-Control-Allow-Origin: *`; `python3 -m http.server` doesn't, so the hls.js demo page, another origin, can't load the playlist) and play it with the hls.js demo page.
    - Throttle the network in DevTools. Expect a switch from 720p to 360p segments in the Network tab.
 

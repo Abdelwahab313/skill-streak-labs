@@ -22,7 +22,7 @@ Write `pr/review_test.go` in package `health`, reusing the author's `okPinger`, 
 - `TestHealth_BodyHasNoSecrets` — pinger error contains `postgres://payments:pw@db:5432` — assert the body does not contain `postgres://`.
 - `TestHealth_ReachableWithoutToken` — real `NewRouter` with `RequireToken`, request with no `Authorization` header — expect anything but 401.
 - `TestHealth_DoesNotCallPSP` — counting PSP fake (`atomic.Int64`) — 100 probes — expect 0 calls.
-- After the split: `TestLivez_IgnoresDependencies` — DB fake down — `GET /livez` — expect 200.
+- After the fix (not a failing test: the PR has no `/livez` route): `TestLivez_IgnoresDependencies` — DB fake down — `GET /livez` through the fixed router — expect 200.
 
 ## What a good fix looks like
 - `/livez`: process-only, no I/O, always 200 while the process can serve. This is what the ALB checks.

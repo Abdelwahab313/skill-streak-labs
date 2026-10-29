@@ -19,16 +19,18 @@ Black Friday overwhelmed the polling order processor (40 minutes behind, late co
 6. **Scaling ceiling, shutdown and observability**
    - The topic is fixed at 6 partitions, "one per current pod": pods beyond 6 sit idle, and adding partitions later remaps keys.
    - `run` returns on abort without awaiting in-flight `process` promises (fire-and-forget `this.process(msg).finally(...)`); `process` takes no `AbortSignal`, so retry sleeps keep the event loop alive past SIGTERM until the pod is SIGKILLed mid-handler.
+   - A failed `fetch` logs and `continue`s with no backoff, so a broker outage becomes a hot loop: thousands of fetch attempts and `console.error` lines a second per pod. If a client ever rejects without real I/O, the loop runs on microtasks only and starves the event loop, so even the SIGTERM handler can't run.
    - No consumer-lag, retry or DLQ metric.
 
 ## How to test it here
-Write `pr/review.test.ts` with the fakes from `consumer.test.ts`. Force interleaving deterministically by making fake `applyStatus` await `setImmediate()` (or a per-status delay). Run `node --test "01-review-room/12-*/**/*.test.ts"`.
+Write `pr/review.test.ts`, copying the fakes (`FakeBroker`, `FakeMailer`, `FakeStore`) from `consumer.test.ts`; it exports nothing, and importing a test file would also run its tests. Force interleaving deterministically by making fake `applyStatus` await `setImmediate()` (or a per-status delay). Run `node --test "01-review-room/12-*/**/*.test.ts"`.
 - `test('message committed only after processing succeeds')` — store throws once — assert `broker.committed` doesn't contain the offset until the retry succeeds.
 - `test('duplicate delivery sends one email')` — publish the same event twice — `mailer.sent.length === 1`.
 - `test('poison message goes to DLQ and the partition continues')` — bad JSON then a good event — good processed within 1 s, DLQ fake has the bad one.
 - `test('poison messages do not stop the consumer')` — `concurrency` bad messages then one good — good processed within 1 s (fails: `run` hangs in `acquire`).
 - `test('per-order ordering under concurrency')` — created/paid/shipped for one order, fake store delays `created` — final status `shipped`, emails in order.
 - `test('publisher keys by order id')` — fake writer records key — `key.toString() === order_id`.
+- `test('fetch errors back off')` — a reader whose `fetch` awaits `setImmediate()` and then rejects; abort after 100 ms — at most 20 fetches (the PR makes thousands).
 - `test('run resolves only after in-flight work settles')` — abort while a handler is pending — assert handler finished (or was cancelled via signal) before `run` resolves.
 
 ## What a good fix looks like
@@ -48,6 +50,9 @@ Write `pr/review.test.ts` with the fakes from `consumer.test.ts`. Force interlea
 - **major**: `null` key + in-process concurrency + unconditional `UPDATE` = out-of-order emails and statuses that move backwards.
 - **major**: 6 partitions caps us at 6 consumers — size for peak.
 - **minor**: `run` doesn't wait for in-flight work and `process` ignores the abort signal.
+- **minor**: fetch errors retry in a hot loop; back off with jitter.
+
+Verdict: block. As written it loses orders on every deploy and double-sends emails on every redelivery.
 
 ## Interview follow-ups
 - Exactly-once in Kafka? Idempotent producer + transactions give exactly-once only for Kafka-to-Kafka (read-process-write); external side effects need idempotency.

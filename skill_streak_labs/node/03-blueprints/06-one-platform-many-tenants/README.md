@@ -44,9 +44,9 @@ Questions to ask (each has an answer in the facts table)
   ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
   ALTER TABLE tasks FORCE ROW LEVEL SECURITY;
   CREATE POLICY tenant_isolation ON tasks
-    USING (tenant_id = current_setting('app.tenant_id', true)::uuid);
+    USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
   ```
-  `current_setting` returns text, so cast it to the column type (`::uuid` or `::bigint`). With `missing_ok = true`, an unset tenant yields NULL and the policy returns no rows. The application connects as a role that does not own the tables and has no `BYPASSRLS`.
+  `current_setting` returns text, so cast it to the column type (`::uuid` or `::bigint`). With `missing_ok = true` it returns NULL only on a session that has never set the variable; once a transaction has run `set_config(..., true)`, the setting reverts to an empty string at commit, and `''::uuid` raises an error on the next request that reuses the pooled connection. `NULLIF(..., '')` turns both cases into NULL, so a request with no tenant sees no rows. The application connects as a role that does not own the tables and has no `BYPASSRLS`.
 - Set the tenant per transaction with `SELECT set_config('app.tenant_id', $1, true)` (the transaction-local form of `SET LOCAL`, which also accepts a bind parameter). A plain `SET` stays on the pooled connection and leaks the tenant into the next request that reuses it.
 
 ## High-level design
@@ -70,7 +70,7 @@ Questions to ask (each has an answer in the facts table)
 - An enterprise asks for a region you don't run: say what it costs, offer the nearest region, and only build it with regional bootstrap automation if the business case is real.
 
 ## How to test the design here
-- Node note: JavaScript in one process runs on one thread, so "concurrent" tests interleave only at `await` points. Put a random `await setTimeout(Math.random() * 3)` between every read and write to surface races, fire callers with `Promise.all`, and use `worker_threads` or several processes against the shared store (Redis/Postgres) for real parallelism. Run with `node --test`.
+- Node note: JavaScript in one process runs on one thread, so "concurrent" tests interleave only at `await` points. Put a random `await setTimeout(Math.random() * 3)` between every read and write to surface races (import it from `node:timers/promises`; the global `setTimeout` needs a callback and can't be awaited), fire callers with `Promise.all`, and use `worker_threads` or several processes against the shared store (Redis/Postgres) for real parallelism. Run with `node --test`; the `TestXxx` names below are labels, written as `test('RLS blocks a cross-tenant read', ...)` titles in `node:test`.
 - Postgres + Node (`pg`) prototype with RLS; tenant context carried in `AsyncLocalStorage` and applied per transaction with `SELECT set_config('app.tenant_id', $1, true)`, the transaction-local form of `SET LOCAL` that accepts a bind parameter (a plain `SET` leaks to the next request that reuses the pooled connection).
   - `TestRLSBlocksCrossTenantRead`: set `app.tenant_id=A` and query tenant B's row by ID; get zero rows.
   - `TestTenantNotLeakedAcrossPooledRequests`: run a request for tenant A, then one with no tenant on the same pooled connection; the second sees zero rows.

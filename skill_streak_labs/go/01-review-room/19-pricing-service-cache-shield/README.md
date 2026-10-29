@@ -59,6 +59,8 @@ go test -race ./01-review-room/19-pricing-service-cache-shield/...
 - **blocker**: checkout charges cached prices; at sale end it charges a price that may not match what was displayed.
 - **major**: unsynchronised map (data race, `fatal error: concurrent map writes`) that never evicts.
 
+Verdict: block. It doesn't prevent a repeat of last month's overload, it charges prices from the wrong currency and segment, and the map race can crash the pod.
+
 ## Interview follow-ups
 - Stale-while-revalidate? Serve the stale value, refresh in the background, cap how stale it may get.
 - How do you make scheduled price changes instant? Versioned price books pushed ahead of time with effective-from timestamps, or push invalidation.

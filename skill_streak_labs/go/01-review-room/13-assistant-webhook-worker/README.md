@@ -51,6 +51,8 @@ go test -race ./01-review-room/13-assistant-webhook-worker/...
 - **major**: full payload logged to a third party before verification (PII).
 - **minor**: fixed 1 s retries of permanent 4xx, then silent drop; add backoff and a DLQ.
 
+Verdict: block. Every real (pretty-printed) webhook fails verification, and acknowledged events die with the pod.
+
 ## Interview follow-ups
 - How do you review AI-generated code? Same bar; check security primitives and failure paths explicitly. Comments describe intent, not behaviour ("normalize the payload to ensure consistent signature computation" is the bug).
 - Why 503 under load? The provider retries; we keep durability without unbounded memory.

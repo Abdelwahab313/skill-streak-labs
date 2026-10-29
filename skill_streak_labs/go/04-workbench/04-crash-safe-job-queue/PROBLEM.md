@@ -24,7 +24,7 @@ type Job struct {
 type Lease struct { JobID, Owner string; Token int64; Payload []byte; Attempt int }
 type Config struct {
 	LeaseDuration time.Duration // default 30s
-	BaseBackoff, MaxBackoff time.Duration
+	BaseBackoff, MaxBackoff time.Duration // BaseBackoff 0 = retry immediately; MaxBackoff 0 = no cap
 	MaxAttempts int // 0 = unlimited
 }
 func Open(path string, clock Clock, cfg Config) (*Queue, error)

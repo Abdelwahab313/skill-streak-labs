@@ -48,7 +48,7 @@ One system serves many customers, and each one has to feel like the only one. Th
    5. Copy a snapshot, stream changes via CDC, briefly freeze writes, verify, flip the routing directory entry, unfreeze.
    </details>
 2. Hands-on: run `docker run -e POSTGRES_PASSWORD=pw -p 5432:5432 postgres:18`.
-   - Create `orders(tenant_id, id, ...)` and enable RLS with policy `tenant_id = current_setting('app.tenant_id')::int`.
+   - Create `orders(tenant_id, id, ...)` and enable RLS with policy `tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::int`. The `true` (missing_ok) and `NULLIF` matter: with a bare `current_setting('app.tenant_id')::int`, a connection that never set the tenant gets `ERROR: unrecognized configuration parameter`, and after a `SET LOCAL` transaction commits the setting reads as `''` and the cast fails. With them, both cases return 0 rows (checked on PostgreSQL 18.0).
    - As a non-owner app role, `BEGIN; SET LOCAL app.tenant_id=1; SELECT ...`. Expect only tenant 1's rows.
    - As the table owner, expect every row until you run `ALTER TABLE orders FORCE ROW LEVEL SECURITY`.
 

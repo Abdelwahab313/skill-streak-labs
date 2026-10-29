@@ -67,6 +67,8 @@ go test -race ./01-review-room/14-instrument-order-pipeline/...
 - **major**: add a duration histogram; throughput alone won't catch latency regressions.
 - **minor**: fields, not `Sprintf`; `InfoContext` with `trace_id`; don't log and return; drop the eager `MarshalIndent`.
 
+Verdict: request changes. The two blockers would hurt every service sharing Prometheus and the log vendor; the counter as written would not have caught last week's outage.
+
 ## Interview follow-ups
 - Logs vs metrics vs traces? Metrics for alerting and aggregates, logs for details, traces for causality across services.
 - Why histograms over averages? Tail latency; SLOs are on percentiles.

@@ -34,8 +34,8 @@ file:///app/dist/sink.js:22
                   ^
 
 Error: sink write timeout after 2000ms
-    at PgSink.write (/app/dist/sink.js:22:19)
-    at async Counter.flush (/app/dist/clicks.js:41:9)
+    at PgSink.write (file:///app/dist/sink.js:22:19)
+    at async Counter.flush (file:///app/dist/clicks.js:41:9)
 
 Node.js v22.22.3
 ```

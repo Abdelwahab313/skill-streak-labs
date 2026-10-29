@@ -43,20 +43,23 @@ func TestStage3_ConfirmVsCancelRaceHasOneWinner(t *testing.T) {
 	for i := range ids {
 		ids[i] = mustReserve(t, s, "A", 1)
 	}
-	confirmWon := make([]atomic.Bool, len(ids))
-	cancelWon := make([]atomic.Bool, len(ids))
+	confirmErr := make([]error, len(ids))
+	cancelErr := make([]error, len(ids))
 	var wg sync.WaitGroup
 	for i, id := range ids {
 		wg.Add(2)
-		go func() { defer wg.Done(); confirmWon[i].Store(s.Confirm(id) == nil) }()
-		go func() { defer wg.Done(); cancelWon[i].Store(s.Cancel(id) == nil) }()
+		go func() { defer wg.Done(); confirmErr[i] = s.Confirm(id) }()
+		go func() { defer wg.Done(); cancelErr[i] = s.Cancel(id) }()
 	}
 	wg.Wait()
 	var sold int64
 	for i, id := range ids {
-		c, x := confirmWon[i].Load(), cancelWon[i].Load()
+		c, x := confirmErr[i] == nil, cancelErr[i] == nil
 		if c == x {
 			t.Fatalf("%s: confirm ok=%v cancel ok=%v, want exactly one winner", id, c, x)
+		}
+		if loser := errors.Join(confirmErr[i], cancelErr[i]); !errors.Is(loser, ErrInvalidTransition) {
+			t.Fatalf("%s: losing call returned %v, want ErrInvalidTransition", id, loser)
 		}
 		if c {
 			sold++

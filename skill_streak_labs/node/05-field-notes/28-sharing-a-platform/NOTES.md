@@ -34,7 +34,8 @@ Every design sits on a spectrum from *pool* (everything shared, tenant id in eve
    - Carry it in the request context.
    - Every data access path must use it. Make the unscoped path impossible, or at least loud: repository methods that require a tenant, linters, tests.
 3. **Row-Level Security (Postgres) as defence in depth.**
-   - `ALTER TABLE orders ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON orders USING (tenant_id = current_setting('app.tenant_id')::uuid);`
+   - `ALTER TABLE orders ENABLE ROW LEVEL SECURITY; CREATE POLICY p ON orders USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);`
+   - `missing_ok = true` returns NULL instead of erroring when the setting was never set, and `NULLIF` covers a pooled connection where an earlier `SET LOCAL` has reverted it to `''`. Either way the policy matches zero rows rather than raising a cast error.
    - The app connects as a non-owner role and runs `SET LOCAL app.tenant_id = '...'` at the start of each transaction.
    - Postgres docs: superusers and roles with `BYPASSRLS` always bypass RLS, and table owners normally bypass it unless `ALTER TABLE ... FORCE ROW LEVEL SECURITY` is set (verified: postgresql.org ddl-rowsecurity, 2026-10-27). Migrations usually run as the owner, so test the policy as the app role.
 4. **Connection pooling pitfall.**
@@ -157,7 +158,7 @@ BEGIN; SET LOCAL app.tenant_id = '1'; INSERT INTO orders (tenant_id, note) VALUE
 
 Owner bypass: create a non-superuser owner role, `ALTER TABLE orders OWNER TO owner_role`, then connect as it and `SELECT`. Expect all rows. Run `ALTER TABLE orders FORCE ROW LEVEL SECURITY` and expect filtering to apply.
 
-Node stretch: put PgBouncer (`edoburu/pgbouncer` image) in transaction mode in front of the database. Run 2 concurrent async loops through one `pg.Pool` (tenants 1 and 2) doing `SET` (not `LOCAL`) and then `SELECT` in separate transactions 1,000 times each, and count rows returned for the wrong tenant. Expect a non-zero count with `SET` and zero with `SET LOCAL`.
+Node stretch: put PgBouncer (`edoburu/pgbouncer` image) in transaction mode in front of the database. Run 2 concurrent async loops through one `pg.Pool` (tenants 1 and 2) 1,000 times each, and count rows returned for the wrong tenant. Variant 1: a session-level `SET app.tenant_id` and then a `SELECT` as two separate statements (two transactions); expect a non-zero wrong-tenant count, because the setting stays on the server connection that the other loop picks up next. Variant 2: `BEGIN; SET LOCAL app.tenant_id = …; SELECT …; COMMIT` on one `pool.connect()` client; expect zero. `SET LOCAL` only applies inside its own transaction, so it must share that transaction with the `SELECT`.
 
 ## Node.js angle
 

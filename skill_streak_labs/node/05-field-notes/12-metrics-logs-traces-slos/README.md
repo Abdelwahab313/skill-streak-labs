@@ -35,9 +35,9 @@ Metrics, logs and traces and what each is for, why averages hide outages, and wh
    2. A small fraction of very slow/failed requests barely moves the mean.
    3. ~43 minutes per 30 days.
    4. Each value creates a new time series → memory and query blow-up.
-   5. Alert when errors consume the error budget faster than a threshold rate (e.g. 14x over 1h).
+   5. Alert when errors consume the error budget faster than a threshold rate, checked over a long and a short window together: e.g. page at a 14.4× burn rate over 1 h and 5 min (2% of a 30-day budget in an hour), also page at 6× over 6 h and 30 min, ticket at 1× over 3 days and 6 h.
    </details>
-2. Hands-on: `node lab/tracing.ts` (runs now) shows an orphan span from an in-process queue and its fix, plus avg 59 ms vs p99 2,000 ms with 2% slow requests. Then a Node service with `prom-client` histogram + OpenTelemetry tracing to a local Jaeger (`jaegertracing/jaeger:2.22.0`, Jaeger v2). Make 2% of requests sleep 2s. Expected: average latency barely moves, p99 jumps; Jaeger shows the slow span. Push a job onto an in-process queue without `context.bind` and see it appear as a detached root span.
+2. Hands-on: `node lab/tracing.ts` (runs now) shows an orphan span from an in-process queue and its fix, plus avg ~60 ms (it moves a few ms between runs) vs p99 2,000 ms with 2% slow requests. Then a Node service with `prom-client` histogram + OpenTelemetry tracing to a local Jaeger (`jaegertracing/jaeger:2.22.0`, Jaeger v2). Make 2% of requests sleep 2s. Expected: average latency barely moves, p99 jumps; Jaeger shows the slow span. Push a job onto an in-process queue without `context.bind` and see it appear as a detached root span.
 
 ## Links to practice items
 - Instrument the order pipeline (code review)

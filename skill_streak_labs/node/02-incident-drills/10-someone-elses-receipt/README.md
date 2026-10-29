@@ -26,9 +26,10 @@ Walking the logs: Acme's 10:14 request stored its response under `order-1001`; G
 ## Fix
 - Scope the key: `${tenantId}:${method}:${route}:${idempotencyKey}`, tenant from `auth`, never from the body.
 - Fingerprint the request (SHA-256 of the raw body, or of a canonical JSON) and store it; mismatch → 422.
+- A request body is a stream that can be read once. To fingerprint it, buffer it in the middleware, hang it on the request (`req.rawBody`, added to the `Request` interface) and have `ChargeAPI.create` parse `req.rawBody` instead of iterating `req`, or the handler sees an empty body and returns 400.
 - Reserve atomically before running the handler (`SET key in_progress NX PX ...` in Redis, or a unique insert in Postgres) so concurrent duplicates get 409 instead of a second charge.
 - Store status, headers (set via `setHeader` so `getHeaders()` sees them) and body; don't store 5xx.
-- Verified 2026-10-27: tenant/method/url-scoped key + SHA-256 fingerprint (body buffered in the middleware and passed on as `req.rawBody`) in a scratch copy passes both repro tests and the 4 existing tests.
+- Verified 2026-10-29: tenant/method/url-scoped key, SHA-256 fingerprint and `req.rawBody` read by the handler, in a scratch copy, pass both repro tests and the 4 existing tests.
 
 ## Debugging approach to narrate in the interview
 1. Compare the two requests' `Idempotency-Key` values: equal means collision; different means shared state.

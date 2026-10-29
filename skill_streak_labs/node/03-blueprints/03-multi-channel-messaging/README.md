@@ -79,7 +79,7 @@ marketing_push_count(user_id, local_date, count)
 - Stale device tokens waste push quota; clean them up on every invalid-token response.
 
 ## How to test the design here
-- Node note: JavaScript in one process runs on one thread, so "concurrent" tests interleave only at `await` points. Put a random `await setTimeout(Math.random() * 3)` between every read and write to surface races, fire callers with `Promise.all`, and use `worker_threads` or several processes against the shared store (Redis/Postgres) for real parallelism. Run with `node --test`.
+- Node note: JavaScript in one process runs on one thread, so "concurrent" tests interleave only at `await` points. Put a random `await setTimeout(Math.random() * 3)` between every read and write to surface races (import it from `node:timers/promises`; the global `setTimeout` needs a callback and can't be awaited), fire callers with `Promise.all`, and use `worker_threads` or several processes against the shared store (Redis/Postgres) for real parallelism. Run with `node --test`; the `TestXxx` names below are labels, written as `test('no duplicate delivery on redelivery', ...)` titles in `node:test`.
 - TypeScript prototype: `fanout.ts` + `sender.ts` with an in-memory queue and a fake provider (configurable 429 rate, latency, invalid tokens).
   - `TestNoDuplicateDeliveryOnRedelivery`: redeliver every job twice; the fake provider receives each (user, channel) once.
   - `TestCancelStopsUnsentJobs`: cancel after 30% fan-out; the provider sees no sends after the cancel point (allow in-flight).

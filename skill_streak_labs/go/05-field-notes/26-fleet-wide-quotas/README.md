@@ -50,7 +50,7 @@ A gateway has to decide whether each caller is over quota, and it has only a tin
 2. Hands-on: `docker run -p 6379:6379 redis:8`. In a scratch module (the labs module is stdlib only), write a Go program with two "gateway" structs sharing Redis, each running 50 goroutines that hit limit 100/s.
    - Version A uses `GET` then `SET`. Expect noticeably more than 100 admitted per second (the count varies run to run).
    - Version B uses a Lua token bucket. Expect at most capacity + rate admitted.
-   - Then fire 100 requests at t=0.99 s and 100 at t=1.01 s against a fixed window. Expect all 200 admitted within 20 ms.
+   - Fixed-window edge test: limit 100/min with `INCR rl:fw:{minute}`. Send 100 requests at second 59.9 and 100 at second 60.1, timing the boundary with Redis `TIME`. Expect all 200 admitted within 200 ms: twice the limit.
 
 ## Links to practice items
 - Blueprints: Gateway Throttling Service

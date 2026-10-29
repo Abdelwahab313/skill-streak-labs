@@ -22,7 +22,7 @@ Write `pr/review.test.ts` (`node:test`, a real `node:http` server on port 0 and 
 - `body has no secrets` — pinger rejects with `connect ECONNREFUSED postgres://payments:pw@db:5432` — assert the body does not contain `postgres://`.
 - `reachable without a token` — real `newRouter` with `requireToken`, request with no `Authorization` header — expect anything but 401.
 - `does not call PSP` — counting PSP fake — 100 probes — expect 0 calls.
-- After the split: `livez ignores dependencies` — DB fake down — `GET /livez` — expect 200.
+- After the fix (not a failing test: `Checker.handle` ignores the path, so on the PR any `GET /livez` served by it already returns 200): `livez ignores dependencies` — DB fake down — `GET /livez` through the fixed router — expect 200.
 
 ## What a good fix looks like
 - `/livez`: process-only, no I/O, always 200 while the process can serve. This is what the ALB checks.

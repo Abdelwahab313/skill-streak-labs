@@ -98,7 +98,7 @@ Requirements:
 
 Hidden tests: 6 tests:
 - stock 100, 1,000 concurrent `reserve(1)` → exactly 100 succeed, 900 `InsufficientStockError`
-- 1,000 reservations, each hit by a concurrent `confirm` and `cancel` → exactly one winner each
+- 1,000 reservations, each hit by a concurrent `confirm` and `cancel` → exactly one winner each; the loser rejects with `InvalidTransitionError`
 - 100 tasks × 50 random reserve/confirm/cancel/repeat ops on 3 SKUs → invariant holds, `sold` matches the successful confirms
 - `reserveMany` all-or-nothing: insufficient stock, unknown SKU, a repeated SKU and an empty list each change nothing; a confirmed multi-SKU reservation sells every item
 - `reserve('A')` is paused inside its first store call → `reserve('B')` still completes within 2 s

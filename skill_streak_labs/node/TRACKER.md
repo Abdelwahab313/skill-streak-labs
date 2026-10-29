@@ -7,9 +7,9 @@ Mark a cell `x` when done; `~` partial.
 How to use each folder: practice from `PROBLEM.md` (no spoilers) with a timer, then compare with `README.md` (answer notes).
 Code is TypeScript run natively by Node >= 22.18 (type stripping), tests on `node:test`, zero runtime deps. Setup once: `npm install`. Run from this folder:
 - Type-check: `npm run typecheck`.
-- Review Room `pr/` and Incident Drills `app/`: `npm test` passes as shipped; your job is the test that fails.
+- Review Room `pr/` and Incident Drills `app/`: `npm test` runs the author's tests and passes as shipped; your job is the test that fails. Your files (`pr/review.test.ts`, `app/zz_repro.test.ts`) are excluded from `npm test`, so it stays green; run them with `npm run test:mine`, or one item with `node --test "01-review-room/<NN>-*/**/*.test.ts"` (author tests plus yours).
 - Workbench `starter/`: `npm run test:build` (or one item: `node --test "04-workbench/<NN>-*/**/*.test.ts"`) fails with "not implemented" until you build it; `reference.ts.txt` is the answer.
-- Field Notes: `NOTES.md` is the full write-up (with a "Node.js angle" section); runnable labs in `lab/` run with `node lab/<file>.ts`; a `(verify)` marker, where one remains, flags a figure not yet checked against official docs.
+- Field Notes: `NOTES.md` is the full write-up (with a "Node.js angle" section); runnable labs live in `lab/` and run from the item folder (`cd 05-field-notes/<NN>-*/ && node lab/<file>.ts`); a `(verify)` marker, where one remains, flags a figure not yet checked against official docs.
 
 Total: 98 items (92 practice items + 6 playbooks).
 

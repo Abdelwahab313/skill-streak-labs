@@ -24,7 +24,7 @@ Access log:
 The bearer token from those requests, verbatim:
 
 ```
-eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c3JfOTAwMSIsInJvbGUiOiJhZG1pbiIsImlzcyI6ImF1dGguc2tpbGxzdHJlYWsudGVzdCIsImV4cCI6MTc5MzEwMjQwMH0.
+eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c3JfOTAwMSIsInJvbGUiOiJhZG1pbiIsImlzcyI6ImF1dGguc2tpbGxzdHJlYWsuYXBwIiwiZXhwIjoxNzkzMTAyNDAwfQ.
 ```
 
 For comparison, the first segment of every token the login service issues:

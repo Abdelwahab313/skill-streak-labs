@@ -116,13 +116,14 @@ func main() {
 ```
 
 ```bash
-go build -o counter . && ./counter & sleep 1     # single hot row
+go build -o counter .
+./counter & pid=$!; sleep 1                        # single hot row
 hey -z 20s -c 10  http://localhost:8080/inc
 hey -z 20s -c 100 http://localhost:8080/inc        # p99 jumps, RPS flat
-kill %1; sleep 1                                   # free :8080 before restarting
-SHARDED=1 ./counter & sleep 1
+kill $pid; sleep 1                                 # free :8080 before restarting
+SHARDED=1 ./counter & pid=$!; sleep 1
 hey -z 20s -c 100 http://localhost:8080/inc        # RPS rises
-kill %1
+kill $pid
 ```
 
 Expected: with one row, requests/sec barely changes from c=10 to c=100 while p99 grows several-fold (row lock queue). With 16 rows, requests/sec rises noticeably. Check `SELECT wait_event_type, count(*) FROM pg_stat_activity GROUP BY 1;` during the single-row run: many sessions wait on `Lock`.

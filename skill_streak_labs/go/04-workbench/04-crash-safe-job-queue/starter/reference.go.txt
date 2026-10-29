@@ -50,7 +50,7 @@ type Lease struct {
 
 type Config struct {
 	LeaseDuration time.Duration // default 30s
-	BaseBackoff   time.Duration // delay after failure n is in [d, 1.5d], d = min(Base*2^(n-1), MaxBackoff)
+	BaseBackoff   time.Duration // 0 = retry immediately; delay after failure n is in [d, 1.5d], d = min(Base*2^(n-1), MaxBackoff)
 	MaxBackoff    time.Duration // 0 = no cap
 	MaxAttempts   int           // 0 = unlimited
 }

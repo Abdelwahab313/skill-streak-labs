@@ -148,11 +148,11 @@ COMMIT;
    - Run the projector, and `kill -9` it (or `os.Exit` after a random number of batches) several times, restarting each time.
    - Expect the final `balances` to equal the full recompute: `SELECT stream_id, SUM(CASE type WHEN 'Deposited' THEN (data->>'amt')::bigint ELSE -(data->>'amt')::bigint END) FROM events GROUP BY 1`.
 3. **Late-commit gap (optional):**
-   - Session A: `BEGIN; INSERT event` (gets pos 10001); don't commit.
-   - Session B: inserts and commits pos 10002.
-   - Run the projector; it advances to 10002.
+   - Session A: `BEGIN; INSERT event ... RETURNING global_pos` (call it N, the next value of the sequence); don't commit.
+   - Session B: inserts and commits; it gets N+1.
+   - Run the projector; it advances its checkpoint to N+1.
    - Commit A.
-   - Expect pos 10001 never projected, which demonstrates the gap problem.
+   - Expect pos N never projected, because the checkpoint is already past it. This is the gap problem: a `bigserial` value is taken at insert time, not at commit time.
 
 ## Further reading
 

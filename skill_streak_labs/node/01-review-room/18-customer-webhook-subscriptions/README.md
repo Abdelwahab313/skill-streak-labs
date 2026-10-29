@@ -16,9 +16,9 @@ Customers register a URL for v2 order-event webhooks. PR adds the subscription e
 6. **Abuse limits / authz** — unlimited subscriptions per account; `events` isn't validated against an allowlist; `delete` removes any subscription id without checking it belongs to the caller's account (IDOR — ids are visible in other customers' support screenshots and logs).
 
 ## How to test it here
-Write `pr/review.test.ts` with the `listen()` helper and `MemStore` from `subscriptions.test.ts`. Run `node --test "01-review-room/18-*/**/*.test.ts"`.
+Write `pr/review.test.ts`, copying the `listen()` helper and `MemStore` from `subscriptions.test.ts` (it exports nothing, and importing a test file would also run its tests). Run `node --test "01-review-room/18-*/**/*.test.ts"`.
 - `test('rejects private, loopback and metadata addresses')` — table: `http://127.1/`, `http://0/`, `http://2130706433/`, `http://10.0.0.5/`, `http://169.254.169.254/`, `http://[::1]/`, `http://localhost./` — 400 (today: 201).
-- `test('DNS rebinding blocked at connect time')` — inject a `lookup` that returns a public IP first and `127.0.0.1` second — no connection to the local target (check the resolved IP in the agent's `lookup`/`connect`, not the string).
+- `test('DNS rebinding blocked at connect time')` — needs the seam your fix introduces (the PR calls global `fetch`, so there is nowhere to inject a resolver): inject a `lookup` that returns a public IP first and `127.0.0.1` second — no connection to the local target (check the resolved IP in the agent's `lookup`/`connect`, not the string).
 - `test('redirect to internal address not followed')` — public target returns 302 to a second local server — second server never hit.
 - `test('slow target does not block create')` — target never responds — `create` returns within 200 ms (ping async).
 - `test('ping response body not reflected')` — target returns `"SECRET"` — API response doesn't contain it.
@@ -39,6 +39,8 @@ Write `pr/review.test.ts` with the `listen()` helper and `MemStore` from `subscr
 - **major**: Ping runs inline with no timeout.
 - **major**: Secret returned on every GET and never used to sign.
 - **major**: `DELETE` doesn't check ownership.
+
+Verdict: block. A free-tier signup can read the node's IAM credentials through the ping response.
 
 ## Interview follow-ups
 - Why validate at connect time? DNS can change between check and connect (rebinding); only the IP you actually dial matters.

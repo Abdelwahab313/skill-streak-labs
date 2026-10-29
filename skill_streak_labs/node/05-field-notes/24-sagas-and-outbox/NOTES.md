@@ -167,7 +167,7 @@ curl -s -X POST -H 'Content-Type: application/json' localhost:8083/connectors -d
   }}'
 ```
 
-   Debezium images are published on `quay.io/debezium`; the Docker Hub `debezium/connect` image stopped at 2.7. The router's defaults expect `id`/`aggregateid`/`aggregatetype` columns, so the `table.field.event.*` and `route.by.field` keys map them to this schema (Debezium 3.5 Outbox Event Router reference).
+   `host.docker.internal` resolves out of the box on Docker Desktop and OrbStack; on Linux add `--add-host host.docker.internal:host-gateway` to the Redpanda `docker run` (Connect shares its network namespace). Debezium images are published on `quay.io/debezium`; the Docker Hub `debezium/connect` image stopped at 2.7. The router's defaults expect `id`/`aggregateid`/`aggregatetype` columns, so the `table.field.event.*` and `route.by.field` keys map them to this schema (Debezium 3.5 Outbox Event Router reference).
    - Stop the connector, run the writer for a minute, then:
 
 ```sql

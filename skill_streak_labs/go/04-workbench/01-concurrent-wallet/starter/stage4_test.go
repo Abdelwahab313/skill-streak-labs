@@ -1,9 +1,11 @@
 package wallet
 
 import (
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -83,6 +85,8 @@ func TestStage4_ConcurrentMultiCurrencyConservation(t *testing.T) {
 	}
 	currencies := []Currency{USD, EUR}
 	var wg sync.WaitGroup
+	var ok atomic.Int64
+	var unexpected atomic.Pointer[error]
 	for g := range 100 {
 		wg.Add(1)
 		go func() {
@@ -91,11 +95,24 @@ func TestStage4_ConcurrentMultiCurrencyConservation(t *testing.T) {
 			for range 300 {
 				from, to := ids[r.IntN(len(ids))], ids[r.IntN(len(ids))]
 				c := currencies[r.IntN(2)]
-				_ = s.TransferIn(from, to, Money{int64(1 + r.IntN(30)), c})
+				err := s.TransferIn(from, to, Money{int64(1 + r.IntN(30)), c})
+				switch {
+				case err == nil:
+					ok.Add(1)
+				case errors.Is(err, ErrInsufficientFunds), errors.Is(err, ErrSameWallet):
+				default:
+					unexpected.CompareAndSwap(nil, &err)
+				}
 			}
 		}()
 	}
 	wg.Wait()
+	if e := unexpected.Load(); e != nil {
+		t.Fatalf("transfer failed with %v; only ErrInsufficientFunds or ErrSameWallet are expected", *e)
+	}
+	if n := ok.Load(); n < 15_000 {
+		t.Fatalf("only %d of 30000 transfers succeeded; transfers must not fail under contention", n)
+	}
 	for _, c := range currencies {
 		var total int64
 		for _, id := range ids {

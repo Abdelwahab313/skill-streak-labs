@@ -20,7 +20,7 @@ Target design in 3 lines: a rollup job (or incremental counter) writes `user_dai
 
 ## How to test it here
 Write `pr/review.test.ts` (`node:test` against a real `node:http` server on port 0; `now` pinned to 2026-10-14 15:00 UTC; `MemStore` or small store fakes) and run `node --test "01-review-room/09-*/**/*.test.ts"` from `skill_streak_labs/node/`. Each test below fails on the PR as submitted.
-- `other org's user is forbidden` — caller is an admin of org A, path names a user of org B — expect 403 or 404 (the PR returns 200).
+- `other org's user is forbidden` — needs the seam your fix introduces: the PR never reads a caller, so add a `withCaller(req, { orgId, userId, role })` helper (and an org lookup on the store) with the fix. Caller is an admin of org A, path names a user of org B — expect 403 or 404 (the PR returns 200 for any request).
 - `today so far, not a rolling 24 h` — UTC user; events at 2026-10-13 20:00 UTC (yesterday) and 14:00 UTC today — `totalEvents` is 1 (the PR counts 2).
 - `no raw PII` — an event with an IP, a user agent and a payload — the response contains none of them.
 - `sections come from one snapshot` — a store wrapper whose `countSessions` pushes a `session_start` event after counting — `sessions === eventsByType.session_start` and `recent.length === totalEvents`.

@@ -50,7 +50,7 @@ Almost every Kafka guarantee comes from one primitive: a partition is a log, rep
    1. An acked write is on at least 2 replicas. If fewer than 2 are in sync, writes fail rather than risking loss.
    2. Keys hash to different partitions after the change, so old and new events for a key sit in different logs.
    3. Store offsets in Postgres in the same transaction as the side effect, or dedup by event ID with a unique constraint.
-   4. Processing a batch takes longer than `max.poll.interval.ms`. Fix with smaller `max.poll.records`, faster processing, or handing work off while pausing partitions.
+   4. Processing a batch takes longer than `max.poll.interval.ms`. Fix with smaller batches (Java's `max.poll.records`; in `@confluentinc/kafka-javascript`, `js.consumer.max.batch.size`, default 32), faster processing, or handing work off while pausing partitions (`consumer.pause()` / `resume()`). In this client `rebalanceTimeout` also sets the max poll interval.
    5. Retry a bounded number of times, then publish to a DLQ topic with error metadata and commit past it. Alert on DLQ growth.
    </details>
 2. Hands-on: run single-node `apache/kafka` (KRaft) in Docker and use `@confluentinc/kafka-javascript` (in a scratch dir) or `kcat`. See NOTES.md for the Node code.

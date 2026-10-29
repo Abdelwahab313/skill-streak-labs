@@ -13,7 +13,7 @@ _Review Room · distributed · 12 min · 5 issues_
 3. **Shard key fights the main read path** — `authorId` keeps author pages (25 % of reads) on one node, but permalinks are 55 % of reads and `get` has only the post id, so it awaits node 0, then 1, then 2, one after another. Latency adds up against a 150 ms p99, and any rejection other than `PostNotFoundError` on node 0 fails *every* permalink, including posts that live on nodes 1 and 2. The top 0.1 % of authors write 30 % of posts, so whichever nodes they hash to get far more than a third of the writes. The post id has to carry its shard (or route through a lookup) so a permalink is one query.
 4. **Cross-shard ids and pages are wrong** —
    - *Ids collide*: each node has its own `BIGSERIAL`, so id 5 exists on all three. `get(5)` always returns node 0's post 5, so shared URLs and emails show someone else's post, and posts on nodes 1 and 2 with a colliding id can't be opened at all.
-   - *Global feed pagination*: `recent(limit, offset)` passes the global offset to every node, then merges. Page 2 skips each node's first `offset` rows instead of the first `offset` rows overall; with 30 posts over three nodes, page 2 of 10 returns 4 posts. Each node must return `offset + limit` rows (or, better, use keyset pagination on `(created_at, id)`), then k-way merge.
+   - *Global feed pagination*: `recent(limit, offset)` passes the global offset to every node, then merges. Page 2 skips each node's first `offset` rows instead of the first `offset` rows overall; with 30 posts over three nodes, page 2 of 10 comes back short and out of order. The exact count depends on how the random salt spread the authors: over 200 salts it ranged from 0 to 9 posts, never the right 10. Each node must return `offset + limit` rows (or, better, use keyset pagination on `(created_at, id)`), then k-way merge.
    - *One node down empties the feed*: `Promise.all` rejects as soon as any node rejects, so the feed fails for everyone, and no call has a timeout or `AbortSignal`.
 5. **No migration or cutover** — the 410 M existing rows stay on the old primary and nothing reads it. After the switch, every existing permalink in emails and shared URLs returns not-found and author pages show only new posts. Worse, the new nodes' `BIGSERIAL` starts at 1, so `/posts/123` from an old email will soon open a brand-new post by a different author. There is no dual write, backfill, verification or rollback.
 
@@ -24,7 +24,7 @@ Write `pr/review.test.ts` (`node:test`, `MemNode`, and a small spy node that wra
 - `repo: permalink returns the post that was created` — for every created post, `(await repo.get(p.id)).body === p.body` (the PR returns node 0's post with the same id).
 - `repo: permalink hits one shard` — `get` an id that doesn't exist (a deleted post) — spies count at most 1 `get` across nodes (the PR asks all 3).
 - `repo: one shard error only affects its posts` — node 0's `get` rejects — at least the posts stored on nodes 1 and 2 still resolve (the PR fails all 30).
-- `repo: cross-shard pagination keeps global order` — `recent(10, 10)` equals the globally sorted posts 10–19 (the PR returns 4 posts).
+- `repo: cross-shard pagination keeps global order` — `recent(10, 10)` equals the globally sorted posts 10–19 (the PR returns fewer, how many depends on the salt; `Repo` gives no way to pin it).
 - `repo: shard down degrades` — node 2's `recent` rejects — the feed still returns posts from nodes 0 and 1 (the PR rejects).
 
 ## What a good fix looks like
