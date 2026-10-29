@@ -7,6 +7,7 @@ import type { Bundle } from 'core';
 import type { BootResult, Booted, ContentState } from '../boot/types';
 import './app.css';
 import { ContentNotice } from '../screens/ContentNotice';
+import { useAppearance } from './appearance';
 import { Guard } from '../screens/Guard';
 import { AppContext, type Dots } from './context';
 import { routes, setGuards } from './router';
@@ -18,6 +19,7 @@ export function App({ boot }: { boot: BootResult }) {
 
 function BootedApp({ boot }: { boot: Booted }) {
   const { ports } = boot;
+  useAppearance(ports.storage);
   const [content, setContent] = useState<{ bundle: Bundle | null; content: ContentState }>({ bundle: boot.bundle, content: boot.content });
 
   const reloadContent = useCallback(async () => {

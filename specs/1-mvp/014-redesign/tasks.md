@@ -151,7 +151,7 @@ every automated check in place. After this phase, nothing new can drift.
   Recorded 2026-10-29: `vite preview` on :4179 in the shared Chromium made
   13 requests to `http://localhost:4179` and 1 to the API
   `http://localhost:8090`, none elsewhere; 25 woff2 files in `dist/assets`.
-- [ ] T015 [US1] Appearance before first paint (FR-004, FR-005 storage,
+- [x] T015 [US1] Appearance before first paint (FR-004, FR-005 storage,
   author decision 3). Test first: `apps/web/test/app/appearance.test.ts`
   covers `readAppearance` defaults to `system`, `setAppearance` writes `kv`,
   `localStorage` and the attribute, and `kv` wins on reconcile. Then:

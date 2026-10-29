@@ -22,6 +22,11 @@ export default [
     rules: { 'no-unused-vars': 'off', 'no-undef': 'off' },
   },
   {
+    // Classic scripts served as-is before the app loads (014 FR-004).
+    files: ['public/**/*.js'],
+    languageOptions: { sourceType: 'script', globals: { document: 'readonly', localStorage: 'readonly' } },
+  },
+  {
     files: ['src/**/*.ts', 'src/**/*.tsx'],
     rules: { 'no-restricted-imports': ['error', fence] },
   },
