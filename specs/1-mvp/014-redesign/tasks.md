@@ -400,7 +400,7 @@ every automated check in place. After this phase, nothing new can drift.
   Test first in `test/screens/done.test.tsx` and `today.test.tsx`, one case
   per FR. **Verify**: `pnpm --filter web test -- screens/{done,today,door}`
   passes; `grep -n "payoffTimeline\|tokens" apps/web/src/screens` is empty.
-- [ ] T053 [US5] Onboarding (FR-042, FR-058 copy): `TrackRow`, the cap
+- [x] T053 [US5] Onboarding (FR-042, FR-058 copy): `TrackRow`, the cap
   message naming the tapped track above Continue, and the nudge unless
   reduced motion. **Verify**: `pnpm --filter web test -- screens/onboarding`
   passes, with a case that taps a fourth track and reads `onboarding.cap`

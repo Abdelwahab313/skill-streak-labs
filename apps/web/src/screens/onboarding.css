@@ -1,0 +1,41 @@
+/* Onboarding layout (014 FR-042): one pick column on a phone, two from the layout breakpoint; the
+   foot holds the cap message over the hint and the main action, stacked on a phone, in a row on web. */
+
+.onboarding-link {
+  display: flex;
+}
+
+.onboarding-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-hairline);
+}
+
+.onboarding-foot-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+@media (min-width: 900px) {
+  .onboarding-picks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .onboarding-foot {
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .onboarding-foot-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    text-align: start;
+  }
+}

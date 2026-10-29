@@ -29,14 +29,6 @@
     "done.again",
     "done.nothingSub",
     "done.nothingStreak",
-    "onboarding.step",
-    "onboarding.pickSub",
-    "onboarding.picked",
-    "onboarding.pickNone",
-    "onboarding.goalsSub",
-    "onboarding.goalMissing",
-    "onboarding.start",
-    "onboarding.time",
     "tracks.active",
     "tracks.kept",
     "signin.sub",
@@ -67,6 +59,7 @@
     "streak.restartedSub",
     "streak.freezeOne",
     "streak.earnRule",
-    "streak.used"
+    "streak.used",
+    "action.startSession"
   ]
 }

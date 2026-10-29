@@ -41,7 +41,46 @@ describe('Onboarding (US1 AS1, 002 FR-001–FR-004)', () => {
     await user.click(screen.getByTestId('track-sql'));
     expect(screen.getByTestId('track-sql').getAttribute('aria-checked')).toBe('false');
     expect(screen.getByTestId('cap').textContent).toBe(t('onboarding.cap', { n: 3, track: 'sql' }));
-    expect(screen.getByTestId('pick-count').textContent).toBe('3 / 3');
+    expect(screen.getByTestId('track-sql').hasAttribute('data-refused')).toBe(true);
+    expect(screen.getByTestId('track-go').hasAttribute('data-refused')).toBe(false);
+    expect(screen.getByTestId('pick-count').textContent).toBe(t('onboarding.picked', { n: 3, max: 3 }));
+  });
+
+  it('the cap message sits above Continue, and unpicking one clears it and the refused row (FR-042)', async () => {
+    const { user } = mount();
+    for (const t of ['go', 'linux', 'rust', 'sql']) await user.click(screen.getByTestId(`track-${t}`));
+    const cap = screen.getByTestId('cap');
+    expect(cap.compareDocumentPosition(screen.getByTestId('continue')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(screen.getByTestId('track-go'));
+    expect(screen.queryByTestId('cap')).toBeNull();
+    expect(screen.getByTestId('track-sql').hasAttribute('data-refused')).toBe(false);
+  });
+
+  it('step 1 shows the step, the sub line and the empty hint until a pick', async () => {
+    const { user } = mount();
+    expect(screen.getByTestId('step').textContent).toBe(t('onboarding.step', { n: 1 }));
+    expect(screen.getByText(t('onboarding.pickSub'))).toBeTruthy();
+    expect(screen.getByTestId('pick-count').textContent).toBe(t('onboarding.pickNone'));
+    await user.click(screen.getByTestId('track-go'));
+    expect(screen.getByTestId('pick-count').textContent).toBe(t('onboarding.picked', { n: 1, max: 3 }));
+  });
+
+  it('step 2 says what a goal does, names the tracks still waiting, and marks them (FR-058)', async () => {
+    const { user } = mount();
+    await user.click(screen.getByTestId('track-go'));
+    await user.click(screen.getByTestId('track-rust'));
+    await user.click(screen.getByTestId('continue'));
+    expect(screen.getByTestId('step').textContent).toBe(t('onboarding.step', { n: 2 }));
+    expect(screen.getByText(t('onboarding.goalsSub'))).toBeTruthy();
+    expect(t('onboarding.goalsSub')).toContain('where each track starts');
+    expect(screen.getByTestId('confirm').textContent).toBe(t('onboarding.start'));
+    expect(screen.getByTestId('goals-hint').textContent).toBe(t('onboarding.goalMissing', { tracks: 'go and rust' }));
+    expect(screen.getByTestId('goals-go').hasAttribute('data-missing')).toBe(true);
+    await user.click(within(screen.getByTestId('goals-go')).getByTestId('goal-learn'));
+    expect(screen.getByTestId('goals-go').hasAttribute('data-missing')).toBe(false);
+    expect(screen.getByTestId('goals-hint').textContent).toBe(t('onboarding.goalMissing', { tracks: 'rust' }));
+    await user.click(within(screen.getByTestId('goals-rust')).getByTestId('goal-refresh'));
+    expect(screen.getByTestId('goals-hint').textContent).toBe(t('onboarding.time'));
   });
 
   it('continue sets ?step=goals; browser back returns to the picks, kept', async () => {
