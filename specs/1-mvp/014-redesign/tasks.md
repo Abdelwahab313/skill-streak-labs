@@ -124,7 +124,7 @@ every automated check in place. After this phase, nothing new can drift.
   a weight outside `font.*.weights` each fail with the path. **Verify**:
   `node -e` loading both files parses; the new schema cases fail on purpose
   until T012's generator enforces them.
-- [ ] T012 [US1] Rewrite `scripts/design-tokens-to-css.mjs` for the new
+- [x] T012 [US1] Rewrite `scripts/design-tokens-to-css.mjs` for the new
   shape (FR-003; plan.md "Generated CSS" blocks 1–5), switch `SOURCE` back to
   `docs/design/tokens.json`, and regenerate `apps/web/src/styles/tokens.css`.
   Update `tokens.test.ts` expectations: variable count from the source, both

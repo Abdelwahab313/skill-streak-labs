@@ -1,5 +1,5 @@
 // @vitest-environment node
-// FR-005 / SC-007: the committed tokens.css equals a fresh generation from docs/design/tokens.json.
+// 014 FR-002, FR-003: the committed tokens.css equals a fresh generation from docs/design/tokens.json.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,15 +16,33 @@ describe('tokens.css', () => {
     expect(readFileSync(committed, 'utf8')).toBe(fresh);
   });
 
-  it('has one variable per leaf, the skin blocks and the reduced-motion block', () => {
+  it('has one variable per token, both appearance blocks, the system, web and reduced-motion blocks', () => {
     const css = readFileSync(committed, 'utf8');
-    const leaves = 15 + 2 + 19 * 4 + 1 + 13 + 4 + 1 + 7; // colours, fonts, roles, codeEntry tracking, space, radius, ring, motion minus transitionRange
-    expect(css.match(/^ {2}--/gm)?.length).toBe(leaves + 2);
-    expect(css).toContain('[data-skin="terminal"] {\n  --font-label: var(--font-mono);');
-    expect(css).toContain('[data-skin="plain"] {\n  --font-label: var(--font-sans);');
-    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(css).toContain('--motion-payoff-dots-end: 0.4;');
-    expect(css).toContain('--type-code-entry-tracking: 6px;');
+    const t = JSON.parse(readFileSync(new URL('../../../../docs/design/tokens.json', import.meta.url), 'utf8'));
+    const roles = Object.values(t.type) as { case?: string; measure?: number; web?: unknown }[];
+    const shared =
+      2 +
+      roles.length * 5 +
+      roles.filter((r) => r.case).length +
+      roles.filter((r) => r.measure).length +
+      Object.keys(t.space).length +
+      5 +
+      Object.keys(t.size).length +
+      Object.keys(t.radius).length +
+      Object.keys(t.motion.easing).length +
+      Object.keys(t.motion.duration).length * 3;
+    const colours = Object.keys(t.color.dark).length;
+    expect(css.match(/^ {2}--/gm)?.length).toBe(shared + 2 * colours);
+    expect(css).toContain(':root[data-appearance="dark"] {\n  color-scheme: dark;');
+    expect(css).toContain(':root[data-appearance="light"] {\n  color-scheme: light;');
+    expect(css).toContain('@media (prefers-color-scheme: dark) {\n  :root[data-appearance="system"] {');
+    expect(css).toContain('@media (prefers-color-scheme: light) {\n  :root[data-appearance="system"] {');
+    expect(css).toContain(`@media (min-width: ${t.layout.breakpoint}px) {`);
+    expect(css).toContain('@media (prefers-reduced-motion: reduce) {');
+    expect(css).toContain(`--color-focus: ${t.color.dark.focus};`);
+    expect(css).toContain(`--color-focus: ${t.color.light.focus};`);
+    expect(css).toContain('--motion-verdict: 120ms;');
+    expect(css).toContain('--motion-press: 0ms;');
     expect(css.startsWith('/* Generated from docs/design/tokens.json')).toBe(true);
   });
 
@@ -32,7 +50,7 @@ describe('tokens.css', () => {
     const bad = fileURLToPath(new URL('./bad-tokens.json', import.meta.url));
     const r = spawnSync(process.execPath, [script, '--print', bad], { encoding: 'utf8' });
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('color.canvas');
+    expect(r.stderr).toContain('color.dark.canvas');
   });
 });
 

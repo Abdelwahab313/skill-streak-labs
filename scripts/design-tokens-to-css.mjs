@@ -1,71 +1,136 @@
 #!/usr/bin/env node
-// Writes apps/web/src/styles/tokens.css from docs/design/tokens.json (012 spec FR-005; mapping in
-// specs/1-mvp/012-web-client/data-model.md "tokens.css mapping"). No dependencies.
+// Writes apps/web/src/styles/tokens.css from docs/design/tokens.json (014 spec FR-003; output
+// order in specs/1-mvp/014-redesign/plan.md "Generated CSS"). No dependencies.
 //
 //   node scripts/design-tokens-to-css.mjs            write the file
 //   node scripts/design-tokens-to-css.mjs --print    write the CSS to stdout instead
 //   node scripts/design-tokens-to-css.mjs [--print] <tokens.json>   another source (tests)
 //
-// Exits 1 with the path of the first shape error when the source fails the structural check
-// copied from packages/app/test/tokens.test.ts.
+// Exits 1 with the path of the first error when the source fails docs/design/tokens.schema.json
+// or one of the two checks the schema cannot express (identical colour keys per appearance, a
+// role weight listed by its font).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = 'docs/design/legacy/tokens.json';
+const SOURCE = 'docs/design/tokens.json';
+const SCHEMA = 'docs/design/tokens.schema.json';
 const TARGET = 'apps/web/src/styles/tokens.css';
 
-const HEX = /^#[0-9A-Fa-f]{6}$/;
-const RGBA = /^rgba\(\d+,\d+,\d+,(0|1|0?\.\d+)\)$/;
+const typeOf = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v);
+const join = (path, key) => (path ? `${path}.${key}` : String(key));
 
-/** The structural check of packages/app/test/tokens.test.ts; the first failing path, or null. */
-function shapeError(tokens, schema) {
-  for (const key of schema.required) if (!(key in tokens)) return key;
-  for (const [name, value] of Object.entries(tokens.color)) {
-    if (typeof value !== 'string' || !(HEX.test(value) || RGBA.test(value))) return `color.${name}`;
+/** The JSON Schema subset tokens.schema.json uses; the first failing path, or null. */
+function check(schema, value, path, root) {
+  if (schema.$ref) return check(schema.$ref.slice(2).split('/').reduce((s, k) => s[k], root), value, path, root);
+  if (schema.anyOf) return schema.anyOf.some((s) => check(s, value, path, root) === null) ? null : path;
+  if ('const' in schema && value !== schema.const) return path;
+  if (schema.enum && !schema.enum.includes(value)) return path;
+  if (schema.type) {
+    const t = typeOf(value);
+    if (!(t === schema.type || (schema.type === 'number' && t === 'integer'))) return path;
   }
-  for (const [name, role] of Object.entries(tokens.type)) {
-    if (!['sans', 'mono'].includes(role.font)) return `type.${name}.font`;
-    if (![400, 600].includes(role.weight)) return `type.${name}.weight`;
-    if (!(typeof role.size === 'number' && typeof role.line === 'number' && role.line >= role.size)) return `type.${name}.line`;
+  if (typeof value === 'string' && schema.pattern && !new RegExp(schema.pattern).test(value)) return path;
+  if (typeof value === 'number') {
+    if (schema.minimum !== undefined && value < schema.minimum) return path;
+    if (schema.maximum !== undefined && value > schema.maximum) return path;
+    if (schema.exclusiveMinimum !== undefined && value <= schema.exclusiveMinimum) return path;
   }
-  if (!Array.isArray(tokens.space) || tokens.space.some((v) => !Number.isInteger(v))) return 'space';
-  for (const [name, value] of Object.entries(tokens.radius)) if (!Number.isInteger(value)) return `radius.${name}`;
-  if (tokens.ring.width !== 1) return 'ring.width';
-  for (const key of schema.properties.motion.required) if (!(key in tokens.motion)) return `motion.${key}`;
-  for (const [name, skin] of Object.entries(tokens.skins)) if (!['sans', 'mono'].includes(skin.labelFont)) return `skins.${name}.labelFont`;
-  if (tokens.version !== 1) return 'version';
+  if (Array.isArray(value)) {
+    if (schema.minItems !== undefined && value.length < schema.minItems) return path;
+    if (schema.maxItems !== undefined && value.length > schema.maxItems) return path;
+    if (schema.items) {
+      for (const [i, v] of value.entries()) {
+        const e = check(schema.items, v, join(path, i), root);
+        if (e !== null) return e;
+      }
+    }
+  }
+  if (typeOf(value) === 'object') {
+    for (const [key, v] of Object.entries(value)) {
+      const sub =
+        schema.properties?.[key] ??
+        Object.entries(schema.patternProperties ?? {}).find(([p]) => new RegExp(p).test(key))?.[1] ??
+        schema.additionalProperties;
+      if (sub === false) return join(path, key);
+      if (sub && sub !== true) {
+        const e = check(sub, v, join(path, key), root);
+        if (e !== null) return e;
+      }
+    }
+    for (const key of schema.required ?? []) if (!(key in value)) return join(path, key);
+    if (schema.minProperties !== undefined && Object.keys(value).length < schema.minProperties) return path;
+  }
   return null;
 }
 
-const kebab = (s) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-const FALLBACK = { sans: 'system-ui, sans-serif', mono: 'ui-monospace, monospace' };
-
-function render(tokens, source) {
-  const root = [];
-  for (const [name, value] of Object.entries(tokens.color)) root.push(`--color-${kebab(name)}: ${value}`);
-  for (const key of ['sans', 'mono']) root.push(`--font-${key}: "${tokens.font[key].family}", ${FALLBACK[key]}`);
+function tokenError(tokens, schema) {
+  const e = check(schema, tokens, '', schema);
+  if (e !== null) return e || '(root)';
+  const { dark, light } = tokens.color;
+  for (const key of Object.keys(dark)) if (!(key in light)) return `color.light.${key}`;
+  for (const key of Object.keys(light)) if (!(key in dark)) return `color.dark.${key}`;
   for (const [name, role] of Object.entries(tokens.type)) {
-    const k = kebab(name);
-    root.push(`--type-${k}-size: ${role.size}px`, `--type-${k}-line: ${role.line}px`, `--type-${k}-weight: ${role.weight}`, `--type-${k}-font: var(--font-${role.font})`);
-    if (role.letterSpacing !== undefined) root.push(`--type-${k}-tracking: ${role.letterSpacing}px`);
+    if (!tokens.font[role.font].weights.includes(role.weight)) return `type.${name}.weight`;
   }
-  tokens.space.forEach((v, i) => root.push(`--space-${i}: ${v}px`));
-  for (const [name, value] of Object.entries(tokens.radius)) root.push(`--radius-${kebab(name)}: ${value}px`);
-  root.push(`--ring-width: ${tokens.ring.width}px`);
-  for (const [name, value] of Object.entries(tokens.motion)) {
-    if (Array.isArray(value)) continue; // transitionRange is a rule, not a value
-    root.push(`--motion-${kebab(name)}: ${Number.isInteger(value) ? `${value}ms` : value}`);
+  return null;
+}
+
+const px = (n) => `${n}px`;
+
+function render(tokens) {
+  const root = [];
+  for (const key of ['sans', 'mono']) root.push(`--font-${key}: "${tokens.font[key].family}", ${tokens.font[key].fallback}`);
+  for (const [name, r] of Object.entries(tokens.type)) {
+    root.push(
+      `--type-${name}-size: ${px(r.size)}`,
+      `--type-${name}-line: ${r.line}`,
+      `--type-${name}-weight: ${r.weight}`,
+      `--type-${name}-tracking: ${r.tracking}em`,
+      `--type-${name}-font: var(--font-${r.font})`,
+    );
+    if (r.case) root.push(`--type-${name}-case: uppercase`);
+    if (r.measure) root.push(`--type-${name}-measure: ${r.measure}ch`);
   }
-  const skins = Object.entries(tokens.skins).map(
-    ([name, skin]) => `[data-skin="${name}"] {\n  --font-label: var(--font-${skin.labelFont});\n}`,
+  for (const [step, v] of Object.entries(tokens.space)) root.push(`--space-${step}: ${px(v)}`);
+  const { layout } = tokens;
+  root.push(
+    `--gutter-phone: ${px(layout['gutter-phone'])}`,
+    `--column-card: ${px(layout['column-card'])}`,
+    `--column-checked: ${px(layout['column-checked'][0])}`,
+    `--column-checked-aside: ${px(layout['column-checked'][1])}`,
+    `--column-form: ${px(layout['column-form'])}`,
   );
+  for (const [name, v] of Object.entries(tokens.size)) root.push(`--size-${name}: ${px(v)}`);
+  for (const [name, v] of Object.entries(tokens.radius)) root.push(`--radius-${name}: ${typeof v === 'number' ? px(v) : v}`);
+  for (const [name, v] of Object.entries(tokens.motion.easing)) root.push(`--ease-${name}: ${v}`);
+  for (const [name, d] of Object.entries(tokens.motion.duration)) {
+    root.push(`--motion-${name}: ${d.ms}ms`, `--motion-${name}-delay: ${d.delay}ms`, `--motion-${name}-ease: var(--ease-${d.easing})`);
+  }
+
+  const colours = (appearance) => [
+    `color-scheme: ${appearance}`,
+    ...Object.entries(tokens.color[appearance]).map(([name, v]) => `--color-${name}: ${v}`),
+  ];
+  const block = (selector, lines, indent = '') =>
+    `${indent}${selector} {\n${lines.map((l) => `${indent}  ${l};`).join('\n')}\n${indent}}`;
+  const media = (query, selector, lines) => `@media ${query} {\n${block(selector, lines, '  ')}\n}`;
+
+  const web = Object.entries(tokens.type)
+    .filter(([, r]) => r.web)
+    .flatMap(([name, r]) => [`--type-${name}-size: ${px(r.web.size)}`, `--type-${name}-line: ${r.web.line}`]);
+  const reduced = Object.entries(tokens.motion.duration).map(([name, d]) => `--motion-${name}: ${d.reduced ? d.reduced.ms : 0}ms`);
+
   return [
-    `/* Generated from ${source} by scripts/design-tokens-to-css.mjs. Do not edit; run \`pnpm --filter web tokens\`. */`,
-    `:root {\n${root.map((l) => `  ${l};`).join('\n')}\n}`,
-    ...skins,
-    '@media (prefers-reduced-motion: reduce) {\n  :root {\n    --motion-transition: 0ms;\n    --motion-payoff: 0ms;\n    --motion-type-on-per-char: 0ms;\n  }\n}',
+    `/* Generated from ${SOURCE} by scripts/design-tokens-to-css.mjs. Do not edit; run \`pnpm --filter web tokens\`. */`,
+    block(':root', root),
+    block(':root[data-appearance="dark"]', colours('dark')),
+    block(':root[data-appearance="light"]', colours('light')),
+    media('(prefers-color-scheme: dark)', ':root[data-appearance="system"]', colours('dark')),
+    media('(prefers-color-scheme: light)', ':root[data-appearance="system"]', colours('light')),
+    media(`(min-width: ${px(layout.breakpoint)})`, ':root', web),
+    media('(prefers-reduced-motion: reduce)', ':root', reduced),
     '',
   ].join('\n\n');
 }
@@ -74,12 +139,12 @@ const args = process.argv.slice(2);
 const print = args.includes('--print');
 const sourcePath = args.find((a) => !a.startsWith('--')) ?? resolve(ROOT, SOURCE);
 const tokens = JSON.parse(readFileSync(sourcePath, 'utf8'));
-const schema = JSON.parse(readFileSync(resolve(ROOT, 'docs/design/legacy/tokens.schema.json'), 'utf8'));
-const error = shapeError(tokens, schema);
+const schema = JSON.parse(readFileSync(resolve(ROOT, SCHEMA), 'utf8'));
+const error = tokenError(tokens, schema);
 if (error) {
   console.error(`${sourcePath}: ${error} fails tokens.schema.json`);
   process.exit(1);
 }
-const css = render(tokens, 'docs/design/tokens.json');
+const css = render(tokens);
 if (print) process.stdout.write(css);
 else writeFileSync(resolve(ROOT, TARGET), css);

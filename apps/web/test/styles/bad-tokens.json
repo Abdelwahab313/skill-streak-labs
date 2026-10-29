@@ -1,12 +1,11 @@
 {
-  "version": 1,
-  "color": { "canvas": "red" },
+  "version": 2,
+  "color": { "dark": { "canvas": "red" }, "light": { "canvas": "#E4E4DF" } },
   "font": {},
   "type": {},
-  "space": [],
+  "space": {},
+  "layout": {},
+  "size": {},
   "radius": {},
-  "ring": { "width": 1 },
-  "motion": {},
-  "contrast": {},
-  "skins": {}
+  "motion": {}
 }
