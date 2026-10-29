@@ -349,7 +349,7 @@ every automated check in place. After this phase, nothing new can drift.
   T030's fixture. **Verify**: `go -C api test ./...` passes, including
   `metrics_test.go` and `push_test.go` unchanged in expectation, or with
   instants moved as in T031.
-- [ ] T033 [P] [US4] Typed grading (FR-032): test cases first in
+- [x] T033 [P] [US4] Typed grading (FR-032): test cases first in
   `packages/core/test/grade.test.ts`: `"a b"` ↔ `a b`, `` `x` `` ↔ `x`,
   inner quotes kept, and mismatched quotes kept. Then change
   `packages/core/src/grade.ts:6`'s normaliser. **Verify**: `pnpm --filter

@@ -37,6 +37,27 @@ describe('grade', () => {
     expect(grade(card, 'restartPolicy: always')).toBe('fail');
   });
 
+  // 014 FR-032: one pair of matching outer quotes or backticks is ignored, on both sides.
+  it('ignores one pair of matching outer quotes or backticks (014 FR-032)', () => {
+    const typed = (accepted: string[]): Card => ({ ...first('typed'), answer: { accepted } });
+    expect(grade(typed(['a b']), '"a b"')).toBe('pass');
+    expect(grade(typed(['a b']), "'a b'")).toBe('pass');
+    expect(grade(typed(['a b']), ' " a  b " ')).toBe('pass');
+    expect(grade(typed(['x']), '`x`')).toBe('pass');
+    expect(grade(typed(['"a b"']), 'a b')).toBe('pass');
+    expect(grade(typed(['`kubectl get pods`']), '"kubectl get pods"')).toBe('pass');
+  });
+
+  it('keeps inner quotes, mismatched quotes and a second pair (014 FR-032)', () => {
+    const typed = (accepted: string[]): Card => ({ ...first('typed'), answer: { accepted } });
+    expect(grade(typed(['say "hi"']), 'say "hi"')).toBe('pass');
+    expect(grade(typed(['say "hi"']), 'say hi')).toBe('fail');
+    expect(grade(typed(['x']), '"x`')).toBe('fail');
+    expect(grade(typed(['x']), '"x')).toBe('fail');
+    expect(grade(typed(['x']), '""x""')).toBe('fail');
+    expect(grade(typed(['"']), '"')).toBe('pass');
+  });
+
   // US3 AS2: any listed variant passes, on a named card and across the whole bundle.
   it('passes every listed accepted variant of a typed card (US3 AS2)', () => {
     const card = cards.find((c) => c.id === 'ai-fundamentals-L1-01-what-is-ml-q08')!;
