@@ -11,14 +11,14 @@
 // must, and throws when a per-learner value or a total disagrees with the table, so the code
 // under test never computes its expectations.
 //
-// Every `local_day` is the table's date; `done_at` is a clock time inside that local day taken
-// from core `endOfLocalDay` with the learner's zone. The day is never derived from a timestamp.
+// Every `local_day` is the table's learner day (04:00 to 04:00 local); `done_at` is a clock time
+// inside that learner day taken from core `endOfLocalDay` with the learner's zone. The day is never derived from a timestamp.
 // Server rows: `received_at` = `done_at` + 60 s unless the scenario says otherwise. PostHog rows:
 // `timestamp` = `done_at` + 60 s for `daily_session_done`, the sign-in instant for
 // `install_linked`.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { endOfLocalDay, localDay } from '../src/day';
+import { DAY_START_HOUR, endOfLocalDay, localDay } from '../src/day';
 
 const LAUNCH = '2027-02-20';
 const CHECKPOINT = '2027-04-17'; // launch + 56 (FR-010)
@@ -63,10 +63,10 @@ interface Scenario {
   zones?: [number, string][]; // [from offset, zone]: the device zone from that offset on
   hour?: number; // local hour of done_at (default 9)
   hourAt?: Record<number, number>; // per-offset local hour
-  lateAt?: number[]; // offsets done at 23:30 local (DST nights)
+  lateAt?: number[]; // offsets done at 03:30 local the next morning, still that learner day (DST nights)
   nullZoneAt?: number[]; // offsets stored with time_zone null (pre-003 session)
   skewAt?: number; // offset whose row is received 10 min before done_at (clock skew)
-  inconsistentAt?: number; // offset whose done_at is 02:00 on the next local date
+  inconsistentAt?: number; // offset whose done_at is 06:00 on the next local date (the next learner day)
   excludeInstall?: boolean; // cohort_exclusion by the (first) install id
   learner?: string; // symbolic learner name: the learner is signed in
   email?: string; // auth_users row for the learner
@@ -217,22 +217,23 @@ function uuidFrom(random: () => number): () => string {
 
 assert(L(56) === CHECKPOINT, 'checkpoint is launch + 56');
 assert(L(60) === AS_OF, 'as_of is launch + 60');
-// DST nights: the local day is 23 h long and 23:30 local is still that date.
+// DST nights: the learner day holding the clock change (the date before it, since the change is
+// before 04:00) is 23 h long, and 03:30 the next morning is still that learner day.
 for (const [day, zone] of [
-  ['2027-03-14', NY],
-  ['2027-03-28', BERLIN],
+  ['2027-03-13', NY],
+  ['2027-03-27', BERLIN],
 ] as const) {
   assert(endOfLocalDay(day, zone) - startOf(day, zone) + 1 === 23 * HOUR, `${day} in ${zone} is not a 23 h day`);
-  assert(localDay(new Date(endOfLocalDay(day, zone) - 30 * MINUTE), zone) === day, `23:30 on ${day} in ${zone}`);
+  assert(localDay(new Date(endOfLocalDay(day, zone) - 30 * MINUTE), zone) === day, `03:30 after ${day} in ${zone}`);
 }
 // Timezone change: 22:00 in Los Angeles on day 29, 13 h in the air, and the device lands on day
 // 31 in Auckland. The local date of day 30 never occurs on the device.
 const TZ_CHANGE_DAY0 = L(2);
-const departure = startOf(addDays(TZ_CHANGE_DAY0, 29), LA) + 22 * HOUR;
+const departure = startOf(addDays(TZ_CHANGE_DAY0, 29), LA) + (22 - DAY_START_HOUR) * HOUR;
 assert(localDay(new Date(departure), LA) === addDays(TZ_CHANGE_DAY0, 29), 'departure is on day 29 in LA');
 assert(localDay(new Date(departure + 13 * HOUR), AKL) === addDays(TZ_CHANGE_DAY0, 31), 'arrival is on day 31 in Auckland');
-assert(addDays(L(9), 13) === '2027-03-14', 'dst_new_york day 13 is the DST night');
-assert(addDays(L(18), 18) === '2027-03-28', 'dst_berlin day 18 is the DST night');
+assert(addDays(L(9), 12) === '2027-03-13', 'dst_new_york day 12 is the DST night');
+assert(addDays(L(18), 17) === '2027-03-27', 'dst_berlin day 17 is the DST night');
 assert(addDays(L(26), 30) === CHECKPOINT, 'day 30 of a launch + 26 learner is the checkpoint');
 
 // ---------------------------------------------------------------------------------------------
@@ -349,9 +350,9 @@ const TABLE_60: Scenario[] = [
   // 4. Unsigned reinstall: two unlinked installs are two learners with their own day 0.
   cohortPlain('reinstall_old', TOKYO, 1, [0, 1, 2, 3, 5, 30, 31]),
   cohortPlain('reinstall_new', TOKYO, 20, [0, 1, 2, 3, 4, 5, 6, 31, 32]),
-  // 5. DST nights done at 23:30 local: day 13 is 2027-03-14, day 18 is 2027-03-28.
-  cohortPlain('dst_new_york', NY, 9, [0, 1, 2, 3, 4, 13, 30, 31], { lateAt: [13] }),
-  cohortPlain('dst_berlin', BERLIN, 18, [0, 1, 2, 3, 18, 30, 31, 32], { lateAt: [18] }),
+  // 5. DST nights done at 03:30 the next morning: day 12 is 2027-03-13, day 17 is 2027-03-27.
+  cohortPlain('dst_new_york', NY, 9, [0, 1, 2, 3, 4, 12, 30, 31], { lateAt: [12] }),
+  cohortPlain('dst_berlin', BERLIN, 18, [0, 1, 2, 3, 17, 30, 31, 32], { lateAt: [17] }),
   // 6. Timezone change on day 29: LA until the 22:00 departure, Auckland from day 31. No day 30.
   cohortPlain('tz_change_day29', LA, 2, [0, 1, 2, 3, 4, 5, 6, 10, 20, 29, 31, 32, 33, 34], { zones: [[31, AKL]], hourAt: { 29: 22 } }),
   // 7. Day 30 exactly on the checkpoint: in the cohort, D30 active.
@@ -391,7 +392,7 @@ const TABLE_60: Scenario[] = [
   cohortPlain('null_zone_day0', BERLIN, 11, [0, 1, 2, 3, 4, 30, 31], { nullZoneAt: [0] }),
   // 11. Clock skew: day 7 received 10 min before its done_at.
   cohortPlain('clock_skew', NY, 13, [0, 1, 2, 3, 7, 30, 31], { skewAt: 7 }),
-  // 12. Inconsistent day: day 12's done_at is 02:00 on day 13's date; it still counts as day 12.
+  // 12. Inconsistent day: day 12's done_at is 06:00 on day 13's date; it still counts as day 12.
   cohortPlain('inconsistent_day', TOKYO, 15, [0, 1, 2, 3, 4, 12, 30, 31], { inconsistentAt: 12 }),
   // 13. Possibly pending: day 30 at 20:00 local was the last record, nothing received after
   // the end of day 30.
@@ -497,7 +498,8 @@ function build(table: Scenario[], totals: Totals, seed: number): Fixture {
     for (const [from, z] of s.zones ?? []) if (offset >= from) zone = z;
     return zone;
   };
-  const at = (s: Scenario, offset: number, hour: number) => startOf(addDays(s.day0, offset), zoneAt(s, offset)) + hour * HOUR;
+  const at = (s: Scenario, offset: number, hour: number) =>
+    startOf(addDays(s.day0, offset), zoneAt(s, offset)) + (hour - DAY_START_HOUR) * HOUR;
 
   function doneRow(s: Scenario, offset: number): DoneRow {
     const day = addDays(s.day0, offset);
@@ -505,7 +507,7 @@ function build(table: Scenario[], totals: Totals, seed: number): Fixture {
     let doneAt: number;
     if (s.lateAt?.includes(offset)) doneAt = endOfLocalDay(day, zone) - 30 * MINUTE;
     else if (s.inconsistentAt === offset) doneAt = startOf(addDays(day, 1), zone) + 2 * HOUR;
-    else doneAt = startOf(day, zone) + (s.hourAt?.[offset] ?? s.hour ?? 9) * HOUR + Math.floor(random() * 45 * MINUTE);
+    else doneAt = startOf(day, zone) + ((s.hourAt?.[offset] ?? s.hour ?? 9) - DAY_START_HOUR) * HOUR + Math.floor(random() * 45 * MINUTE);
     const actual = localDay(new Date(doneAt), zone);
     const wanted = s.inconsistentAt === offset ? addDays(day, 1) : day;
     assert(actual === wanted, `${s.label} day ${offset}: ${new Date(doneAt).toISOString()} is ${actual} in ${zone}, not ${wanted}`);
@@ -772,8 +774,39 @@ function write(name: string, fixture: Fixture) {
   );
 }
 
+// 012 T024's web installs, appended after the self-check because it measures scenario rows only:
+// w1 and w2 are anonymous web installs with one done day on launch + 2 (both sources), w3 is a
+// web install linked to an existing cohort learner with no rows. Values are hand-written.
+function addWebInstalls(f: Fixture): void {
+  const W = (n: number) => `0a0000e0-0000-4000-8000-00000000000${n}`;
+  const day = L(2);
+  const doneAt = Date.parse('2027-02-22T10:00:00Z'); // 11:00 Europe/Berlin
+  const linked = '96c52c8e-2f8e-45b1-8981-84c77dbea60c';
+  assert(day === '2027-02-22' && localDay(new Date(doneAt), BERLIN) === day, 'web rows are on launch + 2 in Berlin');
+  assert(f.installs.some((i) => i.learner_id === linked), 'w3 links an existing learner');
+  const installs = f.installs as (InstallRow & { platform?: string })[];
+  installs.push(
+    { id: W(1), learner_id: null, erased_at: null, platform: 'web' },
+    { id: W(2), learner_id: null, erased_at: null, platform: 'web' },
+    { id: W(3), learner_id: linked, erased_at: null, platform: 'web' },
+  );
+  for (const n of [1, 2]) {
+    f.install_day_done.push({ install_id: W(n), local_day: day, done_at: doneAt, time_zone: BERLIN, received_at: Date.parse('2027-03-30T10:00:00Z') });
+  }
+  for (const n of [1, 2]) {
+    f.posthog.push({ distinct_id: W(n), event: 'daily_session_done', local_day: day, done_at: doneAt, time_zone: BERLIN, learner_id: null, timestamp: doneAt + 60_000 } as PosthogRow);
+  }
+  f.expected.candidates += 2;
+  f.expected.cohort += 2;
+  for (const n of [1, 2]) {
+    f.expected.learners.push({ label: `web_anonymous_${n}`, key: W(n), candidate: true, day0: day, cohort: true, later: false, d30: false, w1: false, done_days: [day] } as ExpectedLearner);
+  }
+  Object.assign(f.expected.flags, { web_anonymous: [W(1), W(2)], web_linked: 1 });
+}
+
 const fixture60 = build(TABLE_60, EXPECTED_60, 20270220);
 assert(fixture60.expected.learners.length === 60, 'cohort-60 has 60 learners');
+addWebInstalls(fixture60);
 write('cohort-60.json', fixture60);
 
 const fixture55 = build(TABLE_55, EXPECTED_55, 20270221);

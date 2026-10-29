@@ -312,7 +312,7 @@ every automated check in place. After this phase, nothing new can drift.
 
 ### Lane B (core and day)
 
-- [ ] T030 [P] [US5] Learner day in core (FR-040):
+- [x] T030 [P] [US5] Learner day in core (FR-040):
   - Test first: `packages/core/scripts/learner-day.ts` writes
     `api/testdata/learner-day.json` from its own hand table, ≥ 40 rows over
     the six zones and the cases in plan.md "Fixture".

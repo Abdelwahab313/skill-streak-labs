@@ -1,6 +1,6 @@
 export const CORE_VERSION = '0.0.0';
 export type { Block, Bundle, Card, Input, Span } from './bundle';
-export { localDay, endOfLocalDay, nextLocalMidnight } from './day';
+export { DAY_START_HOUR, localDay, endOfLocalDay, nextDayStart } from './day';
 export { schedule } from './fsrs';
 export { grade } from './grade';
 export { replay } from './replay';

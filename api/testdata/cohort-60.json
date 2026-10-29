@@ -822,9 +822,9 @@
   {
    "install_id": "168017b5-7b9f-42af-9eee-2067b9617da8",
    "local_day": "2027-03-28",
-   "done_at": 1806222722785,
+   "done_at": 1806219122785,
    "time_zone": "Europe/Berlin",
-   "received_at": 1806222782785
+   "received_at": 1806219182785
   },
   {
    "install_id": "11993a78-85d3-4ba4-9a56-60b8946e9bbc",
@@ -1417,9 +1417,9 @@
   {
    "install_id": "7d1b3e67-eddb-4347-8419-46c503c6920b",
    "local_day": "2027-03-14",
-   "done_at": 1805045810529,
+   "done_at": 1805042210529,
    "time_zone": "America/Los_Angeles",
-   "received_at": 1805045870529
+   "received_at": 1805042270529
   },
   {
    "install_id": "7d1b3e67-eddb-4347-8419-46c503c6920b",
@@ -1515,9 +1515,9 @@
   {
    "install_id": "0797fa51-7ddf-426a-a0a5-98d658e8f88e",
    "local_day": "2027-03-14",
-   "done_at": 1805035364884,
+   "done_at": 1805031764884,
    "time_zone": "America/New_York",
-   "received_at": 1805035424884
+   "received_at": 1805031824884
   },
   {
    "install_id": "0797fa51-7ddf-426a-a0a5-98d658e8f88e",
@@ -1788,9 +1788,9 @@
   {
    "install_id": "cd534a74-59e0-4771-9b00-0ef485e5c7a9",
    "local_day": "2027-03-14",
-   "done_at": 1805044451327,
+   "done_at": 1805040851327,
    "time_zone": "America/Los_Angeles",
-   "received_at": 1805044511327
+   "received_at": 1805040911327
   },
   {
    "install_id": "cd534a74-59e0-4771-9b00-0ef485e5c7a9",
@@ -1921,9 +1921,9 @@
   {
    "install_id": "f568bc02-7ed6-4aa5-bc38-3807910af66e",
    "local_day": "2027-03-28",
-   "done_at": 1806222157612,
+   "done_at": 1806218557612,
    "time_zone": "Europe/Berlin",
-   "received_at": 1806222217612
+   "received_at": 1806218617612
   },
   {
    "install_id": "f568bc02-7ed6-4aa5-bc38-3807910af66e",
@@ -1942,9 +1942,9 @@
   {
    "install_id": "7fb80f59-81c2-4122-afea-9c672f824c57",
    "local_day": "2027-03-14",
-   "done_at": 1805032865468,
+   "done_at": 1805029265468,
    "time_zone": "America/New_York",
-   "received_at": 1805032925468
+   "received_at": 1805029325468
   },
   {
    "install_id": "7fb80f59-81c2-4122-afea-9c672f824c57",
@@ -2278,9 +2278,9 @@
   {
    "install_id": "a8a186c6-986b-497f-a6f7-209f29c37b5e",
    "local_day": "2027-03-28",
-   "done_at": 1806223075215,
+   "done_at": 1806219475215,
    "time_zone": "Europe/Berlin",
-   "received_at": 1806223135215
+   "received_at": 1806219535215
   },
   {
    "install_id": "a8a186c6-986b-497f-a6f7-209f29c37b5e",
@@ -2935,10 +2935,10 @@
   },
   {
    "install_id": "6928eb07-40e0-4dde-b029-543118efeece",
-   "local_day": "2027-03-14",
-   "done_at": 1805081399999,
+   "local_day": "2027-03-13",
+   "done_at": 1805009399999,
    "time_zone": "America/New_York",
-   "received_at": 1805081459999
+   "received_at": 1805009459999
   },
   {
    "install_id": "6928eb07-40e0-4dde-b029-543118efeece",
@@ -2984,10 +2984,10 @@
   },
   {
    "install_id": "3541ae83-d37a-41a0-bd20-0e6efbdbf816",
-   "local_day": "2027-03-28",
-   "done_at": 1806269399999,
+   "local_day": "2027-03-27",
+   "done_at": 1806197399999,
    "time_zone": "Europe/Berlin",
-   "received_at": 1806269459999
+   "received_at": 1806197459999
   },
   {
    "install_id": "3541ae83-d37a-41a0-bd20-0e6efbdbf816",
@@ -3069,9 +3069,9 @@
   {
    "install_id": "c2c1a14a-314e-4093-a5af-d306d7ffa101",
    "local_day": "2027-03-14",
-   "done_at": 1805044216377,
+   "done_at": 1805040616377,
    "time_zone": "America/Los_Angeles",
-   "received_at": 1805044276377
+   "received_at": 1805040676377
   },
   {
    "install_id": "c2c1a14a-314e-4093-a5af-d306d7ffa101",
@@ -3405,9 +3405,9 @@
   {
    "install_id": "1cbcb700-639e-4e22-b7b1-c3b065c36adb",
    "local_day": "2027-03-19",
-   "done_at": 1805475600000,
+   "done_at": 1805490000000,
    "time_zone": "Asia/Tokyo",
-   "received_at": 1805475660000
+   "received_at": 1805490060000
   },
   {
    "install_id": "1cbcb700-639e-4e22-b7b1-c3b065c36adb",
@@ -3461,9 +3461,9 @@
   {
    "install_id": "93986e9f-377f-4811-8658-a1ad04bcc982",
    "local_day": "2027-03-14",
-   "done_at": 1805084050416,
+   "done_at": 1805080450416,
    "time_zone": "America/Los_Angeles",
-   "received_at": 1805084110416
+   "received_at": 1805080510416
   },
   {
    "install_id": "93986e9f-377f-4811-8658-a1ad04bcc982",
@@ -4017,7 +4017,7 @@
    "door": null,
    "email": null,
    "domain": "acme.example",
-   "at": 1805054400000
+   "at": 1805050800000
   },
   {
    "id": "516fe6a3-a03e-4ae5-ba6a-ea9d39030e76",
@@ -6263,6 +6263,15 @@
    "timestamp": 1804999405012
   },
   {
+   "distinct_id": "6928eb07-40e0-4dde-b029-543118efeece",
+   "event": "daily_session_done",
+   "local_day": "2027-03-13",
+   "done_at": 1805009399999,
+   "time_zone": "America/New_York",
+   "learner_id": null,
+   "timestamp": 1805009459999
+  },
+  {
    "distinct_id": "168017b5-7b9f-42af-9eee-2067b9617da8",
    "event": "daily_session_done",
    "local_day": "2027-03-14",
@@ -6302,46 +6311,46 @@
    "distinct_id": "7fb80f59-81c2-4122-afea-9c672f824c57",
    "event": "daily_session_done",
    "local_day": "2027-03-14",
-   "done_at": 1805032865468,
+   "done_at": 1805029265468,
    "time_zone": "America/New_York",
    "learner_id": null,
-   "timestamp": 1805032925468
+   "timestamp": 1805029325468
   },
   {
    "distinct_id": "0797fa51-7ddf-426a-a0a5-98d658e8f88e",
    "event": "daily_session_done",
    "local_day": "2027-03-14",
-   "done_at": 1805035364884,
+   "done_at": 1805031764884,
    "time_zone": "America/New_York",
    "learner_id": null,
-   "timestamp": 1805035424884
+   "timestamp": 1805031824884
   },
   {
    "distinct_id": "c2c1a14a-314e-4093-a5af-d306d7ffa101",
    "event": "daily_session_done",
    "local_day": "2027-03-14",
-   "done_at": 1805044216377,
+   "done_at": 1805040616377,
    "time_zone": "America/Los_Angeles",
    "learner_id": null,
-   "timestamp": 1805044276377
+   "timestamp": 1805040676377
   },
   {
    "distinct_id": "cd534a74-59e0-4771-9b00-0ef485e5c7a9",
    "event": "daily_session_done",
    "local_day": "2027-03-14",
-   "done_at": 1805044451327,
+   "done_at": 1805040851327,
    "time_zone": "America/Los_Angeles",
    "learner_id": null,
-   "timestamp": 1805044511327
+   "timestamp": 1805040911327
   },
   {
    "distinct_id": "7d1b3e67-eddb-4347-8419-46c503c6920b",
    "event": "daily_session_done",
    "local_day": "2027-03-14",
-   "done_at": 1805045810529,
+   "done_at": 1805042210529,
    "time_zone": "America/Los_Angeles",
    "learner_id": null,
-   "timestamp": 1805045870529
+   "timestamp": 1805042270529
   },
   {
    "distinct_id": "8d866fcb-5db6-4daa-a5d4-49c59123859c",
@@ -6371,22 +6380,13 @@
    "timestamp": 1805070598754
   },
   {
-   "distinct_id": "6928eb07-40e0-4dde-b029-543118efeece",
-   "event": "daily_session_done",
-   "local_day": "2027-03-14",
-   "done_at": 1805081399999,
-   "time_zone": "America/New_York",
-   "learner_id": null,
-   "timestamp": 1805081459999
-  },
-  {
    "distinct_id": "93986e9f-377f-4811-8658-a1ad04bcc982",
    "event": "daily_session_done",
    "local_day": "2027-03-14",
-   "done_at": 1805084050416,
+   "done_at": 1805080450416,
    "time_zone": "America/Los_Angeles",
    "learner_id": null,
-   "timestamp": 1805084110416
+   "timestamp": 1805080510416
   },
   {
    "distinct_id": "c17acfc7-7bef-49f3-b430-b82d21f76b05",
@@ -6833,10 +6833,10 @@
    "distinct_id": "1cbcb700-639e-4e22-b7b1-c3b065c36adb",
    "event": "daily_session_done",
    "local_day": "2027-03-19",
-   "done_at": 1805475600000,
+   "done_at": 1805490000000,
    "time_zone": "Asia/Tokyo",
    "learner_id": null,
-   "timestamp": 1805475660000
+   "timestamp": 1805490060000
   },
   {
    "distinct_id": "1fae775f-fc7f-4abd-94ad-d573cd114bc4",
@@ -7460,31 +7460,40 @@
    "timestamp": 1806193320902
   },
   {
+   "distinct_id": "3541ae83-d37a-41a0-bd20-0e6efbdbf816",
+   "event": "daily_session_done",
+   "local_day": "2027-03-27",
+   "done_at": 1806197399999,
+   "time_zone": "Europe/Berlin",
+   "learner_id": null,
+   "timestamp": 1806197459999
+  },
+  {
    "distinct_id": "f568bc02-7ed6-4aa5-bc38-3807910af66e",
    "event": "daily_session_done",
    "local_day": "2027-03-28",
-   "done_at": 1806222157612,
+   "done_at": 1806218557612,
    "time_zone": "Europe/Berlin",
    "learner_id": null,
-   "timestamp": 1806222217612
+   "timestamp": 1806218617612
   },
   {
    "distinct_id": "168017b5-7b9f-42af-9eee-2067b9617da8",
    "event": "daily_session_done",
    "local_day": "2027-03-28",
-   "done_at": 1806222722785,
+   "done_at": 1806219122785,
    "time_zone": "Europe/Berlin",
    "learner_id": null,
-   "timestamp": 1806222782785
+   "timestamp": 1806219182785
   },
   {
    "distinct_id": "a8a186c6-986b-497f-a6f7-209f29c37b5e",
    "event": "daily_session_done",
    "local_day": "2027-03-28",
-   "done_at": 1806223075215,
+   "done_at": 1806219475215,
    "time_zone": "Europe/Berlin",
    "learner_id": null,
-   "timestamp": 1806223135215
+   "timestamp": 1806219535215
   },
   {
    "distinct_id": "cc9f2c93-3aaf-4bd4-aeaf-d16ec011d0af",
@@ -7512,15 +7521,6 @@
    "time_zone": "America/New_York",
    "learner_id": null,
    "timestamp": 1806240843570
-  },
-  {
-   "distinct_id": "3541ae83-d37a-41a0-bd20-0e6efbdbf816",
-   "event": "daily_session_done",
-   "local_day": "2027-03-28",
-   "done_at": 1806269399999,
-   "time_zone": "Europe/Berlin",
-   "learner_id": null,
-   "timestamp": 1806269459999
   },
   {
    "distinct_id": "e523df72-09ff-482a-a0ef-e31380a4418f",
@@ -9377,7 +9377,7 @@
      "2027-03-03",
      "2027-03-04",
      "2027-03-05",
-     "2027-03-14",
+     "2027-03-13",
      "2027-03-31",
      "2027-04-01"
     ]
@@ -9396,7 +9396,7 @@
      "2027-03-11",
      "2027-03-12",
      "2027-03-13",
-     "2027-03-28",
+     "2027-03-27",
      "2027-04-09",
      "2027-04-10",
      "2027-04-11"
