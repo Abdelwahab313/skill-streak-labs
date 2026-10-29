@@ -204,7 +204,7 @@ every automated check in place. After this phase, nothing new can drift.
   screen tests' renders). **Verify**: `pnpm --filter web test -- app/copy`
   passes. Adding `<p>Hello</p>` to a migrated component fails it with the
   file and line (revert).
-- [ ] T019 [US6] Rewrite `docs/design/{README,states,motion,contrast}.md` for
+- [x] T019 [US6] Rewrite `docs/design/{README,states,motion,contrast}.md` for
   the new design, final values only (FR-056):
   - `states.md` rows per screen follow the boards, minus the ADR-0021
     exclusions.
@@ -216,6 +216,8 @@ every automated check in place. After this phase, nothing new can drift.
   `src/kit/screens/<Screen>.states.tsx` name list once T060 lands (checked by
   `test/kit/catalogue.test.ts`); `grep -n "skin\|Terminal\|Plain"
   docs/design/{states,motion,contrast,README}.md` is empty.
+  Recorded 2026-10-29: the grep is empty and every copy key `states.md`
+  names exists in `en.json`; the catalogue half runs in T060's test.
 
 ### Lane D (components and kit)
 

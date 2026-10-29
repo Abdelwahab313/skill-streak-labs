@@ -661,7 +661,7 @@ inside the reviewer session.
   pass or fail on the whole order.
 - **FR-036** (change 8): Code MUST never wrap. It scrolls sideways with an
   edge fade, shows `card.codeColumns` when wider than its well, and opens
-  in a full-screen reader on `action.openWide` (`code.wide` size, Escape and
+  in a full-screen reader on `action.openWide` (the `code-wide` type role, Escape and
   `action.close` dismiss it).
 - **FR-037**: Motion MUST follow `motion.duration` (press, select, verdict,
   mark, squiggle, expand, advance-out and -in, place, unplace, sheet, seal,
