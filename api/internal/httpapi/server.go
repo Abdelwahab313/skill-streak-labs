@@ -155,6 +155,15 @@ func (s *Server) putMe(w http.ResponseWriter, r *http.Request, learner pgtype.UU
 	if tracks == nil {
 		tracks = []string{}
 	}
+	last, err := s.q.LearnerLastDay(ctx, learner)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "server_error")
+		return
+	}
+	var lastDay any // JSON null when the learner has no review
+	if last.Valid {
+		lastDay = dayString(last)
+	}
 	st, rem, err := s.streakOf(ctx, learner, install, "")
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "server_error")
@@ -162,7 +171,7 @@ func (s *Server) putMe(w http.ResponseWriter, r *http.Request, learner pgtype.UU
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"learner_id": uuid.UUID(learner.Bytes).String(),
-		"summary":    map[string]any{"days_done": days, "active_tracks": tracks, "streak": st, "reminder": rem},
+		"summary":    map[string]any{"days_done": days, "active_tracks": tracks, "last_day": lastDay, "streak": st, "reminder": rem},
 	})
 }
 

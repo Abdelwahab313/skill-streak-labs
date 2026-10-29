@@ -29,6 +29,10 @@ WHERE install.learner_id IS NULL
 SELECT count(DISTINCT local_day)::int FROM daily_session
 WHERE learner_id = $1 AND done_at IS NOT NULL;
 
+-- name: LearnerLastDay :one
+-- The learner day of the latest review; NULL when there is none (014 FR-051).
+SELECT max(local_day)::date FROM review WHERE learner_id = $1;
+
 -- name: ActiveTrackNames :many
 SELECT track FROM active_track WHERE learner_id = $1 ORDER BY position;
 

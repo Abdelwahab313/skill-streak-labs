@@ -122,6 +122,18 @@ func (q *Queries) LearnerExists(ctx context.Context, id pgtype.UUID) (bool, erro
 	return exists, err
 }
 
+const learnerLastDay = `-- name: LearnerLastDay :one
+SELECT max(local_day)::date FROM review WHERE learner_id = $1
+`
+
+// The learner day of the latest review; NULL when there is none (014 FR-051).
+func (q *Queries) LearnerLastDay(ctx context.Context, learnerID pgtype.UUID) (pgtype.Date, error) {
+	row := q.db.QueryRow(ctx, learnerLastDay, learnerID)
+	var column_1 pgtype.Date
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const linkInstall = `-- name: LinkInstall :exec
 INSERT INTO install (id, learner_id, linked_at, platform) VALUES ($1, $2, now(), $3)
 ON CONFLICT (id) DO UPDATE

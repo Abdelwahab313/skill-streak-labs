@@ -109,3 +109,33 @@ func TestMe(t *testing.T) {
 		}
 	})
 }
+
+// 014 FR-051: summary.last_day is the learner day of the latest review, or null.
+func TestMeLastDay(t *testing.T) {
+	h, f := newTestAPI(t, "")
+	learner, install := newID(), newID()
+	tok := f.token(t, learner, nil)
+
+	res := call(t, h, "PUT", "/v1/me", tok, map[string]string{"install_id": install})
+	if res.status != http.StatusOK {
+		t.Fatalf("got %d %s", res.status, res.raw)
+	}
+	summary, _ := res.body["summary"].(map[string]any)
+	if v, ok := summary["last_day"]; !ok || v != nil {
+		t.Fatalf("no reviews: last_day = %v (present %v), want null", v, ok)
+	}
+
+	batch := emptyBatch(install)
+	batch["reviews"] = []any{
+		review(newID(), "go-L1-01-a-q01", "2026-10-27", 1793000000000, "pass"),
+		review(newID(), "go-L1-01-a-q02", "2026-10-20", 1792400000000, "fail"),
+	}
+	if res := call(t, h, "POST", "/v1/sync", tok, batch); res.status != http.StatusOK {
+		t.Fatalf("sync: %d %s", res.status, res.raw)
+	}
+	res = call(t, h, "PUT", "/v1/me", tok, map[string]string{"install_id": install})
+	summary, _ = res.body["summary"].(map[string]any)
+	if summary["last_day"] != "2026-10-27" {
+		t.Fatalf("last_day = %v, want 2026-10-27", summary["last_day"])
+	}
+}

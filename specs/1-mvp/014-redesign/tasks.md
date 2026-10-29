@@ -488,7 +488,7 @@ every automated check in place. After this phase, nothing new can drift.
 
   **Verify**: `go -C api test ./internal/httpapi/ -run Report` passes;
   `go -C api test ./...` stays green.
-- [ ] T043 [P] [US6] `summary.last_day` on `PUT /v1/me` (FR-051): the
+- [x] T043 [P] [US6] `summary.last_day` on `PUT /v1/me` (FR-051): the
   `LearnerLastDay` query, `putMe`, and `me_test.go` cases (none → null,
   reviews → latest `local_day`). **Verify**: `go -C api test
   ./internal/httpapi/ -run Me` passes.
