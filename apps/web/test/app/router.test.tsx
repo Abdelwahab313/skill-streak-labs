@@ -19,8 +19,6 @@ function ctx(ports: FakePorts, email: string | null = null): AppCtx {
     content: { state: 'ready', pending: [] },
     view,
     email,
-    skin: 'terminal',
-    setSkin: () => {},
     reloadContent: async () => {},
     dots: null,
     setDots: () => {},

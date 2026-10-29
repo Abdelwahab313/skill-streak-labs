@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useCopy } from 'app';
+import { useT } from '../app/copy';
 import { useApp } from '../app/context';
 import { returnRoute, useFinishSignIn } from '../app/signIn';
 import { Button } from '../components/Button';
@@ -10,7 +10,7 @@ export function AuthCallback() {
   const { ports } = useApp();
   const navigate = useNavigate();
   const finish = useFinishSignIn();
-  const { t } = useCopy();
+  const t = useT();
   const [failed, setFailed] = useState(false);
   const started = useRef(false);
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
-import { useCopy, useKeepWhich, type Me } from 'app';
+import { useKeepWhich, type Me } from 'app';
+import { useT } from '../app/copy';
 import { useApp } from '../app/context';
 import { nextAfterSignIn, returnRoute } from '../app/signIn';
 
@@ -8,7 +9,7 @@ import { nextAfterSignIn, returnRoute } from '../app/signIn';
 export function KeepWhich() {
   const { ports, view, reloadContent } = useApp();
   const navigate = useNavigate();
-  const { t } = useCopy();
+  const t = useT();
   const me = useMemo(() => JSON.parse(ports.storage.getKv('keep_which_pending')!) as Me, [ports]);
 
   // Nothing is uploaded to the account while the learner chooses.

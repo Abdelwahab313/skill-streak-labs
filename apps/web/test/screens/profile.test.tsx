@@ -1,22 +1,17 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useEffect } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { SkinContext, useSkin } from 'app';
 import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx } from '../../src/app/context';
+import { t } from '../../src/app/copy';
 import { Profile } from '../../src/screens/Profile';
 
 afterEach(cleanup);
 
 function Harness({ ports, email }: { ports: FakePorts; email: string | null }) {
-  const { skin, setSkin } = useSkin(ports.storage);
-  useEffect(() => {
-    document.documentElement.dataset.skin = skin;
-  }, [skin]);
   const router = createMemoryRouter(
     [
       { path: '/profile', element: <Profile /> },
@@ -25,11 +20,9 @@ function Harness({ ports, email }: { ports: FakePorts; email: string | null }) {
     { initialEntries: ['/profile'] },
   );
   return (
-    <SkinContext.Provider value={skin}>
-      <AppContext.Provider value={{ ports, email, skin, setSkin } as unknown as AppCtx}>
-        <RouterProvider router={router} />
-      </AppContext.Provider>
-    </SkinContext.Provider>
+    <AppContext.Provider value={{ ports, email } as unknown as AppCtx}>
+      <RouterProvider router={router} />
+    </AppContext.Provider>
   );
 }
 
@@ -52,17 +45,6 @@ describe('Profile (US4 AS2, AS3; FR-024)', () => {
     expect(screen.getByTestId('profile-account').textContent).toContain('ada@example.com');
   });
 
-  it('the skin radiogroup starts on terminal; plain is stored and set on <html>', async () => {
-    const { user, ports } = mount();
-    expect(screen.getByRole('radiogroup').getAttribute('aria-label')).toBe('skin');
-    expect(screen.getByTestId('skin-terminal').getAttribute('aria-checked')).toBe('true');
-    await user.click(screen.getByTestId('skin-plain'));
-    await act(async () => {});
-    expect(ports.storage.getKv('skin')).toBe('plain');
-    expect(document.documentElement.dataset.skin).toBe('plain');
-    expect(screen.getByTestId('skin-plain').getAttribute('aria-checked')).toBe('true');
-  });
-
   it('privacy opens the site page in a new tab', () => {
     mount();
     const a = screen.getByTestId('profile-privacy') as HTMLAnchorElement;
@@ -72,6 +54,11 @@ describe('Profile (US4 AS2, AS3; FR-024)', () => {
   });
 });
 
+function streakLine(days: number, longest: number, restarts: number, freezes: number): string {
+  const first = days > 0 ? t('streak.uptime', { days }) : t('streak.none');
+  return [first, t('streak.longest', { days: longest }), t('streak.restarts', { n: restarts }), t('streak.freezes', { n: freezes })].join(' | ');
+}
+
 describe('Profile streak (spec FR-026, US7 AS2, AS4)', () => {
   it('shows the streak line and a Monday-first week row with a label per cell, and no reminder row', () => {
     // Thursday 2027-01-07: Mon done, Tue missed (freeze), Wed done, Thu today not done.
@@ -79,18 +66,18 @@ describe('Profile streak (spec FR-026, US7 AS2, AS4)', () => {
     ports.clock.at = Date.parse('2027-01-07T10:00:00Z');
     for (const d of ['2027-01-04', '2027-01-06']) ports.storage.sessions.set(d, { localDay: d, cardIds: ['x'], createdAt: 0, doneAt: 1, timeZone: 'UTC' });
     render(<Harness ports={ports} email={null} />);
-    expect(screen.getByTestId('profile-uptime').textContent).toBe('uptime 2d | longest 2d | 0 restarts | maintenance windows: 0');
-    expect(screen.getByTestId('week-row').getAttribute('aria-label')).toBe('this week');
-    expect([0, 1, 2, 3, 4, 5, 6].map((i) => screen.getByTestId(`week-${i}`).querySelector('[role="img"]')!.getAttribute('aria-label'))).toEqual([
-      'running', 'maintenance', 'running', 'pending', 'scheduled', 'scheduled', 'scheduled',
-    ]);
+    expect(screen.getByTestId('profile-uptime').textContent).toBe(streakLine(2, 2, 0, 0));
+    expect(screen.getByTestId('week-row').getAttribute('aria-label')).toBe(t('streak.week'));
+    expect([0, 1, 2, 3, 4, 5, 6].map((i) => screen.getByTestId(`week-${i}`).querySelector('[role="img"]')!.getAttribute('aria-label'))).toEqual(
+      (['done', 'freeze', 'done', 'today', 'future', 'future', 'future'] as const).map((c) => t(`streak.cell.${c}`)),
+    );
     expect(screen.queryByTestId('reminder-row')).toBeNull();
     expect(document.body.textContent).not.toMatch(/remind/i);
   });
 
   it('with no days it says there is no streak yet', () => {
     mount();
-    expect(screen.getByTestId('profile-uptime').textContent).toMatch(/^uptime 0d \| longest 0d/);
+    expect(screen.getByTestId('profile-uptime').textContent!.startsWith(`${t('streak.none')} | ${t('streak.longest', { days: 0 })}`)).toBe(true);
   });
 });
 
@@ -111,10 +98,7 @@ describe('Profile streak against the 004 fixture (spec SC-013)', () => {
       ports.storage.sessions.set(r.day, { localDay: r.day, cardIds: r.status === 'done' ? ['x'] : [], createdAt: 0, doneAt: r.status === 'done' ? 1 : null, timeZone: 'UTC' });
     render(<Harness ports={ports} email={null} />);
     const e = c.expected;
-    const first = e.days > 0 ? `uptime ${e.days}d` : 'uptime 0d';
-    expect(screen.getByTestId('profile-uptime').textContent).toBe(
-      `${first} | longest ${e.longest}d | ${e.restarts} restarts | maintenance windows: ${e.freezes}`,
-    );
+    expect(screen.getByTestId('profile-uptime').textContent).toBe(streakLine(e.days, e.longest, e.restarts, e.freezes));
     expect([0, 1, 2, 3, 4, 5, 6].map((i) => screen.getByTestId(`week-${i}`).getAttribute('data-cell'))).toEqual(e.week);
     cleanup();
   });

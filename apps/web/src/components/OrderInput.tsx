@@ -1,4 +1,4 @@
-import { useCopy } from 'app';
+import { useT } from '../app/copy';
 import type { Card } from 'core';
 import { Blocks } from './Blocks';
 import { Button } from './Button';
@@ -20,7 +20,7 @@ const letter = (i: number) => String.fromCharCode(65 + i);
 // button that places it. Check lives in Session; `Backspace` outside a field is Session's undo.
 export function OrderInput({ card, order, placed, checked, onPlace, onUndo }: OrderInputProps) {
   const steps = card.steps ?? [];
-  const { t } = useCopy();
+  const t = useT();
   return (
     <div className="order">
       <ol data-testid="placed" className="placed">

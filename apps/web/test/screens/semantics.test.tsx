@@ -1,12 +1,14 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import en from '../../../../docs/design/copy/en.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { COPY, SKINS, SkinContext, type AppView, type Skin } from 'app';
+import type { AppView } from 'app';
 import type { Bundle, Card } from 'core';
 import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx } from '../../src/app/context';
+import { t, type EnKey } from '../../src/app/copy';
 import { Layout } from '../../src/app/Layout';
 import { Account } from '../../src/screens/Account';
 import { AuthCallback } from '../../src/screens/AuthCallback';
@@ -36,20 +38,18 @@ afterEach(() => {
 
 function ctx(ports: FakePorts): AppCtx {
   const view = { updateRequired: false, pauseSync() {}, reloadToday() {}, sync() {}, clear() {}, effectiveTracks: () => [] } as unknown as AppView;
-  return { ports, bundle, content: { state: 'ready', pending: [] }, view, email: 'ada@example.com', skin: 'terminal', setSkin() {}, reloadContent: async () => {}, dots: null, setDots() {} };
+  return { ports, bundle, content: { state: 'ready', pending: [] }, view, email: 'ada@example.com', reloadContent: async () => {}, dots: null, setDots() {} };
 }
 
-async function screenOf(element: React.ReactNode, path = '/x', skin: Skin = 'terminal') {
+async function screenOf(element: React.ReactNode, path = '/x') {
   const ports = makePorts();
   ports.storage.completeOnboarding([{ track: 'go', goal: 'learn' }]);
   ports.storage.setKv('keep_which_pending', JSON.stringify({ learner_id: 'L', summary: { days_done: 1, active_tracks: [] } }));
   const router = createMemoryRouter([{ element: <Layout />, children: [{ path: '*', element }] }], { initialEntries: [path] });
   const r = render(
-    <SkinContext.Provider value={skin}>
-      <AppContext.Provider value={ctx(ports)}>
-        <RouterProvider router={router} />
-      </AppContext.Provider>
-    </SkinContext.Provider>,
+    <AppContext.Provider value={ctx(ports)}>
+      <RouterProvider router={router} />
+    </AppContext.Provider>,
   );
   await act(async () => {});
   return r.container;
@@ -92,16 +92,16 @@ describe('semantics of every screen (FR-003, US4 AS1)', () => {
     expect([input.type, input.getAttribute('autocomplete'), input.getAttribute('spellcheck')]).toEqual(['text', 'off', 'false']);
   });
 
-  it.each(SKINS)('no screen says "phone" in %s (spec FR-027, SC-015)', async (skin) => {
+  it('no screen says "phone" (spec FR-027, SC-015)', async () => {
     for (const [, element] of SCREENS) {
-      const c = await screenOf(element, '/x', skin);
+      const c = await screenOf(element, '/x');
       expect(c.textContent).not.toMatch(/phone/i);
       cleanup();
     }
   });
 
   // A key with a `<key>Web` sibling is only named to be swapped for it (Account's error mapping).
-  it('no copy key the web renders says "phone", in either skin (spec FR-027)', () => {
+  it('no copy key the web renders says "phone" (spec FR-027)', () => {
     const keys = new Set<string>();
     const walk = (d: string): void => {
       for (const n of readdirSync(d, { withFileTypes: true })) {
@@ -111,8 +111,8 @@ describe('semantics of every screen (FR-003, US4 AS1)', () => {
       }
     };
     walk(join(__dirname, '../../src'));
-    for (const skin of SKINS)
-      for (const k of keys) if (k in COPY[skin] && !(`${k}Web` in COPY[skin])) expect(`${k}: ${COPY[skin][k as keyof (typeof COPY)[Skin]]}`).not.toMatch(/phone/i);
+    const known = (k: string): k is EnKey => k in en;
+    for (const k of keys) if (known(k) && !known(`${k}Web`)) expect(`${k}: ${t(k)}`).not.toMatch(/phone/i);
   });
 
   it('no stylesheet sets user-select: none', () => {

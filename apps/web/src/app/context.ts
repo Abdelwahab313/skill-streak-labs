@@ -1,7 +1,7 @@
 // What every screen reads from App (plan.md "Router and screens"): the ports, today's content, the
-// shared app view, the account email and the skin. One provider, set in App.
+// shared app view and the account email. One provider, set in App.
 import { createContext, useContext } from 'react';
-import type { AppView, Ports, Skin } from 'app';
+import type { AppView, Ports } from 'app';
 import type { Bundle, Verdict } from 'core';
 import type { ContentState } from '../boot/types';
 
@@ -17,8 +17,6 @@ export interface AppCtx {
   view: AppView;
   /** The signed-in account's email, or null when signed out. */
   email: string | null;
-  skin: Skin;
-  setSkin(skin: Skin): void;
   /** Re-runs the content loader, e.g. after onboarding or a track added. */
   reloadContent(): Promise<void>;
   /** The session screen puts its progress in the header; null hides it. */

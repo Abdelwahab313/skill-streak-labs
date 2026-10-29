@@ -2,9 +2,9 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { SkinContext } from 'app';
 import { makePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx } from '../../src/app/context';
+import { t } from '../../src/app/copy';
 import { Onboarding } from '../../src/screens/Onboarding';
 
 afterEach(cleanup);
@@ -22,11 +22,11 @@ function mount(initial = '/onboarding') {
     { initialEntries: [initial] },
   );
   render(
-    <SkinContext.Provider value="terminal">
+    <>
       <AppContext.Provider value={ctx}>
         <RouterProvider router={router} />
       </AppContext.Provider>
-    </SkinContext.Provider>,
+    </>,
   );
   const where = () => router.state.location.pathname + router.state.location.search;
   return { ports, router, where, reloadContent, user: userEvent.setup() };
@@ -40,7 +40,7 @@ describe('Onboarding (US1 AS1, 002 FR-001–FR-004)', () => {
     expect(screen.getByTestId('track-go').getAttribute('aria-checked')).toBe('true');
     await user.click(screen.getByTestId('track-sql'));
     expect(screen.getByTestId('track-sql').getAttribute('aria-checked')).toBe('false');
-    expect(screen.getByTestId('cap').textContent).toBe('max 3 tracks');
+    expect(screen.getByTestId('cap').textContent).toBe(t('onboarding.cap', { n: 3, track: 'sql' }));
     expect(screen.getByTestId('pick-count').textContent).toBe('3 / 3');
   });
 

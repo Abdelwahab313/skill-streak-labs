@@ -1,9 +1,10 @@
-import { useCopy, type DoorsFlow } from 'app';
+import { type DoorsFlow } from 'app';
+import { asEnKey, useT } from '../app/copy';
 import { Button } from './Button';
 
 /** 006: one fake door, last on the Done screen; words, one ring button, a hide link (FR-004–FR-008). */
 export function DoorCard({ flow }: { flow: DoorsFlow }) {
-  const { t } = useCopy();
+  const t = useT();
   const door = flow.door!;
   return (
     <section data-testid={`door-${door}`} className="door ring">
@@ -43,7 +44,7 @@ export function DoorCard({ flow }: { flow: DoorsFlow }) {
               <Button testid="door-invite" type="submit" label={t('door.invite')} primary block onClick={() => {}} />
               {flow.error && (
                 <p data-testid="door-error" role="alert" className="t-small error">
-                  {t(flow.error)}
+                  {t(asEnKey(flow.error))}
                 </p>
               )}
             </form>

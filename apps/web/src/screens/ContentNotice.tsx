@@ -1,11 +1,11 @@
-import { useCopy } from 'app';
+import { useT } from '../app/copy';
 import type { ContentState } from '../boot/types';
 import { useApp } from '../app/context';
 import { Button } from '../components/Button';
 
 /** No bundle to run on (states.md "Content"): first visit offline, the server unreachable, or loading. */
 export function ContentNotice({ content, tracks, onRetry }: { content: ContentState; tracks: string[]; onRetry(): void }) {
-  const { t } = useCopy();
+  const t = useT();
   if (content.state === 'loading') {
     return (
       <main data-testid="content-notice" className="notice-screen">
@@ -25,7 +25,7 @@ export function ContentNotice({ content, tracks, onRetry }: { content: ContentSt
 
 /** The loading line while the active tracks' bundles download and today is not built yet. */
 export function ContentLoading() {
-  const { t } = useCopy();
+  const t = useT();
   const { view } = useApp();
   return (
     <main data-testid="content-loading" className="notice-screen">

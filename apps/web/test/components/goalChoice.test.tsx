@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { t } from '../../src/app/copy';
 import { GoalChoice } from '../../src/components/GoalChoice';
 
 afterEach(cleanup);
@@ -12,7 +13,7 @@ describe('GoalChoice', () => {
     expect(group.getAttribute('aria-label')).toBe('go');
     const radios = ['learn', 'refresh', 'polish'].map((g) => screen.getByTestId(`goal-${g}`));
     expect(radios.every((r) => r.tagName === 'BUTTON' && r.getAttribute('role') === 'radio' && r.getAttribute('aria-checked') === 'false')).toBe(true);
-    expect(radios[0]!.textContent).toBe('learnnew to me');
+    expect(radios[0]!.textContent).toBe(`${t('goal.learn')}${t('goal.learnMeaning')}`);
     fireEvent.click(radios[1]!);
     expect(onChange).toHaveBeenCalledWith('refresh');
   });

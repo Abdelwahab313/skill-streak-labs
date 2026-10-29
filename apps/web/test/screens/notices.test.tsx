@@ -2,8 +2,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { SkinContext, type AppView } from 'app';
+import type { AppView } from 'app';
 import { AppContext, type AppCtx } from '../../src/app/context';
+import { t } from '../../src/app/copy';
 import { Layout } from '../../src/app/Layout';
 import { ContentNotice } from '../../src/screens/ContentNotice';
 import { Guard } from '../../src/screens/Guard';
@@ -13,16 +14,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const wrap = (ui: React.ReactNode) => render(<SkinContext.Provider value="terminal">{ui}</SkinContext.Provider>);
+const wrap = (ui: React.ReactNode) => render(<>{ui}</>);
 
 describe('Guard (FR-012 edge cases)', () => {
-  it.each([
-    ['headers', 'served without cross-origin isolation headers; storage cannot start'],
-    ['browser', 'this browser cannot store your progress; use a current chrome, edge, firefox or safari'],
-    ['otherTab', 'already open in another tab'],
-  ] as const)('%s: one sentence', (g, text) => {
+  it.each(['headers', 'browser', 'otherTab'] as const)('%s: one sentence', (g) => {
     wrap(<Guard guard={g} />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(text);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(t(`guard.${g}`));
     expect(!!screen.queryByTestId('guard-retry')).toBe(g === 'otherTab');
   });
 
@@ -39,17 +36,17 @@ describe('ContentNotice (US2 AS5; FR-008)', () => {
   it('first visit offline: the sentence and retry', async () => {
     const onRetry = vi.fn();
     wrap(<ContentNotice content={{ state: 'offline_first_visit', pending: [] }} tracks={[]} onRetry={onRetry} />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('first run needs a connection');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(t('content.offlineFirst'));
     await userEvent.click(screen.getByTestId('content-retry'));
     expect(onRetry).toHaveBeenCalled();
   });
 
   it('server error and loading lines', () => {
     wrap(<ContentNotice content={{ state: 'error', pending: [] }} tracks={[]} onRetry={() => {}} />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('could not reach the content server');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(t('content.err'));
     cleanup();
     wrap(<ContentNotice content={{ state: 'loading', pending: [] }} tracks={['go', 'linux']} onRetry={() => {}} />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('fetching go, linux');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(t('content.loading', { tracks: 'go, linux' }));
     expect(screen.queryByTestId('content-retry')).toBeNull();
   });
 });
@@ -65,7 +62,7 @@ describe('UpdateNotice (FR-017)', () => {
         <RouterProvider router={router} />
       </AppContext.Provider>,
     );
-    expect(screen.getByTestId('update-required').textContent).toContain('reload to keep your progress backed up');
+    expect(screen.getByTestId('update-required').textContent).toContain(t('notice.reload'));
     await userEvent.click(screen.getByTestId('reload'));
     expect(reload).toHaveBeenCalled();
   });

@@ -1,8 +1,8 @@
 // The web client (ADR-0012): the app package owns what happens inside a screen and which day screen
-// is due; this file owns content, the account email, the skin and the router.
+// is due; this file owns content, the account email and the router.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RouterProvider, createBrowserRouter } from 'react-router';
-import { SkinContext, useAppView, useSkin, type Ports } from 'app';
+import { useAppView, type Ports } from 'app';
 import type { Bundle } from 'core';
 import type { BootResult, Booted, ContentState } from '../boot/types';
 import './app.css';
@@ -18,12 +18,7 @@ export function App({ boot }: { boot: BootResult }) {
 
 function BootedApp({ boot }: { boot: Booted }) {
   const { ports } = boot;
-  const { skin, setSkin } = useSkin(ports.storage);
   const [content, setContent] = useState<{ bundle: Bundle | null; content: ContentState }>({ bundle: boot.bundle, content: boot.content });
-
-  useEffect(() => {
-    document.documentElement.dataset.skin = skin;
-  }, [skin]);
 
   const reloadContent = useCallback(async () => {
     setContent((c) => ({ ...c, content: { ...c.content, state: 'loading' } }));
@@ -31,13 +26,13 @@ function BootedApp({ boot }: { boot: Booted }) {
   }, [boot]);
 
   return (
-    <SkinContext.Provider value={skin}>
+    <>
       {content.bundle ? (
-        <Ready ports={ports} bundle={content.bundle} content={content.content} skin={skin} setSkin={setSkin} reloadContent={reloadContent} />
+        <Ready ports={ports} bundle={content.bundle} content={content.content} reloadContent={reloadContent} />
       ) : (
         <ContentNotice content={content.content} tracks={ports.storage.getActiveTracks().map((a) => a.track)} onRetry={reloadContent} />
       )}
-    </SkinContext.Provider>
+    </>
   );
 }
 
@@ -45,12 +40,10 @@ interface ReadyProps {
   ports: Ports;
   bundle: Bundle;
   content: ContentState;
-  skin: ReturnType<typeof useSkin>['skin'];
-  setSkin: ReturnType<typeof useSkin>['setSkin'];
   reloadContent(): Promise<void>;
 }
 
-function Ready({ ports, bundle, content, skin, setSkin, reloadContent }: ReadyProps) {
+function Ready({ ports, bundle, content, reloadContent }: ReadyProps) {
   const view = useAppView({ bundle, ports });
   const [email, setEmail] = useState<string | null>(null);
   const [dots, setDots] = useState<Dots | null>(null);
@@ -89,7 +82,7 @@ function Ready({ ports, bundle, content, skin, setSkin, reloadContent }: ReadyPr
   });
   const router = useMemo(() => createBrowserRouter(routes), []);
 
-  const ctx = { ports, bundle, content, view, email, skin, setSkin, reloadContent, dots, setDots };
+  const ctx = { ports, bundle, content, view, email, reloadContent, dots, setDots };
   return (
     <AppContext.Provider value={ctx}>
       <RouterProvider router={router} />

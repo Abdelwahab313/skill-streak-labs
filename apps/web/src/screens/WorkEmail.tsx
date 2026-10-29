@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router';
-import { useCopy, useWorkEmail } from 'app';
+import { useWorkEmail } from 'app';
+import { asEnKey, useT } from '../app/copy';
 import { useApp } from '../app/context';
 import { returnRoute } from '../app/signIn';
 import { Button } from '../components/Button';
@@ -8,7 +9,7 @@ import { Button } from '../components/Button';
 export function WorkEmail({ fromAccount = false }: { fromAccount?: boolean }) {
   const { ports } = useApp();
   const navigate = useNavigate();
-  const { t } = useCopy();
+  const t = useT();
   const flow = useWorkEmail({
     ports,
     onDone: () => {
@@ -47,7 +48,7 @@ export function WorkEmail({ fromAccount = false }: { fromAccount?: boolean }) {
         <Button testid="work-skip" label={t(fromAccount ? 'action.back' : 'work.skip')} block onClick={flow.skip} />
         {flow.error && (
           <p data-testid="work-error" role="alert" className="t-small error">
-            {t(flow.error)}
+            {t(asEnKey(flow.error))}
           </p>
         )}
       </form>

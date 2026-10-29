@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router';
-import { useAccount, useCopy } from 'app';
+import { useAccount } from 'app';
+import { useT } from '../app/copy';
 import { useApp } from '../app/context';
 import { Button } from '../components/Button';
 
@@ -7,7 +8,7 @@ import { Button } from '../components/Button';
 export function Account() {
   const { ports, email, view } = useApp();
   const navigate = useNavigate();
-  const { t } = useCopy();
+  const t = useT();
   const flow = useAccount({
     ports,
     onSignedOut: () => navigate('/profile', { replace: true }),

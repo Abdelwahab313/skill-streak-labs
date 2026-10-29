@@ -2,9 +2,10 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { SkinContext, type AppView } from 'app';
+import { type AppView } from 'app';
 import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx } from '../../src/app/context';
+import { t } from '../../src/app/copy';
 import { promptSignIn, returnRoute } from '../../src/app/signIn';
 import { AuthCallback } from '../../src/screens/AuthCallback';
 import { SignIn } from '../../src/screens/SignIn';
@@ -26,11 +27,11 @@ function mount(path: string, setup: (p: FakePorts) => void = () => {}) {
     { initialEntries: [path] },
   );
   render(
-    <SkinContext.Provider value="terminal">
+    <>
       <AppContext.Provider value={{ ports, view, reloadContent } as unknown as AppCtx}>
         <RouterProvider router={router} />
       </AppContext.Provider>
-    </SkinContext.Provider>,
+    </>,
   );
   const where = () => router.state.location.pathname + router.state.location.search;
   return { ports, where, reloadContent, user: userEvent.setup() };
@@ -62,7 +63,7 @@ describe('SignIn (US3 AS1–AS3; FR-015)', () => {
     });
     await user.type(screen.getByTestId('signin-email'), 'ada@example.com{Enter}');
     await user.type(screen.getByTestId('signin-code'), '000000{Enter}');
-    expect(screen.getByTestId('signin-error').textContent).toBe('that code did not work, check it or send a new one');
+    expect(screen.getByTestId('signin-error').textContent).toBe(t('signin.errCode'));
   });
 
   it('google calls the port', async () => {
@@ -126,7 +127,7 @@ describe('/auth/callback (US3 AS1–AS3)', () => {
   it('without a session shows signin.errSocial', async () => {
     mount('/auth/callback');
     await act(async () => {});
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('sign-in failed, try again');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(t('signin.errSocial'));
   });
 });
 

@@ -1,8 +1,8 @@
-import { useCopy, type CopyKey } from 'app';
+import { useT, type EnKey } from '../app/copy';
 import type { Goal } from 'core';
 
-// Copy from CONTEXT.md, Goal, through the skin's copy map.
-const GOALS: { goal: Goal; label: CopyKey; meaning: CopyKey }[] = [
+// Copy from CONTEXT.md, Goal.
+const GOALS: { goal: Goal; label: EnKey; meaning: EnKey }[] = [
   { goal: 'learn', label: 'goal.learn', meaning: 'goal.learnMeaning' },
   { goal: 'refresh', label: 'goal.refresh', meaning: 'goal.refreshMeaning' },
   { goal: 'polish', label: 'goal.polish', meaning: 'goal.polishMeaning' },
@@ -17,7 +17,7 @@ export interface GoalChoiceProps {
 }
 
 export function GoalChoice({ value, onChange, label }: GoalChoiceProps) {
-  const { t } = useCopy();
+  const t = useT();
   return (
     <div role="radiogroup" aria-label={label} className="goals">
       {GOALS.map(({ goal, label: key, meaning }) => (

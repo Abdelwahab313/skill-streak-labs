@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { SkinContext, type AppView } from 'app';
+import { type AppView } from 'app';
 import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx } from '../../src/app/context';
 import { Account } from '../../src/screens/Account';
@@ -24,11 +24,11 @@ function mount(path: string, setup: (p: FakePorts) => void = () => {}) {
     { initialEntries: [path] },
   );
   const r = render(
-    <SkinContext.Provider value="terminal">
+    <>
       <AppContext.Provider value={{ ports, view, reloadContent, email: 'ada@example.com' } as unknown as AppCtx}>
         <RouterProvider router={router} />
       </AppContext.Provider>
-    </SkinContext.Provider>,
+    </>,
   );
   const where = () => router.state.location.pathname;
   return { ports, view, reloadContent, where, r, user: userEvent.setup() };

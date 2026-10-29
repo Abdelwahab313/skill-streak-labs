@@ -1,4 +1,4 @@
-import { useCopy } from 'app';
+import { useT } from '../app/copy';
 import type { Block, Span } from 'core';
 
 function Spans({ spans }: { spans: Span[] }) {
@@ -7,7 +7,7 @@ function Spans({ spans }: { spans: Span[] }) {
 
 /** Content blocks as DOM: `<p>`, `<pre><code>` (horizontal overflow, never wrapped), `<ul>`. */
 export function Blocks({ blocks, muted }: { blocks: Block[]; muted?: boolean }) {
-  const { t } = useCopy();
+  const t = useT();
   return (
     <div className="blocks" data-muted={muted || undefined}>
       {blocks.map((block, i) => {

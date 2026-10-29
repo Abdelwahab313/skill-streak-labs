@@ -1,10 +1,11 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SkinContext, shuffledOrder } from 'app';
+import { shuffledOrder } from 'app';
 import type { Bundle, Card } from 'core';
 import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx, type Dots } from '../../src/app/context';
+import { t } from '../../src/app/copy';
 import { Session } from '../../src/screens/Session';
 
 afterEach(cleanup);
@@ -23,11 +24,11 @@ function mount(cardIds: string[], onDone = vi.fn()) {
   let dots: Dots | null = null;
   const ctx = { ports, setDots: (d: Dots | null) => (dots = d) } as unknown as AppCtx;
   const view = render(
-    <SkinContext.Provider value="terminal">
+    <>
       <AppContext.Provider value={ctx}>
         <Session bundle={bundle} session={{ localDay: DAY, cardIds }} onDone={onDone} />
       </AppContext.Provider>
-    </SkinContext.Provider>,
+    </>,
   );
   return { ports, view, onDone, dots: () => dots, user: userEvent.setup() };
 }
@@ -97,7 +98,7 @@ describe('Session (FR-003, FR-004; 011 FR-011)', () => {
     await user.keyboard('typo{Enter}');
     await user.click(screen.getByTestId('overrule'));
     expect(ports.storage.reviews[0]!.overruled).toBe(true);
-    expect(screen.getByTestId('verdict').textContent).toBe('pass');
+    expect(screen.getByTestId('verdict').textContent).toBe(t('verdict.pass'));
   });
 
   it('reveal, then the self-grade is the Check', async () => {

@@ -1,8 +1,8 @@
 import { cleanup, render } from '@testing-library/react';
-import { SkinContext } from 'app';
 import type { Block } from 'core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Blocks } from '../../src/components/Blocks';
+import { t } from '../../src/app/copy';
 
 afterEach(cleanup);
 
@@ -27,16 +27,12 @@ describe('Blocks', () => {
     expect(container.querySelector('.blocks')!.hasAttribute('data-muted')).toBe(false);
   });
 
-  it('marks muted blocks and takes the bullet from the skin', () => {
-    const { container } = render(
-      <SkinContext.Provider value="plain">
-        <Blocks blocks={[{ ul: [[{ t: 'x' }]] }]} muted />
-      </SkinContext.Provider>,
-    );
+  it('marks muted blocks and takes the bullet from the copy map', () => {
+    const { container } = render(<Blocks blocks={[{ ul: [[{ t: 'x' }]] }]} muted />);
     expect(container.querySelector('.blocks')!.hasAttribute('data-muted')).toBe(true);
-    expect(container.querySelector('li')!.textContent).toBe('•x');
+    expect(container.querySelector('li')!.textContent).toBe(`${t('glyph.bullet')}x`);
     cleanup();
     render(<Blocks blocks={[{ ul: [[{ t: 'x' }]] }]} />);
-    expect(document.querySelector('li')!.textContent).toBe('-x');
+    expect(document.querySelector('li')!.textContent).toBe(`${t('glyph.bullet')}x`);
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { MAX_TRACKS, useCopy, useOnboarding } from 'app';
+import { MAX_TRACKS, useOnboarding } from 'app';
+import { useT } from '../app/copy';
 import { useApp } from '../app/context';
 import { Button } from '../components/Button';
 import { GoalChoice } from '../components/GoalChoice';
@@ -12,7 +13,8 @@ export function Onboarding() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [saving, setSaving] = useState(false);
-  const { t } = useCopy();
+  const [tapped, setTapped] = useState('');
+  const t = useT();
   const flow = useOnboarding({
     ports,
     onConfirmed: () => {
@@ -56,7 +58,10 @@ export function Onboarding() {
                 aria-checked={on}
                 data-testid={`track-${track}`}
                 className="track ring t-row"
-                onClick={() => flow.toggle(track)}
+                onClick={() => {
+                  setTapped(track);
+                  flow.toggle(track);
+                }}
               >
                 <span>{track}</span>
                 {on && <span className="t-meta">{picked.indexOf(track) + 1}</span>}
@@ -66,7 +71,7 @@ export function Onboarding() {
         </div>
         {atCap && (
           <p data-testid="cap" role="status" className="t-small amber">
-            {t('onboarding.cap', { n: MAX_TRACKS })}
+            {t('onboarding.cap', { n: MAX_TRACKS, track: tapped })}
           </p>
         )}
         <Button testid="continue" label={t('action.continue')} primary block disabled={picked.length === 0} onClick={() => navigate('?step=goals')} />

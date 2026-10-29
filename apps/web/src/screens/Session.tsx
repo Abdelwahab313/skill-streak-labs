@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { useCopy, useSessionFlow } from 'app';
+import { useSessionFlow } from 'app';
+import { useT } from '../app/copy';
 import type { Bundle } from 'core';
 import { useApp } from '../app/context';
 import { Blocks } from '../components/Blocks';
@@ -26,7 +27,7 @@ const isButton = (el: EventTarget | null) => el instanceof HTMLButtonElement || 
 export function Session({ bundle, session, onDone }: SessionProps) {
   const { ports, setDots } = useApp();
   const flow = useSessionFlow({ bundle, session, ports, onDone });
-  const { t } = useCopy();
+  const t = useT();
   const verdictRef = useRef<HTMLElement>(null);
 
   const checked = flow?.state.phase === 'checked';

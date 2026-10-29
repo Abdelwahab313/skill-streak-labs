@@ -2,9 +2,9 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { SkinContext } from 'app';
 import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx } from '../../src/app/context';
+import { t } from '../../src/app/copy';
 import { Account } from '../../src/screens/Account';
 import { WorkEmail } from '../../src/screens/WorkEmail';
 
@@ -24,11 +24,11 @@ function mount(path: string, setup: (p: FakePorts) => void = () => {}) {
     { initialEntries: [path] },
   );
   render(
-    <SkinContext.Provider value="terminal">
+    <>
       <AppContext.Provider value={{ ports, email: 'ada@example.com', view: {} } as unknown as AppCtx}>
         <RouterProvider router={router} />
       </AppContext.Provider>
-    </SkinContext.Provider>,
+    </>,
   );
   return { ports, log, where: () => router.state.location.pathname, user: userEvent.setup() };
 }
@@ -46,7 +46,7 @@ describe('WorkEmail (US6 AS3; FR-021)', () => {
   it('a free-mail address is refused', async () => {
     const { user, ports } = mount('/work-email');
     await user.type(screen.getByTestId('work-email'), 'ada@gmail.com{Enter}');
-    expect(screen.getByTestId('work-error').textContent).toBe('that looks like a personal address — a work one, if you have it');
+    expect(screen.getByTestId('work-error').textContent).toBe(t('work.errFree'));
     expect(ports.storage.calls.recordWorkDomain).toEqual([]);
   });
 
@@ -66,7 +66,7 @@ describe('WorkEmail (US6 AS3; FR-021)', () => {
     expect(screen.getByTestId('account-work').textContent).toContain('acme.io');
     await user.click(screen.getByTestId('account-work'));
     expect(where()).toBe('/profile/account/work-email');
-    expect(screen.getByTestId('work-skip').textContent).toBe('back');
+    expect(screen.getByTestId('work-skip').textContent).toBe(t('action.back'));
     await user.click(screen.getByTestId('work-skip'));
     expect(where()).toBe('/profile/account');
   });

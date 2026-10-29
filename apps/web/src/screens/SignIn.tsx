@@ -1,5 +1,6 @@
 import { useNavigate, useSearchParams } from 'react-router';
-import { useCopy, useSignIn } from 'app';
+import { useSignIn } from 'app';
+import { useT } from '../app/copy';
 import { useApp } from '../app/context';
 import { useFinishSignIn } from '../app/signIn';
 import { Button } from '../components/Button';
@@ -12,7 +13,7 @@ export function SignIn() {
   const from = params.get('from') ?? '/';
   const finish = useFinishSignIn();
   const flow = useSignIn({ ports, onSignedIn: () => finish(from) });
-  const { t } = useCopy();
+  const t = useT();
   const { state, methods } = flow;
   return (
     <main className="signin" data-testid="screen-signin">

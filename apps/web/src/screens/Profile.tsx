@@ -1,15 +1,14 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
-import { SKINS, readStreak, useCopy, type CopyKey } from 'app';
+import { readStreak } from 'app';
+import { useT } from '../app/copy';
 import { localDay } from 'core';
 import { useApp } from '../app/context';
-
-const SKIN_LABEL: Record<(typeof SKINS)[number], CopyKey> = { terminal: 'profile.skinTerminal', plain: 'profile.skinPlain' };
 
 /** 004 FR-010 (spec FR-026): the streak line and this week's row; the same numbers as Done, no tick. */
 function StreakBlock() {
   const { ports } = useApp();
-  const { t } = useCopy();
+  const t = useT();
   const s = useMemo(() => readStreak(ports.storage, localDay(ports.clock.now(), ports.clock.timeZone())), [ports]);
   const parts = [
     s.days > 0 ? t('streak.uptime', { days: s.days }) : t('streak.none'),
@@ -34,11 +33,11 @@ function StreakBlock() {
   );
 }
 
-/** The profile (002 FR-012): the streak, then tracks, account, skin, privacy. Rows are buttons; privacy is a link out. */
+/** The profile (002 FR-012): the streak, then tracks, account, privacy. Rows are buttons; privacy is a link out. */
 export function Profile() {
-  const { email, skin, setSkin } = useApp();
+  const { email } = useApp();
   const navigate = useNavigate();
-  const { t } = useCopy();
+  const t = useT();
   const siteUrl = import.meta.env.VITE_SITE_URL ?? '';
   return (
     <main className="profile" data-testid="screen-profile">
@@ -63,14 +62,6 @@ export function Profile() {
           <span className="t-row">{t('profile.account')}</span>
           <span className="t-meaning muted">{email ?? t('profile.accountSub')}</span>
         </button>
-      </div>
-      <div role="radiogroup" aria-label={t('profile.skin')} className="skins">
-        <span className="t-label muted">{t('profile.skin')}</span>
-        {SKINS.map((s) => (
-          <button key={s} type="button" role="radio" aria-checked={skin === s} data-testid={`skin-${s}`} className="skin ring t-meta" onClick={() => setSkin(s)}>
-            {t(SKIN_LABEL[s])}
-          </button>
-        ))}
       </div>
       <a data-testid="profile-privacy" className="link t-meta muted" href={`${siteUrl}/privacy`} target="_blank" rel="noopener">
         {t('profile.privacy')}

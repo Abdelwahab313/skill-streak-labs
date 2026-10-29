@@ -4,7 +4,13 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 const ts = { parser: tseslint.parser, ecmaVersion: 2022, sourceType: 'module' };
-const fence = { paths: ['react-native', 'react-native-web', 'expo'], patterns: ['@react-native*', 'react-native/*'] };
+// 014 FR-010, FR-011: the web reads words through src/app/copy.ts and design values through tokens.css.
+const appFence = {
+  name: 'app',
+  importNames: ['useCopy', 'SkinContext', 'useSkin', 'tokens', 'payoffTimeline'],
+  message: 'The web reads copy through src/app/copy.ts and design values through tokens.css (014 FR-010, FR-003).',
+};
+const fence = { paths: ['react-native', 'react-native-web', 'expo', appFence], patterns: ['@react-native*', 'react-native/*'] };
 
 export default [
   { ignores: ['node_modules/**', 'dist/**', 'test-results/**', 'playwright-report/**'] },

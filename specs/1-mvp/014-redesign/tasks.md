@@ -160,7 +160,7 @@ every automated check in place. After this phase, nothing new can drift.
   **Verify**: `pnpm --filter web test -- app/appearance` passes;
   `pnpm --filter web build && grep -c appearance.js apps/web/dist/index.html`
   is 1; the built `_headers` CSP is unchanged.
-- [ ] T016 [US1] Copy swap (FR-010–FR-012, author decision 2):
+- [x] T016 [US1] Copy swap (FR-010–FR-012, author decision 2):
   - Write `docs/design/copy/en.json` from `mockups/redesign-2026-10/copy.json`
     with the plan.md edits (`onboarding.goalsSub`, the five `report.*` keys).
   - Add `apps/web/src/app/copy.ts` (`EnKey`, `t`, `useT`, `asEnKey`, the

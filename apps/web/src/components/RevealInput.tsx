@@ -1,4 +1,4 @@
-import { useCopy } from 'app';
+import { useT } from '../app/copy';
 import type { Card, Verdict } from 'core';
 import { Blocks } from './Blocks';
 import { Button } from './Button';
@@ -13,7 +13,7 @@ export interface RevealInputProps {
 }
 
 export function RevealInput({ card, revealed, checked, onReveal, onSelfGrade }: RevealInputProps) {
-  const { t } = useCopy();
+  const t = useT();
   if (!revealed) return <Button testid="reveal" label={t('action.reveal')} onClick={onReveal} />;
   return (
     <div className="reveal-input">

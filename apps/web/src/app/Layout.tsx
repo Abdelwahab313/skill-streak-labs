@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router';
-import { useCopy } from 'app';
+import { useT } from './copy';
 import { Avatar } from '../components/Avatar';
 import { Notice } from '../components/Notice';
 import { VerdictDots } from '../components/VerdictDots';
@@ -8,7 +8,7 @@ import { useApp } from './context';
 /** The bar every screen shares (FR-003 `<header>`): the session's dots on `/`, the avatar everywhere. */
 export function Layout() {
   const { dots, view } = useApp();
-  const { t } = useCopy();
+  const t = useT();
   return (
     <>
       <header className="bar">

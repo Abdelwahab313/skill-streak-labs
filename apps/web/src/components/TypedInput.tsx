@@ -1,4 +1,4 @@
-import { useCopy } from 'app';
+import { useT } from '../app/copy';
 
 export interface TypedInputProps {
   text: string;
@@ -9,7 +9,7 @@ export interface TypedInputProps {
 }
 
 export function TypedInput({ text, checked, onType, onSubmit }: TypedInputProps) {
-  const { t } = useCopy();
+  const t = useT();
   return (
     <form
       className="typed"

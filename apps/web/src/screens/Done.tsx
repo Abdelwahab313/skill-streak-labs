@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { formatElapsed, nextSessionAt, payoffTimeline, summary, tokens, useCopy, useDoors, useStreak, type StreakFlow } from 'app';
+// eslint-disable-next-line no-restricted-imports -- payoffTimeline and tokens until T052 restyles Done
+import { formatElapsed, nextSessionAt, payoffTimeline, summary, tokens, useDoors, useStreak, type StreakFlow } from 'app';
+import { useT } from '../app/copy';
 import type { Verdict } from 'core';
 import { useApp } from '../app/context';
 import { DoorCard } from '../components/DoorCard';
@@ -54,7 +56,7 @@ const TICK_FLASH_MS = tokens.motion.transitionRange[1];
 
 /** 004 FR-010 (spec FR-025): the streak under the summary; the number ticks once, only on the day it grew. */
 function Uptime({ flow }: { flow: StreakFlow }) {
-  const { t } = useCopy();
+  const t = useT();
   const { streak, tick, restarted, earned } = flow;
   const [animate] = useState(() => tick && !reducedMotion());
   const [shown, setShown] = useState(animate ? streak.days - 1 : streak.days);
@@ -86,7 +88,7 @@ function Uptime({ flow }: { flow: StreakFlow }) {
 
 export function Done({ localDay, timeZone }: { localDay: string; timeZone: string }) {
   const { ports } = useApp();
-  const { t } = useCopy();
+  const t = useT();
   const s = useMemo(() => summary(ports.storage.getReviews(localDay)), [ports, localDay]);
   const doors = useDoors({ ports, day: localDay });
   const streak = useStreak({ ports, today: localDay });
@@ -94,7 +96,7 @@ export function Done({ localDay, timeZone }: { localDay: string; timeZone: strin
     <main className="done" data-testid="done">
       <Seal verdicts={s.verdicts} text={t('done.seal')} />
       <p data-testid="summary" className="t-summary">
-        {t('done.summary', { time: formatElapsed(s.elapsedSeconds), accuracy: s.accuracyPct })}
+        {t('done.summary', { time: formatElapsed(s.elapsedSeconds), right: s.verdicts.filter((v) => v === 'pass').length, total: s.verdicts.length })}
       </p>
       <Uptime flow={streak} />
       <p className="t-meta muted">{t('done.today')}</p>
@@ -107,7 +109,7 @@ export function Done({ localDay, timeZone }: { localDay: string; timeZone: strin
 }
 
 export function NothingDue({ timeZone }: { timeZone: string }) {
-  const { t } = useCopy();
+  const t = useT();
   return (
     <main className="done" data-testid="nothing-due">
       <h1 className="t-summary">{t('done.nothing')}</h1>

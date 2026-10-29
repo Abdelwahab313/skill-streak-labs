@@ -1,4 +1,4 @@
-import { useCopy } from 'app';
+import { useT } from '../app/copy';
 import type { Block, Card, Verdict } from 'core';
 import { Blocks } from './Blocks';
 import { Button } from './Button';
@@ -30,7 +30,7 @@ function Section({ title, blocks }: { title: string; blocks?: Block[] }) {
 // 001 FR-007 order, inline below the input: verdict, chosen/correct diff on a fail, Why, Why not,
 // Handle, Deeper or Probe. Session owns the `aria-live` wrapper and the next button.
 export function Reveal({ card, verdict, response, canOverrule, onOverrule }: RevealProps) {
-  const { t } = useCopy();
+  const t = useT();
   const showDiff = verdict === 'fail' && card.input !== 'reveal';
   return (
     <div className="reveal">

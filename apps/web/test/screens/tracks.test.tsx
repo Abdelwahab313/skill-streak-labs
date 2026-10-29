@@ -2,9 +2,9 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { SkinContext } from 'app';
 import { makePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx } from '../../src/app/context';
+import { t } from '../../src/app/copy';
 import { Tracks } from '../../src/screens/Tracks';
 
 afterEach(cleanup);
@@ -16,11 +16,11 @@ function mount(tracks: string[], pending: string[] = []) {
   const ctx = { ports, bundle: { version: 'v', tracks: ['go', 'linux', 'rust', 'sql'], cards: [] }, content: { state: 'ready', pending }, reloadContent } as unknown as AppCtx;
   const router = createMemoryRouter([{ path: '/profile/tracks', element: <Tracks /> }], { initialEntries: ['/profile/tracks'] });
   render(
-    <SkinContext.Provider value="terminal">
+    <>
       <AppContext.Provider value={ctx}>
         <RouterProvider router={router} />
       </AppContext.Provider>
-    </SkinContext.Provider>,
+    </>,
   );
   return { ports, reloadContent, user: userEvent.setup() };
 }
@@ -50,13 +50,13 @@ describe('Tracks (002 FR-005)', () => {
 
   it('at three tracks, adding is refused with the cap line', () => {
     mount(['go', 'linux', 'rust']);
-    expect(screen.getByTestId('tracks-cap').textContent).toBe('3 / 3 active — remove one to add another');
+    expect(screen.getByTestId('tracks-cap').textContent).toBe(t('tracks.cap', { n: 3, max: 3 }));
     expect(screen.queryByTestId('add-sql')).toBeNull();
   });
 
   it('a track without cached content says so', () => {
     mount(['go', 'linux'], ['linux']);
-    expect(screen.getByTestId('pending-linux').textContent).toBe('content pending');
+    expect(screen.getByTestId('pending-linux').textContent).toBe(t('content.pending'));
     expect(screen.queryByTestId('pending-go')).toBeNull();
   });
 });

@@ -1,10 +1,10 @@
-import { useCopy } from 'app';
+import { useT } from '../app/copy';
 import type { GuardResult } from '../boot/types';
 import { Button } from '../components/Button';
 
 /** Storage cannot start (spec FR-012 edge cases): one sentence; another tab can be closed, then retried. */
 export function Guard({ guard }: { guard: GuardResult }) {
-  const { t } = useCopy();
+  const t = useT();
   return (
     <main data-testid="guard" className="notice-screen">
       <h1 className="t-body">{t(`guard.${guard}`)}</h1>

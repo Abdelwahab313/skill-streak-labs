@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router';
-import { MAX_TRACKS, useCopy, useTracks } from 'app';
+import { MAX_TRACKS, useTracks } from 'app';
+import { useT } from '../app/copy';
 import { useApp } from '../app/context';
 import { GoalChoice } from '../components/GoalChoice';
 
@@ -7,7 +8,7 @@ import { GoalChoice } from '../components/GoalChoice';
 export function Tracks() {
   const { ports, bundle, content, reloadContent } = useApp();
   const navigate = useNavigate();
-  const { t } = useCopy();
+  const t = useT();
   const flow = useTracks({ bundleTracks: bundle.tracks, ports });
   const { active, inactive, adding, atCap, lastOne } = flow;
   return (
@@ -40,7 +41,7 @@ export function Tracks() {
       <h2 className="t-label muted">{t('tracks.add')}</h2>
       {atCap ? (
         <p data-testid="tracks-cap" className="t-small muted">
-          {t('tracks.cap', { n: MAX_TRACKS })}
+          {t('tracks.cap', { n: active.length, max: MAX_TRACKS })}
         </p>
       ) : (
         inactive.map((track) => (
