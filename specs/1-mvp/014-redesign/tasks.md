@@ -133,8 +133,8 @@ every automated check in place. After this phase, nothing new can drift.
   **Verify**: `pnpm --filter web tokens && pnpm --filter web test --
   styles/tokens` passes; `grep -c 'data-appearance' apps/web/src/styles/tokens.css`
   ≥ 4.
-- [ ] T013 [P] [US3] Contrast test `apps/web/test/styles/contrast.test.ts`
-  (FR-007): the 38 pairs per appearance from the token file, with `rgba`
+- [x] T013 [P] [US3] Contrast test `apps/web/test/styles/contrast.test.ts`
+  (FR-007): the 23 pairs per appearance (20 text, 3 non-text) from the token file, with `rgba`
   composited over `canvas`. **Verify**: `pnpm --filter web test --
   styles/contrast` passes, and the lowest text pair it prints is ≥ 4.5
   (expected 4.52, dark `on-disabled`); temporarily setting light

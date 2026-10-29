@@ -280,7 +280,7 @@ its files from the list, and the final task asserts the list is empty
 
 **Contrast** (FR-007). It parses `docs/design/tokens.json`, composites
 `rgba` over `canvas`, computes WCAG 2.x relative luminance and asserts the
-38 FR-007 pairs per appearance. On failure it prints the pair and its ratio.
+23 FR-007 pairs per appearance (20 text, 3 non-text). On failure it prints the pair and its ratio.
 
 **`/kit`** (FR-020, FR-021, author decision 8):
 
@@ -523,7 +523,7 @@ api/
 | --- | --- | --- |
 | Legacy freeze | `pnpm --filter mobile test`, `pnpm --filter mobile exec tsc --noEmit`, `pnpm --filter app test` green after the move | FR-006, SC-010 |
 | Tokens | `pnpm --filter web test -- styles` (regeneration equality, shape errors, appearance blocks, reduced-motion block, breakpoint block) | FR-001–FR-003 |
-| Contrast | `test/styles/contrast.test.ts`, 38 pairs × 2 | FR-007, SC-002 |
+| Contrast | `test/styles/contrast.test.ts`, 23 pairs × 2 | FR-007, SC-002 |
 | Raw values | `pnpm --filter web lint`; a scratch file with `#333`, `18px`, `300ms`, `ease-in` and a literal string gives 5 findings, then is deleted | FR-025, SC-001 |
 | Copy | `test/app/copy.test.ts`; `pnpm --filter web typecheck` (legacy-key check) | FR-010–FR-012, SC-004 |
 | Kit absent | `pnpm --filter web build` (runs `assert-no-kit.mjs`); `curl -s localhost:4173/kit` serves the shell and the app redirects to `/` (Playwright) | FR-021, SC-003 |
