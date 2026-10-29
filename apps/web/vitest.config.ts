@@ -5,7 +5,7 @@ export default defineConfig((env) =>
   mergeConfig(viteConfig(env), {
     test: {
       environment: 'jsdom',
-      setupFiles: ['test/setup.ts'],
+      setupFiles: ['test/setup.ts', 'test/app/unfilled.ts'],
       passWithNoTests: true,
       // e2e/ is Playwright's (playwright.config.ts).
       exclude: ['e2e/**', 'node_modules/**', 'dist/**'],

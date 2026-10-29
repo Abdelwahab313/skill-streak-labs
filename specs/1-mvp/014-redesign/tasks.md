@@ -196,7 +196,7 @@ every automated check in place. After this phase, nothing new can drift.
   `src/components/Scratch.tsx` with `#333`, `padding: 18px`, `300ms`,
   `ease-in` and `style={{ padding: 4 }}` gives exactly 5 findings with
   `file:line`, then is deleted.
-- [ ] T018 [US3] Copy check (FR-011): `apps/web/test/app/copy.test.ts` with
+- [x] T018 [US3] Copy check (FR-011): `apps/web/test/app/copy.test.ts` with
   the three assertions in plan.md "Copy", the reserved prefixes and list
   from FR-012, and `legacy.json`'s `copy` array for files not yet migrated.
   It also fails on any `{name}` left in rendered text, checked by rendering

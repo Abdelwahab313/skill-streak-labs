@@ -272,11 +272,18 @@ its files from the list, and the final task asserts the list is empty
 2. Every `en.json` key outside the reserved prefixes (`practice`, `drill`,
    `review`, `widget`, `reminder`, `card.fromReview`) and the reserved list
    (FR-012) appears in `apps/web/src` or in a flow under
-   `packages/app/src/flows` that returns keys.
+   `packages/app/src/flows` that returns keys. Keys whose screen is not
+   built yet sit in `apps/web/scripts/legacy.json` `keys`; the test also
+   fails when a listed key is rendered, so each screen task removes the
+   keys it starts using and the list ends empty.
 3. No JSX text node or `aria-label`/`title`/`placeholder` attribute in
    `apps/web/src/{screens,components,app}` is a string literal with a
    letter. Dynamic keys are allowed only through typed tables. A `LEGACY`
    list works as for raw values.
+
+An unfilled `{name}` in rendered text fails any DOM test:
+`apps/web/test/app/unfilled.ts`, a setup file, watches every render with a
+`MutationObserver` and skips `<code>` and `<pre>`.
 
 **Contrast** (FR-007). It parses `docs/design/tokens.json`, composites
 `rgba` over `canvas`, computes WCAG 2.x relative luminance and asserts the
