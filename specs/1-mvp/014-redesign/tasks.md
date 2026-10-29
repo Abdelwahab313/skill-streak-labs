@@ -459,7 +459,7 @@ every automated check in place. After this phase, nothing new can drift.
   **Verify**: `grep -n "problem-report" .specify/memory/constitution.md`
   and `grep -n "/v1/report" specs/1-mvp/003-api-sync/contracts/api.md` each
   print one line.
-- [ ] T041 [P] [US6] `api/internal/mail`: `Sender` interface,
+- [x] T041 [P] [US6] `api/internal/mail`: `Sender` interface,
   `smtpSender` (`net/smtp`, STARTTLS, PLAIN, 5 s dial and command
   deadline), and `offSender` (logs). Add the config fields in
   `internal/config/config.go`. Test first: `mail_test.go` against an

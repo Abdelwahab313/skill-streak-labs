@@ -27,6 +27,13 @@ type Config struct {
 	// 004 contracts/api.md "Config": `expo` (default) or `off`; the optional Expo access token.
 	PushProvider    string
 	ExpoAccessToken string
+	// 014 contracts/problem-api.md "Config": unset SMTPHost means no email (logging sender).
+	SMTPHost     string
+	SMTPPort     string // default 587
+	SMTPUser     string
+	SMTPPassword string
+	MailFrom     string
+	ReportTo     string
 }
 
 func Load() Config {
@@ -45,6 +52,15 @@ func Load() Config {
 		MinWebVersion:      os.Getenv("MIN_WEB_VERSION"),
 		PushProvider:       os.Getenv("PUSH_PROVIDER"),
 		ExpoAccessToken:    os.Getenv("EXPO_ACCESS_TOKEN"),
+		SMTPHost:           os.Getenv("SMTP_HOST"),
+		SMTPPort:           os.Getenv("SMTP_PORT"),
+		SMTPUser:           os.Getenv("SMTP_USER"),
+		SMTPPassword:       os.Getenv("SMTP_PASSWORD"),
+		MailFrom:           os.Getenv("MAIL_FROM"),
+		ReportTo:           os.Getenv("REPORT_TO"),
+	}
+	if c.SMTPPort == "" {
+		c.SMTPPort = "587"
 	}
 	if c.MigrateDatabaseURL == "" {
 		c.MigrateDatabaseURL = c.DatabaseURL
