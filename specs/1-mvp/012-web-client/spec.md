@@ -175,7 +175,8 @@ export) or the server after sync: 12 reviews once each and one session with
    local day (003 FR-002).
 8. **Given** the Done screen, **When** the learner reloads, **Then** the
    Done screen shows again (not the session), and the next local day's
-   session appears at the next foreground after local midnight.
+   session appears at the next foreground after the learner day turns (04:00
+   local).
 
 ---
 

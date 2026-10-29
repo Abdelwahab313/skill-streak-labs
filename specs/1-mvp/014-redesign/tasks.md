@@ -354,7 +354,7 @@ every automated check in place. After this phase, nothing new can drift.
   inner quotes kept, and mismatched quotes kept. Then change
   `packages/core/src/grade.ts:6`'s normaliser. **Verify**: `pnpm --filter
   core test -- grade` passes; `pnpm -r test` stays green.
-- [ ] T034 [P] [US5] Wording: replace "local midnight" with "the learner day
+- [x] T034 [P] [US5] Wording: replace "local midnight" with "the learner day
   turns (04:00 local)" in `specs/1-mvp/{001-daily-loop,004-streak-push,005-instrumentation,012-web-client}/spec.md`,
   final values only. **Verify**: `grep -rn "local midnight"
   specs/1-mvp/{001,004,005,012}-*/spec.md` is empty.

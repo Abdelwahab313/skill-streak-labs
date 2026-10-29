@@ -263,9 +263,10 @@ in on a second install and confirm it shows 07:30 after its first sync.
   flies west may have a local date twice; the device has one `session` row
   per `local_day` (`db.ts:34-39`), so it counts once. The reminder follows
   the wall-clock time in the current zone (FR-013).
-- **Travel across midnight mid-session.** 001 sets `done_at` only when the
-  last card is answered before local midnight in the session's zone. A
-  session finished after midnight counts for nothing (001 US4 AS2); the
+- **Travel across the day turn mid-session.** 001 sets `done_at` only when
+  the last card is answered before the learner day turns (04:00 local) in the
+  session's zone. A session finished after that counts for nothing (001 US4
+  AS2); the
   streak treats that day as missed. The streak never reinterprets a day.
 - **Device clock skew.** The streak on the device uses the device clock, as
   the daily session does. The server's streak uses the same `local_day`
@@ -483,7 +484,7 @@ in on a second install and confirm it shows 07:30 after its first sync.
 
 | Claim | Status |
 | --- | --- |
-| 001 sets `session.done_at` only when the last card is answered before local midnight in the session's zone | Verified: `apps/mobile/src/db.ts:268-277`, 2026-09-29 |
+| 001 sets `session.done_at` only when the last card is answered before the learner day turns (04:00 local) in the session's zone | Verified: `packages/store/src/db.ts:285-291` with `packages/core/src/day.ts` `localDay`, 2026-10-29 |
 | One device `session` row per `local_day` | Verified: `apps/mobile/src/db.ts:34-39` (`local_day TEXT PRIMARY KEY`), 2026-09-29 |
 | 001 defers how streaks treat a nothing-due day to 004 | Verified: `specs/1-mvp/001-daily-loop/spec.md:145-147`, 2026-09-29 |
 | 003 stores done days and zone changes but no streak or push | Verified: `specs/1-mvp/003-api-sync/spec.md:18-21`, Non-goals `:332`, 2026-09-29 |

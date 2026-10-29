@@ -133,10 +133,10 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
 
 1. **Given** a session with 5 of 12 cards answered, **When** the app is killed
    and reopened the same day, **Then** the session resumes at card 6.
-2. **Given** a session left unfinished, **When** the learner's local midnight
-   passes, **Then** the unfinished day does not count as a daily session done,
-   and a new session is built for the new day. Cards answered before midnight
-   keep their scheduling updates.
+2. **Given** a session left unfinished, **When** the learner day turns
+   (04:00 local), **Then** the unfinished day does not count as a daily
+   session done, and a new session is built for the new day. Cards answered
+   before the day turned keep their scheduling updates.
 
 ---
 
@@ -204,7 +204,8 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
   killed app loses nothing, and MUST resume an unfinished session at its first
   unanswered card on the same day.
 - **FR-009**: The system MUST record a daily session done when every card in
-  that day's session has been answered before local midnight.
+  that day's session has been answered before the learner day turns (04:00
+  local).
 - **FR-010**: The system MUST show a session summary with elapsed time and
   first-attempt accuracy, and a "done for today" state until the next local day.
 - **FR-011**: The whole loop MUST work with no network connection once the
