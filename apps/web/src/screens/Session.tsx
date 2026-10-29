@@ -9,7 +9,7 @@ import { OptionsInput } from '../components/OptionsInput';
 import { OrderInput } from '../components/OrderInput';
 import { Reveal } from '../components/Reveal';
 import { RevealInput } from '../components/RevealInput';
-import { TypedInput } from '../components/TypedInput';
+import { TypedInput, blankFill } from '../components/TypedInput';
 
 export interface SessionProps {
   bundle: Bundle;
@@ -64,8 +64,9 @@ export function Session({ bundle, session, onDone }: SessionProps) {
   let input;
   if (r.input === 'options') input = <OptionsInput card={card} chosen={r.chosen} checked={checked} onSelect={flow.select} />;
   else if (r.input === 'order') input = <OrderInput card={card} order={flow.order} placed={r.placed} checked={checked} onPlace={flow.place} onUndo={flow.undo} />;
-  else if (r.input === 'typed') input = <TypedInput text={r.text} checked={checked} onType={flow.type} onSubmit={flow.check} />;
+  else if (r.input === 'typed') input = <TypedInput text={r.text} checked={checked} verdict={state.answered?.verdict} onType={flow.type} onSubmit={flow.check} />;
   else input = <RevealInput card={card} revealed={r.revealed} checked={checked} onReveal={flow.reveal} onSelfGrade={flow.selfGrade} />;
+  const blank = r.input === 'typed' ? blankFill(r.text, checked, state.answered?.verdict) : undefined;
 
   // One primary action: Check while selecting (a reveal card's self-grade is its Check), next once checked.
   let primary = null;
@@ -78,8 +79,8 @@ export function Session({ bundle, session, onDone }: SessionProps) {
     <main key={card.id} className="session">
       <article data-testid="card" className="card">
         <h1 className={card.title ? 'card-title t-label' : 'visually-hidden'}>{card.title ?? card.track}</h1>
-        <Blocks blocks={card.stem} />
-        {card.code && <Blocks blocks={card.code} />}
+        <Blocks blocks={card.stem} code="well" blank={blank} />
+        {card.code && <Blocks blocks={card.code} code="well" blank={blank} />}
       </article>
       {input}
       {primary}

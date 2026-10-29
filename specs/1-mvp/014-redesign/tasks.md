@@ -271,10 +271,10 @@ every automated check in place. After this phase, nothing new can drift.
   entries and tests. Board: `2-onboarding-cards.html` § Card · options,
   Card · reveal. **Verify**: `pnpm --filter web test -- components/{options,verdict,reveal}`
   passes; lint passes with the files out of `legacy.json`.
-- [ ] T023 [P] [US4] `CodeWell`, `OpenWide` and `Blank` (FR-033, FR-036):
+- [x] T023 [P] [US4] `CodeWell`, `OpenWide` and `Blank` (FR-033, FR-036):
   - no wrapping
   - sentinel-driven edge fades
-  - `card.codeColumns` when wider than the well
+  - `card.codeColumns` on output (no language) wider than the well
   - a `dialog` reader at the `wide` code size, closed by Escape and
     `action.close`
   - the in-place blank over a real `<input>`
@@ -283,8 +283,9 @@ every automated check in place. After this phase, nothing new can drift.
   side (FR-032 UI). Board: § Card · typed, including "Answering · the
   longest code block" and "Code opened wide · phone turned". **Verify**:
   RTL tests check that the input keeps focus and its name while the overlay
-  shows the text. A kit state with the 250-column iostat block shows the
-  column count. Lint passes.
+  shows the text. A kit state with the iostat block (199 columns, the
+  bank's widest, `linux-L2-04-disk-io-tools-q08`) shows the column count.
+  Lint passes.
 - [ ] T024 [P] [US4] `OrderSlots` (FR-035): numbered slots, ghosts, tap to
   return, Undo, per-slot marks with `card.shouldBe`, and keys `1`–`9` and
   `Backspace`. Board: § Card · order. **Verify**: `pnpm --filter web test --

@@ -661,9 +661,11 @@ inside the reviewer session.
   `1` to `9` places, `Backspace` undoes (as today). The FSRS grade stays
   pass or fail on the whole order.
 - **FR-036** (change 8): Code MUST never wrap. It scrolls sideways with an
-  edge fade, shows `card.codeColumns` when wider than its well, and opens
+  edge fade, and opens
   in a full-screen reader on `action.openWide` (the `code-wide` type role, Escape and
-  `action.close` dismiss it).
+  `action.close` dismiss it). The well's label is the block's language; an
+  output block (no language) wider than its well is labelled
+  `card.codeColumns` instead, and the reader always shows the count.
 - **FR-037**: Motion MUST follow `motion.duration` (press, select, verdict,
   mark, squiggle, expand, advance-out and -in, place, unplace, sheet, seal,
   tick, refuse, spinner) and the three motion rules in the token file.

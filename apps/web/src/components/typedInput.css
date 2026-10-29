@@ -1,0 +1,18 @@
+.typed-input-field {
+  font: var(--type-code-weight) var(--type-body-size) / var(--type-code-line) var(--type-code-font);
+}
+
+.typed-input-field:read-only {
+  outline: none;
+}
+
+.typed-input[data-state='right'] .typed-input-field {
+  border-color: var(--color-highlighter-edge);
+  background: var(--color-highlighter-wash);
+}
+
+.typed-input[data-state='wrong'] .typed-input-field {
+  border-color: var(--color-pen);
+  background: var(--color-pen-wash);
+  color: var(--color-pen);
+}

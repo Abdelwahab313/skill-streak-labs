@@ -58,3 +58,10 @@
 .kit[data-width='phone'] .kit-state {
   flex-basis: 100%;
 }
+
+/* A specimen made of several parts stacked as on a screen. */
+.kit-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
