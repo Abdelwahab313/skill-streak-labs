@@ -27,12 +27,10 @@ dropped on 2026-09-26, so Stage 0 is skipped
 - **Goal picker.** For each skill, the learner chooses Learn, Refresh or Polish.
 - **All 12 tech tracks**, frozen for the stage, with a retire-on-rot rule
   ([ADR-0003](../../docs/adr/0003-mvp-ships-all-tracks.md)).
-- **Streak, push reminder, and home-screen widget.** Before beta launch the
-  widget ships on Android only, as a native Glance widget (owner, 2026-09-30);
-  the SwiftUI widget for iOS follows after launch (`008-widget` spec
-  "Post-launch: iOS widget").
-- **Go API on Postgres** for auth, review-log sync, the authoritative streak and
-  timezone, and push scheduling.
+- **Streak**, computed on the client and held authoritatively by the API.
+  The day turns at 04:00 local (`CONTEXT.md` "Learner day").
+- **Go API on Postgres** for auth (email code), review-log sync, the
+  authoritative streak and timezone.
 - **Payer signals:**
   - a "Pro" fake-door card and a "Bring your team" fake-door card. A tap is
     logged and shows "coming soon — want an invite?" with an optional email
@@ -42,11 +40,14 @@ dropped on 2026-09-26, so Stage 0 is skipped
   completion exactly as `CONTEXT.md` defines them.
 - **Static Astro site** with landing, privacy, terms, support and beta sign-up
   pages.
-- **Web client** with the full daily loop, onboarding, goals, sign-in and sync,
-  shipped after beta launch and before the checkpoint
-  ([ADR-0011](../../docs/adr/0011-web-client-in-stage-1.md)). Mobile and web
-  share one headless layer; each renders its own screens
-  ([ADR-0012](../../docs/adr/0012-headless-shared-layer-dom-renderer.md)).
+- **Web client as the beta launch client**
+  ([ADR-0021](../../docs/adr/0021-web-is-the-beta-launch-client.md)): the full
+  daily loop, onboarding, goals, email-code sign-in and sync, redesigned
+  (`014-redesign`) and gated on the UI rules in ADR-0021. It runs as a Preview
+  for the founder and testers before beta launch. It sits on the headless
+  shared layer ([ADR-0012](../../docs/adr/0012-headless-shared-layer-dom-renderer.md)).
+- **Practice** (code playground drills and simulated PR reviews), shipped
+  during the beta when ready, outside the streak and the kill limit.
 
 ### Out
 
@@ -54,6 +55,9 @@ dropped on 2026-09-26, so Stage 0 is skipped
 - Team dashboard, seats, and anything else from B2B.
 - New tracks, and non-tech skills.
 - Leaderboards, leagues, buddies, groups, LMS integration, AI tutor chat.
+- The iOS and Android apps, the home-screen widget and the push reminder:
+  decided after launch (ADR-0021). Built mobile code stays in the repo.
+- Any daily reminder, and Google or Apple sign-in, at launch.
 
 ### Formats rendered at launch
 
@@ -75,15 +79,14 @@ Beta launch is due by **2026-12-20**. If that is missed, the options are to cut
 scope and launch by **2027-01-17**, or to kill the stage
 ([ADR-0004](../../docs/adr/0004-mvp-build-timebox.md)).
 
-Scope is cut in this order:
+Scope is cut in this order (ADR-0021):
 
-1. widget
-2. web client
-3. motion polish beyond the core quiz loop
-4. every track except the 3 most complete
+1. Practice
+2. motion polish beyond the core loop
+3. every track except the 3 most complete
 
-The daily loop, streak, push reminder, payer signals and instrumentation are
-never cut.
+The web daily loop, the redesigned core-loop screens, the streak, the payer
+signals and the instrumentation are never cut.
 
 ## Kill limit
 
@@ -154,6 +157,12 @@ written, and the order below is the proposed build order.
 12. `012-web-client`: the web daily loop on the shared layer (ADR-0011),
     with the API's per-track bundle endpoint (ADR-0013). After beta launch,
     before the checkpoint; second in the cut order.
+13. `014-redesign`: the "Marked by hand" tokens, Appearance, copy, the web
+    component library with its `/kit` gallery, the UI gate, and every web
+    screen redesigned, plus the accepted mechanics changes (ADR-0021). A
+    launch blocker.
+14. `015-practice` (queued): the Practice catalogue, drills in the browser and
+    PR reviews (ADR-0022). Ships during the beta; first in the cut order.
 
 005 comes before 004 because it is never cut and its metrics need two
 independent sources; the widget is last because it is the first thing cut.

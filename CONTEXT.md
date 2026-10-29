@@ -50,6 +50,30 @@ _Avoid_: Theme, mode, persona, dark mode (a skin is not a light/dark switch)
 The brightness variant the skin is shown in: **Dark** or **Light** (a grey canvas, not white). It follows the device's setting unless the learner picks one; it never changes words or what a screen does.
 _Avoid_: Theme, skin, dark mode (as the name of the setting), grey mode
 
+**Practice**:
+A catalogue of optional longer exercises, drills and PR reviews, separate from tracks and open to every learner whatever their active tracks. Each item is tagged with a level and one or more stacks. Practice never counts toward the streak or any kill-limit metric.
+_Avoid_: Labs (for what learners see), exercises, challenges
+
+**Stack**:
+A technology a Practice item is built on or about (for example Node.js, Go, Postgres, Redis, Kafka). Learners filter the Practice catalogue by stack.
+_Avoid_: Language (when the item is about a datastore or tool), tech, category
+
+**Drill**:
+A Practice item where the learner changes code in a small codebase until its tests pass: visible tests they can run any number of times, and hidden tests added on submit.
+_Avoid_: Kata, challenge, problem
+
+**PR review**:
+A Practice item where the learner reviews a simulated pull request, comments on lines and picks a verdict, graded on how many seeded issues they found.
+_Avoid_: Review (alone; a review is a card answered in a daily session), code review exercise
+
+**Seeded issue**:
+A defect an editor placed in a PR review on purpose, with its lines and category. Only seeded issues count toward a PR review's grade.
+_Avoid_: Bug (unqualified), finding
+
+**Labs**:
+The editors' authoring workspace for Practice: runnable review rooms, workbenches and incident drills per language. Learners never see Labs; they see the Practice items converted from it.
+_Avoid_: Practice (for the workspace)
+
 ### Paying
 
 **Individual subscriber**:
@@ -82,20 +106,28 @@ _Avoid_: Device, session (browser), profile
 The moment the first recruited learner can complete a daily session on any beta client. Store approval is not required.
 _Avoid_: Release, go-live
 
+**Preview**:
+The deployed web client used before beta launch by the founder and invited testers to judge the product. Preview learners never join the beta cohort, and a preview does not start the checkpoint clock.
+_Avoid_: Soft launch, staging, early access
+
 **Beta cohort**:
 The recruited learners the MVP's kill limit measures: everyone who reached day 0 on any beta client and whose day 30 falls on or before the checkpoint. It excludes the founder and anyone asked to join as a personal favour. It must hold at least 50 learners.
 _Avoid_: Testers, early adopters
 
+**Learner day**:
+The learner's day, running from 04:00 local time to 04:00 the next morning, so a session at 00:30 belongs to the evening before. Streaks, day 0 and every day count use it.
+_Avoid_: Calendar day, local day (unqualified)
+
 **Daily session**:
-The one set of up to 12 cards a learner is given for a local calendar day: cards due for review first, then new cards.
+The one set of up to 12 cards a learner is given for a learner day: cards due for review first, then new cards.
 _Avoid_: Quiz, run, lesson
 
 **Daily session done**:
-A day on which a learner answered every card in that day's daily session before local midnight. Opening the app does not count.
+A learner day on which the learner answered every card in that day's daily session before the day turned. Opening the app does not count.
 _Avoid_: Session, visit, open
 
 **Day 0**:
-The learner's local calendar day of their first daily session done. Later days roll over at local midnight.
+The learner day of their first daily session done.
 _Avoid_: Signup day, install day
 
 **D30 active**:

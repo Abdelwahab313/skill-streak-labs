@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0021
+---
+
 # A web client joins stage 1 after beta launch
 
 Stage 1 originally excluded any web version of the daily loop (`stage.md` Out,
