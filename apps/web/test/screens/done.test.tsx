@@ -45,7 +45,7 @@ describe('Done (FR-006, US1 AS7)', () => {
     const s = summary(ports.storage.getReviews(DAY));
     expect(screen.getByTestId('summary').textContent).toBe(`real ${formatElapsed(s.elapsedSeconds)} · ${s.accuracyPct}% first-attempt`);
     expect(screen.getByText('done for today')).toBeTruthy();
-    expect(screen.getByTestId('next-session').textContent).toMatch(/^next session opens at [A-Z][a-z]{2} 00:00$/);
+    expect(screen.getByTestId('next-session').textContent).toMatch(/^next session opens at [A-Z][a-z]{2} 04:00$/);
     expect(screen.getAllByTestId(/^seal-dot-/).map((d) => d.getAttribute('data-state'))).toEqual(['pass', 'fail']);
     expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);

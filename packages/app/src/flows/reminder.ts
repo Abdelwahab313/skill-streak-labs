@@ -1,5 +1,6 @@
 // The daily reminder's decision (004 FR-005, FR-006, FR-013), shared and pure. The client
 // schedules the returned instants as one-shot notifications; a DAILY trigger cannot skip a done day.
+import { DAY_START_HOUR } from 'core';
 import type { StoragePort } from '../ports';
 
 export const REMINDER_DAYS = 14;
@@ -60,11 +61,14 @@ export function wallClock(day: string, minute: number, timeZone: string): Date {
 
 export function planReminders(i: ReminderInput): ReminderPlan {
   if (!i.on || i.permission !== 'granted') return { key: 'none', at: [] };
-  const todayAt = wallClock(i.today, i.minute, i.timeZone);
+  // A minute before the day turns falls on the next calendar date of its learner day.
+  const dateShift = i.minute < DAY_START_HOUR * 60 ? 1 : 0;
+  const reminderAt = (day: string) => wallClock(addDays(day, dateShift), i.minute, i.timeZone);
+  const todayAt = reminderAt(i.today);
   const skipToday = i.todayDone || i.todayEmpty || todayAt.getTime() <= i.now.getTime();
   const first = skipToday ? 1 : 0;
   const at: Date[] = [];
-  for (let n = first; n < REMINDER_DAYS; n++) at.push(wallClock(addDays(i.today, n), i.minute, i.timeZone));
+  for (let n = first; n < REMINDER_DAYS; n++) at.push(reminderAt(addDays(i.today, n)));
   return { key: `${addDays(i.today, first)}@${i.timeZone}@${i.minute}`, at };
 }
 

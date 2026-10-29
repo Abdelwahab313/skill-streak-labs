@@ -1,4 +1,3 @@
-import { nextLocalMidnight } from 'core';
 import { describe, expect, it } from 'vitest';
 import { formatElapsed, nextSessionAt, payoffTimeline, summary } from '../src/flows/done';
 import type { Review } from '../src/ports';
@@ -28,9 +27,8 @@ describe('summary (001 FR-010)', () => {
 });
 
 describe('nextSessionAt and payoffTimeline', () => {
-  it('is the next local midnight', () => {
-    const now = new Date(t0);
-    expect(nextSessionAt(now, 'Europe/Berlin').getTime()).toBe(nextLocalMidnight(now, 'Europe/Berlin').getTime());
+  it('is the start of the next learner day, 04:00 local', () => {
+    expect(nextSessionAt(new Date(t0), 'Europe/Berlin').toISOString()).toBe('2026-09-28T02:00:00.000Z');
   });
 
   it('carries the tokens.json motion numbers', () => {

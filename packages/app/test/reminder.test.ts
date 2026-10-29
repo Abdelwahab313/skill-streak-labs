@@ -46,6 +46,13 @@ describe('planReminders (004 FR-005, FR-006, FR-013)', () => {
     expect(iso(p.at[1]!)).toBe('2027-03-28T17:00:00.000Z'); // CEST from 02:00
   });
 
+  it('puts a reminder before 04:00 on the next date, still inside its learner day', () => {
+    const p = planReminders({ ...base, minute: 60 });
+    expect(iso(p.at[0]!)).toBe('2026-12-11T00:00:00.000Z'); // 01:00 CET after 2026-12-10's evening
+    expect(iso(p.at[1]!)).toBe('2026-12-12T00:00:00.000Z');
+    expect(p.key).toBe('2026-12-10@Europe/Berlin@60');
+  });
+
   it('moves to the same wall-clock time after a zone change', () => {
     const p = planReminders({ ...base, timeZone: 'America/New_York', minute: 450, now: new Date('2026-12-10T11:00:00Z') });
     expect(iso(p.at[0]!)).toBe('2026-12-10T12:30:00.000Z'); // 07:30 EST; it is 06:00 there

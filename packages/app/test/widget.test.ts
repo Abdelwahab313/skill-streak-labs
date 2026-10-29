@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { nextLocalMidnight } from 'core';
 import { COPY } from '../src/copy';
 import type { Session } from '../src/ports';
 import { widgetRecord, widgetState, type WidgetInput } from '../src/widget';
@@ -83,11 +82,14 @@ describe('widgetRecord (008 SC-001, FR-001, FR-005, FR-006, FR-011)', () => {
     expect(widgetRecord(none, COPY.plain, 'sans').line).toBe('Open to start');
   });
 
-  it('next_day_at is the next local midnight in the zone', () => {
-    for (const timeZone of ['Europe/Berlin', 'America/Los_Angeles']) {
+  it('next_day_at is the start of the next learner day (04:00) in the zone', () => {
+    for (const [timeZone, next] of [
+      ['Europe/Berlin', '2026-12-22T03:00:00Z'],
+      ['America/Los_Angeles', '2026-12-22T12:00:00Z'],
+    ] as const) {
       const now = new Date('2026-12-21T12:00:00Z');
       const r = widgetRecord(input({ now, timeZone }), COPY.terminal, 'mono');
-      expect(r.next_day_at).toBe(nextLocalMidnight(now, timeZone).getTime());
+      expect(r.next_day_at).toBe(Date.parse(next));
       expect(r.written_at).toBe(now.getTime());
     }
   });

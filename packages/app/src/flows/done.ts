@@ -1,6 +1,6 @@
 // The done summary (001 FR-010) and the payoff timeline as numbers. Pure; the client formats
 // the line through its copy map (`done.summary`) and animates or not.
-import { nextLocalMidnight, type Verdict } from 'core';
+import { nextDayStart, type Verdict } from 'core';
 import type { Review } from '../ports';
 import { tokens } from '../tokens';
 
@@ -30,7 +30,7 @@ export function formatElapsed(seconds: number): string {
 }
 
 export function nextSessionAt(now: Date, timeZone: string): Date {
-  return nextLocalMidnight(now, timeZone);
+  return nextDayStart(now, timeZone);
 }
 
 /** Fractions of `durationMs`: dots flash until `dotsEnd`, the seal types on from `typeStart`. */

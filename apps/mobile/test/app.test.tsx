@@ -222,7 +222,7 @@ describe('App day rollover (US4 AS2)', () => {
     await foreground('background');
     expect(saveSession).not.toHaveBeenCalled();
 
-    // Midnight passes while backgrounded.
+    // The learner day turns (04:00) while backgrounded.
     today = DAY2;
     await foreground('active');
 

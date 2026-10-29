@@ -1,6 +1,6 @@
 // The home-screen widget record (008 data-model.md): one JSON document the app writes and the
 // native widget renders. Outside flows/ because it takes the copy map (011 FR-014).
-import { localDay, nextLocalMidnight } from 'core';
+import { localDay, nextDayStart } from 'core';
 import { fill, type CopyMap, type LabelFont } from './copy';
 import type { Session } from './ports';
 
@@ -54,7 +54,7 @@ export function widgetRecord(i: WidgetInput, copy: CopyMap, labelFont: LabelFont
   const record: WidgetRecord = {
     v: 1,
     local_day: i.session?.localDay ?? localDay(i.now, i.timeZone),
-    next_day_at: nextLocalMidnight(i.now, i.timeZone).getTime(),
+    next_day_at: nextDayStart(i.now, i.timeZone).getTime(),
     written_at: i.now.getTime(),
     state,
     remaining,

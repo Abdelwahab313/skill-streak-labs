@@ -99,12 +99,12 @@ describe('db', () => {
     expect(getCardStates().get('a')!.due).toBeGreaterThan(stateA.due);
   });
 
-  it('leaves done_at null when the last answer lands after local midnight', () => {
+  it('leaves done_at null when the last answer lands after the learner day turned', () => {
     const day = '2026-09-29';
     saveSession(day, ['c'], TZ);
-    // 00:30 Berlin on the 30th: the session day has rolled over.
-    const afterMidnight = new Date('2026-09-29T22:30:00Z');
-    expect(answer({ ...base, cardId: 'c', localDay: day, verdict: 'pass', now: afterMidnight })).toEqual({ reviewId: 4, done: false });
+    // 04:30 Berlin on the 30th: the session's learner day has rolled over.
+    const afterTurn = new Date('2026-09-30T02:30:00Z');
+    expect(answer({ ...base, cardId: 'c', localDay: day, verdict: 'pass', now: afterTurn })).toEqual({ reviewId: 4, done: false });
     expect(getReviews(day)).toHaveLength(1);
     expect(getSession(day)!.doneAt).toBeNull();
   });

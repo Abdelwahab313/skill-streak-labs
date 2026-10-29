@@ -225,7 +225,7 @@ describe('Done', () => {
     expect(getReviews).toHaveBeenCalledWith(DAY);
     expect(screen.getByTestId('summary')).toHaveTextContent('real 2:05 · 67% first-attempt');
     expect(screen.getByTestId('seal')).toHaveTextContent('✔ exit 0');
-    expect(screen.getByTestId('next-session')).toHaveTextContent(/^next session opens at \w{3} 00:00$/);
+    expect(screen.getByTestId('next-session')).toHaveTextContent(/^next session opens at \w{3} 04:00$/);
   });
 
   it('renders the nothing-due state', async () => {

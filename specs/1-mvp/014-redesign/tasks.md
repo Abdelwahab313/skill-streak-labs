@@ -326,7 +326,7 @@ every automated check in place. After this phase, nothing new can drift.
   **Verify**: `pnpm --filter core test` passes; `node --experimental-strip-types
   packages/core/scripts/learner-day.ts` regenerates an identical file
   (`git diff --exit-code api/testdata/learner-day.json`).
-- [ ] T031 [US5] Callers and shared tests (FR-040):
+- [x] T031 [US5] Callers and shared tests (FR-040):
   - `packages/app/src/flows/done.ts:3,33` and `widget.ts:3,57` move to
     `nextDayStart`, and `reminder.ts:43` to `localDay`.
   - Move midnight-crossing instants to 04:xx with the same meaning in
