@@ -1,7 +1,7 @@
-import type { Block, Card, Verdict as Graded } from 'core';
+import type { Card, Verdict as Graded } from 'core';
 import { t } from '../app/copy';
-import { Blocks } from './Blocks';
 import { Button } from './Button';
+import { Explanation } from './Explanation';
 import { Verdict, type VerdictKind } from './Verdict';
 import './reveal.css';
 
@@ -15,6 +15,8 @@ export interface RevealProps {
   /** "Count mine as right": shown while the flow allows it. */
   canOverrule?: boolean;
   onOverrule?: () => void;
+  /** Sends a problem report for this card (FR-057); the screen binds it to the report port. */
+  onSendReport?: (note: string) => Promise<void>;
 }
 
 function correctAnswer(card: Card): string {
@@ -26,18 +28,8 @@ function kindOf(card: Card, verdict: Graded, overruled?: boolean): VerdictKind {
   return card.input === 'reveal' ? 'selfFail' : 'fail';
 }
 
-function Section({ title, blocks }: { title: string; blocks?: Block[] }) {
-  if (!blocks || blocks.length === 0) return null;
-  return (
-    <div className="reveal-section">
-      <h2 className="t-label">{title}</h2>
-      <Blocks blocks={blocks} />
-    </div>
-  );
-}
-
 /** The verdict block under the input: the verdict line, the typed diff on a fail, then the explanation. */
-export function Reveal({ card, verdict, response, overruled, canOverrule, onOverrule }: RevealProps) {
+export function Reveal({ card, verdict, response, overruled, canOverrule, onOverrule, onSendReport }: RevealProps) {
   const kind = kindOf(card, verdict, overruled);
   const showDiff = kind === 'fail' && card.input === 'typed';
   return (
@@ -50,10 +42,7 @@ export function Reveal({ card, verdict, response, overruled, canOverrule, onOver
           <ins data-testid="diff-correct">{`${t('glyph.diffPlus')} ${correctAnswer(card)}`}</ins>
         </pre>
       )}
-      <Section title={t('section.why')} blocks={card.why} />
-      <Section title={t('section.whyNot')} blocks={card.whyNot} />
-      <Section title={t('section.handle')} blocks={card.handle} />
-      <Section title={t(card.deeperKind === 'probe' ? 'section.probe' : 'section.deeper')} blocks={card.deeper} />
+      <Explanation key={card.id} card={card} pick={card.input === 'options' ? response : null} onSendReport={onSendReport} />
       {canOverrule && onOverrule && <Button testid="overrule" label={t('action.overrule')} onClick={onOverrule} />}
     </div>
   );

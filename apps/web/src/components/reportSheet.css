@@ -1,0 +1,31 @@
+/* Report a problem (014 FR-057). Every value is a token. */
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.report-note {
+  width: 100%;
+  min-height: calc(var(--size-input) * 2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-control-edge);
+  border-radius: var(--radius-option);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  resize: vertical;
+}
+
+.report-note::placeholder {
+  color: var(--color-ink-3);
+}
+
+.report-note:focus {
+  border-color: var(--color-focus);
+  outline: 1px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.report-err {
+  color: var(--color-pen);
+}

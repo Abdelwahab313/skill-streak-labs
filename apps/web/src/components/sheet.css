@@ -1,0 +1,94 @@
+/* Sheet and scrim (014 FR-020; motion `sheet-in`). A bottom sheet below the web breakpoint, a centred
+   panel above it. Every value is a token. */
+.sheet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--color-scrim);
+  animation: sheet-fade var(--motion-sheet-in) var(--motion-sheet-in-ease) both;
+}
+
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: var(--space-5) var(--gutter-phone) var(--space-6);
+  border: 1px solid var(--color-hairline);
+  border-bottom: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  animation: sheet-rise var(--motion-sheet-in) var(--motion-sheet-in-ease) both;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .sheet-root {
+    align-items: center;
+  }
+
+  .sheet {
+    max-width: var(--column-form);
+    padding: var(--space-6);
+    border-bottom: 1px solid var(--color-hairline);
+    border-radius: var(--radius-sheet);
+    animation-name: sheet-grow;
+  }
+}
+
+/* /kit: the same sheet inside its specimen, not over the page. */
+.sheet-root[data-contained] {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  min-height: calc(var(--size-button) * 7);
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+}
+
+@keyframes sheet-rise {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes sheet-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sheet-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet-scrim { animation: sheet-fade var(--motion-select) var(--ease-linear) both; }
+}
+
+[data-reduced-motion] .sheet,
+[data-reduced-motion] .sheet-scrim { animation: sheet-fade var(--motion-select) var(--ease-linear) both; }

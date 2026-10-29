@@ -291,7 +291,7 @@ every automated check in place. After this phase, nothing new can drift.
   `Backspace`. Board: § Card · order. **Verify**: `pnpm --filter web test --
   components/order` passes, including the keyboard cases ported from 012's
   `inputs.test.tsx`.
-- [ ] T025 [P] [US4] `Explanation`, `whyNot.ts` and `ReportSheet` (FR-030,
+- [x] T025 [P] [US4] `Explanation`, `whyNot.ts` and `ReportSheet` (FR-030,
   FR-031, FR-057 UI), with `Sheet` and scrim. Test first: `whyNotFor` on
   three shapes — a letter-prefixed `ul` (the pick first, rest kept), a
   non-list `whyNot` (all in rest), and a missing pick. Then:
