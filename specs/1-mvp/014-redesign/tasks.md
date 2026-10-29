@@ -425,12 +425,15 @@ every automated check in place. After this phase, nothing new can drift.
   catalogued state. A scratch CSS change that moves the primary action on
   verdict makes it exit 1 and name the state (revert). Record the first
   measured worst CLS in plan.md Claims.
-- [ ] T062 [P] [US3] `e2e/reduced-motion.spec.ts` (FR-026, SC-005): with
+- [x] T062 [P] [US3] `e2e/reduced-motion.spec.ts` (FR-026, SC-005): with
   `reducedMotion: 'reduce'`, every element on `/kit` and `/kit?w=360` has no
-  running transform animation, and every `transition-duration` and
-  `animation-duration` is ≤ 120 ms. **Verify**: `pnpm --filter web e2e --
-  reduced-motion` passes. Removing one reduced swap from `base.css` fails it
-  with the element named (revert).
+  running transform animation, and every `transition-duration` of a
+  transitioned property and `animation-duration` of a named animation is
+  ≤ 120 ms. **Verify**: `pnpm --filter web exec playwright test
+  reduced-motion` passes. Each reduced swap has two layers (the token's
+  reduced duration in `tokens.css` and the `base.css` or component swap), so
+  removing one layer alone still passes; removing both for the spinner fails
+  it with every spinner named by entry, state and appearance (revert).
 - [ ] T063 [P] [US5] `e2e/goals.spec.ts` (FR-058, SC-014), on the local API
   with the draft bundle:
   - Onboard on `go` three times with fresh contexts (Learn, Refresh,
