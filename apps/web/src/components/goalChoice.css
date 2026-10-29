@@ -1,0 +1,50 @@
+.goal-choice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-option);
+  background: var(--color-sunken);
+}
+
+.goal-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  min-height: var(--size-option-min);
+  padding: var(--space-2) var(--space-1);
+  border: var(--size-edge-strong) solid transparent;
+  border-radius: var(--radius-cell);
+  color: var(--color-ink-2);
+  text-align: center;
+  transition:
+    border-color var(--motion-select) var(--motion-select-ease),
+    background-color var(--motion-select) var(--motion-select-ease);
+}
+
+.goal-meaning {
+  color: var(--color-ink-3);
+}
+
+.goal-option[aria-checked='true'] {
+  border-color: var(--color-ink);
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.goal-option[aria-checked='true'] .goal-meaning {
+  color: var(--color-ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal-option {
+    transition: none;
+  }
+}
+
+[data-reduced-motion] .goal-option {
+  transition: none;
+}

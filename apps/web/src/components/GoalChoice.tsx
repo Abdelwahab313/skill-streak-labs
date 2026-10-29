@@ -1,5 +1,6 @@
 import { useT, type EnKey } from '../app/copy';
 import type { Goal } from 'core';
+import './goalChoice.css';
 
 // Copy from CONTEXT.md, Goal.
 const GOALS: { goal: Goal; label: EnKey; meaning: EnKey }[] = [
@@ -16,10 +17,11 @@ export interface GoalChoiceProps {
   label: string;
 }
 
+/** Learn, Refresh, Polish as one segmented radio group, each with its meaning. */
 export function GoalChoice({ value, onChange, label }: GoalChoiceProps) {
   const t = useT();
   return (
-    <div role="radiogroup" aria-label={label} className="goals">
+    <div role="radiogroup" aria-label={label} className="goal-choice">
       {GOALS.map(({ goal, label: key, meaning }) => (
         <button
           key={goal}
@@ -27,11 +29,11 @@ export function GoalChoice({ value, onChange, label }: GoalChoiceProps) {
           role="radio"
           aria-checked={value === goal}
           data-testid={`goal-${goal}`}
-          className="goal ring"
+          className="goal-option"
           onClick={() => onChange(goal)}
         >
-          <span className="goal-name t-meta">{t(key)}</span>
-          <span className="goal-meaning t-meaning">{t(meaning)}</span>
+          <span className="t-button">{t(key)}</span>
+          <span className="t-caption goal-meaning">{t(meaning)}</span>
         </button>
       ))}
     </div>

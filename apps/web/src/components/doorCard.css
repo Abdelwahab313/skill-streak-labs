@@ -1,0 +1,35 @@
+.door-card-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.door-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.door-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.door-card-badge {
+  flex: none;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-control-edge);
+  border-radius: var(--radius-badge);
+}
+
+.door-card-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

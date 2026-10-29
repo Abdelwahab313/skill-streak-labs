@@ -303,7 +303,7 @@ every automated check in place. After this phase, nothing new can drift.
 
   **Verify**: `pnpm --filter web test -- components/{explanation,whyNot,report}`
   passes; kit shows each state.
-- [ ] T026 [P] [US5] Day parts: `WeekCell` with the seven states (hatch for
+- [x] T026 [P] [US5] Day parts: `WeekCell` with the seven states (hatch for
   freeze, dotted for nothing due), `StreakNumber` (with and without the
   highlighter, plus `seal`/`tick` animation classes), `DoorCard` restyle
   (offer, invite empty/prefilled/error, sent; primary button, not

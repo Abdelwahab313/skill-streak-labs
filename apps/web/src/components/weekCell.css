@@ -1,0 +1,118 @@
+.week-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, var(--size-week-cell)));
+  gap: var(--space-2);
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+  text-align: center;
+}
+
+.week-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: var(--size-week-cell);
+  aspect-ratio: 1;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-cell);
+  color: var(--color-ink);
+}
+
+.week-mark {
+  width: var(--space-5);
+  height: var(--space-5);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--size-edge-strong);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.week-cell[data-cell='done'] {
+  border-color: var(--color-highlighter-edge);
+  background: var(--color-highlighter);
+  color: var(--color-on-highlighter);
+}
+
+.week-cell[data-cell='freeze'] {
+  border-color: var(--color-hatch);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-hatch) 0 1px,
+    transparent 1px var(--space-2)
+  );
+}
+
+.week-cell[data-cell='missed'] {
+  border-color: var(--color-control-edge);
+  color: var(--color-pen);
+}
+
+.week-cell[data-cell='empty'] {
+  border-style: dashed;
+  border-color: var(--color-control-edge);
+  color: var(--color-ink-3);
+}
+
+.week-cell[data-cell='empty'] .week-mark {
+  fill: currentColor;
+  stroke: none;
+}
+
+.week-cell[data-cell='today'] {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+
+.week-cell[data-cell='none'] {
+  border-color: transparent;
+  background: var(--color-sunken);
+}
+
+/* Done seal (tokens.motion seal, tick): today's fill scales in, then its tick draws. */
+.week-cell.anim-seal {
+  animation: week-seal var(--motion-seal) var(--motion-seal-ease) var(--motion-seal-delay) both;
+}
+
+.week-mark.anim-tick path {
+  stroke-dasharray: 1;
+  animation: week-tick var(--motion-tick) var(--motion-tick-ease) var(--motion-tick-delay) both;
+}
+
+@keyframes week-seal {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes week-tick {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Reduced motion: seal and tick are `null`, so the final state shows at once. */
+@media (prefers-reduced-motion: reduce) {
+  .week-cell.anim-seal,
+  .week-mark.anim-tick path {
+    animation: none;
+  }
+}
+
+[data-reduced-motion] .week-cell.anim-seal,
+[data-reduced-motion] .week-mark.anim-tick path {
+  animation: none;
+}
