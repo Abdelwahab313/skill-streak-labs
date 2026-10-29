@@ -311,7 +311,7 @@ every automated check in place. After this phase, nothing new can drift.
   (`refuse` nudge). Board: `3-done…` § Done, § Tracks; `2-onboarding…`
   § Onboarding. **Verify**: tests and kit entries for every state; lint
   passes.
-- [ ] T027 [US2] Kit completeness: `test/kit/catalogue.test.ts` asserts every
+- [x] T027 [US2] Kit completeness: `test/kit/catalogue.test.ts` asserts every
   FR-020 part and named state has an entry (a typed list in the test, copied
   from FR-020). **Verify**: `pnpm --filter web test -- kit` passes. Removing
   one state from an entry fails it with the part and state named (revert).
