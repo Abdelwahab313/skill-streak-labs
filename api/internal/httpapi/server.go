@@ -19,6 +19,7 @@ import (
 
 	"skillstreak/api/db/sqlc"
 	"skillstreak/api/internal/config"
+	"skillstreak/api/internal/mail"
 	"skillstreak/api/internal/posthog"
 	"skillstreak/api/internal/push"
 	"skillstreak/api/internal/supabase"
@@ -38,6 +39,10 @@ type Server struct {
 	beta          *limiter        // 007: per-address limiter for the beta form
 	now           func() time.Time
 	push          push.Sender // 004 silent cancel
+	mail          mail.Sender // 014 problem reports
+	mailFrom      string
+	reportTo      string
+	problems      *limiter // 014: per-address limiter for POST /v1/report
 }
 
 func New(ctx context.Context, pool *pgxpool.Pool, cfg config.Config) (*Server, error) {
@@ -60,6 +65,10 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg config.Config) (*Server, e
 		beta:          newLimiter(betaLimit, betaWindow),
 		now:           time.Now,
 		push:          push.New(cfg),
+		mail:          mail.New(cfg),
+		mailFrom:      cfg.MailFrom,
+		reportTo:      cfg.ReportTo,
+		problems:      newLimiter(problemLimit, problemWindow),
 	}, nil
 }
 
@@ -75,6 +84,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /v1/beta/signup", s.postBetaSignup)   // browser form: no sign-in, no version check (007)
 	mux.HandleFunc("GET /v1/content/manifest", s.getManifest)  // public content, no sign-in, no version check (012)
 	mux.HandleFunc("GET /v1/content/{bank_version}/tracks/{slug}", s.getTrackBundle)
+	mux.HandleFunc("POST /v1/report", s.postReport) // optional sign-in, no version check (014)
 	return withCORS(mux, s.webOrigin)
 }
 

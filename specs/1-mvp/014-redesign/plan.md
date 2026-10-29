@@ -498,8 +498,7 @@ api/
   Account deletion (`DELETE /v1/me`) keeps the report and nulls the
   learner, through the foreign key.
 - `ProblemCard` joins `content.question` and `content.lesson` for `track`,
-  `title` and the stem. The stem's location in `question.doc` is read from
-  `content/SCHEMA.md` in T042 (Claims, assumed). Unknown or non-`verified`
+  `title` and the stem, `question.doc -> 'stem'` (Claims). Unknown or non-`verified`
   ids → 422 `unknown_card`.
 - Auth is optional: a valid bearer token sets `learner_id`, and none or an
   invalid one is anonymous. The handler does not use `authed`, so an expired
@@ -653,7 +652,7 @@ None. Checked against the ADR bar:
 | `Side` and `Me.summary` have no last-used field | Verified: `packages/app/src/flows/keepWhich.ts:8-11`, `packages/app/src/ports.ts:116-119`, `packages/store/src/db.ts:631-634`, 2026-10-29 |
 | The work-email step is routed right after sign-in on the web | Verified: `apps/web/src/app/signIn.ts:18`, `apps/web/src/app/router.tsx:53-57`, 2026-10-29 |
 | `content.question` holds `title` and `doc`; `track` comes through `content.lesson` | Verified: `api/db/migrations/00002_content.sql:27-29,45-71`, 2026-10-29 |
-| The stem text sits at a known path inside `question.doc` | Assumed; T042 reads `content/SCHEMA.md` and one row on `ss-pg` before writing `ProblemCard` |
+| The stem is `question.doc -> 'stem'`, a Blocks array (`p`, `ul`, `code`, `table`) | Verified: `content/SCHEMA.md:141` ("stem: Blocks") and `:150-152`; on `ss-pg` `SELECT jsonb_typeof(doc->'stem'), count(*) FROM content.question GROUP BY 1` gives `array` for all 5,616 rows, 2026-10-29 |
 | Vite replaces `import.meta.env.VITE_*` statically and Rollup drops the dead dynamic import | Assumed; T020's `assert-no-kit.mjs` run is the measurement |
 | The repeated hour on fall-back days ends before 04:00 in every zone in the fixture, so `localDay` is monotonic there | Assumed for the six fixture zones; T030's hand table is the check |
 | A CLS of at most 0.01 is reachable on every screen state | Assumed (spec Claims); T061's first run measures it |

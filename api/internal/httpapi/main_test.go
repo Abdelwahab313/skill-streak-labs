@@ -52,12 +52,13 @@ func TestMigrations(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer rows.Close()
-	// 003's seven tables, 005's three, 007's one and 004's three. Other features add their own tables
+	// 003's seven tables, 005's three, 007's one, 004's three and 014's one. Other features add their own tables
 	// in their own migrations; every public table must have RLS on, listed here or not.
 	want := map[string]bool{"learner": true, "install": true, "review": true, "daily_session": true,
 		"track_event": true, "active_track": true, "timezone_change": true,
 		"install_day_done": true, "payer_signal": true, "cohort_exclusion": true,
-		"beta_signup": true, "install_day_empty": true, "push_token": true, "push_send": true}
+		"beta_signup": true, "install_day_empty": true, "push_token": true, "push_send": true,
+		"problem_report": true}
 	seen := 0
 	for rows.Next() {
 		var name string

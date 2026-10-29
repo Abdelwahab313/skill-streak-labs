@@ -160,6 +160,17 @@ type PayerSignal struct {
 	ReceivedAt pgtype.Timestamptz
 }
 
+type ProblemReport struct {
+	ID            int64
+	CardID        string
+	BundleVersion pgtype.Text
+	Note          string
+	InstallID     pgtype.UUID
+	LearnerID     pgtype.UUID
+	CreatedAt     pgtype.Timestamptz
+	EmailedAt     pgtype.Timestamptz
+}
+
 type PushSend struct {
 	ID        pgtype.UUID
 	InstallID pgtype.UUID
