@@ -1,8 +1,8 @@
 // What happens after any sign-in on the web (003 plan.md "After sign-in"; data-model.md "Router
-// state"): link the install, then keep-which, the work-email step, or the route the learner came from.
+// state"): link the install, then keep-which or the route the learner came from.
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router';
-import { signInPromptDue, useAfterSignIn, workEmailDue, type Ports } from 'app';
+import { signInPromptDue, useAfterSignIn, type Ports } from 'app';
 import { useApp } from './context';
 
 /** `kv.oauth_return` holds the page that started a redirect sign-in; for `/sign-in` that is its `from`. */
@@ -13,12 +13,11 @@ export function returnRoute(saved: string | null): string {
   return url.pathname + url.search;
 }
 
-/** Where a finished sign-in (or keep-which) goes next; clears `kv.oauth_return` when it is the end. */
+/**
+ * Where a finished sign-in (or keep-which) goes next, and clears `kv.oauth_return`. The work-email
+ * step waits for the next Done (014 FR-052), so this is always the route the learner came from.
+ */
 export function nextAfterSignIn(storage: Ports['storage'], to: string): string {
-  if (workEmailDue(storage) && storage.hasLocalData()) {
-    storage.setKv('oauth_return', to);
-    return '/work-email';
-  }
   storage.setKv('oauth_return', '');
   return to;
 }

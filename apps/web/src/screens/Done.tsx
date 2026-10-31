@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
-import { formatElapsed, nextSessionAt, summary, useDoors, useStreak } from 'app';
+import { useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router';
+import { formatElapsed, nextSessionAt, summary, useDoors, useStreak, workEmailDue, type Ports } from 'app';
 import { computeStreak } from 'core';
 import { useT } from '../app/copy';
 import { useApp } from '../app/context';
 import { DoorCard } from '../components/DoorCard';
 import { Notice } from '../components/Notice';
+import { Row, RowGroup } from '../components/Row';
 import { StreakNumber } from '../components/StreakNumber';
 import { WeekRow } from '../components/WeekCell';
 import { coveredSinceLastDone, dayLabel, nextOpenLabel, weekIndex, weekdayName } from './streakView';
@@ -21,14 +23,36 @@ function NextOpen({ timeZone }: { timeZone: string }) {
   );
 }
 
+/** 014 FR-052: the work-email step is offered on the first Done day after sign-in, and only that day. */
+function workEmailOffered(storage: Ports['storage'], signedIn: boolean, localDay: string): boolean {
+  if (!signedIn || !workEmailDue(storage)) return false;
+  const day = storage.getKv('work_email_offer_day');
+  return !day || day === localDay;
+}
+
+function WorkEmailRow({ localDay }: { localDay: string }) {
+  const { ports } = useApp();
+  const navigate = useNavigate();
+  const t = useT();
+  useEffect(() => {
+    if (!ports.storage.getKv('work_email_offer_day')) ports.storage.setKv('work_email_offer_day', localDay);
+  }, [ports, localDay]);
+  return (
+    <RowGroup>
+      <Row testid="done-work-email" title={t('work.title')} sub={t('work.reason')} chevron onClick={() => navigate('/work-email')} />
+    </RowGroup>
+  );
+}
+
 /**
  * The end of the day (014 FR-043–FR-046, FR-054; board § Done): the lead, the streak number, the week,
  * the session's result and when tomorrow's cards open. The seal plays only on the visit that finished
  * the day; reopening shows the same screen at rest, without the highlighter.
  */
 export function Done({ localDay, timeZone }: { localDay: string; timeZone: string }) {
-  const { ports } = useApp();
+  const { ports, email } = useApp();
   const t = useT();
+  const offerWork = useMemo(() => workEmailOffered(ports.storage, !!email, localDay), [ports, email, localDay]);
   const s = useMemo(() => summary(ports.storage.getReviews(localDay)), [ports, localDay]);
   const doors = useDoors({ ports, day: localDay });
   const { streak, tick, restarted, earned } = useStreak({
@@ -69,6 +93,7 @@ export function Done({ localDay, timeZone }: { localDay: string; timeZone: strin
         </p>
         <NextOpen timeZone={timeZone} />
       </div>
+      {offerWork && <WorkEmailRow localDay={localDay} />}
       {doors.door && !restarted && <DoorCard flow={doors} />}
     </main>
   );

@@ -1,0 +1,22 @@
+/* WorkEmail layout (board 4 § Work email): the kept domain, the field with its hint, Skip beside Save. */
+
+.work-kept {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-option);
+  background: var(--color-surface);
+}
+
+.work-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.work-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}

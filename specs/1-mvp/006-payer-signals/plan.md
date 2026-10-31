@@ -237,7 +237,10 @@ came up while planning:
 6. **`stage.md` says "optional work email at signup"**; there is no signup
    screen (003 FR-002: sign-in after the first done, never in onboarding).
    Final: "signup" is the first successful sign-in on the install (spec
-   Decision 7).
+   Decision 7). On the web the step is offered on the first Done after it
+   (014 FR-052): sign-in returns to its route, and `Done.tsx` shows a row to
+   `/work-email` that day only. The mobile `App.tsx` routing below is the
+   frozen client's (ADR-0021).
 7. **007's landing "Bring your team? Tell us."** (`/beta?src=team`) is a
    second team signal, counted from `beta_signup.source` next to the payer
    figures (007 spec FR-010). Final: the two are reported side by side and

@@ -90,18 +90,21 @@ migration; the options considered are listed so the owner can reverse them.
    - Rejected: a per-show dismiss (the show ends with the day anyway); a
      Profile toggle to turn the doors back on (a setting nobody will look
      for; adds a screen row for a rare case).
-7. **The work email is asked once per install, right after the first
-   successful sign-in, and can be added or changed later from the Account
-   screen.** In this product "signup" (stage.md) is account creation, which
-   003 puts after the first daily session done, never in onboarding. Asking
-   at that moment keeps onboarding account-free and under 60 s (002 SC-001,
-   003 Decision 3), reaches the learner after day 0 (so it cannot lower
-   week-1 completion by lengthening day 0), and lands when the learner has
-   just chosen to trust the product with an account. The step is one field
-   with a skip; it is shown after restore or keep-which has finished, so it
-   never sits between the learner and their data. Learners who never sign in
-   are never asked; they cannot be a team's signed-in seat either. Not an
-   ADR: the ask moves with one screen-decision function. Reversible.
+7. **The work email is asked once per install, on the first Done screen
+   after a successful sign-in, and can be added or changed later from the
+   Account screen** (014 FR-052). In this product "signup" (stage.md) is
+   account creation, which 003 puts after the first daily session done,
+   never in onboarding. Asking on the next Done keeps onboarding
+   account-free and under 60 s (002 SC-001, 003 Decision 3), reaches the
+   learner after day 0 (so it cannot lower week-1 completion by lengthening
+   day 0), and comes after the day's cards, so it never sits between the
+   learner and their data or their session. Sign-in itself returns straight
+   to where the learner came from. Done shows one row that opens the step;
+   the row appears on that first Done day only, whether or not it is
+   opened. Learners who never sign in are never asked; they cannot be a
+   team's signed-in seat either. The mobile client, frozen at the beta
+   (ADR-0021), still asks right after the first sign-in. Not an ADR: the ask
+   moves with one screen-decision function. Reversible.
    - Rejected: onboarding end (adds a field before the first card, against
      002 SC-001, and asks for trust before giving anything); after the first
      daily session done (the 003 sign-in prompt already owns that moment;
@@ -211,10 +214,10 @@ Account: the row reads `acme.example`; change it to `x@newco.example` and
 
 **Acceptance Scenarios**:
 
-1. **Given** the first successful sign-in on this install, **When** the
-   after-sign-in steps (link, upload or restore or keep-which) have finished,
-   **Then** the work-email screen shows once, with a one-line reason, a
-   field, "save" and "skip" (FR-009).
+1. **Given** a successful sign-in on this install, **When** the next Done
+   screen shows, **Then** it carries one row that opens the work-email
+   screen, with a one-line reason, a field, "save" and "skip"; the row shows
+   on that Done day only (FR-009).
 2. **Given** the work-email screen and a signed-in email whose domain is not
    on the free-mail list, **When** it renders, **Then** the field is
    prefilled with that email (FR-010).
@@ -443,13 +446,15 @@ outside the cohort) gives hand-computed figures.
 
 **Work email**
 
-- **FR-009**: The work-email screen is shown once per install, after the
-  first successful sign-in on that install, when the after-sign-in steps
-  have finished (link, then upload, restore, or keep-which and its outcome),
-  and before the client returns to the screen the learner came from. It
-  shows a one-line reason that says only the domain is kept and why, one
-  field, "save" and "skip". Both "save" and "skip" mark the install as asked
-  so the screen never shows by itself again. It never appears in onboarding,
+- **FR-009**: The work-email screen is offered once per install, on the
+  first Done day after a successful sign-in on that install (014 FR-052):
+  Done shows one row that opens it, and the row is gone on the next Done
+  day whether or not it was opened. Sign-in returns straight to the screen
+  the learner came from. The frozen mobile client (ADR-0021) still shows
+  the screen right after the first sign-in. The screen shows a one-line
+  reason that says only the domain is kept and why, one field, "save" and
+  "skip". Both "save" and "skip" mark the install as asked so it is never
+  offered again. It never appears in onboarding,
   before the first daily session done, on a later sign-in, or for a learner
   who never signs in, and it never blocks, delays or resets the daily loop.
 - **FR-010**: A work domain is the part after `@` of a valid email (FR-006's
