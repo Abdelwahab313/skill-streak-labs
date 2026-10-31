@@ -4,6 +4,7 @@ import type { ContentState } from '../boot/types';
 import { useApp } from '../app/context';
 import { BrandMark } from '../components/BrandMark';
 import { Button } from '../components/Button';
+import { Header } from '../components/Header';
 import { Row, RowGroup } from '../components/Row';
 import { Spinner } from '../components/Spinner';
 import './notices.css';
@@ -28,27 +29,30 @@ const ICONS: Record<StatusIcon, ReactNode> = {
 
 /**
  * A screen with nothing to run on (board `5-web-only…` § Web only): the brand, an icon, one title, one
- * line and at most one action. Shown outside the router's layout, so it carries its own column.
+ * line and at most one action. Shown before the router exists, so it renders the shared header and
+ * column itself, as Layout does (FR-028).
  */
 export function StatusScreen({ testid, icon, title, sub, children }: { testid: string; icon?: StatusIcon; title: string; sub?: string; children?: ReactNode }) {
   return (
-    <div data-layout="column">
-      <div className="status-brand">
-        <BrandMark />
+    <>
+      <div data-anchor="header">
+        <Header start={<BrandMark />} />
       </div>
-      <main data-testid={testid} className="status-screen">
-        {icon && (
-          <span className="status-icon" data-icon={icon} aria-hidden="true">
-            <svg viewBox="0 0 24 24">{ICONS[icon]}</svg>
-          </span>
-        )}
-        <div className="status-text">
-          <h1 className="t-title">{title}</h1>
-          {sub && <p className="t-body ink-2">{sub}</p>}
-        </div>
-        {children}
-      </main>
-    </div>
+      <div data-layout="column" data-column="card">
+        <main data-testid={testid} className="status-screen">
+          {icon && (
+            <span className="status-icon" data-icon={icon} aria-hidden="true">
+              <svg viewBox="0 0 24 24">{ICONS[icon]}</svg>
+            </span>
+          )}
+          <div className="status-text">
+            <h1 className="t-title">{title}</h1>
+            {sub && <p className="t-body ink-2">{sub}</p>}
+          </div>
+          {children}
+        </main>
+      </div>
+    </>
   );
 }
 

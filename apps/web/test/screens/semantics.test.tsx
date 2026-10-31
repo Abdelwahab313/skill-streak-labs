@@ -40,7 +40,11 @@ function ctx(ports: FakePorts): AppCtx {
   return { ports, bundle, content: { state: 'ready', pending: [] }, view, email: 'ada@example.com', reloadContent: async () => {}, dots: null, setDots() {} };
 }
 
+// App renders these before the router exists (App.tsx), so they bring their own header.
+const OUTSIDE_LAYOUT = new Set<React.ReactNode>();
+
 async function screenOf(element: React.ReactNode, path = '/x') {
+  if (OUTSIDE_LAYOUT.has(element)) return render(<>{element}</>).container;
   const ports = makePorts();
   ports.storage.completeOnboarding([{ track: 'go', goal: 'learn' }]);
   ports.storage.setKv('keep_which_pending', JSON.stringify({ learner_id: 'L', summary: { days_done: 1, active_tracks: [] } }));
@@ -69,6 +73,7 @@ const SCREENS: [string, React.ReactNode, string?][] = [
   ['Guard', <Guard guard="otherTab" />],
   ['ContentNotice', <ContentNotice content={{ state: 'error', pending: [] }} tracks={[]} onRetry={() => {}} />],
 ];
+for (const [name, element] of SCREENS) if (name === 'Guard' || name === 'ContentNotice') OUTSIDE_LAYOUT.add(element);
 
 describe('semantics of every screen (FR-003, US4 AS1)', () => {
   it.each(SCREENS)('%s', async (_name, element) => {
