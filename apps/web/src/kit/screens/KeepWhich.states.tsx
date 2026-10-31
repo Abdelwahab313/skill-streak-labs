@@ -39,7 +39,7 @@ export const screen: KitScreen = {
   states: [
     state('both sides', ACCOUNT),
     state('one side empty', EMPTY),
-    state('error', ACCOUNT, keepBrowser, (p) => (p.network.fail.deleteData = fails)),
+    state('error', ACCOUNT, [...keepBrowser, { wait: '[data-testid="keep-error"]' }], (p) => (p.network.fail.deleteData = fails)),
     state('busy', ACCOUNT, keepBrowser, (p) => (p.network.deleteData = never)),
   ],
 };

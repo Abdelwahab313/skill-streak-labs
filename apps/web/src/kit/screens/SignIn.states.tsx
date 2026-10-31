@@ -33,9 +33,9 @@ export const screen: KitScreen = {
   states: [
     state('email'),
     state('code sent', send),
-    state('error · code not sent', send, (p) => (p.auth.fail.sendEmailCode = fails)),
-    state('error · wrong code', verify, (p) => (p.auth.fail.verifyEmailCode = fails)),
-    state('error · server down', verify, (p) => (p.network.fail.putMe = fails)),
+    state('error · code not sent', [...send, { wait: '[aria-invalid="true"]' }], (p) => (p.auth.fail.sendEmailCode = fails)),
+    state('error · wrong code', [...verify, { wait: '[aria-invalid="true"]' }], (p) => (p.auth.fail.verifyEmailCode = fails)),
+    state('error · server down', [...verify, { wait: id('signin-error') }], (p) => (p.network.fail.putMe = fails)),
     state('busy', verify, (p) => (p.auth.verifyEmailCode = never)),
   ],
 };

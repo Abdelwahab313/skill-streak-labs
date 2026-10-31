@@ -36,7 +36,7 @@ export const screen: KitScreen = {
     state('sign out while offline', [click('sign-out')], (p) => (p.storage.unsynced = 3)),
     state('delete · confirm', askDelete),
     state('deleting', deleteNow, (p) => (p.network.deleteAccount = never)),
-    state('error · sign-out', [click('sign-out')], (p) => (p.auth.fail.signOut = fails)),
-    state('error · delete', deleteNow, (p) => (p.network.fail.deleteAccount = fails)),
+    state('error · sign-out', [click('sign-out'), { wait: '[data-testid="account-error"]' }], (p) => (p.auth.fail.signOut = fails)),
+    state('error · delete', [...deleteNow, { wait: '[data-testid="account-error"]' }], (p) => (p.network.fail.deleteAccount = fails)),
   ],
 };
