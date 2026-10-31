@@ -41,7 +41,5 @@ export type ScreenGroup = 'day' | 'form' | 'list' | null;
 export interface KitScreen {
   name: string;
   group: ScreenGroup;
-  /** Drawn by App.tsx before the router (no bundle, or storage cannot open), so without the shared header. */
-  outsideLayout?: boolean;
   states: ScreenState[];
 }

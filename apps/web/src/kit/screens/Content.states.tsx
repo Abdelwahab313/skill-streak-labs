@@ -23,7 +23,6 @@ const boot = (label: string, state: ContentState['state']): ScreenState => ({
 export const screen: KitScreen = {
   name: 'Content',
   group: null,
-  outsideLayout: true,
   states: [
     boot('loading', 'loading'),
     boot('offline first visit', 'offline_first_visit'),

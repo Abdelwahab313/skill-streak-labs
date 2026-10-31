@@ -5,7 +5,6 @@ import { KitBoot } from './harness';
 export const screen: KitScreen = {
   name: 'Guard',
   group: null,
-  outsideLayout: true,
   states: [
     { label: 'browser', render: () => <KitBoot guard="browser" /> },
     { label: 'other tab', render: () => <KitBoot guard="otherTab" /> },

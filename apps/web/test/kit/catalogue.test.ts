@@ -129,7 +129,7 @@ describe('/kit screen catalogue (T060)', () => {
       it(`${s.name} / ${st.label}: renders, reaches its state, and every transition's targets exist`, async () => {
         render(st.render());
         await waitFor(() => expect(ready()).toBe('true'));
-        if (!s.outsideLayout) expect(document.querySelector('[data-anchor="header"]'), 'header anchor').not.toBeNull();
+        expect(document.querySelector('[data-anchor="header"]'), 'header anchor').not.toBeNull();
         expect(document.querySelector('[data-layout="column"]'), 'content column').not.toBeNull();
         const user = userEvent.setup();
         for (const tr of st.transitions ?? []) {
