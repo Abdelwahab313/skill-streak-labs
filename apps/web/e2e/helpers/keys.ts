@@ -7,7 +7,8 @@ export const tabStops = { count: 0 };
 async function focusState(page: Page) {
   return page.evaluate(() => {
     const sel = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    const all = [...document.querySelectorAll<HTMLElement>(sel)].filter((el) => el.offsetParent !== null || el.getClientRects().length > 0);
+    // An inert subtree (an exit copy still playing out, FR-037) takes no focus.
+    const all = [...document.querySelectorAll<HTMLElement>(sel)].filter((el) => !el.closest('[inert]') && (el.offsetParent !== null || el.getClientRects().length > 0));
     const active = document.activeElement as HTMLElement | null;
     const ring = getComputedStyle(document.documentElement).getPropertyValue('--color-focus').trim();
     const probe = document.createElement('i');
