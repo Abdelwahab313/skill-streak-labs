@@ -576,7 +576,7 @@ every automated check in place. After this phase, nothing new can drift.
 
 ## Final
 
-- [ ] T070 Walk every FR-001…FR-058, SC-001…SC-014 and every acceptance
+- [x] T070 Walk every FR-001…FR-058, SC-001…SC-014 and every acceptance
   scenario in spec.md against the code and the last `report.md`. Confirm
   the in-place spec edits named by T031, T032, T020 and T061 landed. Run
   `pnpm -r test`, `pnpm --filter web lint`, `pnpm --filter web typecheck`,

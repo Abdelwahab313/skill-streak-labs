@@ -912,4 +912,4 @@ None. The three raised while writing were answered on 2026-10-29
 | The web has no Appearance today; skins are set by `data-skin` | Verified: `apps/web/src/styles/tokens.css:125-129`, 2026-10-29 |
 | The web serves fonts from `@fontsource` packages | Verified: `apps/web/src/styles/fonts.css:1-5`, 2026-10-29 |
 | `@fontsource` packages exist for Schibsted Grotesk and IBM Plex Mono with the needed weights | Verified: `@fontsource/schibsted-grotesk@5.3.0` and `@fontsource/ibm-plex-mono@5.3.0` installed, `apps/web/src/styles/fonts.css:2-9` imports 400–800 and 400–600, and `pnpm --filter web build` resolves them, 2026-10-31 |
-| A CLS of at most 0.01 is reachable with skeleton-free local reads | Assumed; the loop reads SQLite locally (012), so no content arrives late on day screens |
+| A CLS of at most 0.01 is reachable with skeleton-free local reads | Verified: worst 0.0001 over 76 screen states in 2 appearances at 360 and 1280 on a kit build, `review/2026-10-31/report.md` (commit `ee19d38`), 2026-10-31 |

@@ -1,9 +1,9 @@
 # Reviewer session 2026-10-31
 
-- Base: http://localhost:5183 (built bundle)
+- Base: http://localhost:5185 (built bundle)
 - Browser: 153.0.8010.12
-- Date: 2026-10-31T14:59:31.722Z
-- Commit: 6b50920
+- Date: 2026-10-31T15:36:27.145Z
+- Commit: ee19d38
 - Viewports: 360 and 1280 × 800, dark and light
 
 ## Layout shift at load (SC-006)
@@ -15,8 +15,7 @@ CLS from navigation to 1000 ms after the state is reached, input-driven entries 
 | /kit | components | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Account | signed in | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Account | work email set | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
-| Account | sign out while offline | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
-| Account | offline | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Account | sign out while offline | 0.0000 | 0.0001 | 0.0000 | 0.0000 | pass |
 | Account | delete · confirm | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Account | deleting | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Account | error · sign-out | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
@@ -76,7 +75,7 @@ CLS from navigation to 1000 ms after the state is reached, input-driven entries 
 | Session | report sheet | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | SignIn | email | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | SignIn | code sent | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
-| SignIn | error · code not sent | 0.0000 | 0.0065 | 0.0000 | 0.0000 | pass |
+| SignIn | error · code not sent | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | SignIn | error · wrong code | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | SignIn | error · server down | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | SignIn | busy | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
@@ -89,9 +88,9 @@ CLS from navigation to 1000 ms after the state is reached, input-driven entries 
 | WorkEmail | prefilled | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | WorkEmail | malformed | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | WorkEmail | free-mail refused | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
-| WorkEmail | from Account | 0.0000 | 0.0000 | 0.0009 | 0.0000 | pass |
+| WorkEmail | from Account | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 
-Worst: 0.0065 (SignIn / error · code not sent, 360 light).
+Worst: 0.0001 (Account / sign out while offline, 360 light).
 
 ## Anchors across state changes (SC-006, FR-027)
 
