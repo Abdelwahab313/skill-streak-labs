@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useAccount } from 'app';
 import { useT } from '../app/copy';
 import { useApp } from '../app/context';
+import { BackButton } from '../components/BackButton';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Notice';
 import { Row, RowGroup } from '../components/Row';
@@ -33,9 +34,7 @@ export function Account() {
   return (
     <main className="account" data-testid="screen-account">
       <div className="screen-top" data-start>
-        <button type="button" data-testid="account-back" className="screen-back t-heading" aria-label={t('action.back')} onClick={() => navigate('/profile')}>
-          {t('glyph.back')}
-        </button>
+        <BackButton testid="account-back" onClick={() => navigate('/profile')} />
       </div>
       <h1 className="t-title">{t('account.title')}</h1>
       <RowGroup>
@@ -71,7 +70,7 @@ export function Account() {
       </div>
       {!confirmDelete && !unsyncedOpen && errorNotice}
       <div className="account-delete">
-        <Button variant="quiet" testid="delete-account" label={t('action.deleteAccount')} disabled={flow.busy} onClick={flow.askDelete} />
+        <Button variant="quiet" tone="pen" testid="delete-account" label={t('action.deleteAccount')} disabled={flow.busy} onClick={flow.askDelete} />
       </div>
       <Sheet testid="unsynced-sheet" open={unsyncedOpen} onClose={() => setStayed(true)} title={t('account.offline')}>
         <p data-testid="unsynced" className="t-body ink-2">

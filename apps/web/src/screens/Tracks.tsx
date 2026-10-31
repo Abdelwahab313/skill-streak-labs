@@ -4,6 +4,7 @@ import { MAX_TRACKS, useTracks } from 'app';
 import { trackName, useT } from '../app/copy';
 import { useApp } from '../app/context';
 import { Button } from '../components/Button';
+import { Divided } from '../components/Divided';
 import { GoalChoice } from '../components/GoalChoice';
 import { CapMessage, TrackRow } from '../components/TrackRow';
 import './tracks.css';
@@ -70,8 +71,8 @@ export function Tracks() {
           <CapMessage testid="tracks-cap" text={t('tracks.cap', { n: active.length, max: MAX_TRACKS })} />
         ) : (
           <div className="row-group">
-            {inactive.map((track) => (
-              <div key={track} className="tracks-add-item">
+            {inactive.map((track, i) => (
+              <Divided key={track} rule={i > 0}>
                 <button type="button" data-testid={`add-${track}`} className="row" aria-expanded={adding === track} onClick={() => flow.toggleAdding(track)}>
                   <span className="row-text t-row-title">{trackName(track)}</span>
                   <span className="row-chevron t-heading ink-2" aria-hidden="true">
@@ -91,7 +92,7 @@ export function Tracks() {
                     />
                   </div>
                 )}
-              </div>
+              </Divided>
             ))}
           </div>
         )}

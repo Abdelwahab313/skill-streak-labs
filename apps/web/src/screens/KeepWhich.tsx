@@ -5,6 +5,7 @@ import { trackName, useT } from '../app/copy';
 import { useApp } from '../app/context';
 import { nextAfterSignIn, returnRoute } from '../app/signIn';
 import { Button } from '../components/Button';
+import { ChoiceCard } from '../components/ChoiceCard';
 import { Notice } from '../components/Notice';
 import './account.css';
 
@@ -43,23 +44,17 @@ export function KeepWhich() {
   const [picked, setPicked] = useState<Kept | null>(oneEmpty ? 'phone' : null);
 
   const side = (kept: Kept, label: string, s: Side) => (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={picked === kept}
-      data-testid={kept === 'phone' ? 'keep-phone' : 'keep-account'}
-      className="keep-side"
+    <ChoiceCard
+      title={label}
+      checked={picked === kept}
+      testid={kept === 'phone' ? 'keep-phone' : 'keep-account'}
       disabled={flow.busy || (oneEmpty && kept === 'account')}
       onClick={() => setPicked(kept)}
     >
-      <span className="keep-side-head">
-        <span className="t-row-title">{label}</span>
-        <span className="keep-radio" aria-hidden="true" />
-      </span>
       <span className="t-title">{t('keep.days', { n: s.daysDone, unit: t(s.daysDone === 1 ? 'keep.day' : 'keep.dayPlural') })}</span>
       <span className="t-caption ink-2">{s.activeTracks.length > 0 ? s.activeTracks.map(trackName).join(', ') : t('keep.noTracks')}</span>
       {s.lastDay && <span className="t-caption ink-2">{t('keep.lastUsed', { date: shortDate(s.lastDay) })}</span>}
-    </button>
+    </ChoiceCard>
   );
 
   const label = flow.error ? t('action.retry') : oneEmpty ? t('action.continue') : picked === 'account' ? t('keep.confirmAccount') : t('keep.confirmBrowser');

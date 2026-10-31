@@ -19,5 +19,12 @@ const states = (variant: ButtonVariant): KitState[] => [
 
 export const kit: KitEntry = {
   name: 'Button',
-  states: [...states('primary'), ...states('secondary'), ...states('destructive'), ...states('quiet')],
+  states: [
+    ...states('primary'),
+    ...states('secondary'),
+    ...states('destructive'),
+    ...states('quiet'),
+    { label: 'quiet · pen', render: () => <Button variant="quiet" tone="pen" label={t('action.deleteAccount')} onClick={noop} /> },
+    { label: 'quiet · pen · disabled', render: () => <Button variant="quiet" tone="pen" disabled label={t('action.deleteAccount')} onClick={noop} /> },
+  ],
 };

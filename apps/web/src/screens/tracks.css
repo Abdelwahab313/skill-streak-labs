@@ -1,9 +1,4 @@
-/* Tracks layout (014 FR-053): the add list sits in one row group; an opened track shows its goal
-   choice under its row. */
-
-.tracks-add-item + .tracks-add-item {
-  border-top: 1px solid var(--color-hairline);
-}
+/* Tracks layout (014 FR-053): an opened track shows its goal choice under its row. */
 
 .tracks-add-goal {
   padding: 0 var(--space-4) var(--space-4);

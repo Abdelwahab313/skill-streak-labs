@@ -4,6 +4,7 @@ import { MAX_TRACKS, useOnboarding } from 'app';
 import { trackName, useT } from '../app/copy';
 import { useApp } from '../app/context';
 import { Button } from '../components/Button';
+import { Divided } from '../components/Divided';
 import { CapMessage, TrackPick, TrackRow } from '../components/TrackRow';
 import './onboarding.css';
 
@@ -70,7 +71,7 @@ export function Onboarding() {
         <div className="onboarding-link">
           <Button variant="quiet" testid="onboarding-signin" label={t('onboarding.haveAccount')} onClick={() => navigate('/sign-in?from=/')} />
         </div>
-        <div className="onboarding-foot">
+        <Divided className="onboarding-foot" phoneOnly>
           {atCap && <CapMessage testid="cap" text={t('onboarding.cap', { n: MAX_TRACKS, track: trackName(tapped) })} />}
           <div className="onboarding-foot-row">
             <p data-testid="pick-count" className="t-caption ink-2">
@@ -78,7 +79,7 @@ export function Onboarding() {
             </p>
             <Button testid="continue" label={t('action.continue')} variant="primary" disabled={picked.length === 0} onClick={() => navigate('?step=goals')} />
           </div>
-        </div>
+        </Divided>
       </main>
     );
   }
@@ -108,14 +109,14 @@ export function Onboarding() {
           />
         ))}
       </div>
-      <div className="onboarding-foot">
+      <Divided className="onboarding-foot" phoneOnly>
         <div className="onboarding-foot-row">
           <p data-testid="goals-hint" className="t-caption ink-2">
             {waiting.length > 0 ? t('onboarding.goalMissing', { tracks: listFormat.format(waiting.map(trackName)) }) : t('onboarding.time')}
           </p>
           <Button testid="confirm" label={t('onboarding.start')} variant="primary" disabled={!flow.ready} busy={saving} onClick={flow.confirm} />
         </div>
-      </div>
+      </Divided>
     </main>
   );
 }

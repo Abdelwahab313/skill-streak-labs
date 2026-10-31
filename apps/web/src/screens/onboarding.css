@@ -10,7 +10,6 @@
   flex-direction: column;
   gap: var(--space-4);
   padding-top: var(--space-5);
-  border-top: 1px solid var(--color-hairline);
 }
 
 .onboarding-foot-row {
@@ -29,7 +28,6 @@
 
   .onboarding-foot {
     padding-top: 0;
-    border-top: none;
   }
 
   .onboarding-foot-row {

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Raw design values outside tokens.css (014 FR-025, SC-001). Scans src/**/*.{css,ts,tsx} except
-// src/styles/tokens.css and prints `file:line: rule (match)`; exits 1 on any finding.
+// src/styles/tokens.css and prints `file:line: rule (match)`; exits 1 on any finding. A screen's CSS
+// (src/screens/*.css) also may not set colour, type, radius or shadow: those belong to components (FR-022).
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -34,6 +35,9 @@ const LENGTH = /(?<![\w.#-])-?(\d*\.?\d+)(px|rem|em)\b/g;
 const DURATION = /(?<![\w.#-])(\d*\.?\d+)(ms|s)\b/g;
 const BEZIER = /cubic-bezier\(/g;
 const EASING_WORD = /(?<![\w-])(ease-in-out|ease-in|ease-out|ease|linear)(?![\w-])/g;
+const VISUAL_PROP = /^(color|background(-color|-image)?|border(-[a-z]+)*-(color|radius)|box-shadow|font(-[a-z]+)?|fill|stroke(-[a-z]+)?|text-decoration(-[a-z]+)?|outline(-color)?|letter-spacing|line-height)$/;
+const VISUAL_TOKEN = /var\(--(color|radius|type|font)-/;
+const RESET = /^(none|inherit|0)$/;
 
 /** Replaces comments with spaces (newlines kept) and returns the string literals of TS code. */
 function lex(text, kind) {
@@ -98,7 +102,7 @@ function easings(value, offset, push, words) {
   if (words) for (const m of value.matchAll(EASING_WORD)) push(offset + m.index, 'easing', m[0]);
 }
 
-function checkCss(text, push, breakpoints) {
+function checkCss(text, push, breakpoints, screen) {
   const { code } = lex(text, 'css');
   let offset = 0;
   for (const line of code.split('\n')) {
@@ -113,6 +117,7 @@ function checkCss(text, push, breakpoints) {
         lengths(value, at, push);
         durations(value, at, push);
         easings(value, at, push, /^(transition|animation)/.test(prop));
+        if (screen && !RESET.test(value.trim()) && (VISUAL_PROP.test(prop) || VISUAL_TOKEN.test(value))) push(at, 'screen-visual', `${prop}: ${value.trim()}`);
       }
     }
     offset += line.length + 1;
@@ -180,7 +185,7 @@ function checkTs(text, push) {
 export function checkSource(text, file, { breakpoints = [] } = {}) {
   const found = [];
   const push = (index, rule, match) => found.push({ line: lineAt(text, index), rule, match });
-  if (file.endsWith('.css')) checkCss(text, push, breakpoints);
+  if (file.endsWith('.css')) checkCss(text, push, breakpoints, /(^|\/)src\/screens\//.test(file));
   else checkTs(text, push);
   return found.sort((a, b) => a.line - b.line);
 }

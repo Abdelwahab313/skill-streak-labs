@@ -7,32 +7,15 @@ import { Button } from '../components/Button';
 import { Header } from '../components/Header';
 import { Row, RowGroup } from '../components/Row';
 import { Spinner } from '../components/Spinner';
+import { StatusIcon, type StatusIconName } from '../components/StatusIcon';
 import './notices.css';
-
-export type StatusIcon = 'alert' | 'offline' | 'tabs';
-
-const ICONS: Record<StatusIcon, ReactNode> = {
-  alert: (
-    <>
-      <circle cx="12" cy="12" r="8" />
-      <path d="M12 8v5M12 15.5v.5" />
-    </>
-  ),
-  offline: <path d="M4 4l16 16M8.5 8.6A5 5 0 0 0 7 18h10.5M12.5 7.1A5 5 0 0 1 17 11a3.5 3.5 0 0 1 2.7 5.6" />,
-  tabs: (
-    <>
-      <rect x="8" y="8" width="11" height="11" rx="2" />
-      <path d="M5 15V7a2 2 0 0 1 2-2h8" />
-    </>
-  ),
-};
 
 /**
  * A screen with nothing to run on (board `5-web-only…` § Web only): the brand, an icon, one title, one
  * line and at most one action. Shown before the router exists, so it renders the shared header and
  * column itself, as Layout does (FR-028).
  */
-export function StatusScreen({ testid, icon, title, sub, children }: { testid: string; icon?: StatusIcon; title: string; sub?: string; children?: ReactNode }) {
+export function StatusScreen({ testid, icon, title, sub, children }: { testid: string; icon?: StatusIconName; title: string; sub?: string; children?: ReactNode }) {
   return (
     <>
       <div data-anchor="header">
@@ -40,11 +23,7 @@ export function StatusScreen({ testid, icon, title, sub, children }: { testid: s
       </div>
       <div data-layout="column" data-column="card">
         <main data-testid={testid} className="status-screen">
-          {icon && (
-            <span className="status-icon" data-icon={icon} aria-hidden="true">
-              <svg viewBox="0 0 24 24">{ICONS[icon]}</svg>
-            </span>
-          )}
+          {icon && <StatusIcon icon={icon} />}
           <div className="status-text">
             <h1 className="t-title">{title}</h1>
             {sub && <p className="t-body ink-2">{sub}</p>}

@@ -1,0 +1,9 @@
+.divided[data-rule] {
+  border-top: 1px solid var(--color-hairline);
+}
+
+@media (min-width: 900px) {
+  .divided[data-phone-only] {
+    border-top: none;
+  }
+}

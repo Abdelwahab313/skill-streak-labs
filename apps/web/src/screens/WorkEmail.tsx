@@ -5,6 +5,7 @@ import { useApp } from '../app/context';
 import { returnRoute } from '../app/signIn';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
+import { RowGroup } from '../components/Row';
 import './workEmail.css';
 
 /**
@@ -42,10 +43,14 @@ export function WorkEmail({ fromAccount = false }: { fromAccount?: boolean }) {
         }}
       >
         {kept && (
-          <div className="work-kept" data-testid="work-kept">
-            <span className="t-label ink-2">{t('work.kept')}</span>
-            <span className="t-code">{kept}</span>
-          </div>
+          <RowGroup testid="work-kept">
+            <div className="row">
+              <span className="row-text">
+                <span className="t-label ink-2">{t('work.kept')}</span>
+                <span className="t-code">{kept}</span>
+              </span>
+            </div>
+          </RowGroup>
         )}
         <div className="work-field">
           <Field

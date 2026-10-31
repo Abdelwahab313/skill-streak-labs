@@ -1,0 +1,9 @@
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-touch-min);
+  min-height: var(--size-touch-min);
+  margin-inline-start: calc(-1 * var(--space-3));
+  color: var(--color-ink);
+}

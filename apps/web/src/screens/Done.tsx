@@ -4,6 +4,7 @@ import { formatElapsed, nextSessionAt, summary, useDoors, useStreak, workEmailDu
 import { computeStreak } from 'core';
 import { useT } from '../app/copy';
 import { useApp } from '../app/context';
+import { Divided } from '../components/Divided';
 import { DoorCard } from '../components/DoorCard';
 import { Notice } from '../components/Notice';
 import { Row, RowGroup } from '../components/Row';
@@ -83,7 +84,7 @@ export function Done({ localDay, timeZone }: { localDay: string; timeZone: strin
         {earned && <Notice testid="freeze-earned" text={t('streak.earned')} sub={t('streak.earnRule')} />}
         {!earned && covered.length > 0 && <Notice testid="freeze-used" text={t('streak.used', { day: weekdayName(covered.at(-1)!) })} />}
       </div>
-      <div className="done-result">
+      <Divided className="done-result">
         <p data-testid="summary" className="t-code">
           {t('done.summary', {
             time: formatElapsed(s.elapsedSeconds),
@@ -92,7 +93,7 @@ export function Done({ localDay, timeZone }: { localDay: string; timeZone: strin
           })}
         </p>
         <NextOpen timeZone={timeZone} />
-      </div>
+      </Divided>
       {offerWork && <WorkEmailRow localDay={localDay} />}
       {doors.door && !restarted && <DoorCard flow={doors} />}
     </main>
@@ -115,9 +116,9 @@ export function NothingDue({ localDay, timeZone }: { localDay: string; timeZone:
         <WeekRow week={week} />
         <p className="t-caption ink-2">{t('done.nothingStreak')}</p>
       </div>
-      <div className="done-result">
+      <Divided className="done-result">
         <NextOpen timeZone={timeZone} />
-      </div>
+      </Divided>
     </main>
   );
 }

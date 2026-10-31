@@ -25,6 +25,17 @@ describe('Button', () => {
     expect(b.hasAttribute('data-block')).toBe(true);
   });
 
+  it('a quiet button can carry the pen tone; no tone by default', () => {
+    render(
+      <>
+        <Button testid="pen" label="Delete account" variant="quiet" tone="pen" onClick={() => {}} />
+        <Button testid="plain" label="Not now" variant="quiet" onClick={() => {}} />
+      </>,
+    );
+    expect(screen.getByTestId('pen').dataset.tone).toBe('pen');
+    expect(screen.getByTestId('plain').hasAttribute('data-tone')).toBe(false);
+  });
+
   it('disabled blocks clicks', () => {
     const onClick = vi.fn();
     render(<Button testid="b" label="x" variant="primary" disabled onClick={onClick} />);

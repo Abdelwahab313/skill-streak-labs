@@ -39,6 +39,10 @@
   text-underline-offset: var(--space-1);
 }
 
+.btn[data-variant='quiet'][data-tone='pen'] {
+  color: var(--color-pen);
+}
+
 .btn:active:not(:disabled),
 .btn[data-pressed] {
   transform: scale(0.98);

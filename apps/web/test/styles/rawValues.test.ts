@@ -38,6 +38,29 @@ describe('raw-value check: findings', () => {
   });
 });
 
+// FR-022: a screen's CSS holds layout only; colour, type, radius and shadow belong to components.
+describe('raw-value check: screen CSS is layout only', () => {
+  it.each([
+    ['a colour', '.a { color: var(--color-ink); }'],
+    ['a background', '.a { background: var(--color-surface); }'],
+    ['a radius', '.a { border-radius: var(--radius-card); }'],
+    ['a shadow', '.a { box-shadow: inset 0 0 0 1px var(--color-ink); }'],
+    ['a hairline border', '.a { border-top: 1px solid var(--color-hairline); }'],
+    ['a type value', '.a { font-weight: 600; }'],
+  ])('%s in src/screens fails', (_name, text) => {
+    expect(rules(text, 'src/screens/x.css')).toEqual(['screen-visual']);
+  });
+
+  it('layout and resets in src/screens pass', () => {
+    const layout = '.a { display: flex; gap: var(--space-2); padding: var(--space-4); border-top: none; text-decoration: none; }';
+    expect(check(layout, 'src/screens/x.css')).toEqual([]);
+  });
+
+  it('the same colour in a component passes', () => {
+    expect(check('.a { color: var(--color-ink); border-radius: var(--radius-card); }', 'src/components/x.css')).toEqual([]);
+  });
+});
+
 describe('raw-value check: allowed', () => {
   it.each([
     ['zero', '.a { margin: 0; padding: 0px; }', 'x.css'],

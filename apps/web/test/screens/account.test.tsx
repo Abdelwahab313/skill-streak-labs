@@ -42,6 +42,14 @@ describe('Account (US3 AS5, US4; 014 FR-050 restyle)', () => {
     expect(where()).toBe('/profile');
   });
 
+  it('Delete account is a quiet button in pen, apart from Sign out (board § Signed in)', () => {
+    mount();
+    const del = screen.getByTestId('delete-account');
+    expect(del.dataset.variant).toBe('quiet');
+    expect(del.dataset.tone).toBe('pen');
+    expect(screen.getByTestId('account-back').getAttribute('aria-label')).toBe(t('action.back'));
+  });
+
   it('the work email row reads Not added and opens the work email screen', async () => {
     const { user, where } = mount();
     expect(screen.getByTestId('account-work').textContent).toContain(t('account.workNone'));

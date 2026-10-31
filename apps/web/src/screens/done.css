@@ -23,6 +23,5 @@
 .done-result {
   gap: var(--space-1);
   padding-top: var(--space-5);
-  border-top: 1px solid var(--color-hairline);
 }
 .resumed { padding-top: var(--space-6); }
