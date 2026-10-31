@@ -14,14 +14,16 @@ const FORMAT: Record<Card['format'], EnKey> = {
   'command-recall': 'format.commandRecall',
 };
 
-/** The line above a card's prompt: its track, its format, and whether it is new or a review. */
+/** The line above a card's prompt: its track, then its format with new or review, which never part. */
 export function CardMeta({ card, isNew }: { card: Card; isNew: boolean }) {
   const t = useT();
   return (
     <ul className="card-meta t-label" data-testid="card-meta">
       <li className="card-meta-track">{trackName(card.track)}</li>
-      <li>{t(FORMAT[card.format])}</li>
-      <li>{t(isNew ? 'card.new' : 'card.review')}</li>
+      <li className="card-meta-kind">
+        <span>{t(FORMAT[card.format])}</span>
+        <span>{t(isNew ? 'card.new' : 'card.review')}</span>
+      </li>
     </ul>
   );
 }

@@ -164,7 +164,7 @@ describe('Session (FR-003, FR-004; 011 FR-011)', () => {
 
   it('the card meta names the track, the format and new or review', () => {
     mount([typed.id]);
-    const items = [...screen.getByTestId('card-meta').querySelectorAll('li')].map((li) => li.textContent);
+    const items = [...screen.getByTestId('card-meta').querySelectorAll('.card-meta-track, .card-meta-kind > span')].map((e) => e.textContent);
     expect(items).toEqual(['Go', t('format.fillBlank'), t('card.new')]);
   });
 

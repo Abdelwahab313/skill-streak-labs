@@ -9,5 +9,7 @@ export const kit: KitEntry = {
   states: [
     { label: 'review', render: () => <CardMeta card={card} isNew={false} /> },
     { label: 'new · order', render: () => <CardMeta card={{ ...card, track: 'first-aid', format: 'order-steps' }} isNew /> },
+    // The longest track and format names: at 360 the line may break once, never leaving `New` alone.
+    { label: 'new · longest names', render: () => <CardMeta card={{ ...card, track: 'data-intensive', format: 'predict-output' }} isNew /> },
   ],
 };
