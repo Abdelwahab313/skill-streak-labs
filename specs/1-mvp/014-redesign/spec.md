@@ -633,7 +633,8 @@ inside the reviewer session.
   appearances at 360×800 and 1280×800. It MUST:
   - record the layout-shift score with a `PerformanceObserver` on
     `layout-shift`, excluding entries with `hadRecentInput`, from navigation
-    to 1 s after the last state change
+    to 1 s after the last state change, and no `[data-anchor]` above the
+    changed region moves more than 1 px across a state change
   - measure, in each sibling group (FR-028), the header height, the content
     column's left edge and width, and the gutter
   - save one screenshot per state
@@ -809,9 +810,11 @@ inside the reviewer session.
 - **SC-005**: With reduced motion, no computed transform animates and no
   fade exceeds 120 ms on any `/kit` component.
 - **SC-006**: In the reviewer session, every screen and state has a
-  cumulative layout-shift score of at most 0.01 (no input-driven entries).
-  This applies at load and across each in-screen state change: verdict,
-  explanation open, order placement, door invite, notice.
+  cumulative layout-shift score of at most 0.01 (no input-driven entries),
+  and no `[data-anchor]` above the changed region moves more than 1 px
+  across a state change. This applies at load and across each in-screen
+  state change: verdict, explanation open, order placement, door invite,
+  notice.
 - **SC-007**: In each FR-028 sibling group, header height, content column
   left edge and width, and gutter are equal to within 1 px across all
   members, at each width.
