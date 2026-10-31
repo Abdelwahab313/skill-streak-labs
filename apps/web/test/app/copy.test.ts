@@ -11,7 +11,6 @@ import { trackName } from '../../src/app/copy';
 
 const WEB = fileURLToPath(new URL('../..', import.meta.url));
 const en = JSON.parse(readFileSync(join(WEB, '../../docs/design/copy/en.json'), 'utf8')) as Record<string, string>;
-const legacy = JSON.parse(readFileSync(join(WEB, 'scripts/legacy.json'), 'utf8')) as { copy: string[]; keys?: string[] };
 
 /** Keys kept for 015 (Practice) and for mobile-only surfaces (FR-011). */
 // `trackName.<slug>` keys are read by trackName() from a slug, never named in source.
@@ -26,6 +25,25 @@ const RESERVED = [
   'signin.callbackSub',
   'streak.restarts',
   'card.overruleNote',
+  'signin.sub',
+  'keep.sub',
+  'keep.phone',
+  'keep.oneEmpty',
+  'keep.confirmPhone',
+  'account.signOutNote',
+  'account.unsynced',
+  'account.deleteWarn',
+  'notice.update',
+  'notice.updateAction',
+  'today.title',
+  'today.count',
+  'today.mix',
+  'today.trackCards',
+  'action.startSession',
+  'action.resume',
+  'card.scenario',
+  'card.correctOrder',
+  'done.extended',
 ];
 const reserved = (key: string) => RESERVED.includes(key) || RESERVED_PREFIXES.some((p) => key.startsWith(p));
 
@@ -75,19 +93,18 @@ describe('copy on the web (014 FR-011)', () => {
   it('every en.json key outside the reserved ones is used by the web or a flow it renders', () => {
     const { literals, heads } = usage([...SRC, ...FLOWS]);
     const used = (k: string) => literals.has(k) || [...heads].some((h) => k.startsWith(h));
-    const pending = new Set(legacy.keys ?? []);
-    const unused = Object.keys(en).filter((k) => !reserved(k) && !used(k) && !pending.has(k));
+    const unused = Object.keys(en).filter((k) => !reserved(k) && !used(k));
     expect(unused).toEqual([]);
-    // A key stays on the pending list only while no screen renders it.
-    expect([...pending].filter((k) => !(k in en) || used(k))).toEqual([]);
+    // A reserved key is in the file and named nowhere in the web's own source.
+    const web = usage(SRC).literals;
+    expect(RESERVED.filter((k) => !(k in en) || web.has(k))).toEqual([]);
   });
 
   it('no JSX text or aria-label, title, placeholder or alt attribute is a literal with a letter', () => {
-    const skip = new Set(legacy.copy);
     const found: string[] = [];
     for (const sf of SRC) {
       const file = relative(WEB, sf.fileName);
-      if (!/^src\/(screens|components|app)\//.test(file) || !file.endsWith('.tsx') || skip.has(file)) continue;
+      if (!/^src\/(screens|components|app)\//.test(file) || !file.endsWith('.tsx')) continue;
       walk(sf, (n) => {
         if (ts.isJsxText(n) && /[A-Za-z]/.test(n.text)) found.push(`${where(sf, n)} text "${n.text.trim()}"`);
         if (

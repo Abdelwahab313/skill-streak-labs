@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 // Raw design values outside tokens.css (014 FR-025, SC-001). Scans src/**/*.{css,ts,tsx} except
-// src/styles/tokens.css and prints `file:line: rule (match)`; exits 1 on any finding. Files listed
-// in scripts/legacy.json "rawValues" are not migrated yet and are skipped; each migration task
-// removes its own files from that list.
+// src/styles/tokens.css and prints `file:line: rule (match)`; exits 1 on any finding.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -196,11 +194,10 @@ function files(dir) {
 function main() {
   const tokens = JSON.parse(readFileSync(join(ROOT, 'docs/design/tokens.json'), 'utf8'));
   const breakpoints = [tokens.layout.breakpoint];
-  const legacy = new Set(JSON.parse(readFileSync(join(HERE, 'legacy.json'), 'utf8')).rawValues);
   let count = 0;
   for (const path of files(join(WEB, 'src'))) {
     const file = relative(WEB, path);
-    if (file === 'src/styles/tokens.css' || legacy.has(file)) continue;
+    if (file === 'src/styles/tokens.css') continue;
     for (const f of checkSource(readFileSync(path, 'utf8'), file, { breakpoints })) {
       console.log(`${file}:${f.line}: ${f.rule} (${f.match})`);
       count++;

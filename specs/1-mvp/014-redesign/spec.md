@@ -551,7 +551,21 @@ inside the reviewer session.
   not rendered. `streak.restarts` is not rendered (change 13). `done.next`
   gets the 04:00 time from FR-040. `card.overruleNote` is not rendered
   (decision 9). `onboarding.goalsSub` is rewritten (FR-058). The `report.*`
-  keys are added (FR-057).
+  keys are added (FR-057). These keys are also reserved, not rendered on the
+  web:
+  - the phone wording, where the web renders its `…Web` twin or
+    `keep.browser`: `signin.sub`, `keep.sub`, `keep.phone`, `keep.oneEmpty`,
+    `keep.confirmPhone`, `account.signOutNote`, `account.unsynced`,
+    `account.deleteWarn`
+  - the app-store update notice (the web reloads, `notice.reload`):
+    `notice.update`, `notice.updateAction`
+  - the start screen, not built (FR-041): `today.title`, `today.count`,
+    `today.mix`, `today.trackCards`, `action.startSession`, `action.resume`
+  - `card.scenario` (no card format or field marks a scenario) and
+    `card.correctOrder` (an order miss shows `card.shouldBe` per slot,
+    FR-035)
+  - `done.extended`: the streak number and `done.daysInRow` show it in two
+    parts.
 
 **Component library and /kit (P1)**
 

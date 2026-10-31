@@ -73,6 +73,17 @@ describe('Session (FR-003, FR-004; 011 FR-011)', () => {
     expect(answers(ports)).toBe(1);
   });
 
+  it('the primary action reads Next after a checked card and Finish after the last one', async () => {
+    const { user } = mount([options.id, typed.id]);
+    await user.click(screen.getByTestId('option-C'));
+    await user.click(screen.getByTestId('check'));
+    expect(screen.getByTestId('next').textContent).toBe(t('action.next'));
+    await user.click(screen.getByTestId('next'));
+    await user.type(screen.getByTestId('typed'), 'type');
+    await user.click(screen.getByTestId('submit'));
+    expect(screen.getByTestId('next').textContent).toBe(t('action.finish'));
+  });
+
   it('2 then Enter selects B and checks; Enter again moves on', async () => {
     const { user, ports, onDone } = mount([options.id, typed.id]);
     await user.keyboard('2{Enter}');

@@ -84,7 +84,7 @@ export function Session({ bundle, session, onDone }: SessionProps) {
   // One slot for Check, Submit and Next (a reveal card's self-grade is its Check); the overrule and
   // its Undo sit above it while the typed verdict is on screen.
   let primary = null;
-  if (checked) primary = <Button testid="next" label={t('action.next')} variant="primary" block onClick={flow.next} />;
+  if (checked) primary = <Button testid="next" label={t(state.verdicts.includes(null) ? 'action.next' : 'action.finish')} variant="primary" block onClick={flow.next} />;
   else if (r.input !== 'reveal') {
     primary = <Button testid={r.input === 'typed' ? 'submit' : 'check'} label={t('action.check')} variant="primary" block disabled={!flow.canCheck} onClick={flow.check} />;
   }
