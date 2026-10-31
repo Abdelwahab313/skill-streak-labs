@@ -133,21 +133,27 @@ describe('Session', () => {
     expect(screen.getByTestId('dot-0')).toHaveStyle({ backgroundColor: colors.error });
 
     await fireEvent.press(screen.getByTestId('overrule'));
-    expect(overrule).toHaveBeenCalledTimes(1);
-    expect(overrule).toHaveBeenCalledWith(42, 'typed', expect.any(Date));
     expect(screen.getByTestId('verdict')).toHaveTextContent('pass');
     expect(screen.getByTestId('dot-0')).toHaveStyle({ backgroundColor: colors.accent });
     expect(screen.queryByTestId('overrule')).toBeNull();
+    // The shared flow stores the overrule on Next (014 FR-032), so it can still be undone before then.
+    expect(overrule).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('next'));
+    expect(overrule).toHaveBeenCalledTimes(1);
+    expect(overrule).toHaveBeenCalledWith(42, 'typed', expect.any(Date));
   });
 
-  it('keeps a typed fail when the db refuses the overrule', async () => {
+  it('moves on when the db refuses the overrule at Next', async () => {
     (overrule as jest.Mock).mockReturnValueOnce(false);
-    await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds: [IDS.typed] }} onDone={jest.fn()} />);
+    const onDone = jest.fn();
+    (answer as jest.Mock).mockReturnValueOnce({ reviewId: 43, done: false });
+    await render(<Session bundle={bundle} session={{ localDay: DAY, cardIds: [IDS.typed] }} onDone={onDone} />);
     await fireEvent.changeText(screen.getByTestId('typed'), 'struct');
     await fireEvent.press(screen.getByTestId('submit'));
     await fireEvent.press(screen.getByTestId('overrule'));
-    expect(screen.getByTestId('verdict')).toHaveTextContent('fail');
-    expect(screen.getByTestId('overrule')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('next'));
+    expect(overrule).toHaveBeenCalledTimes(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   describe('resume (US4 AS1)', () => {

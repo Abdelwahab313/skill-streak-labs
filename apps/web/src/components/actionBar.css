@@ -1,0 +1,72 @@
+/* The card's action slot (014 FR-031): fixed to the bottom of the viewport, aligned to the card
+   column, with both rows always reserved so nothing above or inside it moves between states. */
+.action-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 5;
+  border-top: 1px solid var(--color-hairline);
+  background: var(--color-canvas);
+}
+
+.action-bar[data-contained] {
+  position: static;
+}
+
+.action-bar-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: calc(var(--column-card) + 2 * var(--gutter-phone));
+  margin-inline: auto;
+  padding: var(--space-4) var(--gutter-phone);
+}
+
+.action-bar-secondary,
+.action-bar-primary {
+  display: flex;
+  min-height: var(--size-button);
+}
+
+.action-bar-secondary:empty {
+  display: none;
+}
+
+.action-bar-secondary > *,
+.action-bar-primary > * {
+  flex: 1;
+}
+
+/* Web: one row, right-aligned, the primary action last. */
+@media (min-width: 900px) {
+  .action-bar-inner {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .action-bar-secondary:empty {
+    display: flex;
+  }
+
+  .action-bar-secondary > *,
+  .action-bar-primary > * {
+    flex: 0 0 auto;
+    min-width: calc(var(--column-form) / 2);
+  }
+}
+
+/* What the page reserves under its content for the bar: two rows on a phone, one on the web. */
+:root {
+  --action-bar-reserve: calc(2 * var(--size-button) + var(--space-3) + 2 * var(--space-4));
+}
+
+@media (min-width: 900px) {
+  :root {
+    --action-bar-reserve: calc(var(--size-button) + 2 * var(--space-4));
+  }
+}
+
+/* Focus and anchor scrolling stop above the fixed bar, so a focused verdict is not hidden under it. */
+html:has(.action-bar:not([data-contained])) {
+  scroll-padding-block-end: calc(var(--action-bar-reserve) + var(--space-4));
+}

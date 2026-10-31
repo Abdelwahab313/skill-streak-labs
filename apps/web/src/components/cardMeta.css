@@ -1,0 +1,18 @@
+/* A card's track, format and new/review line (014 FR-020); bullets between items, wrapping on a phone. */
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  color: var(--color-ink-2);
+}
+
+.card-meta-track {
+  color: var(--color-ink);
+}
+
+.card-meta li + li::before {
+  content: '·';
+  margin-inline-end: var(--space-2);
+  color: var(--color-ink-3);
+}

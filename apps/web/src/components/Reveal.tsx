@@ -1,6 +1,5 @@
 import type { Card, Verdict as Graded } from 'core';
-import { t } from '../app/copy';
-import { Button } from './Button';
+import { AnswerPair } from './AnswerPair';
 import { Explanation } from './Explanation';
 import { Verdict, type VerdictKind } from './Verdict';
 import './reveal.css';
@@ -12,9 +11,6 @@ export interface RevealProps {
   response: string;
   /** The learner counted a typed answer as right (014 FR-032): the verdict reads "Counted as right". */
   overruled?: boolean;
-  /** "Count mine as right": shown while the flow allows it. */
-  canOverrule?: boolean;
-  onOverrule?: () => void;
   /** Sends a problem report for this card (FR-057); the screen binds it to the report port. */
   onSendReport?: (note: string) => Promise<void>;
 }
@@ -28,22 +24,15 @@ function kindOf(card: Card, verdict: Graded, overruled?: boolean): VerdictKind {
   return card.input === 'reveal' ? 'selfFail' : 'fail';
 }
 
-/** The verdict block under the input: the verdict line, the typed diff on a fail, then the explanation. */
-export function Reveal({ card, verdict, response, overruled, canOverrule, onOverrule, onSendReport }: RevealProps) {
+/** The verdict block under the input: the verdict line, both answers on a typed miss, then the explanation. */
+export function Reveal({ card, verdict, response, overruled, onSendReport }: RevealProps) {
   const kind = kindOf(card, verdict, overruled);
-  const showDiff = kind === 'fail' && card.input === 'typed';
+  const showPair = card.input === 'typed' && (kind === 'fail' || kind === 'overruled');
   return (
     <div className="verdict-panel" data-kind={kind}>
       <Verdict kind={kind} answer={card.input === 'options' ? card.answer.key : undefined} />
-      {showDiff && (
-        <pre className="diff t-code">
-          <del data-testid="diff-chosen">{`${t('glyph.diffMinus')} ${response}`}</del>
-          {'\n'}
-          <ins data-testid="diff-correct">{`${t('glyph.diffPlus')} ${correctAnswer(card)}`}</ins>
-        </pre>
-      )}
+      {showPair && <AnswerPair typed={response} accepted={correctAnswer(card)} />}
       <Explanation key={card.id} card={card} pick={card.input === 'options' ? response : null} onSendReport={onSendReport} />
-      {canOverrule && onOverrule && <Button testid="overrule" label={t('action.overrule')} onClick={onOverrule} />}
     </div>
   );
 }

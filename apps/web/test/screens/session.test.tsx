@@ -12,7 +12,15 @@ afterEach(cleanup);
 
 const p = (t: string) => [{ p: [{ t }] }];
 const base = { track: 'go', level: 'L2', lesson: 1, q: 1, stem: p('stem'), why: p('because') } satisfies Partial<Card>;
-const options: Card = { ...base, id: 'go-q01', format: 'mcq', input: 'options', options: [p('a'), p('b'), p('c'), p('d')], answer: { key: 'C' } };
+const options: Card = {
+  ...base,
+  id: 'go-q01',
+  format: 'mcq',
+  input: 'options',
+  options: [p('a'), p('b'), p('c'), p('d')],
+  answer: { key: 'C' },
+  whyNot: [{ ul: [[{ t: 'A) not a' }], [{ t: 'B) not b' }], [{ t: 'D) not d' }]] }],
+};
 const order: Card = { ...base, id: 'go-q02', format: 'order-steps', input: 'order', steps: [p('s0'), p('s1'), p('s2'), p('s3')], answer: { key: 'ABCD' } };
 const typed: Card = { ...base, id: 'go-q03', format: 'fill-blank', input: 'typed', answer: { accepted: ['type'] } };
 const reveal: Card = { ...base, id: 'go-q04', format: 'command-recall', input: 'reveal', answer: { reveal: p('go test') } };
@@ -92,13 +100,69 @@ describe('Session (FR-003, FR-004; 011 FR-011)', () => {
     expect((screen.getByTestId('typed') as HTMLInputElement).value).toBe('1type');
   });
 
-  it('a typed fail can be overruled', async () => {
-    const { user, ports } = mount([typed.id]);
+  it('a typed fail shows both answers; overrule and Undo work until Next, which stores it (FR-032)', async () => {
+    const { user, ports } = mount([typed.id, options.id]);
     await user.click(screen.getByTestId('typed'));
     await user.keyboard('typo{Enter}');
+    expect([...screen.getByTestId('answer-pair').querySelectorAll('dd')].map((d) => d.textContent)).toEqual(['typo', 'type']);
+    expect(screen.queryByText(/editor will check/i)).toBeNull();
     await user.click(screen.getByTestId('overrule'));
+    expect(screen.getByTestId('verdict').textContent).toBe(t('verdict.overruled'));
+    expect(ports.storage.reviews[0]!.overruled).toBe(false);
+    await user.click(screen.getByTestId('undo-overrule'));
+    expect(screen.getByTestId('verdict').textContent).toBe(t('verdict.fail'));
+    expect(screen.getByTestId('overrule')).toBeTruthy();
+    await user.click(screen.getByTestId('overrule'));
+    await user.click(screen.getByTestId('next'));
     expect(ports.storage.reviews[0]!.overruled).toBe(true);
-    expect(screen.getByTestId('verdict').textContent).toBe(t('verdict.pass'));
+  });
+
+  it('a wrong pick puts "Why not" for that pick first and the explanation starts collapsed (FR-030, FR-031)', async () => {
+    const { user } = mount([options.id]);
+    await user.click(screen.getByTestId('option-A'));
+    await user.click(screen.getByTestId('check'));
+    const titles = [...screen.getByTestId('verdict-region').querySelectorAll('h2')].map((h) => h.textContent);
+    expect(titles[0]).toBe(t('section.whyNotMine', { option: 'A' }));
+    expect(titles[1]).toBe(t('section.why'));
+    expect(screen.getByTestId('explain-why').getAttribute('data-clamped')).toBe('true');
+    expect(screen.getByTestId('explain-toggle').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('the report sheet posts the card, bundle version, note and install (FR-057)', async () => {
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) => ({ ok: true, status: 202 }) as Response);
+    vi.stubGlobal('fetch', fetch);
+    const { user, ports } = mount([options.id]);
+    ports.storage.setKv('install_id', 'inst-1');
+    await user.click(screen.getByTestId('option-C'));
+    await user.click(screen.getByTestId('check'));
+    await user.click(screen.getByTestId('explain-toggle'));
+    await user.click(screen.getByTestId('report'));
+    await user.type(screen.getByTestId('report-note'), 'C is outdated');
+    await user.click(screen.getByTestId('report-send'));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toMatch(/\/v1\/report$/);
+    expect(JSON.parse(init.body as string)).toEqual({ card_id: options.id, bundle_version: 't.1', note: 'C is outdated', install_id: 'inst-1' });
+    expect(screen.getByRole('status').textContent).toBe(t('report.sent'));
+    vi.unstubAllGlobals();
+  });
+
+  it('Check, Submit and Next share one action slot under the primary-action anchor; the prompt is an anchor', async () => {
+    const { user } = mount([options.id, typed.id]);
+    const bar = () => document.querySelector('[data-anchor="primary-action"]')!;
+    expect(document.querySelector('[data-anchor="prompt"]')).not.toBeNull();
+    expect(bar().contains(screen.getByTestId('check'))).toBe(true);
+    await user.click(screen.getByTestId('option-C'));
+    await user.click(screen.getByTestId('check'));
+    expect(bar().contains(screen.getByTestId('next'))).toBe(true);
+    await user.click(screen.getByTestId('next'));
+    expect(bar().contains(screen.getByTestId('submit'))).toBe(true);
+  });
+
+  it('the card meta names the track, the format and new or review', () => {
+    mount([typed.id]);
+    const items = [...screen.getByTestId('card-meta').querySelectorAll('li')].map((li) => li.textContent);
+    expect(items).toEqual(['Go', t('format.fillBlank'), t('card.new')]);
   });
 
   it('reveal, then the self-grade is the Check', async () => {

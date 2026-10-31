@@ -378,7 +378,7 @@ every automated check in place. After this phase, nothing new can drift.
 
   **Verify**: `pnpm --filter web test -- app/router screens/semantics`
   passes; lint passes with `app/*` out of `legacy.json`.
-- [ ] T051 [US4] Session (FR-030–FR-037 composition, FR-057 wiring):
+- [x] T051 [US4] Session (FR-030–FR-037 composition, FR-057 wiring):
   - The screen uses T022–T025 parts, with `data-anchor="prompt"` and
     `data-anchor="primary-action"` on the action bar. Check, Next and
     Submit share one slot.

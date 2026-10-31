@@ -61,19 +61,45 @@ describe('useSessionFlow', () => {
     expect(hook.result.current!.state.answered?.verdict).toBe('fail');
     expect(hook.result.current!.canOverrule).toBe(true);
     act(() => hook.result.current!.overrule());
-    expect(ports.storage.reviews[0]).toMatchObject({ verdict: 'pass', overruled: true });
     expect(hook.result.current!.state.verdicts).toEqual(['pass']);
+    expect(hook.result.current!.state.answered?.overruled).toBe(true);
     expect(hook.result.current!.canOverrule).toBe(false);
+    // Pending until Next (014 FR-032), so nothing reaches storage or sync before then.
+    expect(ports.storage.reviews[0]).toMatchObject({ verdict: 'fail', overruled: false });
+    act(() => hook.result.current!.next());
+    expect(ports.storage.reviews[0]).toMatchObject({ verdict: 'pass', overruled: true });
   });
 
-  it('keeps a fail when storage refuses the overrule', () => {
+  it('undo takes the overrule back before Next and nothing is stored (014 FR-032)', () => {
+    const { ports, hook } = setup([typed.id]);
+    act(() => hook.result.current!.type('struct'));
+    act(() => hook.result.current!.check());
+    act(() => hook.result.current!.overrule());
+    act(() => hook.result.current!.undoOverrule());
+    expect(hook.result.current!.state.answered).toMatchObject({ verdict: 'fail', overruled: false });
+    expect(hook.result.current!.state.verdicts).toEqual(['fail']);
+    expect(hook.result.current!.canOverrule).toBe(true);
+    act(() => hook.result.current!.next());
+    expect(ports.storage.reviews[0]).toMatchObject({ verdict: 'fail', overruled: false });
+  });
+
+  it('a pending overrule is stored when the session closes before Next', () => {
+    const { ports, hook } = setup([typed.id]);
+    act(() => hook.result.current!.type('struct'));
+    act(() => hook.result.current!.check());
+    act(() => hook.result.current!.overrule());
+    hook.unmount();
+    expect(ports.storage.reviews[0]).toMatchObject({ verdict: 'pass', overruled: true });
+  });
+
+  it('keeps the stored fail when storage refuses the overrule at Next', () => {
     const { ports, hook } = setup([typed.id]);
     ports.storage.overrule = () => false;
     act(() => hook.result.current!.type('struct'));
     act(() => hook.result.current!.check());
     act(() => hook.result.current!.overrule());
-    expect(hook.result.current!.state.answered?.verdict).toBe('fail');
-    expect(hook.result.current!.canOverrule).toBe(true);
+    act(() => hook.result.current!.next());
+    expect(ports.storage.reviews[0]).toMatchObject({ verdict: 'fail', overruled: false });
   });
 
   it('self-grades a reveal card after reveal, marked selfGraded', () => {

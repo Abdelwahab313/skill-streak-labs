@@ -19,10 +19,12 @@ export interface BlocksProps {
   code?: 'well' | 'plain';
   /** A typed card's blank, filled in place wherever the marker appears (FR-033). */
   blank?: BlankFill;
+  /** `prompt` sets paragraphs in the prompt role: a card's stem (014 FR-020). */
+  text?: 'body' | 'prompt';
 }
 
 /** Content blocks as DOM: `<p>`, code that never wraps, `<ul>`. */
-export function Blocks({ blocks, muted, code = 'plain', blank }: BlocksProps) {
+export function Blocks({ blocks, muted, code = 'plain', blank, text = 'body' }: BlocksProps) {
   const t = useT();
   return (
     <div className="blocks" data-muted={muted || undefined}>
@@ -39,7 +41,7 @@ export function Blocks({ blocks, muted, code = 'plain', blank }: BlocksProps) {
             );
           }
           return (
-            <p key={i} className="t-body">
+            <p key={i} className={text === 'prompt' ? 't-prompt' : 't-body'}>
               <Spans spans={block.p} />
             </p>
           );

@@ -18,6 +18,8 @@ export interface Answered {
   response: string;
   /** The review row id, or null when storage refused a duplicate. */
   reviewId: number | null;
+  /** "Count mine as right" pressed and not undone; stored on Next or when the session closes (014 FR-032). */
+  overruled?: boolean;
 }
 
 export interface SessionState {
@@ -41,6 +43,7 @@ export type SessionEvent =
   | { type: 'reveal' }
   | { type: 'checked'; verdict: Verdict; response: string; reviewId: number | null }
   | { type: 'overruled' }
+  | { type: 'unoverruled' }
   | { type: 'next'; now: number };
 
 /** What `onKey` produces: a reducer event, or one of the two hook-side actions (check, next). */
@@ -107,7 +110,12 @@ export function reduceSession(state: SessionState, event: SessionEvent, cards: M
     case 'overruled': {
       if (state.phase !== 'checked' || !state.answered || state.answered.verdict !== 'fail') return state;
       const verdicts = state.verdicts.map((v, i) => (i === state.index ? 'pass' : v));
-      return { ...state, verdicts, answered: { ...state.answered, verdict: 'pass' } };
+      return { ...state, verdicts, answered: { ...state.answered, verdict: 'pass', overruled: true } };
+    }
+    case 'unoverruled': {
+      if (state.phase !== 'checked' || !state.answered?.overruled) return state;
+      const verdicts = state.verdicts.map((v, i) => (i === state.index ? 'fail' : v));
+      return { ...state, verdicts, answered: { ...state.answered, verdict: 'fail', overruled: false } };
     }
     case 'next': {
       if (state.phase !== 'checked') return state;
@@ -138,7 +146,7 @@ export function canCheck(state: SessionState, card: Card): boolean {
   return state.phase === 'selecting' && responseOf(state, card) !== null;
 }
 
-/** "I was right" (001 FR-005): a typed fail with a stored review, not yet overruled. */
+/** "Count mine as right" (001 FR-005): a typed fail with a stored review, not yet overruled. */
 export function canOverrule(state: SessionState, card: Card): boolean {
   return state.phase === 'checked' && card.input === 'typed' && state.answered?.verdict === 'fail' && state.answered.reviewId !== null;
 }
@@ -216,6 +224,8 @@ export interface SessionFlow {
   check(): void;
   selfGrade(verdict: Verdict): void;
   overrule(): void;
+  /** Takes back a pending overrule until Next (014 FR-032). */
+  undoOverrule(): void;
   next(): void;
   onKey(key: string): void;
 }
@@ -292,13 +302,25 @@ export function useSessionFlow({ bundle, session, ports, onDone }: UseSessionFlo
     [card, state.response, commit],
   );
 
+  // The overrule stays in the flow until Next, so Undo never has to reach storage or a synced row.
   const overrule = useCallback(() => {
-    if (!card || !canOverrule(state, card) || state.answered?.reviewId == null) return;
-    if (!ports.storage.overrule(state.answered.reviewId, card.input, ports.clock.now())) return;
+    if (!card || !canOverrule(state, card)) return;
     dispatch({ type: 'overruled' });
-  }, [card, state, ports]);
+  }, [card, state]);
 
-  const next = useCallback(() => dispatch({ type: 'next', now: ports.clock.now().getTime() }), [ports]);
+  const pending = useRef<{ reviewId: number; input: Card['input'] } | null>(null);
+  pending.current = state.answered?.overruled && state.answered.reviewId !== null && card ? { reviewId: state.answered.reviewId, input: card.input } : null;
+  const storePending = useCallback(() => {
+    const p = pending.current;
+    pending.current = null;
+    if (p) ports.storage.overrule(p.reviewId, p.input, ports.clock.now());
+  }, [ports]);
+  useEffect(() => storePending, [storePending]);
+
+  const next = useCallback(() => {
+    storePending();
+    dispatch({ type: 'next', now: ports.clock.now().getTime() });
+  }, [ports, storePending]);
 
   const onKey = useCallback(
     (key: string) => {
@@ -329,6 +351,7 @@ export function useSessionFlow({ bundle, session, ports, onDone }: UseSessionFlo
     check,
     selfGrade,
     overrule,
+    undoOverrule: () => dispatch({ type: 'unoverruled' }),
     next,
     onKey,
   };

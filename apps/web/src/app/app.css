@@ -48,6 +48,10 @@ main {
   gap: var(--space-7);
 }
 
+.session {
+  padding-bottom: calc(var(--action-bar-reserve) + var(--space-6));
+}
+
 .verdict-region:focus {
   outline: none;
 }

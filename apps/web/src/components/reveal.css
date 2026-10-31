@@ -11,24 +11,6 @@
   animation: verdict-rise var(--motion-verdict) var(--motion-verdict-ease) var(--motion-verdict-delay) both;
 }
 
-.verdict-panel .diff {
-  overflow-x: auto;
-  padding: var(--space-3);
-  border-radius: var(--radius-option);
-  background: var(--color-sunken);
-  white-space: pre;
-}
-
-.verdict-panel .diff del {
-  color: var(--color-pen);
-  text-decoration: none;
-}
-
-.verdict-panel .diff ins {
-  color: var(--color-ink);
-  text-decoration: none;
-}
-
 @keyframes verdict-rise {
   from {
     opacity: 0;

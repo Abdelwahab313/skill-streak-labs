@@ -53,16 +53,15 @@ describe('Reveal, the verdict block', () => {
     expect(screen.getByText('because')).toBeTruthy();
   });
 
-  it('a typed fail shows the diff and the overrule action; an overruled pass reads "Counted as right"', () => {
-    const onOverrule = vi.fn();
-    const { rerender } = render(<Reveal card={typed} verdict="fail" response="struct" canOverrule onOverrule={onOverrule} />);
+  it('a typed miss shows both answers side by side; an overruled pass reads "Counted as right" and keeps them (FR-032)', () => {
+    const { rerender } = render(<Reveal card={typed} verdict="fail" response="struct" />);
     expect(screen.getByTestId('verdict').textContent).toBe(t('verdict.fail'));
-    expect(screen.getByTestId('diff-chosen').textContent).toBe(`${t('glyph.diffMinus')} struct`);
-    expect(screen.getByTestId('diff-correct').textContent).toBe(`${t('glyph.diffPlus')} type`);
-    fireEvent.click(screen.getByTestId('overrule'));
-    expect(onOverrule).toHaveBeenCalledTimes(1);
+    expect([...screen.getByTestId('answer-pair').querySelectorAll('dd')].map((d) => d.textContent)).toEqual(['struct', 'type']);
+    expect(screen.queryByTestId('overrule')).toBeNull();
     rerender(<Reveal card={typed} verdict="pass" response="struct" overruled />);
     expect(screen.getByTestId('verdict').textContent).toBe(t('verdict.overruled'));
-    expect(screen.queryByTestId('diff-chosen')).toBeNull();
+    expect(screen.getByTestId('answer-pair')).toBeTruthy();
+    rerender(<Reveal card={typed} verdict="pass" response="type" />);
+    expect(screen.queryByTestId('answer-pair')).toBeNull();
   });
 });
