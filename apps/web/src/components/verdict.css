@@ -119,9 +119,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vd-text::before,
+  .vd[data-kind] .vd-text::before,
   .vd-squiggle { animation: none; }
 }
 
-[data-reduced-motion] .vd-text::before,
+[data-reduced-motion] .vd[data-kind] .vd-text::before,
 [data-reduced-motion] .vd-squiggle { animation: none; }
