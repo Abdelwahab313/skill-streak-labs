@@ -20,3 +20,20 @@ export function Header({ start, center, end }: HeaderProps) {
     </header>
   );
 }
+
+export interface HeaderCloseProps {
+  label: string;
+  onClick: () => void;
+  testid?: string;
+}
+
+/** The ✕ in the leading slot while a session is on screen (014 FR-041): leaving keeps every answer. */
+export function HeaderClose({ label, onClick, testid }: HeaderCloseProps) {
+  return (
+    <button type="button" className="header-close" aria-label={label} data-testid={testid} onClick={onClick}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  );
+}

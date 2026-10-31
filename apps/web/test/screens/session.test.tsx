@@ -1,11 +1,14 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { shuffledOrder } from 'app';
 import type { Bundle, Card } from 'core';
 import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx, type Dots } from '../../src/app/context';
 import { t } from '../../src/app/copy';
+import { Layout } from '../../src/app/Layout';
 import { Session } from '../../src/screens/Session';
 
 afterEach(cleanup);
@@ -190,5 +193,57 @@ describe('Session (FR-003, FR-004; 011 FR-011)', () => {
     await user.keyboard('3{Enter}');
     await act(async () => {});
     expect(ports.logged.map(([n]) => n)).toEqual(['verdict_ms']);
+  });
+});
+
+describe('Close (FR-041, change 9)', () => {
+  function Shell({ ports, router }: { ports: FakePorts; router: ReturnType<typeof createMemoryRouter> }) {
+    const [dots, setDots] = useState<Dots | null>(null);
+    const ctx = { ports, email: null, view: { updateRequired: false }, dots, setDots } as unknown as AppCtx;
+    return (
+      <AppContext.Provider value={ctx}>
+        <RouterProvider router={router} />
+      </AppContext.Provider>
+    );
+  }
+
+  it('closing mid-session keeps every answer, and coming back resumes at the first unanswered card', async () => {
+    const ports = makePorts();
+    const cardIds = [options.id, typed.id, reveal.id];
+    const router = createMemoryRouter(
+      [
+        {
+          element: <Layout />,
+          children: [
+            { path: '/', element: <Session bundle={bundle} session={{ localDay: DAY, cardIds }} onDone={() => {}} /> },
+            { path: '/profile', element: <p data-testid="profile" /> },
+          ],
+        },
+      ],
+      { initialEntries: ['/'] },
+    );
+    render(<Shell ports={ports} router={router} />);
+    const user = userEvent.setup();
+    await user.keyboard('3{Enter}');
+    expect(answers(ports)).toBe(1);
+
+    const close = screen.getByTestId('session-close');
+    expect(close.getAttribute('aria-label')).toBe(t('action.close'));
+    await user.click(close);
+    expect(screen.getByTestId('profile')).toBeTruthy();
+    expect(screen.queryByTestId('session-close')).toBeNull();
+    expect(answers(ports)).toBe(1);
+
+    await act(() => router.navigate('/'));
+    expect(screen.getByTestId('typed')).toBeTruthy();
+    expect(screen.getByTestId('progress').querySelector('[aria-valuenow]')!.getAttribute('aria-valuenow')).toBe('2');
+    expect(answers(ports)).toBe(1);
+  });
+
+  it('shows only while a session is on screen', () => {
+    const ports = makePorts();
+    const router = createMemoryRouter([{ element: <Layout />, children: [{ path: '/', element: <p /> }] }], { initialEntries: ['/'] });
+    render(<Shell ports={ports} router={router} />);
+    expect(screen.queryByTestId('session-close')).toBeNull();
   });
 });

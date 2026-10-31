@@ -23,3 +23,27 @@
   justify-content: center;
   min-width: 0;
 }
+
+.header-close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-touch-min);
+  height: var(--size-touch-min);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
+}
+
+.header-close:active {
+  background: var(--color-raised);
+}
+
+.header-close svg {
+  width: var(--space-5);
+  height: var(--space-5);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--size-edge-strong);
+  stroke-linecap: round;
+}
