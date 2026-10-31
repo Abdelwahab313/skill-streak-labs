@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { shuffledOrder } from 'app';
@@ -256,5 +256,24 @@ describe('Close (FR-041, change 9)', () => {
     const router = createMemoryRouter([{ element: <Layout />, children: [{ path: '/', element: <p /> }] }], { initialEntries: ['/'] });
     render(<Shell ports={ports} router={router} />);
     expect(screen.queryByTestId('session-close')).toBeNull();
+  });
+});
+
+describe('progress segments (FR-028, SC-006)', () => {
+  it('reach the header in the layout phase, before any passive effect, so the first paint has them', () => {
+    const ports = makePorts();
+    const log: string[] = [];
+    const ctx = { ports, setDots: (d: Dots | null) => d && log.push('dots') } as unknown as AppCtx;
+    function Passive() {
+      useEffect(() => void log.push('passive'), []);
+      return null;
+    }
+    render(
+      <AppContext.Provider value={ctx}>
+        <Passive />
+        <Session bundle={bundle} session={{ localDay: DAY, cardIds: [options.id] }} onDone={vi.fn()} />
+      </AppContext.Provider>,
+    );
+    expect(log[0]).toBe('dots');
   });
 });

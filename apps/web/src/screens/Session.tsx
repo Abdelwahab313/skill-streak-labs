@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useSessionFlow } from 'app';
 import { trackName, useT } from '../app/copy';
 import type { Bundle } from 'core';
@@ -57,10 +57,11 @@ export function Session({ bundle, session, onDone }: SessionProps) {
 
   const verdicts = flow?.state.verdicts;
   const index = flow?.state.index;
-  useEffect(() => {
+  // Layout phase: the header gets its segments in the same frame as the card, not one after.
+  useLayoutEffect(() => {
     setDots(verdicts && index !== undefined ? { verdicts, current: index } : null);
   }, [verdicts, index, setDots]);
-  useEffect(() => () => setDots(null), [setDots]);
+  useLayoutEffect(() => () => setDots(null), [setDots]);
 
   const cardId = flow?.card.id;
   const sendReport = useCallback(
