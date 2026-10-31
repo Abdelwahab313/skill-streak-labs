@@ -14,9 +14,15 @@ export interface KitEntry {
 
 /**
  * One scripted input, by CSS selector. A step waits until its target exists and is enabled.
- * `notice` raises the update notice the layout shows above a day screen.
+ * `notice` raises the update notice the layout shows above a day screen. `wait` only waits for its
+ * target (initial steps only; the reviewer does not replay it).
  */
-export type KitStep = { click: string } | { fill: [selector: string, text: string] } | { press: string } | { notice: true };
+export type KitStep =
+  | { click: string }
+  | { fill: [selector: string, text: string] }
+  | { press: string }
+  | { notice: true }
+  | { wait: string };
 
 /** A change inside one screen state the reviewer measures anchors and layout shift across (plan.md Reviewer step 4). */
 export interface KitTransition {
@@ -35,5 +41,7 @@ export type ScreenGroup = 'day' | 'form' | 'list' | null;
 export interface KitScreen {
   name: string;
   group: ScreenGroup;
+  /** Drawn by App.tsx before the router (no bundle, or storage cannot open), so without the shared header. */
+  outsideLayout?: boolean;
   states: ScreenState[];
 }

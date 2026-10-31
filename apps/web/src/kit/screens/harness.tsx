@@ -5,8 +5,10 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import { useAppView } from 'app';
 import type { Bundle } from 'core';
 import { makePorts, type FakePorts } from '../../../../../packages/app/test/fakes';
+import { App } from '../../app/App';
 import { AppContext, type AppCtx, type Dots } from '../../app/context';
 import { Layout, type RouteHandle } from '../../app/Layout';
+import type { BootResult, ContentState, GuardResult } from '../../boot/types';
 import type { KitStep } from '../types';
 
 export { makePorts, type FakePorts };
@@ -48,6 +50,7 @@ function apply(step: KitStep, onNotice: () => void): boolean {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: step.press, bubbles: true }));
     return true;
   }
+  if ('wait' in step) return document.querySelector(step.wait) !== null;
   onNotice();
   return true;
 }
@@ -82,10 +85,13 @@ export interface KitAppProps {
   path?: string;
   column?: RouteHandle['column'];
   email?: string | null;
+  content?: ContentState;
   steps?: KitStep[];
 }
 
-export function KitApp({ bundle, screen, ports: given, path = '/', column = 'card', email = null, steps = [] }: KitAppProps) {
+const READY: ContentState = { state: 'ready', pending: [] };
+
+export function KitApp({ bundle, screen, ports: given, path = '/', column = 'card', email = null, content = READY, steps = [] }: KitAppProps) {
   const [ports] = useState(() => given ?? makePorts());
   const [router] = useState(() =>
     createMemoryRouter([{ element: <Layout />, children: [{ path: '*', element: screen, handle: { column } satisfies RouteHandle }] }], {
@@ -107,19 +113,37 @@ export function KitApp({ bundle, screen, ports: given, path = '/', column = 'car
     () => ({
       ports,
       bundle,
-      content: { state: 'ready', pending: [] },
+      content,
       view: { ...view, updateRequired: notice },
       email,
       reloadContent: async () => {},
       dots,
       setDots,
     }),
-    [ports, bundle, view, notice, email, dots],
+    [ports, bundle, content, view, notice, email, dots],
   );
   return (
     <AppContext.Provider value={ctx}>
       <RouterProvider router={router} />
       <Drive steps={steps} onNotice={showNotice} />
     </AppContext.Provider>
+  );
+}
+
+const noop = () => {};
+
+/** A screen App.tsx draws before the router: the guard, or the content notice when no bundle is cached. */
+export function KitBoot({ guard, content, ports }: { guard?: GuardResult; content?: ContentState; ports?: FakePorts }) {
+  const [boot] = useState<BootResult>(() => {
+    if (guard) return { guard };
+    const state = content ?? READY;
+    return { ports: ports ?? makePorts(), bundle: null, content: state, version: '0.0.0', keepWhich: null, loadContent: async () => ({ bundle: null, content: state }) };
+  });
+  useState(() => setReady('false'));
+  return (
+    <>
+      <App boot={boot} />
+      <Drive steps={[]} onNotice={noop} />
+    </>
   );
 }

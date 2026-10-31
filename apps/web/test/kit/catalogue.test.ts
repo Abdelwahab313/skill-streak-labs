@@ -100,9 +100,6 @@ function statesMd(): Map<string, string[]> {
   return out;
 }
 
-// Screens whose catalogue T065 adds; the list shrinks to empty as they land.
-const PENDING_T065 = new Set(['Profile', 'Tracks', 'SignIn', 'KeepWhich', 'Account', 'WorkEmail', 'Content', 'Guard', 'UpdateNotice']);
-
 const ready = () => document.documentElement.dataset.kitReady;
 
 describe('/kit screen catalogue (T060)', () => {
@@ -115,9 +112,7 @@ describe('/kit screen catalogue (T060)', () => {
       expect(md.has(s.name), `${s.name} is not a states.md section`).toBe(true);
       expect(s.states.map((st) => st.label), s.name).toEqual(md.get(s.name));
     }
-    const uncatalogued = [...md.keys()].filter((name) => !names.includes(name) && !PENDING_T065.has(name));
-    expect(uncatalogued).toEqual([]);
-    for (const name of PENDING_T065) expect(names, `${name} is catalogued: drop it from PENDING_T065`).not.toContain(name);
+    expect([...md.keys()].filter((name) => !names.includes(name))).toEqual([]);
   });
 
   it('lists every state with its URL in /kit/screen/index.json', () => {
@@ -134,7 +129,7 @@ describe('/kit screen catalogue (T060)', () => {
       it(`${s.name} / ${st.label}: renders, reaches its state, and every transition's targets exist`, async () => {
         render(st.render());
         await waitFor(() => expect(ready()).toBe('true'));
-        expect(document.querySelector('[data-anchor="header"]'), 'header anchor').not.toBeNull();
+        if (!s.outsideLayout) expect(document.querySelector('[data-anchor="header"]'), 'header anchor').not.toBeNull();
         expect(document.querySelector('[data-layout="column"]'), 'content column').not.toBeNull();
         const user = userEvent.setup();
         for (const tr of st.transitions ?? []) {
