@@ -1,0 +1,105 @@
+/* Sign in, Keep which and Account (014 FR-050, FR-051; board 4-signin-keep-account-workemail). */
+
+.screen-top {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: calc(-1 * var(--space-4));
+}
+
+.screen-top[data-start] {
+  justify-content: flex-start;
+}
+
+.screen-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-touch-min);
+  min-height: var(--size-touch-min);
+  margin-inline-start: calc(-1 * var(--space-3));
+  color: var(--color-ink);
+}
+
+.screen-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.keep-sides {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.keep-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-align: left;
+  transition: border-color var(--motion-select) var(--motion-select-ease);
+}
+
+.keep-side[aria-checked='true'] {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+
+.keep-side:disabled:not([aria-checked='true']) {
+  border-style: dashed;
+  background: transparent;
+  color: var(--color-ink-2);
+}
+
+.keep-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.keep-radio {
+  flex: none;
+  width: var(--space-5);
+  height: var(--space-5);
+  border: 1px solid var(--color-control-edge);
+  border-radius: var(--radius-pill);
+}
+
+.keep-side[aria-checked='true'] .keep-radio {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 var(--space-1) var(--color-surface), inset 0 0 0 var(--space-5) var(--color-ink);
+}
+
+.keep-foot,
+.account-signout,
+.sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.account-delete .btn {
+  color: var(--color-pen);
+}
+
+@media (min-width: 900px) {
+  .keep-sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .keep-foot {
+    align-items: flex-end;
+  }
+
+  .keep-foot > .btn {
+    width: auto;
+    min-width: calc(var(--column-form) / 3);
+  }
+}

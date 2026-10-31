@@ -35,12 +35,46 @@ function mount(path: string, setup: (p: FakePorts) => void = () => {}) {
   return { ports, where, reloadContent, user: userEvent.setup() };
 }
 
-describe('SignIn (US3 AS1–AS3; FR-015)', () => {
-  it('lists the port methods in order; not now returns to from', async () => {
-    const { user, where } = mount('/sign-in?from=/profile');
-    expect(screen.getAllByRole('button').map((b) => b.getAttribute('data-testid'))).toEqual(['signin-google', 'signin-send', 'signin-not-now']);
+describe('SignIn (US3 AS1–AS3; 014 FR-050)', () => {
+  it('offers the email code only, even when the port also offers Google; not now returns to from', async () => {
+    const { user, where, ports } = mount('/sign-in?from=/profile');
+    expect(ports.auth.methods).toContain('google');
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('data-testid'))).toEqual(['signin-not-now', 'signin-send']);
+    expect(document.body.textContent).not.toContain(t('signin.google'));
+    expect(document.body.textContent).not.toContain(t('signin.apple'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(t('signin.title'));
+    expect(screen.getByLabelText(t('signin.emailLabel'))).toBe(screen.getByTestId('signin-email'));
     await user.click(screen.getByTestId('signin-not-now'));
     expect(where()).toBe('/profile');
+  });
+
+  it('the code button stays disabled until there is an address', async () => {
+    const { user } = mount('/sign-in');
+    expect((screen.getByTestId('signin-send') as HTMLButtonElement).disabled).toBe(true);
+    await user.type(screen.getByTestId('signin-email'), 'a');
+    expect((screen.getByTestId('signin-send') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('code sent: names the address, resends, and goes back for another address', async () => {
+    const { user, ports } = mount('/sign-in');
+    await user.type(screen.getByTestId('signin-email'), 'ada@example.com{Enter}');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(t('signin.codeTitle'));
+    expect(document.body.textContent).toContain(t('signin.codeSent', { email: 'ada@example.com' }));
+    await user.click(screen.getByTestId('signin-resend'));
+    expect(ports.auth.calls.filter((c) => c === 'sendEmailCode ada@example.com')).toHaveLength(2);
+    await user.click(screen.getByTestId('signin-change-email'));
+    expect((screen.getByTestId('signin-email') as HTMLInputElement).value).toBe('ada@example.com');
+  });
+
+  it('an address the server refuses shows errSend under the field', async () => {
+    const { user } = mount('/sign-in', (p) => {
+      p.auth.fail.sendEmailCode = () => {
+        throw new Error('bad');
+      };
+    });
+    await user.type(screen.getByTestId('signin-email'), 'ada@example.com{Enter}');
+    expect(screen.getByTestId('signin-error').textContent).toBe(t('signin.errSend'));
+    expect(screen.getByTestId('signin-email').getAttribute('aria-invalid')).toBe('true');
   });
 
   it('email: send the code, verify, link the install, then go to from', async () => {
@@ -62,12 +96,25 @@ describe('SignIn (US3 AS1–AS3; FR-015)', () => {
     await user.type(screen.getByTestId('signin-email'), 'ada@example.com{Enter}');
     await user.type(screen.getByTestId('signin-code'), '000000{Enter}');
     expect(screen.getByTestId('signin-error').textContent).toBe(t('signin.errCode'));
+    expect(screen.getByTestId('signin-code').getAttribute('aria-invalid')).toBe('true');
   });
 
-  it('google calls the port', async () => {
-    const { user, ports } = mount('/sign-in');
-    await user.click(screen.getByTestId('signin-google'));
-    expect(ports.auth.calls).toContain('signInWithGoogle');
+  it('while the code is checked the button is busy and a second press does nothing', async () => {
+    let release = () => {};
+    const { user, ports } = mount('/sign-in', (p) => {
+      const verify = p.auth.verifyEmailCode.bind(p.auth);
+      p.auth.verifyEmailCode = async (email: string, code: string) => {
+        await new Promise<void>((r) => (release = r));
+        return verify(email, code);
+      };
+      ports0(p);
+    });
+    await user.type(screen.getByTestId('signin-email'), 'ada@example.com{Enter}');
+    await user.type(screen.getByTestId('signin-code'), '123456{Enter}');
+    expect(screen.getByTestId('signin-verify').getAttribute('aria-busy')).toBe('true');
+    expect((screen.getByTestId('signin-verify') as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => release());
+    expect(ports.auth.calls.filter((c) => c.startsWith('verifyEmailCode'))).toHaveLength(1);
   });
 });
 
@@ -93,12 +140,12 @@ describe('after the code (US3 AS1–AS3)', () => {
     expect(JSON.parse(ports.storage.getKv('keep_which_pending')!)).toMatchObject({ learner_id: 'L9' });
   });
 
-  it('first sign-in with local data goes to the work-email step', async () => {
-    const { where, user } = mount('/sign-in?from=/', (p) => {
+  it('first sign-in with local data returns to from; the work-email step waits for Done (014 FR-052)', async () => {
+    const { where, user } = mount('/sign-in?from=/profile', (p) => {
       p.storage.completeOnboarding([{ track: 'go', goal: 'learn' }]);
     });
     await signIn(user);
-    expect(where()).toBe('/work-email');
+    expect(where()).toBe('/profile');
   });
 
   it('restore: pulls the account, reloads content before today is built, then opens the route', async () => {
