@@ -34,8 +34,6 @@ export const screen: KitScreen = {
     state('signed in'),
     state('work email set', [], (p) => p.storage.setKv('work_domain', 'acme.dev')),
     state('sign out while offline', [click('sign-out')], (p) => (p.storage.unsynced = 3)),
-    // The web says "offline" only in the sign-out sheet (Account.tsx), here with one change waiting.
-    state('offline', [click('sign-out')], (p) => (p.storage.unsynced = 1)),
     state('delete · confirm', askDelete),
     state('deleting', deleteNow, (p) => (p.network.deleteAccount = never)),
     state('error · sign-out', [click('sign-out')], (p) => (p.auth.fail.signOut = fails)),

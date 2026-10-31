@@ -582,7 +582,7 @@ inside the reviewer session.
     - primary (ink fill), with rest, pressed, busy and disabled
     - secondary (outline, for example "I didn't")
     - destructive (pen fill)
-    - quiet (text only)
+    - quiet (text only), and quiet in pen (Delete account)
 
     The sheet's highlighter-filled button is not built (Boards versus tokens,
     item 6).
@@ -614,6 +614,9 @@ inside the reviewer session.
   - Header with avatar (signed in, signed out)
   - Progress segments (n of 12)
   - Track row with goal choice (Learn, Refresh, Polish), and the cap message
+  - The parts the form and status screens use: back button; choice card
+    (KeepWhich sides: rest, checked); status icon (alert, offline, tabs);
+    divided section (a rule, or a rule on the phone only)
 
   The sheet's on/off toggle is excluded (reminder only, ADR-0021).
 - **FR-021**: `/kit` MUST render each component's states in a Dark and a

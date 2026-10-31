@@ -117,8 +117,7 @@ Today not done yet, Coming up, Before you started (`streak.cell.*`).
 | --- | --- | --- | --- |
 | signed in | `account.title`, `account.signedInAs`, the work row (`account.workNone`), sign out, delete | add a work email, sign out, delete | board § Signed in · no work email |
 | work email set | the work row with the domain | change it | board § Signed in · work email set |
-| sign out while offline | `account.unsyncedWeb` with the count | sign out anyway, stay signed in | board § Sign out while offline |
-| offline | `account.offline` | — | board § You're offline |
+| sign out while offline | a sheet titled `account.offline` with `account.unsyncedWeb` and the count | sign out anyway, stay signed in | board § Sign out while offline |
 | delete · confirm | `account.deleteTitle`, `account.deleteWarnWeb` | delete everything, keep the account | board § Delete account · confirm |
 | deleting | `account.deleting`, the spinner | — | board § Delete your account? |
 | error · sign-out | `account.errSignOut` | retry | board § Error · sign-out didn't finish |

@@ -18,8 +18,12 @@ const FR_020: Record<string, string[]> = {
   'Brand mark': ['wordmark', 'glyph only'],
   Button: [
     'primary · rest', 'primary · pressed', 'primary · busy', 'primary · disabled',
-    'secondary · rest', 'destructive · rest', 'quiet · rest',
+    'secondary · rest', 'destructive · rest', 'quiet · rest', 'quiet · pen',
   ],
+  BackButton: ['rest'],
+  ChoiceCard: ['rest', 'checked'],
+  StatusIcon: ['alert', 'offline', 'tabs'],
+  Divided: ['rule', 'rule · phone only'],
   Option: [
     'default · letter badge', 'selected before Check', 'the answer', 'picked, not right',
     'your pick and the answer', 'disabled after Check',
