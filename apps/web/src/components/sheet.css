@@ -64,6 +64,48 @@
   border-radius: var(--radius-panel);
 }
 
+/* sheet-out: the inert copy left by Sheet sinks (phone) or shrinks and fades (web); nothing inside it
+   replays its own motion, and the page under it already answers. */
+.sheet-root[data-leaving] {
+  pointer-events: none;
+}
+
+.sheet-root[data-leaving] .sheet-scrim {
+  animation: sheet-unfade var(--motion-sheet-out) var(--motion-sheet-out-ease) var(--motion-sheet-out-delay) forwards;
+}
+
+.sheet-root[data-leaving] .sheet {
+  animation: sheet-sink var(--motion-sheet-out) var(--motion-sheet-out-ease) var(--motion-sheet-out-delay) forwards;
+}
+
+.sheet-root[data-leaving] .sheet *,
+.sheet-root[data-leaving] .sheet *::before,
+.sheet-root[data-leaving] .sheet *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (min-width: 900px) {
+  .sheet-root[data-leaving] .sheet {
+    animation-name: sheet-shrink;
+  }
+}
+
+@keyframes sheet-sink {
+  to { transform: translateY(100%); }
+}
+
+@keyframes sheet-shrink {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes sheet-unfade {
+  to { opacity: 0; }
+}
+
 @keyframes sheet-rise {
   from { transform: translateY(100%); }
   to { transform: none; }
@@ -92,3 +134,11 @@
 
 [data-reduced-motion] .sheet,
 [data-reduced-motion] .sheet-scrim { animation: sheet-fade var(--motion-select) var(--ease-linear) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-root[data-leaving] .sheet,
+  .sheet-root[data-leaving] .sheet-scrim { animation-name: sheet-unfade; }
+}
+
+[data-reduced-motion] .sheet-root[data-leaving] .sheet,
+[data-reduced-motion] .sheet-root[data-leaving] .sheet-scrim { animation-name: sheet-unfade; }

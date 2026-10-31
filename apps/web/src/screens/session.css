@@ -1,0 +1,54 @@
+/* advance-out and advance-in (014 FR-037, motion.md). The next card's blocks slide in while a still,
+   inert copy of the answered one slides out over them; the action bar is never transformed, so Next
+   stays where it is and tappable throughout. */
+.session[data-enter] > :not(.action-bar) {
+  animation: advance-in var(--motion-advance-in) var(--motion-advance-in-ease) var(--motion-advance-in-delay) backwards;
+}
+
+.session[data-leaving] {
+  position: fixed;
+  top: var(--leave-top);
+  left: var(--leave-left);
+  width: var(--leave-width);
+  margin: 0;
+  pointer-events: none;
+  animation: advance-out var(--motion-advance-out) var(--motion-advance-out-ease) var(--motion-advance-out-delay) forwards;
+}
+
+/* The copy is a picture of the answered card: nothing inside it replays its own motion. */
+.session[data-leaving] *,
+.session[data-leaving] *::before,
+.session[data-leaving] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@keyframes advance-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-6));
+  }
+}
+
+@keyframes advance-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--space-6)));
+  }
+}
+
+@keyframes advance-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes advance-fade-out {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session[data-enter] > :not(.action-bar) { animation-name: advance-fade-in; }
+  .session[data-leaving] { animation-name: advance-fade-out; }
+}
+
+[data-reduced-motion] .session[data-enter] > :not(.action-bar) { animation-name: advance-fade-in; }
+[data-reduced-motion] .session[data-leaving] { animation-name: advance-fade-out; }

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useT } from '../app/copy';
 import type { Card } from 'core';
 import { Blocks } from './Blocks';
@@ -40,6 +41,13 @@ export function OrderSlots({ card, order, placed, checked, onPlace, onUnplace, o
   const steps = card.steps ?? [];
   const correct = correctOrder(card);
   const left = steps.length - placed.length;
+  // unplace (FR-037): a step that left its slot since the last render plays its way back into the pool.
+  const [seen, setSeen] = useState(placed);
+  const [returned, setReturned] = useState<number[]>([]);
+  if (seen !== placed) {
+    setSeen(placed);
+    setReturned(seen.filter((i) => !placed.includes(i)));
+  }
 
   const stateOf = (rank: number): SlotState => {
     const index = placed[rank];
@@ -96,6 +104,7 @@ export function OrderSlots({ card, order, placed, checked, onPlace, onUnplace, o
                   type="button"
                   data-testid={`step-${letter(i)}`}
                   data-used={used || undefined}
+                  data-returned={returned.includes(i) || undefined}
                   className="pool-chip"
                   disabled={used}
                   onClick={() => onPlace(i)}

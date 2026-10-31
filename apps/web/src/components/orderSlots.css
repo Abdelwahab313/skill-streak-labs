@@ -29,6 +29,11 @@
   animation: slot-place var(--motion-place) var(--motion-place-ease);
 }
 
+/* unplace: Undo or a tapped slot sends the step back; it settles into its pool chip. */
+.pool-chip[data-returned] > :not(.pool-key) {
+  animation: slot-place var(--motion-unplace) var(--motion-unplace-ease) var(--motion-unplace-delay);
+}
+
 @keyframes slot-place {
   from {
     opacity: 0;
@@ -167,7 +172,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .slot[data-state='filled'] .slot-step {
+  .slot[data-state='filled'] .slot-step,
+  .pool-chip[data-returned] > :not(.pool-key) {
     animation: none;
   }
 

@@ -277,3 +277,50 @@ describe('progress segments (FR-028, SC-006)', () => {
     expect(log[0]).toBe('dots');
   });
 });
+
+/** A stand-in for the Web Animations API jsdom lacks: every element reports one running animation. */
+function stubAnimations() {
+  let finish!: () => void;
+  const finished = new Promise<void>((resolve) => (finish = resolve));
+  const proto = Element.prototype as unknown as { getAnimations?: () => unknown[] };
+  proto.getAnimations = () => [{ finished }];
+  return { finish: async () => act(async () => finish()), restore: () => delete proto.getAnimations };
+}
+
+describe('advance motion (FR-037)', () => {
+  it('Next is never blocked: two quick advances land on the third card, answerable at once', async () => {
+    const { user } = mount([options.id, reveal.id, typed.id]);
+    expect(screen.getByTestId('card').closest('main')?.hasAttribute('data-enter')).toBe(false);
+    await user.click(screen.getByTestId('option-C'));
+    await user.click(screen.getByTestId('check'));
+    await user.click(screen.getByTestId('next'));
+    await user.click(screen.getByTestId('reveal'));
+    await user.click(screen.getByTestId('pass'));
+    await user.click(screen.getByTestId('next'));
+    const field = screen.getByTestId('typed') as HTMLInputElement;
+    expect(field.disabled).toBe(false);
+    expect(field.closest('main')?.hasAttribute('data-enter')).toBe(true);
+    expect(document.querySelector('[inert]')).toBeNull();
+  });
+
+  it('the answered card leaves as an inert copy with no test ids, anchors or roles, gone when its motion ends', async () => {
+    const anim = stubAnimations();
+    try {
+      const { user } = mount([options.id, typed.id]);
+      await user.click(screen.getByTestId('option-C'));
+      await user.click(screen.getByTestId('check'));
+      await user.keyboard('{Enter}');
+      const copy = document.querySelector<HTMLElement>('.session[data-leaving]');
+      expect(copy).not.toBeNull();
+      expect(copy!.getAttribute('aria-hidden')).toBe('true');
+      expect(copy!.inert).toBe(true);
+      expect(copy!.querySelector('[data-testid], [data-anchor], [role], [id], .action-bar')).toBeNull();
+      expect(screen.getAllByTestId('card')).toHaveLength(1);
+      expect((screen.getByTestId('typed') as HTMLInputElement).disabled).toBe(false);
+      await anim.finish();
+      expect(document.querySelector('.session[data-leaving]')).toBeNull();
+    } finally {
+      anim.restore();
+    }
+  });
+});

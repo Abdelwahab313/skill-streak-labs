@@ -128,3 +128,16 @@ describe('OrderSlots keyboard (012 FR-008 map, kept)', () => {
     expect(slots()[0]!.dataset.testid).toBe(`placed-${letter(display[0]!)}`);
   });
 });
+
+describe('OrderSlots unplace motion (FR-037)', () => {
+  it('a step sent back to the pool is marked returned for that render only', () => {
+    const props = { card: order, order: display, checked: false, onPlace: noop, onUnplace: noop, onUndo: noop };
+    const view = render(<OrderSlots {...props} placed={[1, 3]} />);
+    expect(document.querySelector('[data-returned]')).toBeNull();
+    view.rerender(<OrderSlots {...props} placed={[1]} />);
+    expect(screen.getByTestId('step-D').hasAttribute('data-returned')).toBe(true);
+    expect(screen.getByTestId('step-B').hasAttribute('data-returned')).toBe(false);
+    view.rerender(<OrderSlots {...props} placed={[1, 2]} />);
+    expect(document.querySelector('[data-returned]')).toBeNull();
+  });
+});
