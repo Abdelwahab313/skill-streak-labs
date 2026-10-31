@@ -1,10 +1,15 @@
 // 014 FR-020, FR-021: the /kit registry collects one entry file per component, each with at least one
-// state, and every state renders without throwing in both appearances.
-import { cleanup, render } from '@testing-library/react';
+// state, and every state renders without throwing in both appearances. T060: every screen state in
+// docs/design/states.md has a catalogue entry that renders, reaches its scripted state, and declares
+// transitions whose targets exist.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { cleanup, render, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
-import { KIT_MARKER, kitEntries } from '../../src/kit/route';
+import { KIT_MARKER, kitEntries, kitScreens, screenIndex } from '../../src/kit/route';
 
 afterEach(cleanup);
 
@@ -80,4 +85,70 @@ describe('/kit registry', () => {
   it('carries the marker the production build check looks for', () => {
     expect(KIT_MARKER).toBe('ss-kit-7f3a');
   });
+});
+
+/** `docs/design/states.md`: each `## Screen` and the first cell of its table rows. */
+function statesMd(): Map<string, string[]> {
+  const md = readFileSync(join(import.meta.dirname, '../../../../docs/design/states.md'), 'utf8');
+  const out = new Map<string, string[]>();
+  let current: string[] | null = null;
+  for (const line of md.split('\n')) {
+    const h = /^## (\S.*)$/.exec(line);
+    if (h) out.set(h[1]!.trim(), (current = []));
+    else if (current && line.startsWith('| ') && !line.startsWith('| State') && !line.startsWith('| ---')) current.push(line.split('|')[1]!.trim());
+  }
+  return out;
+}
+
+// Screens whose catalogue T065 adds; the list shrinks to empty as they land.
+const PENDING_T065 = new Set(['Profile', 'Tracks', 'SignIn', 'KeepWhich', 'Account', 'WorkEmail', 'Content', 'Guard', 'UpdateNotice']);
+
+const ready = () => document.documentElement.dataset.kitReady;
+
+describe('/kit screen catalogue (T060)', () => {
+  const md = statesMd();
+
+  it('names every states.md screen and state, and nothing else', () => {
+    const names = kitScreens.map((s) => s.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const s of kitScreens) {
+      expect(md.has(s.name), `${s.name} is not a states.md section`).toBe(true);
+      expect(s.states.map((st) => st.label), s.name).toEqual(md.get(s.name));
+    }
+    const uncatalogued = [...md.keys()].filter((name) => !names.includes(name) && !PENDING_T065.has(name));
+    expect(uncatalogued).toEqual([]);
+    for (const name of PENDING_T065) expect(names, `${name} is catalogued: drop it from PENDING_T065`).not.toContain(name);
+  });
+
+  it('lists every state with its URL in /kit/screen/index.json', () => {
+    const index = screenIndex();
+    const total = kitScreens.reduce((n, s) => n + s.states.length, 0);
+    const paths = index.screens.flatMap((s) => s.states.map((st) => st.path));
+    expect(paths).toHaveLength(total);
+    expect(new Set(paths).size).toBe(total);
+    for (const p of paths) expect(p).toMatch(/^\/kit\/screen\/[^/]+\/[^/]+$/);
+  });
+
+  for (const s of kitScreens) {
+    for (const st of s.states) {
+      it(`${s.name} / ${st.label}: renders, reaches its state, and every transition's targets exist`, async () => {
+        render(st.render());
+        await waitFor(() => expect(ready()).toBe('true'));
+        expect(document.querySelector('[data-anchor="header"]'), 'header anchor').not.toBeNull();
+        expect(document.querySelector('[data-layout="column"]'), 'content column').not.toBeNull();
+        const user = userEvent.setup();
+        for (const tr of st.transitions ?? []) {
+          for (const step of tr.steps) {
+            if (!('click' in step)) continue;
+            const el = await waitFor(() => {
+              const found = document.querySelector<HTMLElement>(step.click);
+              expect(found, `${tr.name}: ${step.click}`).not.toBeNull();
+              return found!;
+            });
+            await user.click(el);
+          }
+        }
+      });
+    }
+  }
 });

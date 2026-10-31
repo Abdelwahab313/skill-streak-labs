@@ -1,0 +1,909 @@
+{
+ "version": "2026-09-29.41beb2e",
+ "tracks": [
+  "agentic-engineering",
+  "aws-cloud",
+  "linux"
+ ],
+ "cards": [
+  {
+   "id": "agentic-engineering-L1-01-prompt-structure-basics-q01",
+   "track": "agentic-engineering",
+   "level": "L1",
+   "lesson": 1,
+   "q": 1,
+   "format": "mcq",
+   "input": "options",
+   "stem": [
+    {
+     "p": [
+      {
+       "t": "Anthropic's prompting guide gives a \"golden rule\" test to run on a prompt before you ship it. What is the test?"
+      }
+     ]
+    }
+   ],
+   "options": [
+    [
+     {
+      "p": [
+       {
+        "t": "Run the prompt several times at temperature 0 and confirm that the output is identical on every run"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "Show it to a colleague with minimal context on the task; if they would be confused, the model will be too"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "Count its tokens and trim it until it fits comfortably under a tenth of the model's context window"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "Rewrite each instruction in capital letters so the model cannot mistake any of them for optional guidance"
+       }
+      ]
+     }
+    ]
+   ],
+   "answer": {
+    "key": "B"
+   },
+   "why": [
+    {
+     "p": [
+      {
+       "t": "The model starts every request with no knowledge of your project, so a prompt that relies on unstated context fails the same way a terse ticket fails a new hire. Reading it through the eyes of an uninformed colleague surfaces the missing context, format, and constraints before the model trips on them."
+      }
+     ]
+    }
+   ],
+   "whyNot": [
+    {
+     "ul": [
+      [
+       {
+        "t": "A) Determinism tests repeatability, not clarity; an ambiguous prompt can be ambiguous identically every time."
+       }
+      ],
+      [
+       {
+        "t": "C) The \"shorter is always better\" belief: a clear prompt is often longer, because it spells out what a short one leaves implicit."
+       }
+      ],
+      [
+       {
+        "t": "D) Shouting instructions is a known anti-pattern; the same guide warns that aggressive \"CRITICAL / MUST\" language makes recent models overtrigger."
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "agentic-engineering-L1-01-prompt-structure-basics-q03",
+   "track": "agentic-engineering",
+   "level": "L1",
+   "lesson": 1,
+   "q": 3,
+   "format": "cloze-config",
+   "input": "typed",
+   "stem": [
+    {
+     "p": [
+      {
+       "t": "Complete the Messages API call so the role sentence is sent as the system prompt rather than as a user turn."
+      }
+     ]
+    }
+   ],
+   "code": [
+    {
+     "code": "message = client.messages.create(\n    model=MODEL,\n    max_tokens=1024,\n    ____=\"You are a helpful coding assistant specializing in Python.\",\n    messages=[\n        {\"role\": \"user\", \"content\": \"How do I sort a list of dictionaries by key?\"}\n    ],\n)",
+     "lang": "python"
+    }
+   ],
+   "answer": {
+    "accepted": [
+     "system"
+    ],
+    "reveal": [
+     {
+      "p": [
+       {
+        "c": "system"
+       }
+      ]
+     }
+    ]
+   },
+   "why": [
+    {
+     "p": [
+      {
+       "t": "In the Messages API the system prompt is the top-level "
+      },
+      {
+       "c": "system"
+      },
+      {
+       "t": " parameter, not a message with a "
+      },
+      {
+       "c": "system"
+      },
+      {
+       "t": " role inside "
+      },
+      {
+       "c": "messages"
+      },
+      {
+       "t": ". Setting a role there frames every turn of the conversation; the guide notes that even a single role sentence measurably focuses behavior and tone."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "agentic-engineering-L1-01-prompt-structure-basics-q05",
+   "track": "agentic-engineering",
+   "level": "L1",
+   "lesson": 1,
+   "q": 5,
+   "format": "what-breaks",
+   "input": "options",
+   "stem": [
+    {
+     "p": [
+      {
+       "t": "A support-reply prompt includes three examples. What is the most likely side effect?"
+      }
+     ]
+    }
+   ],
+   "code": [
+    {
+     "p": [
+      {
+       "t": "All three example replies happen to be two sentences long, open with \"Thanks for reaching out\", and cover password resets. Real tickets range from billing disputes to multi-step outages."
+      }
+     ]
+    }
+   ],
+   "options": [
+    [
+     {
+      "p": [
+       {
+        "t": "The model refuses tickets outside password resets, because examples define the allowed scope"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "The model averages the examples into a single canned reply and returns it verbatim for every ticket"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "The model ignores the examples, since three is below the minimum count needed to have any effect"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "The model copies the unintended patterns: short, formulaic openings even where a ticket needs detail"
+       }
+      ]
+     }
+    ]
+   ],
+   "answer": {
+    "key": "D"
+   },
+   "why": [
+    {
+     "p": [
+      {
+       "t": "Examples are one of the most reliable ways to steer format and tone, which is exactly why accidental regularities leak into output. The guide asks for relevant, diverse examples that cover edge cases and vary enough that the model does not pick up unintended patterns (3–5 is the recommended range)."
+      }
+     ]
+    }
+   ],
+   "whyNot": [
+    {
+     "ul": [
+      [
+       {
+        "t": "A) Examples steer style and format; they are not a scope allowlist."
+       }
+      ],
+      [
+       {
+        "t": "B) Overfitting to examples shows up as imitation of their traits, not a single verbatim reply."
+       }
+      ],
+      [
+       {
+        "t": "C) Three is inside the recommended 3–5 range; the problem is sameness, not count."
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "agentic-engineering-L1-01-prompt-structure-basics-q06",
+   "track": "agentic-engineering",
+   "level": "L1",
+   "lesson": 1,
+   "q": 6,
+   "format": "debug-snippet",
+   "input": "options",
+   "stem": [
+    {
+     "p": [
+      {
+       "t": "This prompt answers questions about a 40,000-token contract, and answer quality is poor on multi-clause questions. What change does the guide recommend first?"
+      }
+     ]
+    }
+   ],
+   "code": [
+    {
+     "code": "prompt = f\"\"\"Answer the question using the contract below.\nQuestion: {question}\nCite the clause numbers you rely on.\n\n<contract>\n{contract_text}\n</contract>\"\"\"",
+     "lang": "python"
+    }
+   ],
+   "options": [
+    [
+     {
+      "p": [
+       {
+        "t": "Split the contract into 40 requests of 1,000 tokens each and concatenate the 40 answers at the end"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "Move the question and instructions to the end, after the contract, so longform data sits at the top"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "Repeat the question every 5,000 tokens inside the contract so it is never far from any clause"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "Remove the XML tags, because tags around long documents cost tokens that could hold more contract"
+       }
+      ]
+     }
+    ]
+   ],
+   "answer": {
+    "key": "B"
+   },
+   "why": [
+    {
+     "p": [
+      {
+       "t": "For inputs of roughly 20k+ tokens the guide says to place long documents near the top and put the query, instructions, and examples after them; the guide notes that queries at the end can improve response quality by up to 30 percent in tests, especially with complex, multidocument inputs."
+      }
+     ]
+    }
+   ],
+   "whyNot": [
+    {
+     "ul": [
+      [
+       {
+        "t": "A) Independent chunks lose cross-clause context, so multi-clause questions get worse, and merging 40 partial answers is its own problem."
+       }
+      ],
+      [
+       {
+        "t": "C) Interleaving the question into the data corrupts the document the model must quote from."
+       }
+      ],
+      [
+       {
+        "t": "D) Tags help the model separate document from instructions; their token cost is negligible."
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "agentic-engineering-L1-01-prompt-structure-basics-q10",
+   "track": "agentic-engineering",
+   "level": "L1",
+   "lesson": 1,
+   "q": 10,
+   "format": "order-steps",
+   "input": "order",
+   "stem": [
+    {
+     "p": [
+      {
+       "t": "Put these steps for starting a new prompt-engineering task in the order the prompt-engineering overview prescribes."
+      }
+     ]
+    }
+   ],
+   "answer": {
+    "key": "B, D, A, C"
+   },
+   "steps": [
+    [
+     {
+      "p": [
+       {
+        "t": "Write a first draft prompt"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "Define the success criteria for the use case"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "Iterate on the prompt, measuring each change against the tests"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "Build a way to test outputs empirically against those criteria"
+       }
+      ]
+     }
+    ]
+   ],
+   "why": [
+    {
+     "p": [
+      {
+       "t": "The overview assumes three things before any prompt engineering: clear success criteria, a way to test against them empirically, and a first draft. Without the first two, \"improving\" a prompt is guesswork, because there is nothing to measure a change against."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "agentic-engineering-L1-02-context-window-budget-q02",
+   "track": "agentic-engineering",
+   "level": "L1",
+   "lesson": 2,
+   "q": 2,
+   "format": "predict-output",
+   "input": "reveal",
+   "stem": [
+    {
+     "p": [
+      {
+       "t": "Each request resends the whole conversation so far. Each of four turns adds 1,000 tokens of history. What does the script print: the total input tokens sent across the four requests?"
+      }
+     ]
+    }
+   ],
+   "code": [
+    {
+     "code": "history_tokens = 0\nsent = []\nfor turn_tokens in [1000, 1000, 1000, 1000]:\n    history_tokens += turn_tokens\n    sent.append(history_tokens)\nprint(sum(sent))",
+     "lang": "python"
+    }
+   ],
+   "answer": {
+    "reveal": [
+     {
+      "p": [
+       {
+        "c": "10000"
+       }
+      ]
+     }
+    ]
+   },
+   "why": [
+    {
+     "p": [
+      {
+       "t": "Every input phase contains all previous history plus the new message, so the requests carry 1,000, 2,000, 3,000 and 4,000 tokens: 10,000 in total, not 4,000. Cumulative input grows quadratically with turn count, which is why long agent sessions get expensive and slow well before the window is full."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "agentic-engineering-L1-03-tool-calling-basics-q03",
+   "track": "agentic-engineering",
+   "level": "L1",
+   "lesson": 3,
+   "q": 3,
+   "format": "fill-blank",
+   "input": "typed",
+   "stem": [
+    {
+     "p": [
+      {
+       "t": "Fill the blank with the "
+      },
+      {
+       "c": "stop_reason"
+      },
+      {
+       "t": " value that means \"the model wants you to run one or more client tools\"."
+      }
+     ]
+    }
+   ],
+   "code": [
+    {
+     "code": "if response.stop_reason == \"____\":\n    results = [run_tool(b) for b in response.content if b.type == \"tool_use\"]",
+     "lang": "python"
+    }
+   ],
+   "answer": {
+    "accepted": [
+     "tool_use"
+    ],
+    "reveal": [
+     {
+      "p": [
+       {
+        "c": "tool_use"
+       }
+      ]
+     }
+    ]
+   },
+   "why": [
+    {
+     "p": [
+      {
+       "t": "When the model calls client tools, the response has "
+      },
+      {
+       "c": "stop_reason: \"tool_use\""
+      },
+      {
+       "t": " and one or more "
+      },
+      {
+       "c": "tool_use"
+      },
+      {
+       "t": " content blocks. Other values ("
+      },
+      {
+       "c": "end_turn"
+      },
+      {
+       "t": ", "
+      },
+      {
+       "c": "max_tokens"
+      },
+      {
+       "t": ", "
+      },
+      {
+       "c": "stop_sequence"
+      },
+      {
+       "t": ", "
+      },
+      {
+       "c": "refusal"
+      },
+      {
+       "t": ", …) mean there is nothing for your code to execute this turn."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "agentic-engineering-L2-01-tool-schema-design-q02",
+   "track": "agentic-engineering",
+   "level": "L2",
+   "lesson": 1,
+   "q": 2,
+   "format": "predict-output",
+   "input": "options",
+   "stem": [
+    {
+     "p": [
+      {
+       "t": "The model sent "
+      },
+      {
+       "c": "units"
+      },
+      {
+       "t": " instead of "
+      },
+      {
+       "c": "unit"
+      },
+      {
+       "t": ". What does the validator report? ("
+      },
+      {
+       "c": "jsonschema"
+      },
+      {
+       "t": " 4.26, Python 3.12)"
+      }
+     ]
+    }
+   ],
+   "code": [
+    {
+     "code": "from jsonschema import Draft202012Validator\nschema = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"location\": {\"type\": \"string\"},\n        \"unit\": {\"type\": \"string\", \"enum\": [\"celsius\", \"fahrenheit\"]},\n    },\n    \"required\": [\"location\"],\n    \"additionalProperties\": False,\n}\nfor err in Draft202012Validator(schema).iter_errors({\"location\": \"Oslo\", \"units\": \"celsius\"}):\n    print(err.message)",
+     "lang": "python"
+    }
+   ],
+   "options": [
+    [
+     {
+      "p": [
+       {
+        "t": "No output: unknown keys are ignored, so the instance is valid as sent"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "c": "Additional properties are not allowed ('units' was unexpected)"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "c": "'unit' is a required property"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "c": "'units' is not one of ['celsius', 'fahrenheit']"
+       }
+      ]
+     }
+    ]
+   ],
+   "answer": {
+    "key": "B"
+   },
+   "why": [
+    {
+     "p": [
+      {
+       "c": "additionalProperties: false"
+      },
+      {
+       "t": " rejects any key not declared in "
+      },
+      {
+       "c": "properties"
+      },
+      {
+       "t": ", so the typo surfaces as one explicit error. "
+      },
+      {
+       "c": "unit"
+      },
+      {
+       "t": " is not in "
+      },
+      {
+       "c": "required"
+      },
+      {
+       "t": ", so its absence is not an error. Without "
+      },
+      {
+       "c": "additionalProperties: false"
+      },
+      {
+       "t": " the call would pass silently and run with the default unit, which is the bug you actually want to catch."
+      }
+     ]
+    }
+   ],
+   "whyNot": [
+    {
+     "ul": [
+      [
+       {
+        "t": "A) Ignoring unknown keys is JSON Schema's default, which this schema turned off."
+       }
+      ],
+      [
+       {
+        "t": "C) Only "
+       },
+       {
+        "c": "location"
+       },
+       {
+        "t": " is required; an optional field may be absent."
+       }
+      ],
+      [
+       {
+        "t": "D) "
+       },
+       {
+        "c": "enum"
+       },
+       {
+        "t": " applies to the declared "
+       },
+       {
+        "c": "unit"
+       },
+       {
+        "t": " property, not to an undeclared key."
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "aws-cloud-L1-02-global-infrastructure-q09",
+   "track": "aws-cloud",
+   "level": "L1",
+   "lesson": 2,
+   "q": 9,
+   "format": "command-recall",
+   "input": "reveal",
+   "stem": [
+    {
+     "p": [
+      {
+       "t": "Which AWS CLI command lists the Regions that are enabled for your account?"
+      }
+     ]
+    }
+   ],
+   "answer": {
+    "reveal": [
+     {
+      "p": [
+       {
+        "c": "aws ec2 describe-regions"
+       },
+       {
+        "t": " (accepted: with "
+       },
+       {
+        "c": "--all-regions"
+       },
+       {
+        "t": " to include Regions disabled by default)"
+       }
+      ]
+     }
+    ]
+   },
+   "why": [
+    {
+     "p": [
+      {
+       "c": "describe-regions"
+      },
+      {
+       "t": " returns the Regions enabled for the calling account; the "
+      },
+      {
+       "c": "--all-regions"
+      },
+      {
+       "t": " flag widens it to every Region including opt-in Regions not yet enabled. Newer Regions (post March 2019) must be explicitly enabled before they appear without the flag."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q08",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 8,
+   "format": "debug-snippet",
+   "input": "options",
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "title": "First report, old news",
+   "stem": [
+    {
+     "p": [
+      {
+       "t": "A migration writer is hammering this volume as you run "
+      },
+      {
+       "c": "iostat -x 1 2 vdb"
+      },
+      {
+       "t": ", yet the first report shows a near-idle 78.2 w/s. What is the first report actually showing?"
+      }
+     ]
+    }
+   ],
+   "code": [
+    {
+     "code": "avg-cpu:  %user   %nice %system %iowait  %steal   %idle\n           0.28    0.00    0.27    0.25    0.00   99.20\n\nDevice            r/s     rkB/s   rrqm/s  %rrqm r_await rareq-sz     w/s     wkB/s   wrqm/s  %wrqm w_await wareq-sz     d/s     dkB/s   drqm/s  %drqm d_await dareq-sz     f/s f_await  aqu-sz  %util\nvdb              3.24     73.27     0.01   0.27    0.04    22.61   78.22   3086.23   107.75  57.94    0.10    39.45    0.05  93077.70     0.00   0.00    0.00 1906316.00   51.57    0.11    0.01   0.74\n\n\navg-cpu:  %user   %nice %system %iowait  %steal   %idle\n           0.00    0.00    4.15   20.21    0.00   75.65\n\nDevice            r/s     rkB/s   rrqm/s  %rrqm r_await rareq-sz     w/s     wkB/s   wrqm/s  %wrqm w_await wareq-sz     d/s     dkB/s   drqm/s  %drqm d_await dareq-sz     f/s f_await  aqu-sz  %util\nvdb              0.00      0.00     0.00   0.00    0.00     0.00 10827.00 144344.00 14432.00  57.14    0.08    13.33    0.00      0.00     0.00   0.00    0.00     0.00 7219.00    0.08    1.38  76.40",
+     "lang": ""
+    }
+   ],
+   "options": [
+    [
+     {
+      "p": [
+       {
+        "t": "Averages over everything since the system booted — one minute of burst drowns in that history"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "The first full 1-second interval, which landed between two of the writer's commit bursts"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "Only requests already in the device queue when iostat started; later arrivals count in report two"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "p": [
+       {
+        "t": "Startup noise — without -y, iostat prints an uninitialized first sample you are meant to discard"
+       }
+      ]
+     }
+    ]
+   ],
+   "answer": {
+    "key": "A"
+   },
+   "why": [
+    {
+     "p": [
+      {
+       "t": "The man page: the first report generated by iostat provides statistics covering the time since the system was booted; each subsequent report covers the interval since the previous one. The burst is real — report two shows 10,827 w/s at 76% util — but the since-boot average dilutes it to near-invisibility. Taking report one as \"now\" is the classic misread."
+      }
+     ]
+    }
+   ],
+   "whyNot": [
+    {
+     "ul": [
+      [
+       {
+        "t": "B) Interval accounting only begins with the second report; the first is never a 1-second window."
+       }
+      ],
+      [
+       {
+        "t": "C) iostat reads cumulative counters from /proc/diskstats; there is no queue-snapshot semantic."
+       }
+      ],
+      [
+       {
+        "t": "D) The first report is well-defined since-boot data, which is exactly why "
+       },
+       {
+        "c": "-y"
+       },
+       {
+        "t": " exists to omit it — not garbage."
+       }
+      ]
+     ]
+    }
+   ],
+   "handle": [
+    {
+     "p": [
+      {
+       "t": "iostat's first report averages everything since boot."
+      }
+     ]
+    }
+   ],
+   "deeper": [
+    {
+     "p": [
+      {
+       "t": "How do you skip it in scripts? "
+      },
+      {
+       "c": "iostat -y 1 ..."
+      },
+      {
+       "t": " suppresses the since-boot report entirely."
+      }
+     ]
+    }
+   ],
+   "deeperKind": "deeper"
+  }
+ ]
+}
