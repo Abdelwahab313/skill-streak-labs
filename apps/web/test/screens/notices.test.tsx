@@ -46,7 +46,7 @@ describe('ContentNotice (US2 AS5; FR-008)', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(t('content.err'));
     cleanup();
     wrap(<ContentNotice content={{ state: 'loading', pending: [] }} tracks={['go', 'linux']} onRetry={() => {}} />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(t('content.loading', { tracks: 'go, linux' }));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(t('content.loading', { tracks: 'Go, Linux' }));
     expect(screen.queryByTestId('content-retry')).toBeNull();
   });
 });

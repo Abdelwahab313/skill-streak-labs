@@ -40,7 +40,7 @@ describe('Onboarding (US1 AS1, 002 FR-001–FR-004)', () => {
     expect(screen.getByTestId('track-go').getAttribute('aria-checked')).toBe('true');
     await user.click(screen.getByTestId('track-sql'));
     expect(screen.getByTestId('track-sql').getAttribute('aria-checked')).toBe('false');
-    expect(screen.getByTestId('cap').textContent).toBe(t('onboarding.cap', { n: 3, track: 'sql' }));
+    expect(screen.getByTestId('cap').textContent).toBe(t('onboarding.cap', { n: 3, track: 'SQL' }));
     expect(screen.getByTestId('track-sql').hasAttribute('data-refused')).toBe(true);
     expect(screen.getByTestId('track-go').hasAttribute('data-refused')).toBe(false);
     expect(screen.getByTestId('pick-count').textContent).toBe(t('onboarding.picked', { n: 3, max: 3 }));
@@ -74,11 +74,11 @@ describe('Onboarding (US1 AS1, 002 FR-001–FR-004)', () => {
     expect(screen.getByText(t('onboarding.goalsSub'))).toBeTruthy();
     expect(t('onboarding.goalsSub')).toContain('where each track starts');
     expect(screen.getByTestId('confirm').textContent).toBe(t('onboarding.start'));
-    expect(screen.getByTestId('goals-hint').textContent).toBe(t('onboarding.goalMissing', { tracks: 'go and rust' }));
+    expect(screen.getByTestId('goals-hint').textContent).toBe(t('onboarding.goalMissing', { tracks: 'Go and Rust' }));
     expect(screen.getByTestId('goals-go').hasAttribute('data-missing')).toBe(true);
     await user.click(within(screen.getByTestId('goals-go')).getByTestId('goal-learn'));
     expect(screen.getByTestId('goals-go').hasAttribute('data-missing')).toBe(false);
-    expect(screen.getByTestId('goals-hint').textContent).toBe(t('onboarding.goalMissing', { tracks: 'rust' }));
+    expect(screen.getByTestId('goals-hint').textContent).toBe(t('onboarding.goalMissing', { tracks: 'Rust' }));
     await user.click(within(screen.getByTestId('goals-rust')).getByTestId('goal-refresh'));
     expect(screen.getByTestId('goals-hint').textContent).toBe(t('onboarding.time'));
   });

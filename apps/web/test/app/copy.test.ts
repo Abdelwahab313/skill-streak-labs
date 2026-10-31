@@ -7,13 +7,15 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { trackName } from '../../src/app/copy';
 
 const WEB = fileURLToPath(new URL('../..', import.meta.url));
 const en = JSON.parse(readFileSync(join(WEB, '../../docs/design/copy/en.json'), 'utf8')) as Record<string, string>;
 const legacy = JSON.parse(readFileSync(join(WEB, 'scripts/legacy.json'), 'utf8')) as { copy: string[]; keys?: string[] };
 
 /** Keys kept for 015 (Practice) and for mobile-only surfaces (FR-011). */
-const RESERVED_PREFIXES = ['practice.', 'drill.', 'review.', 'widget.', 'reminder.', 'card.fromReview'];
+// `trackName.<slug>` keys are read by trackName() from a slug, never named in source.
+const RESERVED_PREFIXES = ['practice.', 'drill.', 'review.', 'widget.', 'reminder.', 'card.fromReview', 'trackName.'];
 /** Keys in the file but not rendered on the web (FR-012). */
 const RESERVED = [
   'signin.apple',
@@ -99,5 +101,16 @@ describe('copy on the web (014 FR-011)', () => {
       });
     }
     expect(found).toEqual([]);
+  });
+});
+
+describe('trackName', () => {
+  it('reads the trackName key when there is one', () => {
+    expect(trackName('aws-cloud')).toBe('AWS');
+    expect(trackName('nodejs')).toBe('Node.js');
+  });
+
+  it('falls back to the slug with spaces and a capital', () => {
+    expect(trackName('first-aid')).toBe('First aid');
   });
 });

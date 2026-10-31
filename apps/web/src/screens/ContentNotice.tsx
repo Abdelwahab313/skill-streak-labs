@@ -1,4 +1,4 @@
-import { useT } from '../app/copy';
+import { trackName, useT } from '../app/copy';
 import type { ContentState } from '../boot/types';
 import { useApp } from '../app/context';
 import { Button } from '../components/Button';
@@ -10,7 +10,7 @@ export function ContentNotice({ content, tracks, onRetry }: { content: ContentSt
     return (
       <main data-testid="content-notice" className="notice-screen">
         <h1 className="t-small muted" aria-live="polite">
-          {t('content.loading', { tracks: tracks.join(', ') })}
+          {t('content.loading', { tracks: tracks.map(trackName).join(', ') })}
         </h1>
       </main>
     );
@@ -30,7 +30,7 @@ export function ContentLoading() {
   return (
     <main data-testid="content-loading" className="notice-screen">
       <h1 className="t-small muted" aria-live="polite">
-        {t('content.loading', { tracks: view.effectiveTracks().map((a) => a.track).join(', ') })}
+        {t('content.loading', { tracks: view.effectiveTracks().map((a) => trackName(a.track)).join(', ') })}
       </h1>
     </main>
   );

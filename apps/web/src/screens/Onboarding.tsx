@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { MAX_TRACKS, useOnboarding } from 'app';
-import { useT } from '../app/copy';
+import { trackName, useT } from '../app/copy';
 import { useApp } from '../app/context';
 import { Button } from '../components/Button';
 import { CapMessage, TrackPick, TrackRow } from '../components/TrackRow';
@@ -56,7 +56,7 @@ export function Onboarding() {
           {bundle.tracks.map((track) => (
             <TrackPick
               key={track}
-              name={track}
+              name={trackName(track)}
               picked={picked.includes(track)}
               refused={refused === track}
               testid={`track-${track}`}
@@ -71,7 +71,7 @@ export function Onboarding() {
           <Button variant="quiet" testid="onboarding-signin" label={t('onboarding.haveAccount')} onClick={() => navigate('/sign-in?from=/')} />
         </div>
         <div className="onboarding-foot">
-          {atCap && <CapMessage testid="cap" text={t('onboarding.cap', { n: MAX_TRACKS, track: tapped })} />}
+          {atCap && <CapMessage testid="cap" text={t('onboarding.cap', { n: MAX_TRACKS, track: trackName(tapped) })} />}
           <div className="onboarding-foot-row">
             <p data-testid="pick-count" className="t-caption ink-2">
               {picked.length === 0 ? t('onboarding.pickNone') : t('onboarding.picked', { n: picked.length, max: MAX_TRACKS })}
@@ -100,7 +100,7 @@ export function Onboarding() {
         {picked.map((track) => (
           <TrackRow
             key={track}
-            name={track}
+            name={trackName(track)}
             goal={goals[track] ?? null}
             onGoal={(goal) => flow.setGoal(track, goal)}
             missing={!goals[track]}
@@ -111,7 +111,7 @@ export function Onboarding() {
       <div className="onboarding-foot">
         <div className="onboarding-foot-row">
           <p data-testid="goals-hint" className="t-caption ink-2">
-            {waiting.length > 0 ? t('onboarding.goalMissing', { tracks: listFormat.format(waiting) }) : t('onboarding.time')}
+            {waiting.length > 0 ? t('onboarding.goalMissing', { tracks: listFormat.format(waiting.map(trackName)) }) : t('onboarding.time')}
           </p>
           <Button testid="confirm" label={t('onboarding.start')} variant="primary" disabled={!flow.ready} busy={saving} onClick={flow.confirm} />
         </div>
