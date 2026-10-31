@@ -21,8 +21,6 @@
     "account.deleteWarn",
     "notice.update",
     "notice.updateAction",
-    "content.ready",
-    "content.onceNote",
     "action.startSession"
   ]
 }
