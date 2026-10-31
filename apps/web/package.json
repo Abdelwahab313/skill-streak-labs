@@ -12,6 +12,7 @@
     "lint": "eslint . && node scripts/check-raw-values.mjs",
     "test": "vitest run",
     "e2e": "playwright test",
+    "review": "node review/run.mjs",
     "tokens": "node ../../scripts/design-tokens-to-css.mjs",
     "deploy": "wrangler pages deploy dist --project-name skillstreak-web"
   },

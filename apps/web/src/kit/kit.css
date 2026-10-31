@@ -61,3 +61,9 @@
   flex-direction: column;
   gap: var(--space-4);
 }
+
+/* A screen state hidden while its scripted steps run (src/kit/screens/harness.tsx), so a step that
+   waits on the router never paints a half-reached state for the reviewer to measure. */
+html[data-kit-ready='false'] body {
+  visibility: hidden;
+}
