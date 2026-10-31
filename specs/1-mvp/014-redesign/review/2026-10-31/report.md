@@ -1,9 +1,9 @@
 # Reviewer session 2026-10-31
 
-- Base: http://localhost:5181 (built bundle)
+- Base: http://localhost:5183 (built bundle)
 - Browser: 153.0.8010.12
-- Date: 2026-10-31T14:41:22.987Z
-- Commit: 0322ae4 with uncommitted changes
+- Date: 2026-10-31T14:59:31.722Z
+- Commit: 6b50920
 - Viewports: 360 and 1280 × 800, dark and light
 
 ## Layout shift at load (SC-006)
@@ -13,7 +13,19 @@ CLS from navigation to 1000 ms after the state is reached, input-driven entries 
 | Screen | State | 360 dark | 360 light | 1280 dark | 1280 light | Result |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | /kit | components | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
-| Done | first day | 0.0002 | 0.0002 | 0.0000 | 0.0000 | pass |
+| Account | signed in | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Account | work email set | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Account | sign out while offline | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Account | offline | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Account | delete · confirm | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Account | deleting | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Account | error · sign-out | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Account | error · delete | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Content | loading | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Content | offline first visit | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Content | error | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Content | pending track | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Done | first day | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Done | streak extended | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Done | already done | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Done | streak restarted | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
@@ -24,14 +36,25 @@ CLS from navigation to 1000 ms after the state is reached, input-driven entries 
 | Done | door · invite prefilled | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Done | door · invalid email | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Done | door · sent | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Guard | browser | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Guard | other tab | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Guard | headers | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| KeepWhich | both sides | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| KeepWhich | one side empty | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| KeepWhich | error | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| KeepWhich | busy | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | NothingDue | nothing due | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Onboarding | pick · nothing picked | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Onboarding | pick · two picked | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Onboarding | pick · fourth pick refused | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Onboarding | goals · one still missing | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Onboarding | goals · every pick has a goal | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
-| Session | resumed | 0.0000 | 0.0030 | 0.0000 | 0.0040 | pass |
-| Session | options · answering | 0.0000 | 0.0030 | 0.0000 | 0.0000 | pass |
+| Profile | signed out · System | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Profile | signed in · Dark | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Profile | Light | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Profile | new learner | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Session | resumed | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Session | options · answering | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Session | options · checked right | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Session | options · checked wrong | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Session | options · explanation open | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
@@ -51,8 +74,24 @@ CLS from navigation to 1000 ms after the state is reached, input-driven entries 
 | Session | order · checked right | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Session | order · checked wrong | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
 | Session | report sheet | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| SignIn | email | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| SignIn | code sent | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| SignIn | error · code not sent | 0.0000 | 0.0065 | 0.0000 | 0.0000 | pass |
+| SignIn | error · wrong code | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| SignIn | error · server down | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| SignIn | busy | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Tracks | two active · add open | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Tracks | one active | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Tracks | three active · cap | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| Tracks | removed | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| UpdateNotice | reload | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| WorkEmail | empty | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| WorkEmail | prefilled | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| WorkEmail | malformed | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| WorkEmail | free-mail refused | 0.0000 | 0.0000 | 0.0000 | 0.0000 | pass |
+| WorkEmail | from Account | 0.0000 | 0.0000 | 0.0009 | 0.0000 | pass |
 
-Worst: 0.0040 (Session / resumed, 1280 light).
+Worst: 0.0065 (SignIn / error · code not sent, 360 light).
 
 ## Anchors across state changes (SC-006, FR-027)
 
@@ -120,13 +159,25 @@ Per width, equal within 1 px: the header across every screen; column left edge, 
 | Width | Group | Check | Min | Max | Spread | Result |
 | ---: | --- | --- | ---: | ---: | ---: | --- |
 | 360 | all | header height | 68.0 | 68.0 | 0.0 | pass |
-| 360 | day (Done, NothingDue, Session) | column left | 20.0 | 20.0 | 0.0 | pass |
-| 360 | day (Done, NothingDue, Session) | column width | 320.0 | 320.0 | 0.0 | pass |
-| 360 | day (Done, NothingDue, Session) | gutter | 20.0 | 20.0 | 0.0 | pass |
+| 360 | form (Account, KeepWhich, SignIn, WorkEmail) | column left | 20.0 | 20.0 | 0.0 | pass |
+| 360 | form (Account, KeepWhich, SignIn, WorkEmail) | column width | 320.0 | 320.0 | 0.0 | pass |
+| 360 | form (Account, KeepWhich, SignIn, WorkEmail) | gutter | 20.0 | 20.0 | 0.0 | pass |
+| 360 | day (Done, NothingDue, Session, UpdateNotice) | column left | 20.0 | 20.0 | 0.0 | pass |
+| 360 | day (Done, NothingDue, Session, UpdateNotice) | column width | 320.0 | 320.0 | 0.0 | pass |
+| 360 | day (Done, NothingDue, Session, UpdateNotice) | gutter | 20.0 | 20.0 | 0.0 | pass |
+| 360 | list (Profile, Tracks) | column left | 20.0 | 20.0 | 0.0 | pass |
+| 360 | list (Profile, Tracks) | column width | 320.0 | 320.0 | 0.0 | pass |
+| 360 | list (Profile, Tracks) | gutter | 20.0 | 20.0 | 0.0 | pass |
 | 1280 | all | header height | 68.0 | 68.0 | 0.0 | pass |
-| 1280 | day (Done, NothingDue, Session) | column left | 300.0 | 300.0 | 0.0 | pass |
-| 1280 | day (Done, NothingDue, Session) | column width | 680.0 | 680.0 | 0.0 | pass |
-| 1280 | day (Done, NothingDue, Session) | gutter | 20.0 | 20.0 | 0.0 | pass |
+| 1280 | form (Account, KeepWhich, SignIn, WorkEmail) | column left | 360.0 | 360.0 | 0.0 | pass |
+| 1280 | form (Account, KeepWhich, SignIn, WorkEmail) | column width | 560.0 | 560.0 | 0.0 | pass |
+| 1280 | form (Account, KeepWhich, SignIn, WorkEmail) | gutter | 20.0 | 20.0 | 0.0 | pass |
+| 1280 | day (Done, NothingDue, Session, UpdateNotice) | column left | 300.0 | 300.0 | 0.0 | pass |
+| 1280 | day (Done, NothingDue, Session, UpdateNotice) | column width | 680.0 | 680.0 | 0.0 | pass |
+| 1280 | day (Done, NothingDue, Session, UpdateNotice) | gutter | 20.0 | 20.0 | 0.0 | pass |
+| 1280 | list (Profile, Tracks) | column left | 300.0 | 300.0 | 0.0 | pass |
+| 1280 | list (Profile, Tracks) | column width | 680.0 | 680.0 | 0.0 | pass |
+| 1280 | list (Profile, Tracks) | gutter | 20.0 | 20.0 | 0.0 | pass |
 
 ## First paint (SC-008)
 
