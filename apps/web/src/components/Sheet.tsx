@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { t } from '../app/copy';
 import { Button } from './Button';
 import './sheet.css';
@@ -42,7 +43,7 @@ export function Sheet({ open, onClose, title, children, contained, testid }: She
   }, [open, contained]);
 
   if (!open) return null;
-  return (
+  const sheet = (
     <div className="sheet-root" data-contained={contained || undefined}>
       <div className="sheet-scrim" data-testid="sheet-scrim" aria-hidden="true" onClick={onClose} />
       <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid={testid} className="sheet">
@@ -56,4 +57,6 @@ export function Sheet({ open, onClose, title, children, contained, testid }: She
       </div>
     </div>
   );
+  // Into body: a transformed ancestor (an animating panel) would trap a fixed sheet under the action bar.
+  return contained ? sheet : createPortal(sheet, document.body);
 }
