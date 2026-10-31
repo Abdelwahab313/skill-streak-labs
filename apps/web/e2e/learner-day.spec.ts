@@ -27,6 +27,8 @@ async function finishSession(page: Page): Promise<void> {
 test('a session finished at 00:30 belongs to the evening before, and the day turns at 04:00', async ({ page }) => {
   await at(page, '2026-11-10T23:30:00Z');
   await onboard(page, { go: 'refresh' });
+  // The sign-in prompt opens after Done has painted; marking it shown for the day keeps Done on screen.
+  await store(page, 'setKv', 'signin_prompt_day', '2026-11-10');
   await finishSession(page);
 
   // AS1: recorded on learner day 2026-11-10; Done names 04:00 as the next opening.

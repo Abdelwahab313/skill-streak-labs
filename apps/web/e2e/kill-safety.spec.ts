@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { checkByKeys, dots, median, onboard, selectByKeys, store } from './helpers/app';
+import { cardCount, checkByKeys, dots, median, onboard, selectByKeys, store } from './helpers/app';
 import { API } from './helpers/api';
 
 // A small seeded generator so a failing run can be replayed (the seed is printed).
@@ -36,12 +36,6 @@ test('SC-001: 20 reloads at random points lose nothing and resume at the first u
       }
     }
     const reviewed = (await store<unknown[]>(page, 'getReviews', day)).length;
-    const before = done ? null : await dots(page);
-    // The flow lights a dot on next; a checked card's review is stored, so after the reload its dot shows it.
-    if (before && point === 'check') {
-      const current = before.findIndex((_, k) => k === reviewed - 1);
-      before[current] = await page.getByTestId('verdict').getAttribute('data-verdict');
-    }
     await page.reload();
     if (reviewed >= 12) {
       // The reload may land on the sign-in prompt the finished session opened; the day itself is done.
@@ -50,10 +44,10 @@ test('SC-001: 20 reloads at random points lose nothing and resume at the first u
       continue;
     }
     await expect(page.getByTestId('card'), `iteration ${i} (${point})`).toBeVisible();
+    // A checked card's review is stored, so after the reload it counts as answered and the next card is current.
     const after = await dots(page);
-    expect(after.filter((d) => d !== 'pending')).toHaveLength(reviewed);
-    if (before) expect(after, `dots after ${point}`).toEqual(before);
-    expect(await page.getByTestId('verdict-dots').locator('[aria-current="step"]').getAttribute('data-testid')).toBe(`dot-${reviewed}`);
+    expect(after.filter((d) => d === 'done'), `segments after ${point}`).toHaveLength(reviewed);
+    expect(await page.getByTestId('progress').getByRole('progressbar').getAttribute('aria-valuenow')).toBe(String(reviewed + 1));
     expect(await page.locator('[role="radio"][aria-checked="true"]').count()).toBe(0);
     expect(await page.getByTestId('verdict').count()).toBe(0);
     if (await page.getByTestId('typed').count()) expect(await page.getByTestId('typed').inputValue()).toBe('');
@@ -71,7 +65,7 @@ async function verdictTimes(context: BrowserContext, page: Page, answers: number
     await context.route(`${API}/**`, (r) => r.abort());
     await context.setOffline(true);
   }
-  const cards = await page.getByTestId('verdict-dots').locator('li').count();
+  const cards = await cardCount(page);
   for (let i = 0; i < cards && times.length < answers; i++) {
     await expect(page.getByTestId('card')).toBeVisible();
     await checkByKeys(page);

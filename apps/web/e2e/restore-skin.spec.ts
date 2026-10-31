@@ -1,23 +1,27 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { checkByKeys, store } from './helpers/app';
+import { checkByKeys, signInByEmail, store } from './helpers/app';
+import en from '../../../docs/design/copy/en.json' with { type: 'json' };
 import { uploadHistory } from './helpers/api';
 import { token } from './helpers/auth';
+import { at } from './helpers/clock';
 
-// SC-010, US4 AS3: an account restores into a fresh browser exactly; the skin changes words and fonts only.
-test('restore the 30-day history, then Plain and Terminal verdicts', async ({ page }) => {
+const FAIL = en['verdict.fail'];
+
+// 012 SC-010: an account restores into a fresh browser exactly; then a miss reads in the one 014 design.
+test('restore the 30-day history, then the fail verdict', async ({ page }) => {
   test.setTimeout(120_000);
   const t = token(randomUUID());
   const fixture = await uploadHistory(t);
   await page.addInitScript((v) => {
     localStorage.setItem('e2e_token', v);
   }, t);
+  // The fixture's days run to 2026-11-08; the morning after keeps them all in the past and today open.
+  await at(page, '2026-11-09T10:00:00');
 
-  // A fresh profile signs in through the callback route, as a Google or Apple return does.
-  await page.goto('/auth/callback');
-  // The first sign-in with data on the device asks for a work email once (006 FR-009).
-  await page.getByTestId('work-skip').click();
-  await expect(page.getByTestId('card').or(page.getByTestId('nothing-due')).or(page.getByTestId('done'))).toBeVisible({ timeout: 30_000 });
+  // A fresh profile signs in through the email code (ADR-0021: email only at launch).
+  await signInByEmail(page);
+  await expect(page.getByTestId('card')).toBeVisible({ timeout: 30_000 });
 
   expect(await store(page, 'getActiveTracks')).toEqual(fixture.active_tracks);
   const states = await page.evaluate(() => Object.fromEntries((window as unknown as { __ss_debug: { getCardStates(): Map<string, unknown> } }).__ss_debug.getCardStates()));
@@ -27,22 +31,11 @@ test('restore the 30-day history, then Plain and Terminal verdicts', async ({ pa
   const done = (await store<{ day: string; status: string }[]>(page, 'dayRecords')).filter((r) => r.status === 'done').map((r) => r.day);
   expect(done).toEqual(fixture.expected.done_days);
 
-  await expectVerdict(page, 'terminal');
-  await page.goto('/profile');
-  await page.getByTestId('skin-plain').click();
-  await expect(page.locator('html')).toHaveAttribute('data-skin', 'plain');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-skin', 'plain');
-  await page.goto('/');
-  await expectVerdict(page, 'plain');
-  await page.goto('/profile');
-  await page.getByTestId('skin-terminal').click();
-  await page.goto('/');
-  await expectVerdict(page, 'terminal');
+  await expectFailVerdict(page);
 });
 
-/** Answers cards until one fails, then checks the fail word and the label font for `skin`. */
-async function expectVerdict(page: Page, skin: 'terminal' | 'plain') {
+/** Answers cards until one fails, then checks the fail verdict's words and its sans face (014: one skin). */
+async function expectFailVerdict(page: Page) {
   for (let i = 0; i < 12; i++) {
     await expect(page.getByTestId('card')).toBeVisible();
     if (await page.getByTestId('typed').count()) {
@@ -52,13 +45,13 @@ async function expectVerdict(page: Page, skin: 'terminal' | 'plain') {
     } else await checkByKeys(page);
     const verdict = page.getByTestId('verdict');
     if ((await verdict.getAttribute('data-verdict')) === 'fail') {
-      await expect(verdict).toHaveText(skin === 'plain' ? 'incorrect' : 'fail');
+      await expect(verdict).toContainText(FAIL);
       const font = await verdict.evaluate((el) => getComputedStyle(el).fontFamily);
-      expect(font).toMatch(skin === 'plain' ? /Inter/ : /JetBrains Mono/);
+      expect(font).toMatch(/Schibsted Grotesk/);
       await page.keyboard.press('Enter');
       return;
     }
     await page.keyboard.press('Enter');
   }
-  throw new Error(`no failed card in 12 answers (${skin})`);
+  throw new Error('no failed card in 12 answers');
 }

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { cardCount } from './helpers/app';
 import { tabStops, tabTo } from './helpers/keys';
 
 // SC-005, US4 AS2, FR-002: the whole loop by keyboard alone, with URLs that back and forward reverse.
@@ -29,7 +30,7 @@ test('keyboard only: onboarding, a full session, the profile walk, and back', as
   record();
 
   // Every card by keys: digits and Enter; the typed field is reached by Tab; a reveal card's self-grade by Tab.
-  const total = await page.getByTestId('verdict-dots').locator('li').count();
+  const total = await cardCount(page);
   for (let i = 0; i < total; i++) {
     await expect(page.getByTestId('card')).toBeVisible();
     if (await page.getByRole('radiogroup').count()) {

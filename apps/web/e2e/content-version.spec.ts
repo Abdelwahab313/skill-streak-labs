@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { checkByKeys, dots, onboard, store } from './helpers/app';
 import { API, manifest } from './helpers/api';
 import { sql } from './helpers/db';
+import en from '../../../docs/design/copy/en.json' with { type: 'json' };
 
 // US2 AS3, AS4; FR-017. The bank moves on while a learner is mid-session.
 test.describe.configure({ mode: 'serial' });
@@ -81,7 +82,7 @@ test('an API that refuses this web version shows the reload notice and the loop 
     await checkByKeys(page);
     await page.keyboard.press('Enter');
   }
-  await expect(page.getByTestId('update-required')).toContainText('reload to keep your progress backed up');
+  await expect(page.getByTestId('update-required')).toContainText(en['notice.reload']);
   await expect(page.getByTestId('reload')).toBeVisible();
   // Nothing else is blocked: the app still navigates and the finished day still shows.
   await page.goto('/');

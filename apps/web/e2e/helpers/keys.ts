@@ -1,5 +1,5 @@
 // Keyboard-only helpers (FR-003, FR-004): every Tab must land on the next control in reading order
-// and show the accent focus ring.
+// and show the focus ring (--color-focus).
 import { expect, type Page } from '@playwright/test';
 
 export const tabStops = { count: 0 };
@@ -9,7 +9,7 @@ async function focusState(page: Page) {
     const sel = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
     const all = [...document.querySelectorAll<HTMLElement>(sel)].filter((el) => el.offsetParent !== null || el.getClientRects().length > 0);
     const active = document.activeElement as HTMLElement | null;
-    const ring = getComputedStyle(document.documentElement).getPropertyValue('--color-accent-ring').trim();
+    const ring = getComputedStyle(document.documentElement).getPropertyValue('--color-focus').trim();
     const probe = document.createElement('i');
     probe.style.color = ring;
     document.body.append(probe);
@@ -26,7 +26,7 @@ async function focusState(page: Page) {
   });
 }
 
-/** One Tab: the focus moves to the next tabbable element and wears the accent ring. */
+/** One Tab: the focus moves to the next tabbable element and wears the focus ring. */
 export async function tab(page: Page): Promise<string | null> {
   const before = await focusState(page);
   await page.keyboard.press('Tab');

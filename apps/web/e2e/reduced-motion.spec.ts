@@ -24,7 +24,8 @@ for (const path of ['/kit', '/kit?w=360']) {
       const out: string[] = [];
 
       for (const a of document.getAnimations()) {
-        if (a.playState !== 'running' && a.playState !== 'paused') continue;
+        // A filled animation that already finished still ran: counting it keeps the check independent of timing.
+        if (a.playState === 'idle') continue;
         const effect = a.effect as KeyframeEffect | null;
         const frames = effect?.getKeyframes() ?? [];
         const target = effect?.target;

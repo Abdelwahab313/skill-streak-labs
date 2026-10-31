@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { checkByKeys, median, onboard, store } from './helpers/app';
+import { cardCount, checkByKeys, median, onboard, signInByEmail, store } from './helpers/app';
 import { token } from './helpers/auth';
 
 const OUT = '/tmp/web-shots';
 mkdirSync(OUT, { recursive: true });
 
-type Skin = 'terminal' | 'plain';
+type Look = 'dark' | 'light';
 
 /** SC-008 at 360 px: no horizontal scroll, every button and link at least 44 × 44. */
 async function check(page: Page, width: number, name: string) {
@@ -24,41 +24,39 @@ async function check(page: Page, width: number, name: string) {
   if (width === 360) expect(layout.small, `${name}: tap targets under 44 px`).toEqual([]);
 }
 
-async function shot(page: Page, skin: Skin, width: number, name: string) {
+async function shot(page: Page, look: Look, width: number, name: string) {
   await check(page, width, name);
-  await page.screenshot({ path: `${OUT}/${skin}-${width}-${name}.png`, fullPage: true });
+  await page.screenshot({ path: `${OUT}/${look}-${width}-${name}.png`, fullPage: true });
 }
 
-async function run(browser: Browser, skin: Skin, width: number) {
+async function run(browser: Browser, look: Look, width: number) {
   const context = await browser.newContext({ viewport: { width, height: 800 } });
   await context.addInitScript((v) => localStorage.setItem('e2e_token', v), token(randomUUID()));
   const page = await context.newPage();
-  await page.goto('/auth/callback');
+  await signInByEmail(page);
   await expect(page.getByTestId('track-go')).toBeVisible();
-  if (skin === 'plain') {
-    await store(page, 'setKv', 'skin', 'plain');
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-skin', 'plain');
-  }
-  await shot(page, skin, width, 'onboarding');
+  await store(page, 'setKv', 'appearance', look);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-appearance', look);
+  await shot(page, look, width, 'onboarding');
   await page.getByTestId('track-go').click();
   await page.getByTestId('continue').click();
-  await shot(page, skin, width, 'onboarding-goals');
+  await shot(page, look, width, 'onboarding-goals');
   await page.getByTestId('goal-refresh').click();
   await page.getByTestId('confirm').click();
   await expect(page.getByTestId('card')).toBeVisible();
-  await shot(page, skin, width, 'session');
+  await shot(page, look, width, 'session');
   await checkByKeys(page);
-  await shot(page, skin, width, 'session-verdict');
+  await shot(page, look, width, 'session-verdict');
   await page.keyboard.press('Enter');
-  const cards = await page.getByTestId('verdict-dots').locator('li').count();
+  const cards = await cardCount(page);
   for (let i = 1; i < cards; i++) {
     await checkByKeys(page);
     await page.keyboard.press('Enter');
   }
   await expect(page.getByTestId('done')).toBeVisible();
   await page.waitForTimeout(1500);
-  await shot(page, skin, width, 'done');
+  await shot(page, look, width, 'done');
   for (const [route, id, name] of [
     ['/profile', 'screen-profile', 'profile'],
     ['/profile/tracks', 'screen-tracks', 'tracks'],
@@ -68,18 +66,18 @@ async function run(browser: Browser, skin: Skin, width: number) {
   ] as const) {
     await page.goto(route);
     await expect(page.getByTestId(id)).toBeVisible();
-    await shot(page, skin, width, name);
+    await shot(page, look, width, name);
   }
   await store(page, 'setKv', 'keep_which_pending', JSON.stringify({ learner_id: 'L', summary: { days_done: 4, active_tracks: ['linux'] } }));
   await page.goto('/sign-in/keep-which');
   await expect(page.getByTestId('screen-keepwhich')).toBeVisible();
-  await shot(page, skin, width, 'keep-which');
+  await shot(page, look, width, 'keep-which');
   await store(page, 'setKv', 'keep_which_pending', '');
 
   const second = await context.newPage();
   await second.goto('/');
   await expect(second.getByTestId('guard')).toBeVisible();
-  await shot(second, skin, width, 'guard-other-tab');
+  await shot(second, look, width, 'guard-other-tab');
   await context.close();
 
   const offline = await browser.newContext({ viewport: { width, height: 800 }, offline: false });
@@ -87,20 +85,18 @@ async function run(browser: Browser, skin: Skin, width: number) {
   await offline.route('**/v1/content/**', (r) => r.abort());
   await first.goto('/');
   await expect(first.getByTestId('content-notice')).toBeVisible();
-  if (skin === 'plain') {
-    await store(first, 'setKv', 'skin', 'plain');
-    await first.reload();
-    await expect(first.getByTestId('content-notice')).toBeVisible();
-  }
-  await shot(first, skin, width, 'content-offline-first');
+  await store(first, 'setKv', 'appearance', look);
+  await first.reload();
+  await expect(first.getByTestId('content-notice')).toBeVisible();
+  await shot(first, look, width, 'content-offline-first');
   await offline.close();
 }
 
-for (const skin of ['terminal', 'plain'] as const)
+for (const look of ['dark', 'light'] as const)
   for (const width of [360, 1280])
-    test(`every route, ${skin}, ${width} px (SC-008)`, async ({ browser }) => {
+    test(`every route, ${look}, ${width} px (SC-008)`, async ({ browser }) => {
       test.setTimeout(120_000);
-      await run(browser, skin, width);
+      await run(browser, look, width);
     });
 
 // SC-012: the door on Done costs nothing visible: last answer to Done's <main> paint, with and without it.
@@ -117,7 +113,7 @@ test('door timing: 20 sessions with the door, 20 without, medians within 20 ms',
       await store(page, 'setKv', 'door_day', day);
       await store(page, 'setKv', 'door_current', 'pro');
     } else await store(page, 'setKv', 'doors_hidden', '1');
-    const cards = await page.getByTestId('verdict-dots').locator('li').count();
+    const cards = await cardCount(page);
     for (let i = 0; i < cards; i++) await checkByKeys(page).then(() => (i < cards - 1 ? page.keyboard.press('Enter') : undefined));
     const painted = page.evaluate(
       () =>

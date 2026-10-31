@@ -48,8 +48,23 @@ export async function selectByKeys(page: Page): Promise<void> {
   } else await page.keyboard.press('Enter');
 }
 
+/** The header's progress segments: 'done' for answered cards, 'current' for the one on screen. */
 export async function dots(page: Page): Promise<(string | null)[]> {
-  return page.getByTestId('verdict-dots').locator('li').evaluateAll((lis) => lis.map((li) => li.getAttribute('data-state')));
+  return page.getByTestId('progress').locator('.progress-segment').evaluateAll((s) => s.map((x) => x.getAttribute('data-state')));
+}
+
+export async function cardCount(page: Page): Promise<number> {
+  return page.getByTestId('progress').locator('.progress-segment').count();
+}
+
+/** Signs in through the email-code screen (the e2e auth port accepts any code) and lands on `from`. */
+export async function signInByEmail(page: Page, from = '/'): Promise<void> {
+  await page.goto(`/sign-in?from=${encodeURIComponent(from)}`);
+  await page.getByTestId('signin-email').fill('e2e@example.com');
+  await page.getByTestId('signin-send').click();
+  await page.getByTestId('signin-code').fill('123456');
+  await page.getByTestId('signin-verify').click();
+  await expect(page.getByTestId('screen-signin')).toHaveCount(0);
 }
 
 export const median = (xs: number[]) => {

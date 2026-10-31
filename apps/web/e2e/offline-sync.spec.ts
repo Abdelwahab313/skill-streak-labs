@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
-import { checkByKeys, onboard } from './helpers/app';
+import { cardCount, checkByKeys, onboard, signInByEmail } from './helpers/app';
 import { API } from './helpers/api';
 import { token } from './helpers/auth';
 import { count } from './helpers/db';
@@ -24,7 +24,7 @@ test('SC-003, SC-006: two tracks fetched once, a full session offline, uploaded 
     content.push({ url: r.url().slice(API.length), status: r.status(), headers: r.headers(), bytes });
   });
   // Sign in first, as a Google return does: the install is linked (kv.learner_id), then onboarding.
-  await page.goto('/auth/callback');
+  await signInByEmail(page);
   await expect(page.getByTestId('track-go')).toBeVisible();
   await onboard(page, { go: 'refresh', linux: 'learn' });
 
@@ -37,13 +37,15 @@ test('SC-003, SC-006: two tracks fetched once, a full session offline, uploaded 
     expect(c.headers['cache-control']).toContain('immutable');
   }
 
+  // Font faces load on first use (a verdict's 700 weight); fetch them while online so only the answer path shows below.
+  await page.evaluate(() => Promise.all([...document.fonts].map((f) => f.load())));
   // Offline: every request on the answer path would show here.
   const during: string[] = [];
   const onRequest = (r: { url(): string }) => during.push(r.url());
   await context.route(`${API}/**`, (r) => r.abort());
   await context.setOffline(true);
   page.on('request', onRequest);
-  const cards = await page.getByTestId('verdict-dots').locator('li').count();
+  const cards = await cardCount(page);
   for (let i = 0; i < cards; i++) {
     await checkByKeys(page);
     if (i < cards - 1) await page.keyboard.press('Enter');
