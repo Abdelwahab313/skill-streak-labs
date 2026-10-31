@@ -151,3 +151,17 @@ describe('/kit screen catalogue (T060)', () => {
     }
   }
 });
+
+describe('/kit screen states drawn by App', () => {
+  it("keep the page's appearance (App reconciles it from kv)", () => {
+    const content = kitScreens.find((s) => s.name === 'Content')!;
+    for (const appearance of ['dark', 'light']) {
+      for (const s of content.states) {
+        document.documentElement.dataset.appearance = appearance;
+        const { unmount } = render(s.render());
+        expect(document.documentElement.dataset.appearance, `${s.label} · ${appearance}`).toBe(appearance);
+        unmount();
+      }
+    }
+  });
+});

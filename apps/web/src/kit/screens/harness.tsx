@@ -137,7 +137,11 @@ export function KitBoot({ guard, content, ports }: { guard?: GuardResult; conten
   const [boot] = useState<BootResult>(() => {
     if (guard) return { guard };
     const state = content ?? READY;
-    return { ports: ports ?? makePorts(), bundle: null, content: state, version: '0.0.0', keepWhich: null, loadContent: async () => ({ bundle: null, content: state }) };
+    const p = ports ?? makePorts();
+    // App reconciles appearance from kv, so the fake kv carries the kit page's ?appearance=.
+    const appearance = document.documentElement.dataset.appearance;
+    if (appearance) p.storage.setKv('appearance', appearance);
+    return { ports: p, bundle: null, content: state, version: '0.0.0', keepWhich: null, loadContent: async () => ({ bundle: null, content: state }) };
   });
   useState(() => setReady('false'));
   return (
