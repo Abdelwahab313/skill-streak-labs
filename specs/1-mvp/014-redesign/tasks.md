@@ -554,7 +554,7 @@ every automated check in place. After this phase, nothing new can drift.
 
 ### Lane F (P3 parts)
 
-- [ ] T065 [US6] Catalogue the P3 screens in `src/kit/screens/`: Profile,
+- [x] T065 [US6] Catalogue the P3 screens in `src/kit/screens/`: Profile,
   Tracks, SignIn, KeepWhich, Account, WorkEmail, door card states,
   ContentNotice and Guard. Then:
   - Rewrite `e2e/restore-skin.spec.ts` as `e2e/appearance.spec.ts`: OS
