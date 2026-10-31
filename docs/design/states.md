@@ -26,8 +26,7 @@ one header. On a phone the gutter is `--gutter-phone` (20 px).
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
-| ready to start | `today.title`, `today.count`, `today.mix`, `today.trackCards` per track | start (`action.startSession`) | board § Today · Ready to start |
-| resumed | `today.resumed` with the answered count | resume (`action.resume`) | board § Today · Resumed mid-session; FR-041 |
+| resumed | `today.resumed` with the count answered before the return, above the first unanswered card | answer | board § Today · Resumed mid-session (count only, no start screen); FR-041 |
 | options · answering | prompt, options, Check disabled until one is selected | select, Check | board § Card · options · Answering, Check disabled |
 | options · checked right | `verdict.pass` with the highlighter `mark`, the right option on `highlighter-wash`, Why clamped to three lines | open the explanation, Next | board § Checked · right; FR-031 |
 | options · checked wrong | `verdict.fail` with the red-pen `squiggle`, the pick on `pen-wash`, `section.whyNotMine` above Why | open the explanation, Next | board § Checked · wrong; FR-030 |

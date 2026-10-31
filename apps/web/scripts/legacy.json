@@ -21,14 +21,8 @@
     "today.title",
     "today.count",
     "today.mix",
-    "today.resumed",
     "today.trackCards",
-    "done.first",
-    "done.firstSub",
     "done.extended",
-    "done.again",
-    "done.nothingSub",
-    "done.nothingStreak",
     "tracks.active",
     "tracks.kept",
     "signin.sub",
@@ -56,10 +50,7 @@
     "work.change",
     "content.ready",
     "content.onceNote",
-    "streak.restartedSub",
     "streak.freezeOne",
-    "streak.earnRule",
-    "streak.used",
     "action.startSession"
   ]
 }

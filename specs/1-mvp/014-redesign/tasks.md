@@ -389,7 +389,7 @@ every automated check in place. After this phase, nothing new can drift.
   first; collapsed explanation; overrule and Undo until Next; the report
   sheet posts the four fields. **Verify**: `pnpm --filter web test --
   screens/session` passes; lint passes with the file out of `legacy.json`.
-- [ ] T052 [US5] Today, Done and NothingDue (FR-041, FR-043–FR-047, FR-054):
+- [x] T052 [US5] Today, Done and NothingDue (FR-041, FR-043–FR-047, FR-054):
   - drop `payoffTimeline` and `tokens`, and the T016 disable line
   - `streakView.ts` `coveredSinceLastDone`
   - `done.next` at the 04:00 start

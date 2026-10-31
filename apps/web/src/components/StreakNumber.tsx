@@ -7,11 +7,13 @@ export interface StreakNumberProps {
   highlight?: boolean;
   /** Plays the highlighter swipe of the Done seal (tokens.motion seal). */
   seal?: boolean;
+  /** Replaces "days in a row", as on a restarted day ("Day 1 of a new streak"). */
+  unit?: string;
   testid?: string;
 }
 
 /** The streak count in the display role with its unit, as on Done (014 FR-020). */
-export function StreakNumber({ days, highlight = true, seal, testid }: StreakNumberProps) {
+export function StreakNumber({ days, highlight = true, seal, unit, testid }: StreakNumberProps) {
   const t = useT();
   return (
     <p className="streak-number" data-testid={testid}>
@@ -21,7 +23,7 @@ export function StreakNumber({ days, highlight = true, seal, testid }: StreakNum
       >
         {days}
       </span>
-      <span className="t-body ink-2">{t(days === 1 ? 'done.dayInRow' : 'done.daysInRow')}</span>
+      <span className="t-body ink-2">{unit ?? t(days === 1 ? 'done.dayInRow' : 'done.daysInRow')}</span>
     </p>
   );
 }

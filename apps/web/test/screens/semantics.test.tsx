@@ -58,7 +58,7 @@ const SCREENS: [string, React.ReactNode, string?][] = [
   ['Session (options)', <Session bundle={bundle} session={{ localDay: DAY, cardIds: [options.id] }} onDone={() => {}} />],
   ['Session (typed)', <Session bundle={bundle} session={{ localDay: DAY, cardIds: [typed.id] }} onDone={() => {}} />],
   ['Done', <Done localDay={DAY} timeZone="UTC" />],
-  ['NothingDue', <NothingDue timeZone="UTC" />],
+  ['NothingDue', <NothingDue localDay={DAY} timeZone="UTC" />],
   ['Onboarding', <Onboarding />],
   ['Profile', <Profile />],
   ['Tracks', <Tracks />],

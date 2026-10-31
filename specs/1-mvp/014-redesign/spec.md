@@ -692,7 +692,10 @@ inside the reviewer session.
   One shared fixture of instants and zones MUST give the same learner day in
   TypeScript and Go.
 - **FR-041** (change 9): Closing mid-session MUST keep every answer, and the
-  return MUST show `today.resumed` with the count.
+  return MUST show `today.resumed` with the count answered, above the first
+  unanswered card. The day lands on its card with no start screen (012
+  SC-001: a reload resumes at the first unanswered card), so the boards'
+  "Ready to start" and "Pick up where you left off" screens are not built.
 - **FR-042** (change 11): The fourth pick MUST show `onboarding.cap` naming
   the tapped track, above Continue, with the `refuse` nudge unless reduced
   motion.

@@ -452,9 +452,11 @@ the Preview run (SC-012).
   previous done day. Done shows `streak.used` for the latest, with the day
   formatted by `Intl.DateTimeFormat(undefined, { weekday: 'long' })`.
 - `done.next` and NothingDue (FR-047) format `nextSessionAt()`, which now
-  returns the 04:00 start, as `{time}` with `timeStyle: 'short'`.
+  returns the 04:00 start, as `{time}` in 24-hour `HH:MM` (`hourCycle: 'h23'`),
+  so it reads "04:00" in every locale (`e2e/learner-day.spec.ts`).
 - Resume (FR-041): `Today` shows `today.resumed` with `{done}` and `{total}`
-  from the session row when `0 < answered < total`.
+  above the Session when `0 < answered < total`, counted once on arrival;
+  there is no start screen.
 
 ### Around the loop (spec FR-050 to FR-058)
 
