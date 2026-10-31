@@ -410,9 +410,9 @@ and NothingDue, in both appearances at both widths.
    no seal motion, the number shows without its highlighter, and
    `done.again` explains why (change 16).
 8. **Given** a session closed after 4 of 9 answers, **When** the learner
-   returns the same day, **Then** "Pick up where you left off" shows with
-   the 4 answers kept, and the day counts when the last card is answered
-   (change 9).
+   returns the same day, **Then** the fifth card shows under
+   `today.resumed` with the count answered, the 4 answers are kept, and the
+   day counts when the last card is answered (change 9, FR-041).
 
 ---
 
@@ -539,12 +539,16 @@ inside the reviewer session.
   maps and 190 are new. The new keys include 73 Practice keys (`practice.*`
   13, `drill.*` 36, `review.*` 24) kept for 015 and 7 mobile-only keys
   (`widget.*` 5, `reminder.*` 2) kept for later. Three old keys are dropped
-  (`profile.skin`, `profile.skinPlain`, `profile.skinTerminal`).
+  (`profile.skin`, `profile.skinPlain`, `profile.skinTerminal`). The web's
+  file adds 26 keys to the designer's (`brand.name`, the 20 `trackName.*`
+  display names and the 5 `report.*` keys) and drops the typed-diff glyphs
+  `glyph.diffMinus` and `glyph.diffPlus` (the web shows a typed miss side by
+  side, FR-032), so it holds 373 keys.
 - **FR-011**: Every learner-facing string on the web MUST come from
   `en.json` through `t()`. A test MUST fail when a web screen uses a key
   missing from the file, or when a key outside the reserved prefixes
-  (`practice`, `drill`, `review`, `widget`, `reminder`, `card.fromReview`) is
-  used by no web screen.
+  (`practice`, `drill`, `review`, `widget`, `reminder`, `card.fromReview`,
+  and `trackName`, read by slug) is used by no web screen.
 - **FR-012**: Copy edits: the keys for removed sign-in methods
   (`signin.apple`, `signin.google`, `signin.orEmail`, `signin.errSocial`,
   `signin.callback`, `signin.callbackSub`) stay in the file but are reserved,
@@ -698,11 +702,11 @@ inside the reviewer session.
     reminder minute before 04:00 falls on the next calendar date of its
     learner day.
   - The Go mirror (`api/internal/day`): the fallback "today" in
-    `api/internal/httpapi/server.go:182`, the 004 silent cancel's
-    `stillUseful` in `api/internal/httpapi/push.go:34` (same learner day, and
+    `api/internal/httpapi/server.go:202`, the 004 silent cancel's
+    `stillUseful` in `api/internal/httpapi/push.go:36` (same learner day, and
     the reminder minute counted from the 04:00 start), and the 005 metrics in
-    `api/internal/metrics/metrics.go:214` (done-at versus local day) and
-    `:234` (end of day 30).
+    `api/internal/metrics/metrics.go:216` (done-at versus local day) and
+    `:235` (end of day 30).
 
   One shared fixture of instants and zones MUST give the same learner day in
   TypeScript and Go.
@@ -737,7 +741,7 @@ inside the reviewer session.
   unreachable from the UI.
 - **FR-051** (change 20): KeepWhich MUST show per side the days done
   (`keep.days`), the tracks (or `keep.noTracks`) and last used
-  (`keep.lastUsed`), plus `keep.sub`. With one side empty it MUST be the
+  (`keep.lastUsed`), plus `keep.subWeb`. With one side empty it MUST be the
   one-line `keep.oneEmptyWeb` confirmation.
 - **FR-052** (change 19): The work-email step MUST move from right after the
   first sign-in (006 spec Decision 7) to the first Done after sign-in. It is
@@ -904,5 +908,5 @@ None. The three raised while writing were answered on 2026-10-29
 | The designer's `onboarding.goalsSub` claims a new-to-review ratio the code does not have | Verified: `mockups/redesign-2026-10/copy.json` key `onboarding.goalsSub` against `session.ts:25-31`, 2026-10-29 |
 | The web has no Appearance today; skins are set by `data-skin` | Verified: `apps/web/src/styles/tokens.css:125-129`, 2026-10-29 |
 | The web serves fonts from `@fontsource` packages | Verified: `apps/web/src/styles/fonts.css:1-5`, 2026-10-29 |
-| `@fontsource` packages exist for Schibsted Grotesk and IBM Plex Mono with the needed weights | Assumed |
+| `@fontsource` packages exist for Schibsted Grotesk and IBM Plex Mono with the needed weights | Verified: `@fontsource/schibsted-grotesk@5.3.0` and `@fontsource/ibm-plex-mono@5.3.0` installed, `apps/web/src/styles/fonts.css:2-9` imports 400–800 and 400–600, and `pnpm --filter web build` resolves them, 2026-10-31 |
 | A CLS of at most 0.01 is reachable with skeleton-free local reads | Assumed; the loop reads SQLite locally (012), so no content arrives late on day screens |

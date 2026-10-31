@@ -564,7 +564,7 @@ every automated check in place. After this phase, nothing new can drift.
 
   **Verify**: `pnpm --filter web test -- kit` (catalogue complete against
   `docs/design/states.md`) and `pnpm --filter web e2e` pass.
-- [ ] T066 [US4] `e2e/next-in-reach.spec.ts` (FR-031, SC-011): at 360×800,
+- [x] T066 [US4] `e2e/next-in-reach.spec.ts` (FR-031, SC-011): at 360×800,
   for every Appendix A screen state with the explanation collapsed, the
   primary action's rect bottom is ≤ 800. Then run the full reviewer on a
   `VITE_KIT=1` build under `vite preview`, and on the Preview once T002 is
