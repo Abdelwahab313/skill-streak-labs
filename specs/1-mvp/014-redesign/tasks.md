@@ -408,19 +408,21 @@ every automated check in place. After this phase, nothing new can drift.
 
 ### Lane F (e2e and review, P1 and P2 parts)
 
-- [ ] T060 [US3] Screen-state catalogue `apps/web/src/kit/screens/*.states.tsx`
+- [x] T060 [US3] Screen-state catalogue `apps/web/src/kit/screens/*.states.tsx`
   for Onboarding, Session (each input, each state, plus the Appendix A cards
   of `mockups/redesign-2026-10/BRIEF.md` as a fixture bundle), Today, Done
   and NothingDue. Fake ports per plan.md `/kit`, transitions declared per
   state, and `/kit/screen/index.json`. **Verify**: `pnpm --filter web test
   -- kit` passes with the catalogue check for these screens. Each listed
   state renders at `/kit/screen/<s>/<state>` (a Vitest render loop).
-- [ ] T061 [US3] Reviewer script `apps/web/review/run.mjs` and
+- [x] T061 [US3] Reviewer script `apps/web/review/run.mjs` and
   `pnpm --filter web review` (FR-027, FR-028), steps 1–7 of plan.md
   "Reviewer session". Ignore `specs/1-mvp/014-redesign/review/*/shots/` in
-  `.gitignore` (C's file; one line on request). Edit spec.md FR-027 and
+  `specs/1-mvp/014-redesign/review/.gitignore`. Edit spec.md FR-027 and
   SC-006 in place with the anchor sentence (Conflicts found, item 3).
-  **Verify**: against `VITE_KIT=1 pnpm --filter web dev`, it writes
+  **Verify**: against a `VITE_KIT=1 vite build` served by `vite preview`
+  (the dev server injects styles and fonts by script, so its layout shift
+  is not the product's), it writes
   `review/<date>/report.md` with CLS, anchor and sibling tables for every
   catalogued state. A scratch CSS change that moves the primary action on
   verdict makes it exit 1 and name the state (revert). Record the first
@@ -545,7 +547,7 @@ every automated check in place. After this phase, nothing new can drift.
   from components. **Verify**: `pnpm --filter web test --
   screens/{door,notices}` passes; every file under `src/screens` is out of
   both `legacy.json` arrays.
-- [ ] T058 [US6] Remove the empty `legacy.json` arrays' consumers. Once both
+- [x] T058 [US6] Remove the empty `legacy.json` arrays' consumers. Once both
   arrays are empty, delete the file and the skip logic. **Verify**: `pnpm
   --filter web lint && pnpm --filter web test` pass with no skip list
   (SC-001, SC-004).
@@ -564,10 +566,10 @@ every automated check in place. After this phase, nothing new can drift.
   `docs/design/states.md`) and `pnpm --filter web e2e` pass.
 - [ ] T066 [US4] `e2e/next-in-reach.spec.ts` (FR-031, SC-011): at 360×800,
   for every Appendix A screen state with the explanation collapsed, the
-  primary action's rect bottom is ≤ 800. Then run the full reviewer on the
-  dev server, and on the Preview once T002 is done (`--base
-  https://<preview-origin>`). **Verify**: `pnpm --filter web e2e --
-  next-in-reach` passes; `pnpm --filter web review` exits 0, and its
+  primary action's rect bottom is ≤ 800. Then run the full reviewer on a
+  `VITE_KIT=1` build under `vite preview`, and on the Preview once T002 is
+  done (`--base https://<preview-origin>`). **Verify**: `pnpm --filter web
+  e2e next-in-reach` passes; `pnpm --filter web review` exits 0, and its
   `report.md` is committed.
 
 ---
