@@ -434,7 +434,7 @@ every automated check in place. After this phase, nothing new can drift.
   reduced duration in `tokens.css` and the `base.css` or component swap), so
   removing one layer alone still passes; removing both for the spinner fails
   it with every spinner named by entry, state and appearance (revert).
-- [ ] T063 [P] [US5] `e2e/goals.spec.ts` (FR-058, SC-014), on the local API
+- [x] T063 [P] [US5] `e2e/goals.spec.ts` (FR-058, SC-014), on the local API
   with the draft bundle:
   - Onboard on `go` three times with fresh contexts (Learn, Refresh,
     Polish). Read day 0's session card ids through `__ss_debug`, and look
@@ -514,7 +514,7 @@ every automated check in place. After this phase, nothing new can drift.
 
 ### Lane E (around the loop)
 
-- [ ] T054 [US6] Profile and Tracks (FR-005, FR-043, FR-053, FR-055):
+- [x] T054 [US6] Profile and Tracks (FR-005, FR-043, FR-053, FR-055):
   - Profile: Appearance `SegmentedControl` via `useAppearance`, streak line
     with no restart count, week row of `WeekCell`s, no reminder row.
   - Tracks: `tracks.kept` after removal.
@@ -522,7 +522,7 @@ every automated check in place. After this phase, nothing new can drift.
   **Verify**: `pnpm --filter web test -- screens/{profile,tracks}` passes,
   with a case that picks Light and asserts `data-appearance="light"` and
   `kv.appearance`.
-- [ ] T055 [US6] SignIn, KeepWhich and Account (FR-050, FR-051):
+- [x] T055 [US6] SignIn, KeepWhich and Account (FR-050, FR-051):
   - SignIn: email and code only.
   - KeepWhich: per-side days, tracks and last used (after T035 and T043),
     and the one-line `keep.oneEmptyWeb` confirmation.
@@ -531,7 +531,7 @@ every automated check in place. After this phase, nothing new can drift.
   **Verify**: `pnpm --filter web test -- screens/{signin,keepWhich,account}`
   passes; `grep -rn "signin.apple\|signin.google" apps/web/src/screens` is
   empty.
-- [ ] T056 [US6] Work email timing (FR-052):
+- [x] T056 [US6] Work email timing (FR-052):
   - Edit 006 spec Decision 7 and the 006 plan route note in place first.
   - `src/app/signIn.ts:18` stops routing to `/work-email`.
   - Done shows the step once on the first Done after sign-in, prefilled
@@ -540,7 +540,7 @@ every automated check in place. After this phase, nothing new can drift.
   **Verify**: `pnpm --filter web test -- screens/{workEmail,done,signin}`
   passes, with cases for sign-in then no redirect, first Done then prompt,
   second Done then none, and a free-mail domain left unprefilled.
-- [ ] T057 [US6] Door card on Done (FR-054), content notices and the browser
+- [x] T057 [US6] Door card on Done (FR-054), content notices and the browser
   guard (FR-055, `5-web-only…` § Web only minus the exclusions), restyled
   from components. **Verify**: `pnpm --filter web test --
   screens/{door,notices}` passes; every file under `src/screens` is out of
