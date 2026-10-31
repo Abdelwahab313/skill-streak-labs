@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { makePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx } from '../../src/app/context';
-import { t } from '../../src/app/copy';
+import { t, trackName } from '../../src/app/copy';
 import { Tracks } from '../../src/screens/Tracks';
 
 afterEach(cleanup);
@@ -52,6 +52,29 @@ describe('Tracks (002 FR-005)', () => {
     mount(['go', 'linux', 'rust']);
     expect(screen.getByTestId('tracks-cap').textContent).toBe(t('tracks.cap', { n: 3, max: 3 }));
     expect(screen.queryByTestId('add-sql')).toBeNull();
+  });
+
+  it('names tracks by their display name under the Active heading', () => {
+    mount(['go', 'linux']);
+    expect(screen.getByText(t('tracks.active'))).toBeTruthy();
+    expect(within(screen.getByTestId('active-go')).getByRole('heading').textContent).toBe(trackName('go'));
+    expect(screen.getByTestId('add-rust').textContent).toContain(trackName('rust'));
+  });
+
+  it('the only track says why Remove is disabled', () => {
+    mount(['go']);
+    expect(screen.getByText(t('tracks.lastOne'))).toBeTruthy();
+  });
+
+  it('removing a track says its history is kept, for the rest of the visit (FR-053)', async () => {
+    const { user, ports } = mount(['go', 'linux']);
+    expect(screen.queryByTestId('tracks-kept')).toBeNull();
+    await user.click(screen.getByTestId('remove-linux'));
+    expect(ports.storage.events).toContain('removeTrack linux');
+    expect(screen.queryByTestId('active-linux')).toBeNull();
+    expect(screen.getByTestId('tracks-kept').textContent).toBe(t('tracks.kept'));
+    await user.click(within(screen.getByTestId('active-go')).getByTestId('goal-learn'));
+    expect(screen.getByTestId('tracks-kept')).toBeTruthy();
   });
 
   it('a track without cached content says so', () => {

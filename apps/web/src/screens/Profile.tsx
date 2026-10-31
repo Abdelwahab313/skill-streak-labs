@@ -1,71 +1,109 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { readStreak } from 'app';
-import { useT } from '../app/copy';
 import { localDay } from 'core';
+import { trackName, useT } from '../app/copy';
 import { useApp } from '../app/context';
+import { APPEARANCES, useAppearance, type Appearance } from '../app/appearance';
+import { Button } from '../components/Button';
+import { Row, RowGroup } from '../components/Row';
+import { SegmentedControl } from '../components/SegmentedControl';
+import { WeekRow } from '../components/WeekCell';
+import './profile.css';
 
-/** 004 FR-010 (spec FR-026): the streak line and this week's row; the same numbers as Done, no tick. */
+const APPEARANCE_KEY = { system: 'profile.appearanceSystem', dark: 'profile.appearanceDark', light: 'profile.appearanceLight' } as const;
+
+/** The streak line without the restart count (014 FR-043), this week's row and a legend of the marks it uses. */
 function StreakBlock() {
   const { ports } = useApp();
   const t = useT();
   const s = useMemo(() => readStreak(ports.storage, localDay(ports.clock.now(), ports.clock.timeZone())), [ports]);
-  const parts = [
-    s.days > 0 ? t('streak.uptime', { days: s.days }) : t('streak.none'),
-    t('streak.longest', { days: s.longest }),
-    t('streak.restarts', { n: s.restarts }),
-    t('streak.freezes', { n: s.freezes }),
-  ];
+  // Before the first finished day the line stays alone (board § New learner).
+  const meta =
+    s.longest === 0
+      ? []
+      : [t('streak.longest', { days: s.longest }), ...(s.freezes === 1 ? [t('streak.freezeOne')] : s.freezes > 1 ? [t('streak.freezes', { n: s.freezes })] : [])];
+  const marks = [...new Set(s.week)];
   return (
     <div className="streak">
-      <p data-testid="profile-uptime" className="t-meta muted">
-        <span className="uptime-days">{parts[0]}</span>
-        {parts.slice(1).map((p) => ` | ${p}`).join('')}
+      <div className="intro">
+        <p data-testid="profile-uptime" className="t-heading">
+          {s.days > 0 ? t('streak.uptime', { days: s.days }) : t('streak.none')}
+        </p>
+        {meta.length > 0 && (
+          <p data-testid="profile-best" className="t-caption ink-2">
+            {meta.join(' · ')}
+          </p>
+        )}
+      </div>
+      <p className="t-label ink-2" aria-hidden="true">
+        {t('streak.week')}
       </p>
-      <ol data-testid="week-row" className="week" aria-label={t('streak.week')}>
-        {s.week.map((cell, i) => (
-          <li key={i} data-testid={`week-${i}`} data-cell={cell}>
-            <span role="img" aria-label={t(`streak.cell.${cell}`)} />
-          </li>
+      <WeekRow week={s.week} />
+      <ul className="profile-legend t-caption ink-2" aria-hidden="true">
+        {marks.map((cell) => (
+          <li key={cell}>{t(`streak.cell.${cell}`)}</li>
         ))}
-      </ol>
+      </ul>
     </div>
   );
 }
 
-/** The profile (002 FR-012): the streak, then tracks, account, privacy. Rows are buttons; privacy is a link out. */
+/** Profile (014 FR-005, FR-055; board § Profile): streak, tracks, account, Appearance, privacy. No skin, no reminder. */
 export function Profile() {
-  const { email } = useApp();
+  const { ports, email } = useApp();
   const navigate = useNavigate();
   const t = useT();
+  const { appearance, setAppearance } = useAppearance(ports.storage);
   const siteUrl = import.meta.env.VITE_SITE_URL ?? '';
+  const tracks = ports.storage.getActiveTracks();
   return (
     <main className="profile" data-testid="screen-profile">
       <div className="screen-head">
-        <button type="button" data-testid="profile-back" className="back ring t-glyph" aria-label={t('action.back')} onClick={() => navigate('/')}>
-          {t('glyph.back')}
-        </button>
-        <h1 className="t-title">{t('profile.title')}</h1>
+        <Button variant="quiet" testid="profile-back" label={`${t('glyph.back')} ${t('action.back')}`} onClick={() => navigate('/')} />
       </div>
+      <h1 className="t-title">{t('profile.title')}</h1>
       <StreakBlock />
-      <div className="rows">
-        <button type="button" data-testid="profile-tracks" className="row ring" onClick={() => navigate('/profile/tracks')}>
-          <span className="t-row">{t('profile.tracks')}</span>
-          <span className="t-meaning muted">{t('profile.tracksSub')}</span>
-        </button>
-        <button
-          type="button"
-          data-testid="profile-account"
-          className="row ring"
+      <RowGroup>
+        <Row
+          testid="profile-tracks"
+          title={t('profile.tracks')}
+          sub={tracks.length > 0 ? tracks.map((a) => `${trackName(a.track)} · ${t(`goal.${a.goal}`)}`).join(', ') : t('profile.tracksSub')}
+          chevron
+          onClick={() => navigate('/profile/tracks')}
+        />
+        <Row
+          testid="profile-account"
+          title={t('profile.account')}
+          sub={email ? `${t('account.signedInAs')} ${email}` : t('profile.accountSub')}
+          value={email ? undefined : t('action.signIn')}
+          chevron
           onClick={() => navigate(email ? '/profile/account' : '/sign-in?from=/profile')}
-        >
-          <span className="t-row">{t('profile.account')}</span>
-          <span className="t-meaning muted">{email ?? t('profile.accountSub')}</span>
-        </button>
+        />
+      </RowGroup>
+      <div className="profile-appearance">
+        <p className="t-row-title" aria-hidden="true">
+          {t('profile.appearance')}
+        </p>
+        <SegmentedControl<Appearance>
+          label={t('profile.appearance')}
+          testid="appearance"
+          value={appearance}
+          options={APPEARANCES.map((value) => ({ value, label: t(APPEARANCE_KEY[value]) }))}
+          onChange={setAppearance}
+        />
       </div>
-      <a data-testid="profile-privacy" className="link t-meta muted" href={`${siteUrl}/privacy`} target="_blank" rel="noopener">
-        {t('profile.privacy')}
-      </a>
+      <div className="row-group">
+        <a data-testid="profile-privacy" className="row" href={`${siteUrl}/privacy`} target="_blank" rel="noopener">
+          <span className="row-text">
+            <span className="t-row-title">{t('profile.privacy')}</span>
+            <span className="t-caption ink-2">{t('profile.privacySub')}</span>
+          </span>
+          <span className="row-chevron t-heading ink-2" aria-hidden="true">
+            {t('glyph.forward')}
+          </span>
+        </a>
+      </div>
     </main>
   );
 }
