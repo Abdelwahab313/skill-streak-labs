@@ -18,7 +18,7 @@ reviewer exit 0.
 | FR-006 | met | `packages/app/src/tokens.ts:2`, `copy/index.ts:5-6`; mobile 245/245 |
 | FR-007 | met | `test/styles/contrast.test.ts:12-23,52,57` |
 | FR-008 | met | `src/styles/fonts.css:2-9`; network log recorded under T014 |
-| FR-010 | met | `en.json` 373 keys = 349 + 26 − 2 (node set diff); FR-010 text records it |
+| FR-010 | met | `en.json` 374 keys = 349 + 27 − 2 (node set diff); FR-010 text records it |
 | FR-011 | met | `test/app/copy.test.ts:82,93,103`; `trackName` prefix named in FR-011 |
 | FR-012 | met | `copy.test.ts` RESERVED matches FR-012; `legacy.json` deleted (`b3f2d03`) |
 | FR-020 | met | `test/kit/catalogue.test.ts` FR-020 list incl. the form and status parts (`c1041d4`) |

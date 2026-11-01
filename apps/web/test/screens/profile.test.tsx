@@ -97,7 +97,7 @@ function streakLine(days: number, longest: number, freezes: number): [string, st
   const first = days > 0 ? t('streak.uptime', { days }) : t('streak.none');
   // A learner who never finished a day sees only the first line (board § New learner).
   if (longest === 0) return [first, ''];
-  const meta = [t('streak.longest', { days: longest }), ...(freezes === 1 ? [t('streak.freezeOne')] : freezes > 1 ? [t('streak.freezes', { n: freezes })] : [])];
+  const meta = [longest === 1 ? t('streak.longestOne') : t('streak.longest', { days: longest }), ...(freezes === 1 ? [t('streak.freezeOne')] : freezes > 1 ? [t('streak.freezes', { n: freezes })] : [])];
   return [first, meta.join(' · ')];
 }
 
@@ -143,6 +143,14 @@ describe('Profile streak (spec FR-026, US7 AS2, AS4)', () => {
     for (const d of ['2027-01-04', '2027-01-05']) ports.storage.sessions.set(d, { localDay: d, cardIds: ['x'], createdAt: 0, doneAt: 1, timeZone: 'UTC' });
     render(<Harness ports={ports} email={null} />);
     expect(screen.getByTestId('profile-best').textContent).toBe(`${t('streak.longest', { days: 2 })} · ${t('streak.freezeOne')}`);
+  });
+
+  it('a best streak of one day reads in the singular', () => {
+    const ports = makePorts();
+    ports.clock.at = Date.parse('2027-01-05T10:00:00Z');
+    ports.storage.sessions.set('2027-01-05', { localDay: '2027-01-05', cardIds: ['x'], createdAt: 0, doneAt: 1, timeZone: 'UTC' });
+    render(<Harness ports={ports} email={null} />);
+    expect(screen.getByTestId('profile-best').textContent).toBe(`${t('streak.longestOne')} · ${t('streak.freezeOne')}`);
   });
 });
 

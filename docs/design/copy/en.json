@@ -238,6 +238,7 @@
   "streak.uptime": "{days}-day streak",
   "streak.none": "No streak yet. Finish today's cards to start one.",
   "streak.longest": "Best {days} days",
+  "streak.longestOne": "Best 1 day",
   "streak.restarts": "Started over {n} times",
   "streak.restarted": "Day 1 of a new streak",
   "streak.restartedSub": "Your best is still {days} days. A day missed doesn't undo what you remember.",

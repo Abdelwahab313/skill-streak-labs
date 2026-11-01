@@ -22,7 +22,7 @@ function StreakBlock() {
   const meta =
     s.longest === 0
       ? []
-      : [t('streak.longest', { days: s.longest }), ...(s.freezes === 1 ? [t('streak.freezeOne')] : s.freezes > 1 ? [t('streak.freezes', { n: s.freezes })] : [])];
+      : [s.longest === 1 ? t('streak.longestOne') : t('streak.longest', { days: s.longest }), ...(s.freezes === 1 ? [t('streak.freezeOne')] : s.freezes > 1 ? [t('streak.freezes', { n: s.freezes })] : [])];
   const marks = [...new Set(s.week)];
   return (
     <div className="streak">

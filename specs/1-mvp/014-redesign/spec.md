@@ -540,10 +540,10 @@ inside the reviewer session.
   13, `drill.*` 36, `review.*` 24) kept for 015 and 7 mobile-only keys
   (`widget.*` 5, `reminder.*` 2) kept for later. Three old keys are dropped
   (`profile.skin`, `profile.skinPlain`, `profile.skinTerminal`). The web's
-  file adds 26 keys to the designer's (`brand.name`, the 20 `trackName.*`
-  display names and the 5 `report.*` keys) and drops the typed-diff glyphs
-  `glyph.diffMinus` and `glyph.diffPlus` (the web shows a typed miss side by
-  side, FR-032), so it holds 373 keys.
+  file adds 27 keys to the designer's (`brand.name`, the 20 `trackName.*`
+  display names, the 5 `report.*` keys and the singular `streak.longestOne`)
+  and drops the typed-diff glyphs `glyph.diffMinus` and `glyph.diffPlus` (the
+  web shows a typed miss side by side, FR-032), so it holds 374 keys.
 - **FR-011**: Every learner-facing string on the web MUST come from
   `en.json` through `t()`. A test MUST fail when a web screen uses a key
   missing from the file, or when a key outside the reserved prefixes
