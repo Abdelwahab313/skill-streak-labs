@@ -14,6 +14,7 @@ function deps(over: Partial<BootDeps> = {}): BootDeps {
       throw new TypeError('offline');
     }) as never,
     apiUrl: 'http://api.test',
+    reloadForLock: vi.fn(() => false),
     ...over,
   };
 }
@@ -24,6 +25,16 @@ describe('boot', () => {
     expect(await boot(d)).toEqual({ guard: 'otherTab' });
     expect(d.createPorts).not.toHaveBeenCalled();
     expect(d.openCache).not.toHaveBeenCalled();
+  });
+
+  it('reloads once instead of guarding when the pool may still be held by the page just left', async () => {
+    const d = deps({ openStore: vi.fn(async () => 'otherTab' as const), reloadForLock: vi.fn(() => true) });
+    let settled = false;
+    void boot(d).then(() => (settled = true));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(d.reloadForLock).toHaveBeenCalledTimes(1);
+    expect(settled).toBe(false);
+    expect(d.createPorts).not.toHaveBeenCalled();
   });
 
   it('opens the store before the ports and hands over the content state', async () => {

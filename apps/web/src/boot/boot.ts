@@ -12,10 +12,19 @@ export interface BootDeps {
   openCache(): Promise<ContentCache>;
   fetch: ContentDeps['fetch'];
   apiUrl: string;
+  /** Schedules one reload when the pool looks taken; false when this tab already tried one just now. */
+  reloadForLock(): boolean;
 }
+
+// A reload or typed URL can start this page before the page it replaces lets go of the pool, and a page
+// whose open failed cannot reopen it in place, so the first failure reloads; a second one is a real tab.
+const LOCK_RELOAD_KEY = 'ss.lockReloadAt';
+const LOCK_RELOAD_WINDOW_MS = 5000;
+const LOCK_RELOAD_DELAY_MS = 300;
 
 export async function boot(deps: BootDeps): Promise<BootResult> {
   const opened = await deps.openStore();
+  if (opened === 'otherTab' && deps.reloadForLock()) return new Promise<never>(() => {});
   if (opened !== 'ok') return { guard: opened };
   const ports = deps.createPorts();
   const { storage } = ports;
@@ -45,5 +54,12 @@ export async function browserDeps(): Promise<BootDeps> {
     openCache: openContentCache,
     fetch: (input, init) => window.fetch(input, init),
     apiUrl: import.meta.env.VITE_API_URL ?? '',
+    reloadForLock: () => {
+      const last = Number(sessionStorage.getItem(LOCK_RELOAD_KEY) ?? 0);
+      if (Date.now() - last < LOCK_RELOAD_WINDOW_MS) return false;
+      sessionStorage.setItem(LOCK_RELOAD_KEY, String(Date.now()));
+      setTimeout(() => location.reload(), LOCK_RELOAD_DELAY_MS);
+      return true;
+    },
   };
 }
