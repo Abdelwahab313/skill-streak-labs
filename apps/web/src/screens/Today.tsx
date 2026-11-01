@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { pickDayScreen, type Ports } from 'app';
 import { useT } from '../app/copy';
@@ -44,10 +44,9 @@ export function Today() {
   if (day === 'nothing_due') return <NothingDue localDay={session!.localDay} timeZone={view.today!.timeZone} />;
   if (day === 'done') return <Done localDay={session!.localDay} timeZone={view.today!.timeZone} />;
   return (
-    <>
-      <Resumed key={session!.localDay} ports={ports} localDay={session!.localDay} total={session!.cardIds.length} />
+    <Fragment key={session!.localDay}>
+      <Resumed ports={ports} localDay={session!.localDay} total={session!.cardIds.length} />
       <Session
-        key={session!.localDay}
         bundle={bundle}
         session={session!}
         onDone={() => {
@@ -58,6 +57,6 @@ export function Today() {
           void promptSignIn(ports, day).then((due) => due && navigate('/sign-in?from=/', { replace: true }));
         }}
       />
-    </>
+    </Fragment>
   );
 }

@@ -61,6 +61,13 @@ describe('Today (014 FR-041)', () => {
     expect(screen.getByTestId('resumed').textContent).toBe(t('today.resumed', { done: 5, total: 12 }));
   });
 
+  it('renders the resume line and the session without a duplicate React key', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mount(5);
+    expect(error.mock.calls.filter((c) => String(c[0]).includes('same key'))).toEqual([]);
+    error.mockRestore();
+  });
+
   it('a fresh day lands on the first card with no resume line', () => {
     mount(0);
     expect(screen.getByTestId('card')).toBeTruthy();
