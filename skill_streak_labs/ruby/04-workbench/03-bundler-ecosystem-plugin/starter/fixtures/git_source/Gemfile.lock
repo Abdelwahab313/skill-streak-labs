@@ -1,0 +1,24 @@
+GIT
+  remote: https://github.com/heartcombo/devise.git
+  revision: 0f4a6e3c1d9b2a8e7f5c4b3a2d1e0f9a8b7c6d5e
+  branch: main
+  specs:
+    devise (4.9.4)
+      warden (~> 1.2.3)
+
+GEM
+  remote: https://rubygems.org/
+  specs:
+    rack (3.0.9)
+    warden (1.2.9)
+      rack (>= 2.0.9)
+
+PLATFORMS
+  ruby
+
+DEPENDENCIES
+  devise!
+  warden (~> 1.2)
+
+BUNDLED WITH
+   2.5.6

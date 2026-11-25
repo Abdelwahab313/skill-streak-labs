@@ -1,0 +1,458 @@
+# typed: strict
+# frozen_string_literal: true
+
+require "set"
+require "uri"
+require_relative "dependency"
+require_relative "registry"
+require_relative "fakes"
+
+module Updater
+  module Bundler
+    REQUIREMENT_PART = /\A\s*(?<op>~>|>=|<=|!=|=|>|<)?\s*(?<version>\S+)\s*\z/
+
+    module Constraints
+      extend T::Sig
+
+      sig { params(requirement: String).returns(T::Array[[T.nilable(String), String]]) }
+      def self.split(requirement)
+        requirement.split(",").map do |part|
+          m = REQUIREMENT_PART.match(part) || raise(ArgumentError, "bad requirement #{requirement}")
+          [m[:op], T.must(m[:version])]
+        end
+      end
+
+      sig { params(requirement: String).returns(Gem::Requirement) }
+      def self.to_gem(requirement)
+        Gem::Requirement.new(*requirement.split(",").map(&:strip))
+      end
+
+      sig { params(requirement: T.nilable(String)).returns(T.nilable(String)) }
+      def self.lockfile_form(requirement)
+        return nil if requirement.nil?
+
+        split(requirement).map { |op, v| "#{op || '='} #{v}" }.join(", ")
+      end
+    end
+
+    class FileFetcher
+      extend T::Sig
+
+      sig { params(filenames: T::Array[String]).returns(T::Boolean) }
+      def self.required_files_in?(filenames)
+        filenames.include?("Gemfile")
+      end
+
+      sig { returns(String) }
+      def self.required_files_message
+        "Repo must contain a Gemfile."
+      end
+
+      sig { params(repo: FakeRepo, directory: String).void }
+      def initialize(repo:, directory: "/")
+        @repo = T.let(repo, FakeRepo)
+        @directory = T.let(directory, String)
+      end
+
+      sig { returns(T::Array[DependencyFile]) }
+      def fetch_files
+        unless self.class.required_files_in?(@repo.files_in(@directory))
+          raise DependencyFileNotFound.new(path("Gemfile"))
+        end
+
+        %w[Gemfile Gemfile.lock .ruby-version].filter_map do |name|
+          content = @repo.read(path(name))
+          DependencyFile.new(name: name, content: content, directory: @directory) if content
+        end
+      end
+
+      private
+
+      sig { params(name: String).returns(String) }
+      def path(name)
+        File.join(@directory, name)
+      end
+    end
+
+    class FileParser
+      extend T::Sig
+
+      GEM_LINE = /\A\s*gem\s+(?<q>["'])(?<name>[^"']+)\k<q>(?<rest>.*)\z/
+      NEXT_STRING_ARG = /\A\s*,\s*(?<q>["'])(?<value>[^"']*)\k<q>/
+      GROUP_BLOCK = /\A\s*group\s+(?<groups>.+?)\s+do\b/
+      OTHER_BLOCK = /\bdo\s*(\|[^|]*\|)?\s*(#.*)?\z/
+      BLOCK_END = /\A\s*end\b/
+      SPEC_LINE = /\A {4}(?<name>\S+) \((?<version>[^)]+)\)\z/
+      DEPENDENCY_LINE = /\A {2}(?<name>[^\s!]+)!?(?: \((?<requirement>[^)]+)\))?\z/
+
+      Declared = Data.define(:name, :requirement, :groups, :source)
+
+      sig { params(dependency_files: T::Array[DependencyFile]).void }
+      def initialize(dependency_files:)
+        @dependency_files = T.let(dependency_files, T::Array[DependencyFile])
+        check_required_files
+      end
+
+      sig { returns(T::Array[Dependency]) }
+      def parse
+        declared = parse_gemfile(T.must(file("Gemfile")).content)
+        lockfile = file("Gemfile.lock")
+        locked, top_level = lockfile ? parse_lockfile(lockfile.content) : [{}, Set.new]
+        declared_names = declared.map(&:name)
+
+        direct = declared.map do |d|
+          Dependency.new(
+            name: d.name,
+            version: locked[d.name],
+            requirements: [DeclaredRequirement.new(file: "Gemfile", requirement: d.requirement, groups: d.groups)],
+            top_level: true,
+            source: d.source
+          )
+        end
+        transitive = locked.reject { |name, _| declared_names.include?(name) || top_level.include?(name) }.map do |name, version|
+          Dependency.new(name: name, version: version, requirements: [], top_level: false)
+        end
+        (direct + transitive).sort_by(&:name)
+      end
+
+      private
+
+      sig { void }
+      def check_required_files
+        raise DependencyFileNotFound.new("Gemfile") unless file("Gemfile")
+      end
+
+      sig { params(name: String).returns(T.nilable(DependencyFile)) }
+      def file(name)
+        @dependency_files.find { |f| f.name == name }
+      end
+
+      sig { params(content: String).returns(T::Array[Declared]) }
+      def parse_gemfile(content)
+        stack = T.let([], T::Array[T::Array[Symbol]])
+        content.each_line.filter_map do |raw|
+          line = raw.chomp
+          next if line.strip.start_with?("#")
+
+          if (m = GROUP_BLOCK.match(line))
+            stack.push(T.must(m[:groups]).scan(/:(\w+)/).flatten.map(&:to_sym))
+            next
+          end
+          if BLOCK_END.match?(line)
+            stack.pop
+            next
+          end
+          if (m = GEM_LINE.match(line))
+            next declared(T.must(m[:name]), T.must(m[:rest]), stack.flatten)
+          end
+          stack.push([]) if OTHER_BLOCK.match?(line)
+          nil
+        end
+      end
+
+      sig { params(name: String, rest: String, block_groups: T::Array[Symbol]).returns(Declared) }
+      def declared(name, rest, block_groups)
+        parts = []
+        while (m = NEXT_STRING_ARG.match(rest))
+          parts << m[:value]
+          rest = m.post_match
+        end
+        inline = rest.match(/\bgroups?:\s*(\[[^\]]*\]|%i\[[^\]]*\]|:\w+)/)
+        inline_groups = inline ? T.must(inline[1]).scan(/:?(\w+)/).flatten.map(&:to_sym) : []
+        Declared.new(
+          name: name,
+          requirement: parts.empty? ? nil : parts.join(", "),
+          groups: (block_groups + inline_groups).uniq,
+          source: git_source(rest)
+        )
+      end
+
+      sig { params(options: String).returns(T.nilable(T::Hash[Symbol, String])) }
+      def git_source(options)
+        url = options[/\bgit:\s*["']([^"']+)["']/, 1]
+        return nil unless url
+
+        source = { type: "git", url: url }
+        %w[branch ref tag].each do |key|
+          value = options[/\b#{key}:\s*["']([^"']+)["']/, 1]
+          source[key.to_sym] = value if value
+        end
+        source
+      end
+
+      sig { params(content: String).returns([T::Hash[String, String], T::Set[String]]) }
+      def parse_lockfile(content)
+        locked = {}
+        top_level = Set.new
+        section = nil
+        content.each_line(chomp: true) do |line|
+          section = line.strip if line.match?(/\A\S/)
+          case section
+          when "GEM", "GIT", "PATH"
+            m = SPEC_LINE.match(line)
+            locked[m[:name]] ||= T.must(m[:version]).split("-", 2).first if m
+          when "DEPENDENCIES"
+            m = DEPENDENCY_LINE.match(line)
+            top_level << m[:name] if m
+          end
+        end
+        [locked, top_level]
+      end
+    end
+
+    class UpdateChecker
+      extend T::Sig
+
+      STRATEGIES = T.let(%i[bump_versions lockfile_only widen].freeze, T::Array[Symbol])
+
+      sig { params(dependency: Dependency, index: FakeIndex, versioning_strategy: Symbol).void }
+      def initialize(dependency:, index:, versioning_strategy: :bump_versions)
+        raise ArgumentError, "unknown strategy #{versioning_strategy}" unless STRATEGIES.include?(versioning_strategy)
+
+        @dependency = T.let(dependency, Dependency)
+        @index = T.let(index, FakeIndex)
+        @strategy = T.let(versioning_strategy, Symbol)
+      end
+
+      sig { returns(T.nilable(Gem::Version)) }
+      def latest_version
+        candidates.max
+      end
+
+      sig { returns(T.nilable(Gem::Version)) }
+      def latest_resolvable_version_with_no_unlock
+        reqs = @dependency.requirements.filter_map(&:requirement).map { |r| Constraints.to_gem(r) }
+        candidates.select { |v| reqs.all? { |r| r.satisfied_by?(v) } }.max
+      end
+
+      sig { returns(T::Boolean) }
+      def up_to_date?
+        latest = latest_version
+        return true if latest.nil?
+
+        current = current_version
+        return false if current.nil?
+
+        current >= latest
+      end
+
+      sig { returns(T::Boolean) }
+      def can_update?
+        !@dependency.git? && !up_to_date?
+      end
+
+      sig { params(target: T.nilable(Gem::Version)).returns(T::Array[DeclaredRequirement]) }
+      def updated_requirements(target = latest_version)
+        return @dependency.requirements if target.nil? || @strategy == :lockfile_only
+
+        @dependency.requirements.map do |r|
+          next r if r.requirement.nil?
+
+          new_req = @strategy == :widen ? widen(T.must(r.requirement), target) : bump(T.must(r.requirement), target)
+          DeclaredRequirement.new(file: r.file, requirement: new_req, groups: r.groups)
+        end
+      end
+
+      private
+
+      sig { returns(T.nilable(Gem::Version)) }
+      def current_version
+        v = @dependency.version
+        v && Gem::Version.new(v)
+      end
+
+      sig { returns(T::Array[Gem::Version]) }
+      def candidates
+        return [] if @dependency.git?
+
+        allow_pre = current_version&.prerelease? || false
+        @index.versions(@dependency.name)
+              .reject(&:yanked)
+              .map(&:version)
+              .reject { |v| v.prerelease? && !allow_pre }
+      end
+
+      sig { params(requirement: String, target: Gem::Version).returns(String) }
+      def bump(requirement, target)
+        Constraints.split(requirement).map do |op, v|
+          case op
+          when nil, "=" then [op, target.to_s].compact.join(" ")
+          when "~>" then "~> #{truncate(target, v)}"
+          when "<", "<="
+            Gem::Requirement.new("#{op} #{v}").satisfied_by?(target) ? "#{op} #{v}" : "< #{next_major(target, v)}"
+          else "#{op} #{v}"
+          end
+        end.join(", ")
+      end
+
+      sig { params(requirement: String, target: Gem::Version).returns(String) }
+      def widen(requirement, target)
+        return requirement if Constraints.to_gem(requirement).satisfied_by?(target)
+
+        Constraints.split(requirement).flat_map do |op, v|
+          case op
+          when nil, "=", "~>" then [">= #{v}", "< #{next_major(target, v)}"]
+          when "<", "<=" then ["< #{next_major(target, v)}"]
+          else ["#{op} #{v}"]
+          end
+        end.join(", ")
+      end
+
+      sig { params(target: Gem::Version, like: String).returns(String) }
+      def truncate(target, like)
+        size = Gem::Version.new(like).segments.size
+        segments = target.segments.first(size)
+        segments += [0] * (size - segments.size)
+        segments.join(".")
+      end
+
+      sig { params(target: Gem::Version, like: String).returns(String) }
+      def next_major(target, like)
+        size = Gem::Version.new(like).segments.size
+        ([T.cast(target.segments.first, Integer) + 1] + [0] * (size - 1)).join(".")
+      end
+    end
+
+    class FileUpdater
+      extend T::Sig
+
+      GEM_LINE = /\A(?<lead>\s*gem\s+(?<q>["'])(?<name>[^"']+)\k<q>)(?<reqs>(?:\s*,\s*["'][^"']*["'])*)(?<tail>.*)\z/m
+
+      sig { params(dependencies: T::Array[Dependency], dependency_files: T::Array[DependencyFile]).void }
+      def initialize(dependencies:, dependency_files:)
+        @dependencies = T.let(dependencies, T::Array[Dependency])
+        @dependency_files = T.let(dependency_files, T::Array[DependencyFile])
+        check_required_files
+      end
+
+      sig { returns(T::Array[DependencyFile]) }
+      def updated_dependency_files
+        updated = @dependency_files.filter_map do |file|
+          new_content =
+            case file.name
+            when "Gemfile" then update_gemfile(file.content)
+            when "Gemfile.lock" then update_lockfile(file.content)
+            end
+          next if new_content.nil? || new_content == file.content
+
+          DependencyFile.new(name: file.name, content: new_content, directory: file.directory)
+        end
+        raise NoChangeError, "no dependency files changed" if updated.empty?
+
+        updated
+      end
+
+      private
+
+      sig { void }
+      def check_required_files
+        raise DependencyFileNotFound.new("Gemfile") unless @dependency_files.any? { |f| f.name == "Gemfile" }
+      end
+
+      sig { params(dependency: Dependency).returns(T.nilable(String)) }
+      def new_requirement(dependency)
+        dependency.requirements.find { |r| r.file == "Gemfile" }&.requirement
+      end
+
+      sig { params(dependency: Dependency).returns(T.nilable(String)) }
+      def old_requirement(dependency)
+        (dependency.previous_requirements || []).find { |r| r.file == "Gemfile" }&.requirement
+      end
+
+      sig { params(dependency: Dependency).returns(T::Boolean) }
+      def requirement_changed?(dependency)
+        !dependency.previous_requirements.nil? && new_requirement(dependency) != old_requirement(dependency)
+      end
+
+      sig { params(content: String).returns(String) }
+      def update_gemfile(content)
+        changed = @dependencies.select { |d| requirement_changed?(d) }.to_h { |d| [d.name, new_requirement(d)] }
+        content.lines.map do |line|
+          m = GEM_LINE.match(line)
+          next line unless m && changed.key?(m[:name])
+
+          q = T.must(m[:q])
+          req = changed[m[:name]]
+          reqs = req.nil? ? "" : req.split(",").map { |part| ", #{q}#{part.strip}#{q}" }.join
+          "#{m[:lead]}#{reqs}#{m[:tail]}"
+        end.join
+      end
+
+      sig { params(content: String).returns(String) }
+      def update_lockfile(content)
+        section = T.let(nil, T.nilable(String))
+        content.lines.map do |line|
+          section = line.strip if line.match?(/\A\S/)
+          @dependencies.reduce(line) do |acc, dep|
+            case section
+            when "GEM", "GIT", "PATH" then update_spec_line(acc, dep)
+            when "DEPENDENCIES" then update_dependency_line(acc, dep)
+            else acc
+            end
+          end
+        end.join
+      end
+
+      sig { params(line: String, dep: Dependency).returns(String) }
+      def update_spec_line(line, dep)
+        return line if dep.previous_version.nil? || dep.version.nil? || dep.version == dep.previous_version
+
+        line.sub(/\A( {4}#{Regexp.escape(dep.name)} \()#{Regexp.escape(T.must(dep.previous_version))}(-[^)]+)?\)$/) do
+          "#{Regexp.last_match(1)}#{dep.version}#{Regexp.last_match(2)})"
+        end
+      end
+
+      sig { params(line: String, dep: Dependency).returns(String) }
+      def update_dependency_line(line, dep)
+        return line unless requirement_changed?(dep)
+
+        line.sub(/\A {2}#{Regexp.escape(dep.name)}(?: \([^)]*\))?$/) do
+          req = Constraints.lockfile_form(new_requirement(dep))
+          req ? "  #{dep.name} (#{req})" : "  #{dep.name}"
+        end
+      end
+    end
+
+    class MetadataFinder
+      extend T::Sig
+
+      SOURCE_HOSTS = T.let(%w[github.com gitlab.com bitbucket.org].freeze, T::Array[String])
+
+      sig { params(dependency: Dependency, index: FakeIndex).void }
+      def initialize(dependency:, index:)
+        @dependency = T.let(dependency, Dependency)
+        @index = T.let(index, FakeIndex)
+      end
+
+      sig { returns(T.nilable(String)) }
+      def source_url
+        urls =
+          if @dependency.git?
+            [T.must(@dependency.source)[:url]]
+          else
+            @index.metadata(@dependency.name).values_at("source_code_uri", "homepage_uri")
+          end
+        urls.compact.filter_map { |u| repo_root(u) }.first
+      end
+
+      private
+
+      sig { params(url: String).returns(T.nilable(String)) }
+      def repo_root(url)
+        uri = URI.parse(url)
+        return nil unless SOURCE_HOSTS.include?(uri.host)
+
+        owner, repo = uri.path.split("/").reject(&:empty?)
+        return nil unless owner && repo
+
+        "https://#{uri.host}/#{owner}/#{repo.delete_suffix('.git')}"
+      end
+    end
+  end
+
+  Ecosystems.register(:file_fetcher, "bundler", Bundler::FileFetcher)
+  Ecosystems.register(:file_parser, "bundler", Bundler::FileParser)
+  Ecosystems.register(:update_checker, "bundler", Bundler::UpdateChecker)
+  Ecosystems.register(:file_updater, "bundler", Bundler::FileUpdater)
+  Ecosystems.register(:metadata_finder, "bundler", Bundler::MetadataFinder)
+end

@@ -1,0 +1,38 @@
+# frozen_string_literal: true
+
+require_relative "bulk_writes"
+
+RSpec.describe "bulk write while another worker holds the table lock" do
+  subject(:app) { BulkWrites::App.new }
+
+  let(:records) { { "k1" => "v1", "k2" => "v2", "k3" => "v3" } }
+
+  it "is not reported done until its rows are written" do
+    job = app.submit(table: "results", records: records)
+    app.locker.hold!("bulk_upsert:results")
+    app.runner.drain!
+
+    expect(job.status).not_to eq(:done)
+    expect(app.store.for_job(job.id).map(&:status)).to all(eq(:in_progress))
+  end
+
+  it "writes the rows on retry and charges once" do
+    job = app.submit(table: "results", records: records)
+    app.locker.hold!("bulk_upsert:results")
+    app.runner.drain!
+    app.locker.release!("bulk_upsert:results")
+    app.runner.drain!
+
+    expect(job.status).to eq(:done)
+    expect(app.store.for_job(job.id).map(&:status)).to all(eq(:written))
+    expect(app.ledger.total).to eq(6)
+  end
+
+  it "ends dead, not done, when the lock never frees" do
+    job = app.submit(table: "results", records: records)
+    app.locker.hold!("bulk_upsert:results")
+    3.times { app.runner.drain! }
+
+    expect(job.status).to eq(:dead)
+  end
+end

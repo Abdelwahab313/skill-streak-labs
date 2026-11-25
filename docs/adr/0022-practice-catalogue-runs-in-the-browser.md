@@ -26,6 +26,9 @@ order (ADR-0021). Four choices shape it.
   `node:net`) are rewritten in memory or held back. PR reviews need no runtime,
   so Go and Node PR reviews both ship; Go drills come later.
 - **No server execution.** Learner code never runs on SkillStreak servers.
+  Drafts are stored with the learner's account so work continues on another
+  device (decided 2026-11-06); the server stores them as text and never
+  executes them.
 
 ## Considered options
 

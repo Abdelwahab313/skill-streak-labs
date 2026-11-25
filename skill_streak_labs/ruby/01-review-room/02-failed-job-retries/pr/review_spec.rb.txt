@@ -1,0 +1,85 @@
+# frozen_string_literal: true
+
+# Copy to pr/review_spec.rb. Every example fails on the PR as submitted.
+
+require_relative "fakes"
+require_relative "bulk_write_job"
+
+RSpec.describe "Bulk write retries review" do
+  let(:store) { FakeStore.new }
+  let(:locker) { FakeLocker.new }
+  let(:billing) { FakeBilling.new }
+  let(:queue) { JobQueue.new }
+  let(:sleeper) { FakeSleeper.new }
+  let(:job) { BulkWriteJob.new(store: store, locker: locker, billing: billing, queue: queue, sleeper: sleeper) }
+  let(:record) do
+    queue.enqueue(Job.new(id: 42, account_id: "acct_1", table: "tm_segments", rows: [{ id: 1 }, { id: 2 }, { id: 3 }]))
+  end
+
+  def run_job(worker = job, rec = record)
+    worker.perform(rec)
+  rescue StandardError => e
+    e
+  end
+
+  context "1. the table lock is never free" do
+    let(:locker) { FakeLocker.new(timeouts: 99) }
+
+    it "does not report success when nothing was written" do
+      expect(run_job).not_to be(true)
+      expect(store.rows["tm_segments"]).to be_empty
+    end
+  end
+
+  context "2. the write fails once, then succeeds" do
+    let(:store) { FakeStore.new(failures: [Store::Unavailable.new("connection reset")]) }
+
+    it "charges the account once" do
+      run_job
+      expect(billing.total).to eq(3)
+    end
+  end
+
+  context "3. a row breaks a constraint" do
+    let(:store) { FakeStore.new(failures: Array.new(10) { Store::InvalidRow.new("duplicate key") }) }
+
+    it "does not retry an error that will fail the same way every time" do
+      run_job
+      expect(store.calls).to eq(1)
+    end
+  end
+
+  context "4. the worker is told to shut down mid-write" do
+    let(:store) { FakeStore.new(failures: [Interrupt.new]) }
+
+    it "lets Interrupt through" do
+      expect { job.perform(record) }.to raise_error(Interrupt)
+    end
+  end
+
+  context "5. a long outage" do
+    it "caps the backoff and spreads retries out" do
+      long = Class.new(BulkWriteJob) { retry_on Store::Unavailable, attempts: 12 }
+      first_delays = Array.new(10) do |i|
+        s = FakeSleeper.new
+        failing = FakeStore.new(failures: Array.new(20) { Store::Unavailable.new("down") })
+        worker = long.new(store: failing, locker: FakeLocker.new, billing: FakeBilling.new, queue: queue, sleeper: s)
+        run_job(worker, queue.enqueue(Job.new(id: i, account_id: "a", table: "t", rows: [{ id: i }])))
+        expect(s.delays.max).to be <= 60
+        s.delays.first
+      end
+      expect(first_delays.uniq.size).to be > 1
+    end
+  end
+
+  context "6. the database never comes back" do
+    let(:store) { FakeStore.new(failures: Array.new(10) { Store::Unavailable.new("down") }) }
+
+    it "keeps the job as failed so it can be inspected and replayed" do
+      run_job
+      expect(queue.jobs).to include(record)
+      expect(queue.failed).to include(record)
+      expect(record.last_error).to include("Store::Unavailable")
+    end
+  end
+end

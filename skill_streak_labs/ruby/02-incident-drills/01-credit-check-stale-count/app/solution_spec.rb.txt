@@ -1,0 +1,33 @@
+# frozen_string_literal: true
+
+require_relative "processing"
+
+RSpec.describe "process right after an upload" do
+  subject(:app) { Processing::App.new }
+
+  let(:account) { app.create_account(balance: 1_000) }
+  let(:project) { app.create_project(account_id: account.id) }
+
+  before do
+    app.upload(project_id: project.id, words: 600)
+    app.queue.drain!
+  end
+
+  it "rejects up front instead of queueing jobs the guard will pause" do
+    app.upload(project_id: project.id, words: 900) # recount still queued
+    expect { app.process(project_id: project.id) }.to raise_error(Processing::InsufficientCredits)
+
+    app.queue.drain!
+    expect(app.store.jobs.values.map(&:status)).not_to include(:paused)
+  end
+
+  it "still processes everything when the balance covers the fresh count" do
+    account.balance = 2_000
+    app.upload(project_id: project.id, words: 900)
+    jobs = app.process(project_id: project.id)
+    app.queue.drain!
+
+    expect(jobs.map(&:status)).to all(eq(:done))
+    expect(account.balance).to eq(500)
+  end
+end

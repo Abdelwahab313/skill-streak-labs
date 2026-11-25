@@ -1,0 +1,19 @@
+AUTHOR = "{01-review-room,02-incident-drills}/**/*_spec.rb".freeze
+MINE = "{01-review-room,02-incident-drills}/**/{review,zz_repro}_spec.rb".freeze
+
+desc "Author specs in Review Room and Incident Drills; green as shipped"
+task :test do
+  sh "bundle exec rspec --pattern '#{AUTHOR}' --exclude-pattern '**/{review,zz_repro}_spec.rb'"
+end
+
+desc "Your review_spec.rb and zz_repro_spec.rb files; fail until the bug is fixed"
+task :mine do
+  sh "bundle exec rspec --pattern '#{MINE}'"
+end
+
+desc "Workbench stages; fail with NotImplementedError until built"
+task :build do
+  sh "bundle exec rspec --pattern '04-workbench/**/*_spec.rb'"
+end
+
+task default: :test

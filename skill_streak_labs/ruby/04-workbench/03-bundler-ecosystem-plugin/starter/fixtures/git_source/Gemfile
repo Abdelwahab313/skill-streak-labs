@@ -1,0 +1,4 @@
+source "https://rubygems.org"
+
+gem "devise", git: "https://github.com/heartcombo/devise.git", branch: "main"
+gem "warden", "~> 1.2"

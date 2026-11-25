@@ -1,0 +1,100 @@
+# typed: strict
+# frozen_string_literal: true
+
+require_relative "testkit"
+
+module Grouper
+  module UpdateType
+    def self.for(from, to)
+      raise ArgumentError, "#{to} is not newer than #{from}" unless to > from
+
+      before = from.release.segments
+      after = to.release.segments
+      return :major if after.fetch(0, 0) != before.fetch(0, 0)
+      return :minor if after.fetch(1, 0) != before.fetch(1, 0)
+
+      :patch
+    end
+  end
+
+  class Planner
+    def initialize(groups: [], cooldown: nil, open_pull_requests_limit: nil, now: -> { Time.now })
+      @groups = groups
+      @cooldown = cooldown
+      @limit = open_pull_requests_limit
+      @now = now
+    end
+
+    # Security first, then groups in config order, then ungrouped version updates by name.
+    def plan(updates, open_prs: [])
+      security, version = updates.partition(&:security)
+      by_group = version.group_by { |update| @groups.find { |group| matches?(group, update) }&.fetch(:name) }
+
+      security_plans = security.sort_by(&:name).map { |update| single_plan(update, open_prs) }
+      group_plans = @groups.filter_map do |group|
+        members = by_group.fetch(group[:name], [])
+        next if members.empty?
+
+        existing = open_prs.find { |pr| pr.group == group[:name] }
+        PullRequestPlan.new(group: group[:name], updates: members.sort_by(&:name),
+                            action: existing ? :refresh : :create, replaces: existing)
+      end
+      version_plans = by_group.fetch(nil, []).sort_by(&:name).map { |update| single_plan(update, open_prs) }
+
+      security_plans + within_limit(group_plans + version_plans, open_prs)
+    end
+
+    def select_target(dependency, candidates, security: false)
+      newer = candidates.select { |c| c.version > dependency.current && !c.version.prerelease? }
+      newer = newer.reject { |c| cooling_down?(dependency, c) } unless security
+      newer.map(&:version).max
+    end
+
+    private
+
+    def matches?(group, update)
+      name = update.name
+      group.fetch(:patterns, ["*"]).any? { |pattern| File.fnmatch?(pattern, name) } &&
+        group.fetch(:exclude_patterns, []).none? { |pattern| File.fnmatch?(pattern, name) } &&
+        (group[:update_types].nil? || group[:update_types].include?(UpdateType.for(update.dependency.current, update.to))) &&
+        (group[:dependency_type].nil? || group[:dependency_type] == update.dependency.type)
+    end
+
+    def single_plan(update, open_prs)
+      existing = open_prs.find { |pr| pr.group.nil? && pr.dependency_names.include?(update.name) }
+      action =
+        if existing.nil? then :create
+        elsif existing.targets.fetch(update.name) >= update.to then :noop
+        else :supersede
+        end
+      PullRequestPlan.new(group: nil, updates: [update], action:, replaces: existing)
+    end
+
+    # Only new version-update PRs use up the limit; supersede, refresh and noop reuse a slot.
+    def within_limit(plans, open_prs)
+      return plans if @limit.nil?
+
+      capacity = @limit - open_prs.count { |pr| !pr.security }
+      plans.reject do |plan|
+        next false unless plan.action == :create
+
+        capacity -= 1
+        capacity.negative?
+      end
+    end
+
+    def cooling_down?(dependency, candidate)
+      return false unless @cooldown && cooldown_applies?(dependency.name)
+
+      type = UpdateType.for(dependency.current, candidate.version)
+      days = @cooldown[:"semver_#{type}_days"] || @cooldown[:default_days] || 0
+      candidate.released_at > @now.call - (days * DAY)
+    end
+
+    def cooldown_applies?(name)
+      include = @cooldown.fetch(:include, [])
+      (include.empty? || include.any? { |pattern| File.fnmatch?(pattern, name) }) &&
+        @cooldown.fetch(:exclude, []).none? { |pattern| File.fnmatch?(pattern, name) }
+    end
+  end
+end

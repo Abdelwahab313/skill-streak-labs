@@ -1,0 +1,56 @@
+# frozen_string_literal: true
+
+# Copy to app/zz_repro_spec.rb. Fails on the shipped code.
+require_relative "nightly"
+
+RSpec.describe "INC-203: the PR that reopens every night" do
+  let(:lockfile) do
+    <<~LOCK
+      GEM
+        remote: https://rubygems.org/
+        specs:
+          actionpack (7.0.8)
+          nokogiri (1.16.5)
+          rails (7.0.8)
+          rake (13.2.1)
+
+      PLATFORMS
+        ruby
+
+      DEPENDENCIES
+        rails
+        rake
+    LOCK
+  end
+
+  let(:registry) do
+    Nightly::Registry.new(
+      specs: { "actionpack" => "7.1.0", "nokogiri" => "1.16.5", "rails" => "7.1.0", "rake" => "13.2.1" },
+      latest: { "rails" => "7.1", "rake" => "13.2.1" }
+    )
+  end
+
+  let(:job) { Nightly::Job.new(registry:) }
+
+  it "writes byte-identical lockfiles for identical input, whatever order the registry answers in" do
+    outputs = (1..5).map do |seed|
+      job.run(lockfile_text: lockfile, dependency_name: "rails", existing_prs: [], rng: Random.new(seed)).lockfile
+    end
+    expect(outputs.uniq.size).to eq(1), "got #{outputs.uniq.size} different renderings"
+  end
+
+  it "treats 7.1 and 7.1.0 as the same target" do
+    decider = Nightly::PullRequestDecider.new
+    existing = Nightly::PullRequest.new(number: 41, dependency_name: "rails", from: "7.0.8", to: "7.1.0", content_sha: "abc123abc123")
+    expect(decider.decide(existing:, candidate_to: "7.1", content_sha: "abc123abc123")).to eq(:noop)
+  end
+
+  it "leaves last night's PR alone on the second night" do
+    night1 = job.run(lockfile_text: lockfile, dependency_name: "rails", existing_prs: [], rng: Random.new(1))
+    night2 = job.run(lockfile_text: lockfile, dependency_name: "rails", existing_prs: [night1.pull_request], rng: Random.new(2))
+
+    expect(night2.decision).to eq(:noop)
+    expect(night2.pull_request.number).to eq(night1.pull_request.number)
+    expect(night2.log).not_to include(a_string_starting_with("pr.superseded"))
+  end
+end

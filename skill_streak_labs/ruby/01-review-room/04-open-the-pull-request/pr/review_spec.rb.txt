@@ -1,0 +1,100 @@
+# frozen_string_literal: true
+
+# Copy to pr/review_spec.rb. Every example fails on the PR as submitted.
+require_relative "fake_github"
+require_relative "pull_request_creator"
+
+RSpec.describe "review: PullRequestCreator" do
+  let(:github) { FakeGitHub.new(labels: ["dependencies"]) }
+  let(:update) { PullRequestCreator::Update.new(name: "rails", from: "7.0.8", to: "7.1.0") }
+
+  describe "1. branch names are valid git refs" do
+    it "sanitises a Maven coordinate (colon is forbidden in a ref)" do
+      maven = PullRequestCreator::Update.new(name: "org.apache.commons:commons-lang3", from: "3.12.0", to: "3.14.0")
+      creator = PullRequestCreator.new(github:)
+      result = creator.create(ecosystem: "maven", directory: "/", update: maven)
+      expect(result.branch).not_to include(":")
+      expect(github.refs.keys).to include("refs/heads/#{result.branch}")
+    end
+
+    it "keeps a very long branch under 255 bytes and stable" do
+      long = PullRequestCreator::Update.new(name: "github.com/#{'org-with-a-long-name/' * 6}module/v2", from: "2.0.0", to: "2.1.0")
+      deep = "/#{'services/' * 15}api"
+      creator = PullRequestCreator.new(github:)
+      first = creator.create(ecosystem: "go_modules", directory: deep, update: long).branch
+      second = PullRequestCreator.new(github: FakeGitHub.new(labels: ["dependencies"])).create(ecosystem: "go_modules", directory: deep, update: long).branch
+      expect(first.bytesize).to be <= 255
+      expect(first).to eq(second)
+    end
+  end
+
+  describe "2. an existing branch means an existing PR" do
+    it "updates the open PR instead of raising on the duplicate ref" do
+      branch = "dependabot/bundler/rails-7.1.0"
+      existing = FakeGitHub::Pull.new(number: 41, title: "old", body: "", head: branch, base: "main", labels: ["dependencies"], state: "open")
+      github = FakeGitHub.new(labels: ["dependencies"], refs: { "refs/heads/#{branch}" => "a" * 40 }, pulls: [existing])
+
+      result = PullRequestCreator.new(github:).create(ecosystem: "bundler", directory: "/", update:)
+
+      expect(result.number).to eq(41)
+      expect(github.pulls.count { |p| p.state == "open" }).to eq(1)
+      expect(github.refs["refs/heads/#{branch}"]).not_to eq("a" * 40)
+    end
+  end
+
+  describe "3. commit-message config is honoured" do
+    it "applies prefix and scope for a production dependency" do
+      creator = PullRequestCreator.new(github:, commit_message: { prefix: "chore", include_scope: true })
+      result = creator.create(ecosystem: "bundler", directory: "/", update:)
+      expect(result.commit_message).to start_with("chore(deps): ")
+      expect(result.title).to start_with("chore(deps): ")
+    end
+
+    it "uses the development prefix and deps-dev scope for a dev dependency" do
+      dev = PullRequestCreator::Update.new(name: "rspec", from: "3.12.0", to: "3.13.0", development: true)
+      creator = PullRequestCreator.new(github:, commit_message: { prefix: "chore", prefix_development: "test", include_scope: true })
+      result = creator.create(ecosystem: "bundler", directory: "/", update: dev)
+      expect(result.commit_message).to start_with("test(deps-dev): ")
+    end
+  end
+
+  describe "4. labels are ensured, not assumed" do
+    it "creates the dependencies label when the repo has none" do
+      github = FakeGitHub.new(labels: [])
+      result = PullRequestCreator.new(github:).create(ecosystem: "bundler", directory: "/", update:)
+      expect(github.labels.map(&:name)).to include("dependencies")
+      expect(github.pulls.find { |p| p.number == result.number }.labels).to eq(["dependencies"])
+    end
+
+    it "reuses an existing label that differs only in case" do
+      github = FakeGitHub.new(labels: ["Dependencies"])
+      result = PullRequestCreator.new(github:).create(ecosystem: "bundler", directory: "/", update:)
+      expect(github.calls_to(:create_label)).to be_empty
+      expect(github.pulls.find { |p| p.number == result.number }.labels).to eq(["Dependencies"])
+    end
+  end
+
+  describe "5. release notes cannot ping people or link foreign issues" do
+    it "neutralises @mentions and bare #refs" do
+      notes = "Thanks @octocat for the report, fixes #123 and closes #4567."
+      creator = PullRequestCreator.new(github:, release_notes: notes, source_url: "https://github.com/rails/rails")
+      creator.create(ecosystem: "bundler", directory: "/", update:)
+      body = github.pulls.first.body
+      expect(body).not_to match(/(?<![\w\[`])@octocat\b/)
+      expect(body).not_to match(/(?<![\w\[`\/])#123\b/)
+      expect(body).to include("octocat").and include("123")
+    end
+  end
+
+  describe "6. the title keeps the target version and the body states the versions" do
+    it "truncates on a word boundary and keeps the version" do
+      long = PullRequestCreator::Update.new(name: "@very-long-scope/an-extremely-long-package-name-for-testing-purposes", from: "1.0.0", to: "2.0.0")
+      creator = PullRequestCreator.new(github:)
+      creator.create(ecosystem: "npm_and_yarn", directory: "/", update: long)
+      pull = github.pulls.first
+      expect(pull.title.length).to be <= PullRequestCreator::TITLE_MAX
+      expect(pull.title).to end_with("to 2.0.0")
+      expect(pull.body).to include("from 1.0.0 to 2.0.0")
+    end
+  end
+end

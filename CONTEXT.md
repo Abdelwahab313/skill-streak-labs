@@ -27,7 +27,7 @@ The one lesson that owns a question. Every question has exactly one, and its tra
 _Avoid_: Primary lesson, source lesson
 
 **Cross-listing**:
-A question also offered inside a lesson of another track. The learner meets it as one card with one memory, whichever track shows it; only the home track counts it toward progress.
+A question also offered inside a lesson of another track. The learner meets it as one card with one memory, whichever track shows it; only the home track counts it toward progress and XP.
 _Avoid_: Tag, shared question, duplicate
 
 **Active track**:
@@ -41,6 +41,26 @@ _Avoid_: Deprecated track, archived track
 **Goal**:
 The intent a learner declares per skill: **Learn** (new to me), **Refresh** (knew it once, decayed) or **Polish** (use it daily, keep it sharp). The learner chooses it; the system never computes it.
 _Avoid_: Mode, Acquire, Keep
+
+**Track map**:
+The browsable view of a track: its levels, domains and lessons, with counts and the learner's progress through them. It shows what a track contains; it holds no teaching prose.
+_Avoid_: Path, course page, curriculum, syllabus
+
+**Session panel**:
+The overlay that shows today's daily session on top of a track map page, without moving that page's content. It holds the same cards as the daily session on the home screen and never any others.
+_Avoid_: Side panel, drawer, extension panel
+
+**Met card**:
+A card the learner has answered at least once in a daily session. A later wrong answer does not unmeet it.
+_Avoid_: Learned, mastered, completed, seen
+
+**Progress**:
+How many of the cards a learner's goal covers in a track they have met, shown as met out of total. It only goes up, except when a publish adds cards or the learner changes goal.
+_Avoid_: Completion, mastery, score
+
+**XP**:
+Points a learner earns for answering cards in the daily session, weighted by how hard each card is, and for Practice items. Each track has its own XP from its cards; Practice adds only to the learner's total. XP is a reward figure, not a measure of recall, and never affects the streak or scheduling.
+_Avoid_: Score, points (alone), level (a level is a band of lessons)
 
 **Skin**:
 A named vocabulary and visual dressing laid over the same screens and mechanics. The product ships one skin and the learner does not choose it; a skin changes words, glyphs and colours, never what a screen does or when.
@@ -65,6 +85,10 @@ _Avoid_: Kata, challenge, problem
 **PR review**:
 A Practice item where the learner reviews a simulated pull request, comments on lines and picks a verdict, graded on how many seeded issues they found.
 _Avoid_: Review (alone; a review is a card answered in a daily session), code review exercise
+
+**Brief**:
+The written task of a Practice item, set out like a ticket: the symptom a user reported, the contract the fix must keep, the expected results and how the work is checked. Hints follow it, revealed one at a time.
+_Avoid_: Problem statement, description, prompt
 
 **Seeded issue**:
 A defect an editor placed in a PR review on purpose, with its lines and category. Only seeded issues count toward a PR review's grade.

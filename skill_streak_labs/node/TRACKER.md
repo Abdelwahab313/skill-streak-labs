@@ -5,6 +5,7 @@ Mark a cell `x` when done; `~` partial.
 "Explained" = said the answer out loud in 5 minutes without notes.
 
 How to use each folder: practice from `PROBLEM.md` (no spoilers) with a timer, then compare with `README.md` (answer notes).
+`ANGLE.md` in a folder holds the Node.js-specific part of that item: file names, run commands, the hands-on lab, and stack phrasing for the shared text. Briefs, field notes, blueprints and playbooks shared with the other tracks are symlinks into `../common/` in the repository; edit them there.
 Code is TypeScript run natively by Node >= 22.18 (type stripping), tests on `node:test`, zero runtime deps. Setup once: `npm install`. Run from this folder:
 - Type-check: `npm run typecheck`.
 - Review Room `pr/` and Incident Drills `app/`: `npm test` runs the author's tests and passes as shipped; your job is the test that fails. Your files (`pr/review.test.ts`, `app/zz_repro.test.ts`) are excluded from `npm test`, so it stays green; run them with `npm run test:mine`, or one item with `node --test "01-review-room/<NN>-*/**/*.test.ts"` (author tests plus yours).

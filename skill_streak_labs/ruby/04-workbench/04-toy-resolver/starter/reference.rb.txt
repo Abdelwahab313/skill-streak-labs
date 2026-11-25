@@ -1,0 +1,199 @@
+# typed: strict
+# frozen_string_literal: true
+
+require "rubygems"
+
+module ToyResolver
+  class CircularDependency < StandardError
+    attr_reader :path
+
+    def initialize(path)
+      @path = path
+      super("circular dependency: #{path.join(' -> ')}")
+    end
+  end
+
+  Demand = Data.define(:requirer, :requirement) do
+    def describe(package) = "#{requirer} requires #{package} #{requirement}"
+  end
+
+  class VersionConflict < StandardError
+    attr_reader :package, :demands
+
+    def initialize(package, demands, kind: :conflict)
+      @package = package
+      @demands = demands
+      @kind = kind
+      super(explanation)
+    end
+
+    def requirements = demands.map { |d| [d.requirer, d.requirement.to_s] }
+
+    def explanation
+      head = case @kind
+             when :unknown then "Could not find package #{package}"
+             when :missing then "Could not find a version of #{package} matching #{demands.first.requirement}"
+             else "Could not find compatible versions for #{package}:"
+             end
+      ([head] + demands.map { |d| "  #{d.describe(package)}" }).join("\n")
+    end
+  end
+
+  # Stage 1
+  class Graph
+    def initialize(index, chosen)
+      @edges = chosen.keys.sort.to_h do |name|
+        deps = index.fetch(name).fetch(chosen.fetch(name).to_s).keys.sort
+        missing = deps.reject { |dep| chosen.key?(dep) }
+        raise KeyError, "#{name} depends on #{missing.join(', ')}, not in the chosen set" if missing.any?
+
+        [name, deps]
+      end
+    end
+
+    def dependencies_of(name) = @edges.fetch(name)
+
+    def topological_order
+      cycle = cycles.first
+      raise CircularDependency, cycle if cycle
+
+      remaining = @edges.transform_values(&:dup)
+      order = []
+      until remaining.empty?
+        ready = remaining.select { |_, deps| deps.empty? }.keys.min
+        order << ready
+        remaining.delete(ready)
+        remaining.each_value { |deps| deps.delete(ready) }
+      end
+      order
+    end
+
+    def cycles
+      found = []
+      state = {}
+      stack = []
+      visit = lambda do |name|
+        return if state[name] == :done
+
+        if state[name] == :visiting
+          found << (stack[stack.index(name)..] + [name])
+          return
+        end
+        state[name] = :visiting
+        stack.push(name)
+        @edges.fetch(name).each { |dep| visit.call(dep) }
+        stack.pop
+        state[name] = :done
+      end
+      @edges.each_key { |name| visit.call(name) }
+      found
+    end
+  end
+
+  # Stages 2-4
+  class Resolver
+    def initialize(index)
+      @index = index
+      @versions = index.transform_values { |by_version| by_version.keys.map { |s| Gem::Version.new(s) }.sort.reverse }
+      @first_conflict = nil
+    end
+
+    def resolve(roots, locked: {}, unlock: [])
+      @first_conflict = nil
+      pins = locked.reject { |name, _| unlock.include?(name) }
+      demands = {}
+      roots.sort.each { |name, req| add_demand(demands, pins, name, "Gemfile", req) }
+      result = search({}, demands, pins)
+      raise @first_conflict if result.nil?
+
+      result.sort.to_h
+    end
+
+    def minimal_unlock(roots, locked:, target:)
+      goal = resolve(roots).fetch(target)
+      others = (locked.keys - [target]).sort
+      (0..others.size).each do |size|
+        others.combination(size).each do |subset|
+          versions = begin
+            resolve(roots, locked: locked, unlock: [target, *subset])
+          rescue VersionConflict
+            next
+          end
+          return { versions: versions, unlocked: subset } if versions[target] == goal
+        end
+      end
+      raise VersionConflict.new(target, [Demand.new("Gemfile", Gem::Requirement.new(roots[target]))], kind: :missing)
+    end
+
+    def self.diff(locked, resolved)
+      (locked.keys | resolved.keys).sort.filter_map do |name|
+        from = locked[name]
+        to = resolved[name]
+        [name, [from, to]] unless from == to
+      end.to_h
+    end
+
+    private
+
+    def add_demand(demands, pins, name, requirer, requirement)
+      list = (demands[name] ||= [])
+      list << Demand.new("Gemfile.lock", Gem::Requirement.new("= #{pins[name]}")) if pins.key?(name) && list.empty?
+      list << Demand.new(requirer, Gem::Requirement.new(requirement))
+    end
+
+    def search(chosen, demands, pins)
+      name = (demands.keys - chosen.keys).min
+      return chosen if name.nil?
+
+      candidates = candidates_for(name, demands.fetch(name))
+      @first_conflict ||= unsatisfiable(name, demands.fetch(name)) if candidates.empty?
+
+      candidates.each do |version|
+        next_demands = demands.transform_values(&:dup)
+        requirer = "#{name} #{version}"
+        conflict = nil
+        @index.fetch(name).fetch(version.to_s).sort.each do |dep, requirement|
+          add_demand(next_demands, pins, dep, requirer, requirement)
+          next unless chosen.key?(dep) && !Gem::Requirement.new(requirement).satisfied_by?(chosen.fetch(dep))
+
+          conflict ||= incompatible_pair(dep, next_demands.fetch(dep))
+        end
+        if conflict
+          @first_conflict ||= conflict
+          next
+        end
+        result = search(chosen.merge(name => version), next_demands, pins)
+        return result if result
+      end
+      nil
+    end
+
+    def candidates_for(name, demands)
+      allow_prerelease = demands.any? { |d| d.requirement.prerelease? }
+      @versions.fetch(name, []).select do |version|
+        (allow_prerelease || !version.prerelease?) && demands.all? { |d| d.requirement.satisfied_by?(version) }
+      end
+    end
+
+    # The newest demand is last; pair it with the first older demand nothing can satisfy together.
+    def incompatible_pair(name, demands)
+      newest = demands.last
+      older = demands[0...-1].find { |d| jointly_unsatisfiable?(name, d, newest) }
+      VersionConflict.new(name, [older, newest]) if older
+    end
+
+    def unsatisfiable(name, demands)
+      return VersionConflict.new(name, demands, kind: :unknown) unless @versions.key?(name)
+
+      single = demands.find { |d| @versions.fetch(name).none? { |v| d.requirement.satisfied_by?(v) } }
+      return VersionConflict.new(name, [single], kind: :missing) if single
+
+      pair = demands.combination(2).find { |a, b| jointly_unsatisfiable?(name, a, b) }
+      VersionConflict.new(name, pair || demands)
+    end
+
+    def jointly_unsatisfiable?(name, a, b)
+      @versions.fetch(name, []).none? { |v| a.requirement.satisfied_by?(v) && b.requirement.satisfied_by?(v) }
+    end
+  end
+end

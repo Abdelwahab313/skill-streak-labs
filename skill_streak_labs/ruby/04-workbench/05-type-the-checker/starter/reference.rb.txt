@@ -1,0 +1,148 @@
+# typed: strict
+# frozen_string_literal: true
+
+require "rubygems"
+require "sorbet-runtime"
+
+module TypeTheChecker
+  class Dependency < T::Struct
+    const :name, String
+    const :version, Gem::Version
+    const :requirements, T::Array[String], default: []
+  end
+
+  class Registry
+    extend T::Sig
+
+    PackageData = T.type_alias { T::Hash[Symbol, T.anything] }
+    Versions = T.type_alias { T::Hash[String, T.nilable(Time)] }
+
+    sig { params(data: T::Hash[String, PackageData]).void }
+    def initialize(data)
+      @data = data
+    end
+
+    sig { params(name: String).returns(T::Array[Gem::Version]) }
+    def versions(name)
+      versions_of(name).keys.map { |s| Gem::Version.new(s) }.sort
+    end
+
+    sig { params(name: String, version: Gem::Version).returns(T.nilable(Time)) }
+    def released_at(name, version)
+      versions_of(name)[version.to_s]
+    end
+
+    # The registry data is untrusted: the value is T.anything until T.cast checks it, at runtime too.
+    sig { params(name: String).returns(T.nilable(String)) }
+    def source_url(name)
+      T.cast(package(name)[:source_url], T.nilable(String))
+    end
+
+    private
+
+    sig { params(name: String).returns(PackageData) }
+    def package(name) = @data.fetch(name, {})
+
+    sig { params(name: String).returns(Versions) }
+    def versions_of(name) = T.cast(package(name)[:versions] || {}, Versions)
+  end
+
+  class BaseChecker
+    extend T::Sig
+    extend T::Helpers
+    abstract!
+
+    sig { returns(Dependency) }
+    attr_reader :dependency
+
+    sig { returns(Registry) }
+    attr_reader :registry
+
+    sig { params(dependency: Dependency, registry: Registry).void }
+    def initialize(dependency:, registry:)
+      @dependency = dependency
+      @registry = registry
+    end
+
+    sig { abstract.returns(T.nilable(Gem::Version)) }
+    def latest_version; end
+
+    sig { abstract.returns(T.nilable(Gem::Version)) }
+    def latest_resolvable_version; end
+
+    sig { returns(T::Boolean) }
+    def can_update?
+      latest = latest_resolvable_version
+      !latest.nil? && latest > dependency.version
+    end
+  end
+
+  class UpdateChecker < BaseChecker
+    extend T::Sig
+
+    DAY = 86_400
+
+    sig do
+      params(
+        dependency: Dependency,
+        registry: Registry,
+        ignored_versions: T::Array[T.any(String, Gem::Requirement)],
+        cooldown_days: T.nilable(Integer),
+        now: Time
+      ).void
+    end
+    def initialize(dependency:, registry:, ignored_versions: [], cooldown_days: nil, now: Time.now)
+      super(dependency: dependency, registry: registry)
+      @ignored = T.let(ignored_versions.map { |r| Gem::Requirement.new(r) }, T::Array[Gem::Requirement])
+      @cooldown_days = cooldown_days
+      @now = now
+    end
+
+    sig { override.returns(T.nilable(Gem::Version)) }
+    def latest_version = candidates.max
+
+    sig { override.returns(T.nilable(Gem::Version)) }
+    def latest_resolvable_version
+      requirement = Gem::Requirement.new(dependency.requirements)
+      candidates.select { |v| requirement.satisfied_by?(v) }.max
+    end
+
+    sig { returns(T::Array[String]) }
+    def updated_requirements
+      latest = latest_version
+      return dependency.requirements if latest.nil?
+
+      dependency.requirements.map { |r| r.start_with?("= ") ? "= #{latest}" : r }
+    end
+
+    sig { returns(T::Boolean) }
+    def up_to_date?
+      latest = latest_version
+      latest.nil? || latest <= dependency.version
+    end
+
+    sig { params(version: Gem::Version).returns(T::Boolean) }
+    def ignored?(version) = @ignored.any? { |req| req.satisfied_by?(version) }
+
+    sig { returns(T.nilable(String)) }
+    def source_url = registry.source_url(dependency.name)
+
+    private
+
+    sig { returns(T::Array[Gem::Version]) }
+    def candidates
+      registry.versions(dependency.name).reject { |v| v.prerelease? || ignored?(v) || cooling_down?(v) }
+    end
+
+    # The nil check narrows @cooldown_days for the rest of the method; no T.must needed.
+    sig { params(version: Gem::Version).returns(T::Boolean) }
+    def cooling_down?(version)
+      return false if @cooldown_days.nil?
+
+      released = registry.released_at(dependency.name, version)
+      return false if released.nil?
+
+      released > @now - (@cooldown_days * DAY)
+    end
+  end
+end

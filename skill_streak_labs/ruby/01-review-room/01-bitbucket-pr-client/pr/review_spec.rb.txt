@@ -1,0 +1,59 @@
+# frozen_string_literal: true
+
+# Copy to pr/review_spec.rb. Every example fails on the PR as submitted.
+
+require_relative "fake_http"
+require_relative "pr_name_prefixer"
+
+RSpec.describe "Bitbucket PR client review" do
+  let(:token) { "tok_workspace_SECRET" }
+  let(:http) { FakeHttp.new }
+  let(:client) { Clients::Bitbucket.new(http: http, token: token) }
+  let(:prefixer) { Updater::PrNamePrefixer.new(client: client, repo: "acme/api") }
+  let(:bot_email) { "41898282+depbot[bot]@users.noreply.example.com" }
+
+  it "1. current_user is nil for a workspace access token (403), not an exception" do
+    http.on("/2.0/user", status: 403, body: { "error" => "forbidden" })
+    expect(client.current_user).to be_nil
+  end
+
+  it "2. one prefix decision reads only recent history, not all of it" do
+    commits = Array.new(15_000) { |i| FakeHttp.commit("feat: change #{i}") }
+    http.history("acme/api", commits)
+
+    prefixer.pr_name_prefix
+
+    expect(http.commit_page_requests).to be <= 5
+  end
+
+  it "3. the bot's own commits don't decide the repo's style" do
+    bot = Array.new(6) { |i| FakeHttp.commit("build(deps): bump gem#{i}", bot_email) }
+    humans = ["Fix login", "Add search", "Update readme", "Refactor billing"].map { |m| FakeHttp.commit(m) }
+    http.history("acme/api", bot + humans)
+
+    expect(prefixer.pr_name_prefix).to eq("Bump ")
+  end
+
+  it "4. calling the prefixer for title, commit and branch fetches history once" do
+    http.history("acme/api", [FakeHttp.commit("Fix login"), FakeHttp.commit("Add search")])
+
+    3.times { prefixer.pr_name_prefix }
+
+    expect(http.commit_page_requests).to eq(1)
+  end
+
+  it "5. the access token never appears in an error message" do
+    http.on("/2.0/repositories/acme/api/commits", status: 502, body: {})
+
+    expect { client.commits("acme/api") }
+      .to raise_error(Clients::Bitbucket::RequestFailed) { |e| expect(e.message).not_to include(token) }
+  end
+
+  it "6. a programming error is raised, not hidden behind the default prefix" do
+    broken = Object.new
+    def broken.commits(*, **) = raise(NoMethodError, "undefined method 'message' for nil")
+
+    expect { Updater::PrNamePrefixer.new(client: broken, repo: "acme/api").pr_name_prefix }
+      .to raise_error(NoMethodError)
+  end
+end

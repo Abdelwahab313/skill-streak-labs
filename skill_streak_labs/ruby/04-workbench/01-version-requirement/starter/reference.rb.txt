@@ -1,0 +1,295 @@
+# typed: strict
+# frozen_string_literal: true
+
+require "sorbet-runtime"
+
+module Versioning
+  class Version
+    extend T::Sig
+    include Comparable
+
+    PATTERN = /\A\d+(?:[.-][0-9A-Za-z]+)*\z/
+
+    sig { params(string: String).void }
+    def initialize(string)
+      raise ArgumentError, "invalid version: #{string.inspect}" unless PATTERN.match?(string)
+
+      @string = string
+      @segments = T.let(
+        string.split(/[.-]/)
+              .flat_map { |part| part.scan(/\d+|[A-Za-z]+/) }
+              .map { |token| token.match?(/\A\d+\z/) ? token.to_i : token }
+              .freeze,
+        T::Array[T.any(Integer, String)]
+      )
+    end
+
+    sig { returns(T::Array[T.any(Integer, String)]) }
+    attr_reader :segments
+
+    sig { returns(T::Boolean) }
+    def prerelease?
+      segments.any?(String)
+    end
+
+    sig { returns(Version) }
+    def release
+      return self unless prerelease?
+
+      Version.new(release_segments.join("."))
+    end
+
+    sig { returns(Integer) }
+    def major = release_segments.fetch(0, 0)
+
+    sig { returns(Integer) }
+    def minor = release_segments.fetch(1, 0)
+
+    sig { returns(Integer) }
+    def patch = release_segments.fetch(2, 0)
+
+    # Missing segments count as 0; a string (pre-release) segment sorts below any number.
+    sig { params(other: T.untyped).returns(T.nilable(Integer)) }
+    def <=>(other)
+      return nil unless other.is_a?(Version)
+
+      left = segments
+      right = other.segments
+      [left.size, right.size].max.times do |i|
+        a = left.fetch(i, 0)
+        b = right.fetch(i, 0)
+        next if a == b
+        return -1 if a.is_a?(String) && b.is_a?(Integer)
+        return 1 if a.is_a?(Integer) && b.is_a?(String)
+
+        return T.unsafe(a) <=> b
+      end
+      0
+    end
+
+    sig { params(other: T.untyped).returns(T::Boolean) }
+    def eql?(other) = other.is_a?(Version) && (self <=> other) == 0
+
+    sig { returns(Integer) }
+    def hash = segments.reverse.drop_while { |s| s == 0 }.reverse.hash
+
+    sig { returns(String) }
+    def to_s = @string
+
+    private
+
+    sig { returns(T::Array[Integer]) }
+    def release_segments = T.cast(segments.take_while { |s| s.is_a?(Integer) }, T::Array[Integer])
+  end
+
+  class Requirement
+    extend T::Sig
+
+    OPERATORS = {
+      "=" => ->(v, r) { v == r },
+      "!=" => ->(v, r) { v != r },
+      ">" => ->(v, r) { v > r },
+      ">=" => ->(v, r) { v >= r },
+      "<" => ->(v, r) { v < r },
+      "<=" => ->(v, r) { v <= r },
+      "~>" => ->(v, r) { v >= r && v.release < Requirement.bump(r) }
+    }.freeze
+
+    CONSTRAINT = /\A(~>|>=|<=|!=|=|>|<)?\s*(\S+)\z/
+
+    # "~> 2.3" -> 3, "~> 2.3.1" -> 2.4, "~> 2" -> 3
+    sig { params(version: Version).returns(Version) }
+    def self.bump(version)
+      segments = T.cast(version.release.segments.dup, T::Array[Integer])
+      segments.pop if segments.size > 1
+      segments[-1] = T.must(segments.last) + 1
+      Version.new(segments.join("."))
+    end
+
+    sig { params(string: String).void }
+    def initialize(string)
+      parts = string.split(",", -1).map(&:strip)
+      raise ArgumentError, "invalid requirement: #{string.inspect}" if parts.empty? || parts.any?(&:empty?)
+
+      @constraints = parts.map do |part|
+        match = CONSTRAINT.match(part) or raise ArgumentError, "invalid requirement: #{string.inspect}"
+        [match[1] || "=", Version.new(T.must(match[2]))]
+      end.freeze
+    end
+
+    sig { params(version: Version).returns(T::Boolean) }
+    def satisfied_by?(version)
+      @constraints.all? { |op, required| OPERATORS.fetch(op).call(version, required) }
+    end
+
+    sig { returns(String) }
+    def to_s = @constraints.map { |op, version| "#{op} #{version}" }.join(", ")
+  end
+
+  class NpmRequirement
+    extend T::Sig
+
+    PARTIAL = /\A(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?(?:-([0-9A-Za-z.]+))?\z/
+    COMPARATOR = /\A(>=|<=|>|<|=|\^|~)?(.+)\z/
+
+    sig { params(string: String).returns(NpmRequirement) }
+    def self.parse(string)
+      sets = string.strip.empty? ? [[]] : string.split("||").map { |set| parse_set(set.strip) }
+      new(sets)
+    end
+
+    sig { params(set: String).returns(T::Array[[String, Version]]) }
+    def self.parse_set(set)
+      return [] if set.empty?
+
+      if (hyphen = /\A(\S+)\s+-\s+(\S+)\z/.match(set))
+        low = partial(T.must(hyphen[1]))
+        high = partial(T.must(hyphen[2]))
+        upper = if high[0].nil? then []
+                elsif high[2] then [["<=", lower(high)]]
+                else [["<", Version.new(x_range_upper(high))]]
+                end
+        return [[">=", lower(low)], *upper]
+      end
+
+      set.gsub(/(>=|<=|>|<|=|\^|~)\s+/, '\1').split(/\s+/).flat_map { |token| comparators(token) }
+    end
+
+    sig { params(token: String).returns(T::Array[[String, Version]]) }
+    def self.comparators(token)
+      match = COMPARATOR.match(token) or raise ArgumentError, "invalid range: #{token.inspect}"
+      op = match[1]
+      parts = partial(T.must(match[2]))
+      return [] if parts[0].nil?
+
+      case op
+      when "^" then [[">=", lower(parts)], ["<", Version.new(caret_upper(parts))]]
+      when "~" then [[">=", lower(parts)], ["<", Version.new(tilde_upper(parts))]]
+      when nil, "="
+        parts[2] ? [["=", lower(parts)]] : [[">=", lower(parts)], ["<", Version.new(x_range_upper(parts))]]
+      else [[op, lower(parts)]]
+      end
+    end
+
+    # [major, minor, patch, prerelease]; nil where the part is missing or a wildcard
+    sig { params(string: String).returns(T::Array[T.untyped]) }
+    def self.partial(string)
+      match = PARTIAL.match(string) or raise ArgumentError, "invalid version in range: #{string.inspect}"
+      numbers = match.captures.first(3).map { |p| p&.match?(/\A\d+\z/) ? p.to_i : nil }
+      numbers = numbers.each_with_index.map { |n, i| numbers.first(i).include?(nil) ? nil : n }
+      [*numbers, match[4]]
+    end
+
+    sig { params(parts: T::Array[T.untyped]).returns(Version) }
+    def self.lower(parts)
+      major, minor, patch, pre = parts
+      Version.new("#{major || 0}.#{minor || 0}.#{patch || 0}#{"-#{pre}" if pre}")
+    end
+
+    sig { params(parts: T::Array[T.untyped]).returns(String) }
+    def self.caret_upper(parts)
+      major, minor, patch, = parts
+      if major != 0 || minor.nil? then "#{major + 1}.0.0"
+      elsif minor != 0 || patch.nil? then "0.#{minor + 1}.0"
+      else "0.0.#{patch + 1}"
+      end
+    end
+
+    sig { params(parts: T::Array[T.untyped]).returns(String) }
+    def self.tilde_upper(parts)
+      major, minor, = parts
+      minor.nil? ? "#{major + 1}.0.0" : "#{major}.#{minor + 1}.0"
+    end
+
+    sig { params(parts: T::Array[T.untyped]).returns(String) }
+    def self.x_range_upper(parts)
+      major, minor, = parts
+      minor.nil? ? "#{major + 1}.0.0" : "#{major}.#{minor + 1}.0"
+    end
+
+    private_class_method :new, :parse_set, :comparators, :partial, :lower, :caret_upper, :tilde_upper, :x_range_upper
+
+    sig { params(sets: T::Array[T::Array[[String, Version]]]).void }
+    def initialize(sets)
+      @sets = sets
+    end
+
+    sig { params(version: Version).returns(T::Boolean) }
+    def satisfied_by?(version)
+      @sets.any? do |set|
+        set.all? { |op, required| Requirement::OPERATORS.fetch(op).call(version, required) } &&
+          (!version.prerelease? || set.any? { |_, required| required.prerelease? && required.release == version.release })
+      end
+    end
+  end
+
+  class UpdateChecker
+    extend T::Sig
+
+    IgnoreRule = T.type_alias { T::Hash[Symbol, T::Array[T.any(String, Symbol)]] }
+
+    sig do
+      params(
+        current: Version,
+        requirement: Requirement,
+        available: T::Array[Version],
+        peer_requirements: T::Array[Requirement],
+        ignored: T::Array[IgnoreRule]
+      ).void
+    end
+    def initialize(current:, requirement:, available:, peer_requirements: [], ignored: [])
+      @current = current
+      @requirement = requirement
+      @available = available
+      @peer_requirements = peer_requirements
+      @ignored = ignored
+    end
+
+    sig { returns(T.nilable(Version)) }
+    def latest_version = candidates.max
+
+    sig { returns(T.nilable(Version)) }
+    def latest_resolvable_version = candidates.select { |v| resolvable?(v) }.max
+
+    sig { returns(T.nilable(Version)) }
+    def latest_resolvable_version_with_no_unlock
+      candidates.select { |v| resolvable?(v) && @requirement.satisfied_by?(v) }.max
+    end
+
+    # Ignore rules never block a security fix.
+    sig { params(vulnerable: T::Array[String]).returns(T.nilable(Version)) }
+    def lowest_security_fix_version(vulnerable:)
+      vulnerable_ranges = vulnerable.map { |range| Requirement.new(range) }
+      stable_enough.select do |v|
+        v > @current && vulnerable_ranges.none? { |range| range.satisfied_by?(v) } && resolvable?(v)
+      end.min
+    end
+
+    private
+
+    sig { returns(T::Array[Version]) }
+    def stable_enough = @available.select { |v| @current.prerelease? || !v.prerelease? }
+
+    sig { returns(T::Array[Version]) }
+    def candidates = stable_enough.reject { |v| ignored?(v) }
+
+    sig { params(version: Version).returns(T::Boolean) }
+    def resolvable?(version) = @peer_requirements.all? { |peer| peer.satisfied_by?(version) }
+
+    sig { params(version: Version).returns(T::Boolean) }
+    def ignored?(version)
+      @ignored.any? do |rule|
+        rule.fetch(:versions, []).any? { |range| Requirement.new(range.to_s).satisfied_by?(version) } ||
+          rule.fetch(:update_types, []).include?(update_type(version))
+      end
+    end
+
+    sig { params(version: Version).returns(Symbol) }
+    def update_type(version)
+      if version.major != @current.major then :major
+      elsif version.minor != @current.minor then :minor
+      else :patch
+      end
+    end
+  end
+end
