@@ -2,7 +2,7 @@
 
 **Branch**: `main` (no feature branches) | **Date**: 2026-12-11 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Draft for owner approval. `tasks.md` follows only after approval.
+**Status**: Approved by the owner 2026-12-11, with the three assumed answers below. Built: see [tasks.md](./tasks.md).
 
 **Scope**: Part A only (spec FR-001 to FR-014, User Stories 1 to 3, SC-001
 to SC-005). Part B is not planned here.

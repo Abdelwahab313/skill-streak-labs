@@ -11,24 +11,28 @@ const action = apiUrl.replace(/\/$/, '') + '/v1/beta/signup';
 ---
 
 <Base title="Join the beta — SkillStreak" description="Leave your email to get an invite to the SkillStreak beta. Nothing else is sent to it.">
-  <section class="page">
-    <h1>Join the beta</h1>
-    <p class="lead">Leave your email and you get an invite when your place comes up. The beta is free, on iOS and Android first.</p>
+  <section class="page" data-column="form">
+    <div class="page-head">
+      <h1 class="t-title">Join the beta</h1>
+      <p class="lead t-body">Leave your email and you get an invite when your place comes up. The beta is free and runs in your browser.</p>
+    </div>
 
-    <p class="error" id="formError" hidden>That didn't look like an email. Try again, or write to <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>.</p>
+    <p class="notice-error t-caption" id="formError" hidden>That didn't look like an email. Try again, or write to <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>.</p>
 
     <form method="post" action={action} class="form">
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" />
-      <div class="hp" aria-hidden="true">
+      <div class="field">
+        <label for="email" class="field-label t-caption">Email</label>
+        <input id="email" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" class="field-input t-body" />
+      </div>
+      <div class="visually-hidden" aria-hidden="true">
         <label for="website">Website</label>
         <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
       </div>
       <input type="hidden" name="source" id="source" value="" />
-      <button type="submit" class="btn-cta">Request an invite</button>
+      <button type="submit" class="btn t-button" data-variant="primary" data-block>Request an invite</button>
     </form>
 
-    <p class="note">Your email is used for the beta invite and for messages about the beta, nothing else; see the <a href="/privacy/">privacy policy</a>. If the form does not work, write to <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>.</p>
+    <p class="t-caption ink-2">Your email is used for the beta invite and for messages about the beta, nothing else; see the <a class="text-link" href="/privacy/">privacy policy</a>. If the form does not work, write to <a class="text-link" href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>.</p>
   </section>
 </Base>
 
@@ -45,91 +49,12 @@ const action = apiUrl.replace(/\/$/, '') + '/v1/beta/signup';
 </script>
 
 <style>
-  .page {
-    padding: 40px 0 24px;
-    max-width: 56ch;
-  }
-  h1 {
-    font-size: 34px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    margin-bottom: 10px;
-  }
-  .lead {
-    color: var(--text-2);
-    margin-bottom: 28px;
-  }
-  .error {
-    font-family: var(--mono);
-    font-size: 12.5px;
-    color: var(--error);
-    border: 1px solid rgba(255, 99, 99, 0.45);
-    border-radius: var(--r-sm);
-    padding: 10px 12px;
-    margin-bottom: 20px;
-  }
-  .error a {
-    color: var(--error);
-  }
   .form {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-4);
   }
-  .form label {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--text-2);
-  }
-  .form input[type='email'] {
-    height: 48px;
-    padding: 0 14px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
-    font-family: var(--mono);
-    font-size: 14px;
-    color: var(--text);
-    transition: border-color 0.15s ease;
-  }
-  .form input[type='email']:focus {
-    border-color: var(--accent-ring);
-    outline: none;
-  }
-  .form input::placeholder {
-    color: var(--text-2);
-  }
-  /* The honeypot: out of view for people, present for bots. */
-  .hp {
-    position: absolute;
-    left: -10000px;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
-  .btn-cta {
-    margin-top: 8px;
-    height: 48px;
-    padding: 0 24px;
-    border-radius: 12px;
-    background: var(--accent);
-    color: #04150c;
-    font-weight: 600;
-    font-size: 15px;
-    align-self: flex-start;
-    transition: filter 0.15s ease;
-  }
-  .btn-cta:hover {
-    filter: brightness(1.06);
-  }
-  .note {
-    margin-top: 24px;
-    font-size: 13.5px;
-    line-height: 1.6;
-    color: var(--text-2);
-  }
-  .note a {
-    color: var(--text);
+  .notice-error[hidden] {
+    display: none;
   }
 </style>

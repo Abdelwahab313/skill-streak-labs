@@ -5,8 +5,10 @@ import { SUPPORT_EMAIL } from '../components/Footer.astro';
 
 <Base title="Support — SkillStreak" description="How to reach SkillStreak, what to include, and short answers about sync, sign-in, deleting your account, the beta list and wrong questions.">
   <article class="prose page">
-    <h1>Support</h1>
-    <p class="lead">One person answers support, and reads every message.</p>
+    <div class="page-head">
+      <h1 class="t-title">Support</h1>
+      <p class="lead t-body">One person answers support, and reads every message.</p>
+    </div>
 
     <h2 id="contact">Write to us</h2>
     <p>Email <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>. Plain text is fine. You will normally get a reply within two working days.</p>
@@ -36,19 +38,3 @@ import { SUPPORT_EMAIL } from '../components/Footer.astro';
     <p>The <a href="/privacy/">privacy policy</a> says what is collected and why; the <a href="/terms/">terms of use</a> say what you agree to during the beta.</p>
   </article>
 </Base>
-
-<style>
-  .page {
-    padding: 40px 0 24px;
-  }
-  h1 {
-    font-size: 34px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    margin-bottom: 10px;
-  }
-  .lead {
-    color: var(--text-2);
-  }
-</style>

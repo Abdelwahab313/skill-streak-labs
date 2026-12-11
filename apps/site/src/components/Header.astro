@@ -1,14 +1,18 @@
 ---
+// The brand mark is the web client's BrandMark (apps/web/src/components/BrandMark.tsx): the tally
+// glyph on a highlighter square, then the wordmark (018 FR-007).
 ---
 
 <header class="nav">
   <a class="brand" href="/">
-    <span class="mark" aria-hidden="true">▚</span>
-    <span class="word">SkillStreak</span>
+    <svg class="brand-glyph" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 6v12M10.5 6v12M14 6v12M17.5 6v12M5 15.5 19.5 8.5"></path>
+    </svg>
+    <span class="t-brand">SkillStreak</span>
   </a>
   <nav class="nav-right" aria-label="Site">
-    <a class="nav-link" href="/support/">support</a>
-    <a class="nav-cta" href="/beta/">beta</a>
+    <a class="btn t-button" data-variant="quiet" href="/support/">Support</a>
+    <a class="btn t-button" data-variant="secondary" data-size="small" href="/beta/">Join the beta</a>
   </nav>
 </header>
 
@@ -17,62 +21,35 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 24px;
-    padding: 26px 0 22px;
+    gap: var(--space-4);
+    min-height: calc(var(--size-touch-min) + 2 * var(--space-3));
+    padding-block: var(--space-3);
   }
   .brand {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-2);
+    min-height: var(--size-touch-min);
+    color: var(--color-ink);
     text-decoration: none;
   }
-  .mark {
-    width: 34px;
-    height: 34px;
-    border-radius: var(--r-sm);
+  .brand-glyph {
     flex: none;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    display: grid;
-    place-items: center;
-    font-family: var(--mono);
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--accent);
-  }
-  .word {
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    width: var(--space-6);
+    height: var(--space-6);
+    padding: var(--space-1);
+    border: 1px solid var(--color-highlighter-edge);
+    border-radius: var(--radius-mark);
+    background: var(--color-highlighter);
+    stroke: var(--color-on-highlighter);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    fill: none;
   }
   .nav-right {
     display: flex;
     align-items: center;
-    gap: 22px;
-  }
-  .nav-link {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--text-2);
-    text-decoration: none;
-    transition: color 0.15s ease;
-  }
-  .nav-link:hover {
-    color: var(--text);
-  }
-  .nav-cta {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--accent);
-    text-decoration: none;
-    border: 1px solid rgba(61, 214, 140, 0.35);
-    border-radius: var(--r-sm);
-    padding: 8px 14px;
-    background: var(--surface);
-    transition: border-color 0.15s ease, background-color 0.15s ease;
-  }
-  .nav-cta:hover {
-    border-color: var(--accent-ring);
-    background: var(--accent-tint);
+    gap: var(--space-4);
+    white-space: nowrap;
   }
 </style>

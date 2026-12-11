@@ -1,224 +1,455 @@
 ---
-// One real question from the bank, rendered as a pick.
-// Question id: kubernetes-L2-01-debugging-pods-q02 (format command-recall,
-// status verified, last-verified 2026-09-26; the markdown source
-// content/kubernetes/kubernetes-L2-01-debugging-pods.md left the tree at
-// commit 61db49d when the bank moved to Postgres, and the stem below is copied
-// from that file's last version). In the app a command-recall question is
-// typed; this card shows it as four options because it is a demonstration,
-// not the daily loop. Distractors per 007 research.md section 9.
+// One real question from the bank, drawn as the web client draws a card (018 FR-008).
+// Question id: kubernetes-L2-01-debugging-pods-q02 (format command-recall, status verified,
+// last-verified 2026-09-26). The stem and the "Why" are the bank card's own, as committed in
+// apps/mobile/assets/content.json. In the product a command-recall card is a reveal; this card
+// shows it as four options because it is a demonstration, not the daily loop (007). Distractors
+// per 007 research.md section 9.
 const options = [
-  { cmd: 'kubectl describe pod api', correct: false },
-  { cmd: 'kubectl logs api --previous', correct: true },
-  { cmd: 'kubectl logs api -f', correct: false },
-  { cmd: 'kubectl get events', correct: false },
+  { letter: 'A', cmd: 'kubectl describe pod api', correct: false },
+  { letter: 'B', cmd: 'kubectl logs api --previous', correct: true },
+  { letter: 'C', cmd: 'kubectl logs api -f', correct: false },
+  { letter: 'D', cmd: 'kubectl get events', correct: false },
 ];
+const tick = 'M5 12.5l4.5 4.5L19 7.5';
+const cross = 'M7 7l10 10M17 7L7 17';
 ---
 
 <!-- question: kubernetes-L2-01-debugging-pods-q02 (command-recall, shown here as a pick) -->
-<div class="demo" id="demo">
-  <section class="term" aria-label="One question from the Kubernetes track">
-    <div class="term-bar" aria-hidden="true">
-      <span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span>
-      <span class="term-title">pod/api — kubectl</span>
-    </div>
-    <div class="term-body">
-      <div><span class="ps1" aria-hidden="true">❯</span> kubectl get pod api</div>
-      <pre class="out">NAME   READY   STATUS             RESTARTS
-api    0/1     <span class="tok-err">CrashLoopBackOff</span>   6 (9m ago)</pre>
-      <p class="q">A container keeps crashing and its fresh instance has no useful logs yet. Give the command that shows the logs of the <em>previous</em>, crashed instance of pod <code>api</code>.</p>
-      <p class="exit-line" id="demoExit" hidden aria-live="polite"></p>
-    </div>
-  </section>
+<section class="demo" id="demo" aria-label="One card from the Kubernetes track">
+  <ul class="meta t-label">
+    <li>Kubernetes</li>
+    <li class="ink-2">Recall the command</li>
+  </ul>
+  <p class="t-prompt">A container keeps crashing and its fresh instance has no useful logs yet. Give the command that shows the logs of the previous, crashed instance of pod <code>api</code>.</p>
 
-  <div class="options" id="demoOpts">
-    {options.map((o, i) => (
-      <button type="button" class="opt" data-correct={o.correct ? 'true' : undefined}>
-        <span class="key" aria-hidden="true">{i + 1}</span>
-        <span class="cmd">{o.cmd}</span>
+  <div class="well">
+    <p class="well-head t-label ink-2">kubectl get pod api</p>
+    <pre class="well-body t-code">NAME   READY   STATUS             RESTARTS
+api    0/1     CrashLoopBackOff   6 (9m ago)</pre>
+  </div>
+
+  <div class="opts" id="demoOpts" role="radiogroup" aria-label="Options">
+    {options.map((o) => (
+      <button type="button" class="opt" role="radio" aria-checked="false" data-state="idle" data-letter={o.letter} data-correct={o.correct ? 'true' : undefined}>
+        <span class="opt-badge t-label">
+          <span class="opt-letter">{o.letter}</span>
+          <svg class="opt-tick" viewBox="0 0 24 24" aria-hidden="true"><path d={tick}></path></svg>
+          <svg class="opt-cross" viewBox="0 0 24 24" aria-hidden="true"><path d={cross}></path></svg>
+        </span>
+        <span class="opt-body t-option">
+          <code>{o.cmd}</code>
+          <span class="opt-tag t-label" hidden></span>
+        </span>
       </button>
     ))}
   </div>
-  <p class="try-hint">Try it: click an option, or press <kbd>1</kbd> to <kbd>4</kbd>.</p>
-</div>
+
+  <div class="verdict" id="demoVerdict" hidden tabindex="-1">
+    <div class="vd-line">
+      <span class="vd-icon">
+        <svg class="opt-tick" viewBox="0 0 24 24" aria-hidden="true"><path d={tick}></path></svg>
+        <svg class="opt-cross" viewBox="0 0 24 24" aria-hidden="true"><path d={cross}></path></svg>
+      </span>
+      <p class="vd-word t-verdict">
+        <span class="vd-text" id="demoWord"></span>
+        <svg class="vd-squiggle" viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true">
+          <path pathLength="1" d="M1 4c3.75-4 7.5-4 11.25 0s7.5 4 11.25 0 7.5-4 11.25 0 7.5 4 11.25 0 7.5-4 11.25 0 7.5 4 11.25 0 7.5-4 11.25 0 7.5 4 11.25 0 7.5-4 11.25 0 7.5 4 11.25 0 7.5-4 11.25 0"></path>
+        </svg>
+      </p>
+      <span class="vd-answer t-code ink-2">Answer B</span>
+    </div>
+    <div class="why">
+      <p class="t-label ink-2">Why</p>
+      <p class="t-explain">The kubelet keeps the last terminated container's log around; <code>--previous</code> reads it. Without the flag you see only the current (often just-restarted, near-empty) log — the crash evidence lives in the previous instance.</p>
+    </div>
+    <p class="t-caption ink-2">Written and checked by people</p>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn t-button" data-variant="primary" id="demoCheck" disabled>Check</button>
+    <button type="button" class="btn t-button" data-variant="secondary" id="demoAgain" hidden>Try again</button>
+  </div>
+  <p class="t-caption ink-2">Pick with A to D or 1 to 4, then press Enter.</p>
+</section>
 
 <script>
-  // Changes the DOM only. No fetch, no storage (spec FR-016).
+  // Changes the DOM only. No fetch, no storage (007 FR-016). Pick, Check, verdict, as in the product.
   const root = document.getElementById('demo');
   if (root) {
     const opts = Array.from(root.querySelectorAll<HTMLButtonElement>('.opt'));
-    const exit = document.getElementById('demoExit') as HTMLElement;
-    const shown = performance.now();
-    let answered = false;
+    const check = document.getElementById('demoCheck') as HTMLButtonElement;
+    const again = document.getElementById('demoAgain') as HTMLButtonElement;
+    const verdict = document.getElementById('demoVerdict') as HTMLElement;
+    const word = document.getElementById('demoWord') as HTMLElement;
+    let picked: HTMLButtonElement | null = null;
+    let checked = false;
+
+    const tag = (o: HTMLButtonElement, text: string) => {
+      const t = o.querySelector<HTMLElement>('.opt-tag');
+      if (!t) return;
+      t.textContent = text;
+      t.hidden = text === '';
+    };
+
+    function pick(o: HTMLButtonElement) {
+      if (checked) return;
+      picked = o;
+      for (const x of opts) {
+        x.dataset.state = x === o ? 'selected' : 'idle';
+        x.setAttribute('aria-checked', String(x === o));
+      }
+      check.disabled = false;
+    }
+
+    function doCheck() {
+      if (checked || !picked) return;
+      checked = true;
+      const right = picked.dataset.correct === 'true';
+      for (const x of opts) {
+        const answer = x.dataset.correct === 'true';
+        x.disabled = true;
+        if (answer) {
+          x.dataset.state = 'correct';
+          tag(x, x === picked ? 'Your pick · Answer' : 'Answer');
+        } else if (x === picked) {
+          x.dataset.state = 'wrong';
+          tag(x, 'Your pick');
+        } else x.dataset.state = 'dimmed';
+      }
+      verdict.dataset.kind = right ? 'pass' : 'fail';
+      word.textContent = right ? 'Right' : 'Not quite';
+      verdict.hidden = false;
+      check.hidden = true;
+      again.hidden = false;
+      verdict.focus();
+    }
 
     function reset() {
-      answered = false;
-      for (const o of opts) o.classList.remove('reveal-correct', 'reveal-wrong');
-      exit.hidden = true;
-      exit.textContent = '';
-      exit.classList.remove('bad');
+      checked = false;
+      picked = null;
+      for (const x of opts) {
+        x.disabled = false;
+        x.dataset.state = 'idle';
+        x.setAttribute('aria-checked', 'false');
+        tag(x, '');
+      }
+      verdict.hidden = true;
+      again.hidden = true;
+      check.hidden = false;
+      check.disabled = true;
+      opts[0]?.focus();
     }
 
-    function answer(pick: HTMLButtonElement) {
-      if (answered) return;
-      answered = true;
-      const correct = pick.dataset.correct === 'true';
-      for (const o of opts) if (o.dataset.correct === 'true') o.classList.add('reveal-correct');
-      if (!correct) pick.classList.add('reveal-wrong');
-      const secs = ((performance.now() - shown) / 1000).toFixed(2);
-      exit.textContent = (correct ? '✔ exit 0' : '✘ exit 1') + ' (' + secs + 's)';
-      exit.classList.toggle('bad', !correct);
-      exit.hidden = false;
-      setTimeout(reset, 2600);
-    }
-
-    for (const o of opts) o.addEventListener('click', () => answer(o));
+    for (const o of opts) o.addEventListener('click', () => pick(o));
+    check.addEventListener('click', doCheck);
+    again.addEventListener('click', reset);
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (e.key === 'Enter') {
+        if (target && target.closest('a, button:not(.opt)')) return;
+        if (!checked && picked) {
+          e.preventDefault();
+          doCheck();
+        }
+        return;
+      }
       const n = Number(e.key);
-      if (n >= 1 && n <= opts.length) answer(opts[n - 1]);
+      const o = n >= 1 && n <= opts.length ? opts[n - 1] : opts.find((x) => x.dataset.letter?.toLowerCase() === e.key.toLowerCase());
+      if (o) pick(o);
     });
   }
 </script>
 
 <style>
   .demo {
-    width: 100%;
-    max-width: 440px;
-  }
-  .term {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    overflow: hidden;
-  }
-  .term-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 11px 14px;
-    border-bottom: 1px solid var(--line-soft);
-    background: var(--surface-2);
-  }
-  .td {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    flex: none;
-  }
-  .td-r { background: #ff5f57; }
-  .td-y { background: #febc2e; }
-  .td-g { background: #28c840; }
-  .term-title {
-    flex: 1;
-    text-align: center;
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--text-2);
-    padding-right: 48px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .term-body {
-    padding: 14px;
-    font-family: var(--mono);
-    font-size: 12.5px;
-    line-height: 1.65;
-  }
-  .ps1 { color: var(--accent); }
-  .out {
-    color: var(--text-2);
-    white-space: pre;
-    font: inherit;
-    font-size: 11px;
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-  .tok-err { color: var(--tok-err); }
-  .q {
-    display: block;
-    margin-top: 12px;
-    color: var(--text);
-    font-size: 13.5px;
-    line-height: 1.55;
-    border-left: 2px solid var(--line);
-    padding-left: 12px;
-  }
-  .q code {
-    color: var(--tok-str);
-  }
-  .exit-line {
-    margin-top: 12px;
-    font-weight: 600;
-    font-size: 12.5px;
-    color: var(--accent);
-  }
-  .exit-line.bad { color: var(--error); }
-  .options {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: 12px;
+    gap: var(--space-4);
+    min-width: 0;
   }
-  .opt {
-    min-height: 48px;
-    width: 100%;
-    text-align: left;
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    list-style: none;
+  }
+  .meta li + li::before {
+    content: '·';
+    margin-inline-end: var(--space-2);
+    color: var(--color-ink-3);
+  }
+  .t-prompt code,
+  .t-explain code {
+    padding: 0 var(--space-1);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-mark);
+    background: var(--color-sunken);
+    font-size: var(--type-code-size);
+    font-weight: var(--type-code-weight);
+  }
+  .well {
+    overflow: hidden;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-option);
+    background: var(--color-sunken);
+  }
+  .well-head {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
-    font-family: var(--mono);
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: var(--text);
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    min-height: var(--size-touch-min);
+    padding-inline: var(--space-4);
+    border-bottom: 1px solid var(--color-hairline);
   }
-  .opt:hover { border-color: #2c2f38; }
-  .key {
-    width: 22px;
-    height: 22px;
-    flex: none;
-    border-radius: 5px;
-    border: 1px solid var(--line);
-    color: var(--text-2);
-    font-size: 10px;
+  .well-body {
+    overflow-x: auto;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    white-space: pre;
+  }
+  .opts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .opt {
     display: grid;
-    place-items: center;
+    grid-template-columns: var(--space-6) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: var(--size-option-min);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-option);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    text-align: left;
+    transition:
+      border-color var(--motion-select) var(--motion-select-ease),
+      background-color var(--motion-select) var(--motion-select-ease),
+      transform var(--motion-press) var(--motion-press-ease);
   }
-  .cmd { word-break: break-word; }
-  .opt.reveal-correct {
-    border-color: var(--accent);
-    background: var(--accent-tint);
+  .opt:active:not(:disabled) {
+    transform: scale(0.98);
   }
-  .opt.reveal-correct .key {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: #04150c;
+  .opt-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-6);
+    height: var(--space-6);
+    border: 1px solid var(--color-control-edge);
+    border-radius: var(--radius-badge);
+    letter-spacing: 0;
   }
-  .opt.reveal-wrong {
-    border-color: var(--error);
-    background: var(--error-tint);
+  .opt-badge svg,
+  .vd-icon svg {
+    display: none;
+    width: var(--space-4);
+    height: var(--space-4);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  .opt.reveal-wrong .key {
-    border-color: var(--error);
-    color: var(--error);
+  .opt-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
   }
-  .try-hint {
-    margin-top: 10px;
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--text-2);
+  .opt-body code {
+    font-size: var(--type-code-size);
+    overflow-wrap: anywhere;
   }
-  .try-hint kbd {
-    color: var(--text);
-    font-weight: 500;
+  .opt[data-state='selected'] {
+    border-color: var(--color-ink);
+    box-shadow: inset 0 0 0 calc(var(--size-edge-strong) - 1px) var(--color-ink);
+  }
+  .opt[data-state='selected'] .opt-badge {
+    border-color: var(--color-button);
+    background: var(--color-button);
+    color: var(--color-on-button);
+  }
+  .opt[data-state='correct'] {
+    border-color: var(--color-highlighter-edge);
+    background: var(--color-highlighter-wash);
+  }
+  .opt[data-state='correct'] .opt-badge {
+    border-color: var(--color-highlighter-edge);
+    background: var(--color-highlighter);
+    color: var(--color-on-highlighter);
+  }
+  .opt[data-state='wrong'] {
+    border-color: var(--color-pen);
+    background: var(--color-pen-wash);
+  }
+  .opt[data-state='wrong'] .opt-badge {
+    border-color: var(--color-pen);
+    background: var(--color-pen);
+    color: var(--color-on-button);
+  }
+  .opt[data-state='wrong'] .opt-tag {
+    color: var(--color-pen);
+  }
+  .opt[data-state='dimmed'] {
+    color: var(--color-ink-2);
+  }
+  .opt[data-state='correct'] .opt-letter,
+  .opt[data-state='wrong'] .opt-letter {
+    display: none;
+  }
+  .opt[data-state='correct'] .opt-tick,
+  .opt[data-state='wrong'] .opt-cross,
+  .verdict[data-kind='pass'] .vd-icon .opt-tick,
+  .verdict[data-kind='fail'] .vd-icon .opt-cross {
+    display: block;
+  }
+  .verdict {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    animation: verdict-rise var(--motion-verdict) var(--motion-verdict-ease) both;
+  }
+  .verdict[hidden] {
+    display: none;
+  }
+  .verdict:focus-visible {
+    outline: none;
+  }
+  .vd-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .vd-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-7);
+    height: var(--space-7);
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-pill);
+  }
+  .verdict[data-kind='pass'] .vd-icon {
+    border-color: var(--color-highlighter-edge);
+    background: var(--color-highlighter);
+    color: var(--color-on-highlighter);
+  }
+  .verdict[data-kind='fail'] .vd-icon {
+    border-color: var(--color-pen);
+    background: var(--color-pen);
+    color: var(--color-on-button);
+  }
+  .vd-word {
+    position: relative;
+    isolation: isolate;
+  }
+  .vd-text {
+    position: relative;
+    display: inline-block;
+  }
+  .verdict[data-kind='pass'] .vd-text {
+    padding: var(--space-1);
+    color: var(--color-on-highlighter);
+  }
+  .verdict[data-kind='pass'] .vd-text::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid var(--color-highlighter-edge);
+    border-radius: var(--radius-highlighter-mark);
+    background: var(--color-highlighter);
+    transform-origin: left center;
+    animation: vd-mark var(--motion-mark) var(--motion-mark-ease) var(--motion-mark-delay) both;
+  }
+  .verdict[data-kind='fail'] .vd-word {
+    padding-bottom: var(--space-2);
+    color: var(--color-pen);
+  }
+  .vd-squiggle {
+    display: none;
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: var(--space-2);
+    overflow: visible;
+    fill: none;
+    stroke: var(--color-pen);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    animation: vd-squiggle var(--motion-squiggle) var(--motion-squiggle-ease) var(--motion-squiggle-delay) both;
+  }
+  .vd-squiggle path {
+    vector-effect: non-scaling-stroke;
+  }
+  .verdict[data-kind='fail'] .vd-squiggle {
+    display: block;
+  }
+  .vd-answer {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .why {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .actions {
+    display: flex;
+    gap: var(--space-3);
+  }
+  .actions .btn {
+    flex: 1;
+  }
+  .actions .btn[hidden] {
+    display: none;
+  }
+  @keyframes verdict-rise {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-4));
+    }
+  }
+  @keyframes vd-mark {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes vd-squiggle {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes verdict-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .opt {
+      transition: none;
+    }
+    .opt:active:not(:disabled) {
+      transform: none;
+    }
+    .verdict {
+      animation-name: verdict-fade;
+    }
+    .verdict[data-kind='pass'] .vd-text::before,
+    .vd-squiggle {
+      animation: none;
+    }
   }
 </style>

@@ -1,19 +1,19 @@
 ---
 import '../styles/fonts.css';
 import '../styles/tokens.css';
+import '../styles/base.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import interLatin400 from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
-import interLatin600 from '@fontsource/inter/files/inter-latin-600-normal.woff2?url';
-import monoLatin400 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url';
-import monoLatin600 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff2?url';
+import sans400 from '@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-400-normal.woff2?url';
+import sans800 from '@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-800-normal.woff2?url';
+import mono400 from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url';
+import mono600 from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2?url';
 
-// The four faces every page uses. Preloaded because the faces are
+// The four faces every page uses (018 FR-006). Preloaded because the faces are
 // `font-display: optional` (fonts.css): Chrome holds first render for a
 // preloaded font (up to 100 ms) but lets an unpreloaded one lose the race to
-// first layout, in which case the fallback stays for the visit. Pages that use
-// weight 500 preload it through the `head` slot.
-const preloadFonts = [interLatin400, interLatin600, monoLatin400, monoLatin600];
+// first layout, in which case the fallback stays for the visit.
+const preloadFonts = [sans400, sans800, mono400, mono600];
 
 interface Props {
   title: string;

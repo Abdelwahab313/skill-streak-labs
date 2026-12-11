@@ -25,13 +25,13 @@ citations are a record of what was read on the date given; the files are in git 
 
 ## Where the earlier design is still live
 
-Removing these mockups does not change any client. Two clients still wear "Terminal Prestige",
-each by a spec in force, and moving them is product work that needs its own spec:
+Removing these mockups does not change any client. One client still wears "Terminal Prestige", by
+a spec in force, and moving it is product work that is specced but gated:
 
 - **Mobile and the Android widget** read `docs/design/legacy/` (014 FR-006: the previous design,
   frozen for mobile until it is redesigned). `packages/app`, `apps/mobile` and their tests depend
-  on that folder, so it stays.
-- **The static site** (`apps/site`) carries its own copy of the old tokens (spec 007), and its
-  favicon is the old mark.
+  on that folder, so it stays. 018 Part B covers the move and waits on the post-launch mobile
+  decision (ADR-0021).
 
-The web client (`apps/web`) is "Marked by hand" throughout.
+The web client (`apps/web`) and the static site (`apps/site`, since 018 Part A) are "Marked by
+hand" throughout.

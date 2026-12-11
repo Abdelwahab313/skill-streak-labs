@@ -6,8 +6,8 @@
 
 **Status**: Part A approved by the owner 2026-12-11 ("proceed with part a").
 Part B stays drafted and is not approved: it conflicts with ADR-0021 and
-`stage.md` ("Gate" below). Open questions 2 to 4 are unanswered; `plan.md`
-proceeds on the recommendation given for each and says so.
+`stage.md` ("Gate" below). Open questions 2 to 4 were settled on 2026-12-11 with the
+recommendation given for each; Part A is built ([tasks.md](./tasks.md)).
 
 **Input**: the owner's request of 2026-12-11 to move the mobile app and the
 marketing site to the current design, so that it is the only one;

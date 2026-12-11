@@ -1,7 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { SUPPORT_EMAIL } from '../../components/Footer.astro';
-import interLatin500 from '@fontsource/inter/files/inter-latin-500-normal.woff2?url';
 
 // Store links: filled in at 009 T022, when the tracks are live.
 const TESTFLIGHT_URL = '#pending';
@@ -9,13 +8,14 @@ const PLAY_URL = '#pending';
 ---
 
 <Base title="Install the SkillStreak beta" description="How to install the SkillStreak beta on iPhone through TestFlight or on Android through Google Play testing." noindex>
-  <link slot="head" rel="preload" as="font" type="font/woff2" href={interLatin500} crossorigin />
   <article class="prose page">
-    <h1 id="pending">Install the beta</h1>
-    <p class="lead">One short session a day, about 3 minutes, on the skills you pick. Choose your phone below.</p>
+    <div class="page-head">
+      <h1 id="pending" class="t-title">Install the beta</h1>
+      <p class="lead t-body">One short session a day, about 3 minutes, on the skills you pick. Choose your phone below.</p>
+    </div>
 
     <h2 id="iphone">iPhone</h2>
-    <p><a class="btn" href={TESTFLIGHT_URL}>Open in TestFlight</a></p>
+    <p><a class="btn t-button" data-variant="secondary" href={TESTFLIGHT_URL}>Open in TestFlight</a></p>
     <ol>
       <li>Open the TestFlight link on your iPhone.</li>
       <li>If your phone asks, install TestFlight from the App Store first, then open the link again.</li>
@@ -23,7 +23,7 @@ const PLAY_URL = '#pending';
     </ol>
 
     <h2 id="android">Android</h2>
-    <p><a class="btn" href={PLAY_URL}>Open in Google Play</a></p>
+    <p><a class="btn t-button" data-variant="secondary" href={PLAY_URL}>Open in Google Play</a></p>
     <ol>
       <li>Open the Google Play link on your phone, signed in with the Google account you gave us.</li>
       <li>Join the test when Google Play asks.</li>
@@ -39,32 +39,7 @@ const PLAY_URL = '#pending';
 </Base>
 
 <style>
-  .page {
-    padding: 40px 0 24px;
-  }
-  h1 {
-    font-size: 34px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    margin-bottom: 10px;
-  }
-  .lead {
-    color: var(--text-2);
-  }
-  .btn {
-    display: inline-block;
-    height: 44px;
-    line-height: 42px;
-    padding: 0 20px;
-    border: 1px solid var(--accent-ring);
-    border-radius: 12px;
-    color: var(--accent);
-    font-weight: 500;
+  .prose .btn {
     text-decoration: none;
-    transition: border-color 0.15s ease;
-  }
-  .btn:hover {
-    border-color: var(--accent);
   }
 </style>
