@@ -8,7 +8,7 @@ Beta launch is due **2026-12-20** (`stage.md` "Timebox"). The first readiness wa
 
 ## 1. Launch setup that only the owner can do
 
-Accounts, hosts and keys the beta launch needs. Every item is an open "User-owned" task in a spec. Nothing in E2 can start without these. Due 2026-12-13.
+Accounts, hosts and keys the beta launch needs. Every item is an open "User-owned" task in a spec. None of the launch steps can start without these. Due 2026-12-13.
 
 | What | Who | Where it is tracked |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Accounts, hosts and keys the beta launch needs. Every item is an open "User-owne
 
 ## 2. Launch steps that follow the setup
 
-Deploys and live checks, in order, once E1 exists. Beta launch is due 2026-12-20 (stage.md "Timebox"). Due 2026-12-20.
+Deploys and live checks, in order, once the setup exists. Beta launch is due 2026-12-20 (stage.md "Timebox"). Due 2026-12-20.
 
 | What | Who | Where it is tracked |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Deploys and live checks, in order, once E1 exists. Beta launch is due 2026-12-20
 | Read the last reviewer report and record "pass" | owner | 014 T071. This is the UI launch gate of ADR-0021. |
 | Send a test problem report from the Preview | owner | 014 T072. Confirms the report reaches the owner's inbox. |
 | Open the deployed app in Firefox and Safari | owner | 012 T046. |
-| Readiness walk at L-7 and L-1 | agent+owner | 009 T023, on 2026-12-13 and 2026-12-19. Only meaningful once E3 is done. |
+| Readiness walk at L-7 and L-1 | agent+owner | 009 T023, on 2026-12-13 and 2026-12-19. Only meaningful once the runbook is corrected. |
 | Launch: send the invites and record L | owner | 009 T024, on 2026-12-20. |
 
 ## 3. Bring the launch runbook in line with the web launch

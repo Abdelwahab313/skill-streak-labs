@@ -1,6 +1,6 @@
 Issue ID,Parent ID,Issue Type,Summary,Priority,Labels,Due Date,Description
-1,,Epic,Launch setup that only the owner can do,Highest,skillstreak mvp,2026-12-13,"Accounts, hosts and keys the beta launch needs. Every item is an open ""User-owned"" task in a spec. Nothing in E2 can start without these."
-2,,Epic,Launch steps that follow the setup,Highest,skillstreak mvp,2026-12-20,"Deploys and live checks, in order, once E1 exists. Beta launch is due 2026-12-20 (stage.md ""Timebox"")."
+1,,Epic,Launch setup that only the owner can do,Highest,skillstreak mvp,2026-12-13,"Accounts, hosts and keys the beta launch needs. Every item is an open ""User-owned"" task in a spec. None of the launch steps can start without these."
+2,,Epic,Launch steps that follow the setup,Highest,skillstreak mvp,2026-12-20,"Deploys and live checks, in order, once the setup exists. Beta launch is due 2026-12-20 (stage.md ""Timebox"")."
 3,,Epic,Bring the launch runbook in line with the web launch,High,skillstreak mvp,2026-12-13,"009 still describes a mobile store launch. ADR-0021 made the web client the launch client. A spec edit, so it needs owner approval."
 4,,Epic,Decisions waiting on the owner,High,skillstreak mvp,2026-12-15,Approvals and merges that unblock work already prepared.
 5,,Epic,Site on the one design (018 Part A),Medium,skillstreak mvp,,"Restyle apps/site on ""Marked by hand"" and put it under CI. Spec Part A approved 2026-12-11; plan awaits approval."
@@ -21,7 +21,7 @@ Issue ID,Parent ID,Issue Type,Summary,Priority,Labels,Due Date,Description
 20,2,Task,"Read the last reviewer report and record ""pass""",Highest,skillstreak mvp owner,,Who: owner. 014 T071. This is the UI launch gate of ADR-0021.
 21,2,Task,Send a test problem report from the Preview,Medium,skillstreak mvp owner,,Who: owner. 014 T072. Confirms the report reaches the owner's inbox.
 22,2,Task,Open the deployed app in Firefox and Safari,Medium,skillstreak mvp owner,,Who: owner. 012 T046.
-23,2,Task,Readiness walk at L-7 and L-1,Highest,skillstreak mvp agent-and-owner,,"Who: agent+owner. 009 T023, on 2026-12-13 and 2026-12-19. Only meaningful once E3 is done."
+23,2,Task,Readiness walk at L-7 and L-1,Highest,skillstreak mvp agent-and-owner,,"Who: agent+owner. 009 T023, on 2026-12-13 and 2026-12-19. Only meaningful once the runbook is corrected."
 24,2,Task,Launch: send the invites and record L,Highest,skillstreak mvp owner,,"Who: owner. 009 T024, on 2026-12-20."
 25,3,Task,Rewrite 009 tasks and the readiness checklist for a web launch,High,skillstreak mvp agent,,"Who: agent. Open tasks T001 to T006, T010 to T013 and T020 to T022 are Apple, Google, EAS, TestFlight and Play steps that no longer gate launch (ADR-0021 ""Consequences""). Needs owner approval of the edit."
 26,3,Task,Correct the site's launch copy,High,skillstreak mvp agent,,"Who: agent. apps/site/src/pages/index.astro:25 says ""iOS and Android first; a web version follows"". /beta/install gives TestFlight steps. Covered by 018 Part A (one line) and 009 T028 (the install page)."
