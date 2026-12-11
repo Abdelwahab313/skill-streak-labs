@@ -5,44 +5,37 @@ export const FOUNDER_NAME = 'the founder';
 export const SUPPORT_EMAIL = 'support@skillstreak.invalid';
 ---
 
-<footer class="footer">
-  <p class="who">SkillStreak is run by {FOUNDER_NAME}.</p>
+<footer class="footer t-caption">
+  <p>SkillStreak is run by {FOUNDER_NAME}.</p>
   <nav class="links" aria-label="Legal and support">
-    <a href="/privacy/">privacy</a>
-    <a href="/terms/">terms</a>
-    <a href="/support/">support</a>
+    <a href="/privacy/">Privacy</a>
+    <a href="/terms/">Terms</a>
+    <a href="/support/">Support</a>
     <a href={'mailto:' + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>
   </nav>
 </footer>
 
 <style>
   .footer {
-    border-top: 1px solid var(--line);
-    margin-top: 72px;
-    padding: 26px 0 40px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 16px 24px;
-    flex-wrap: wrap;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--text-2);
-  }
-  .who {
-    margin: 0;
+    gap: var(--space-3) var(--space-6);
+    margin-top: var(--space-10);
+    padding-block: var(--space-6) var(--space-8);
+    border-top: 1px solid var(--color-hairline);
+    color: var(--color-ink-2);
   }
   .links {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 22px;
+    gap: var(--space-2) var(--space-5);
   }
   .links a {
-    color: var(--text-2);
-    text-decoration: none;
-    transition: color 0.15s ease;
-  }
-  .links a:hover {
-    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-touch-min);
+    text-underline-offset: var(--space-1);
   }
 </style>

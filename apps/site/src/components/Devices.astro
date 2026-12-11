@@ -1,143 +1,162 @@
 ---
-// The three signature devices (from the 007 landing mockup, since removed), each with its own
-// fragment. Rendered as three separated rows, not three identical cards.
+// What the product does, shown with three of its own marks (018 FR-010): a verdict with its
+// highlighter, the week row with a day a freeze covered, and the line under every explanation.
+// Three separated rows, not three cards (docs/design/no-ai-look.md rule 4). The words "Right",
+// "Answer B", "Written and checked by people" and "Report a problem" are docs/design/copy/en.json's.
+const week = ['done', 'done', 'freeze', 'done', 'done', 'today', 'future'];
+const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 ---
 
-<section class="devices" aria-labelledby="devices-h">
-  <h2 id="devices-h" class="kicker">what a session leaves behind</h2>
+<section class="marks" aria-labelledby="marks-h">
+  <h2 id="marks-h" class="t-label ink-2">What a day looks like</h2>
 
   <div class="row">
-    <div class="frag" aria-hidden="true">
-      <span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot bad"></span><span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot bad"></span><span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot ok"></span><span class="qdot bad"></span>
+    <div class="spec" aria-hidden="true">
+      <span class="vd-icon"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+      <span class="t-verdict"><span class="mark">Right</span></span>
+      <span class="t-code ink-2">Answer B</span>
     </div>
     <div class="text">
-      <h3>Verdict map</h3>
-      <p>Every question ends as a green or red dot. A session is ten of them; the row is what you got right, in order.</p>
+      <h3 class="t-heading">Every answer says why</h3>
+      <p class="t-body ink-2">Check a card and you get the verdict and the reason. If you picked wrong, the first thing you read is why that pick was not it.</p>
     </div>
   </div>
 
   <div class="row">
-    <div class="frag" aria-hidden="true">
-      <span class="ghost-strip">83% <span class="delta">+6</span> <span class="vs">vs your last 5</span></span>
+    <div class="spec" aria-hidden="true">
+      <ol class="week">
+        {week.map((cell, i) => (
+          <li class="day">
+            <span class="t-label ink-2">{days[i]}</span>
+            <span class="cell" data-cell={cell}>
+              {cell === 'done' && <svg viewBox="0 0 20 20"><path d="M5 10.5l3.2 3.2L15 7"></path></svg>}
+            </span>
+          </li>
+        ))}
+      </ol>
     </div>
     <div class="text">
-      <h3>Ghost race</h3>
-      <p>You are compared with your own last five sessions and nobody else. There is no leaderboard.</p>
+      <h3 class="t-heading">A day off doesn't undo you</h3>
+      <p class="t-body ink-2">A streak counts the days you finished your cards. You earn a freeze for every 7 days in a row and can hold 2; one covers a missed day by itself.</p>
     </div>
   </div>
 
   <div class="row">
-    <div class="frag" aria-hidden="true">
-      <span class="uptime-line"><span>uptime 14d</span><span>0 restarts</span></span>
-      <span class="weekcells">
-        <span class="wcell done"></span><span class="wcell done"></span><span class="wcell freeze"></span><span class="wcell done"></span><span class="wcell done"></span><span class="wcell today"></span><span class="wcell"></span>
-      </span>
+    <div class="spec foot" aria-hidden="true">
+      <span class="t-caption ink-2">Written and checked by people</span>
+      <span class="t-caption ink-2 report">Report a problem</span>
     </div>
     <div class="text">
-      <h3>Uptime streak</h3>
-      <p>The streak is counted like a server's uptime. A day off you planned is a maintenance window, not a restart.</p>
+      <h3 class="t-heading">No card is generated</h3>
+      <p class="t-body ink-2">People write and check every one. If a card looks wrong, you report it from the card and an editor reads it.</p>
     </div>
   </div>
 </section>
 
 <style>
-  .devices {
-    padding: 8px 0 0;
+  .marks {
+    display: flex;
+    flex-direction: column;
   }
-  .kicker {
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--text-2);
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--line);
+  .marks > h2 {
+    padding-bottom: var(--space-4);
   }
   .row {
     display: grid;
-    grid-template-columns: 260px 1fr;
-    gap: 24px 40px;
+    grid-template-columns: var(--column-checked-aside) minmax(0, 1fr);
     align-items: center;
-    padding: 24px 0;
-    border-bottom: 1px solid var(--line-soft);
+    gap: var(--space-5) var(--space-8);
+    padding-block: var(--space-6);
+    border-top: 1px solid var(--color-hairline);
   }
-  .frag {
+  .spec {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: var(--type-explain-measure);
+  }
+  .vd-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-7);
+    height: var(--space-7);
+    border: 1px solid var(--color-highlighter-edge);
+    border-radius: var(--radius-pill);
+    background: var(--color-highlighter);
+    color: var(--color-on-highlighter);
+  }
+  .vd-icon svg {
+    width: var(--space-4);
+    height: var(--space-4);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, var(--size-week-cell)));
+    gap: var(--space-2);
+    list-style: none;
+  }
+  .day {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    text-align: center;
+  }
+  .cell {
     display: flex;
     align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-    font-family: var(--mono);
-    font-size: 12px;
+    justify-content: center;
+    aspect-ratio: 1;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-cell);
   }
-  .text h3 {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    margin-bottom: 6px;
+  .cell svg {
+    width: var(--space-5);
+    height: var(--space-5);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--size-edge-strong);
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  .text p {
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--text-2);
-    max-width: 52ch;
+  .cell[data-cell='done'] {
+    border-color: var(--color-highlighter-edge);
+    background: var(--color-highlighter);
+    color: var(--color-on-highlighter);
   }
-  .qdot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex: none;
-    background: var(--line);
+  .cell[data-cell='freeze'] {
+    border-color: var(--color-hatch);
+    background: repeating-linear-gradient(135deg, var(--color-hatch) 0 1px, transparent 1px var(--space-2));
   }
-  .qdot.ok { background: var(--accent); }
-  .qdot.bad { background: var(--error); }
-  .ghost-strip {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    background: var(--surface-2);
-    border: 1px solid var(--line-soft);
-    border-radius: var(--r-sm);
-    padding: 8px 12px;
-    color: var(--text);
+  .cell[data-cell='today'] {
+    border-color: var(--color-ink);
+    box-shadow: inset 0 0 0 1px var(--color-ink);
   }
-  .ghost-strip .delta {
-    color: var(--accent);
-    font-weight: 500;
+  .foot {
+    justify-content: space-between;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-hairline);
   }
-  .ghost-strip .vs { color: var(--text-2); }
-  .uptime-line {
-    display: inline-flex;
-    gap: 14px;
-    color: var(--text-2);
+  .report {
+    text-decoration: underline;
+    text-underline-offset: var(--space-1);
   }
-  .weekcells {
-    display: inline-flex;
-    gap: 4px;
-    margin-left: 6px;
-  }
-  .wcell {
-    width: 13px;
-    height: 13px;
-    border-radius: 3px;
-    flex: none;
-    background: var(--surface-2);
-    border: 1px solid var(--line-soft);
-  }
-  .wcell.done {
-    background: var(--accent);
-    border-color: var(--accent);
-  }
-  .wcell.freeze {
-    background: var(--amber-tint);
-    border-color: rgba(245, 166, 35, 0.45);
-  }
-  .wcell.today {
-    background: transparent;
-    border: 1px dashed var(--accent-ring);
-  }
-  @media (max-width: 720px) {
+  @media (width < 900px) {
     .row {
-      grid-template-columns: 1fr;
-      gap: 14px;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

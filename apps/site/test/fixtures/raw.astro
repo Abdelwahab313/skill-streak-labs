@@ -1,0 +1,23 @@
+---
+const title = 'fixture';
+const shade = '#3dd68c';
+---
+
+<p class="x" style="margin: 13px">{title}{shade}</p>
+<svg viewBox="0 0 8 8"><path d="M0 0h8" stroke="#ff0000" stroke-width="3px"></path></svg>
+
+<script>
+  document.body.style.setProperty('--x', '14px');
+</script>
+
+<style>
+  .x {
+    color: #3dd68c;
+    margin-top: 13px;
+    transition:
+      opacity 150ms ease,
+      color 120ms linear;
+    box-shadow:
+      0 0 0 3px #ff0000;
+  }
+</style>

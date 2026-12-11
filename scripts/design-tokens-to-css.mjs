@@ -5,6 +5,10 @@
 //   node scripts/design-tokens-to-css.mjs            write the file
 //   node scripts/design-tokens-to-css.mjs --print    write the CSS to stdout instead
 //   node scripts/design-tokens-to-css.mjs [--print] <tokens.json>   another source (tests)
+//   node scripts/design-tokens-to-css.mjs --target site [--print]   apps/site/src/styles/tokens.css
+//
+// The site target (018 FR-001, FR-011) holds the same values; its colours follow the device through
+// prefers-color-scheme, light when no preference is reported, with no [data-appearance] selector.
 //
 // Exits 1 with the path of the first error when the source fails docs/design/tokens.schema.json
 // or one of the two checks the schema cannot express (identical colour keys per appearance, a
@@ -16,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = 'docs/design/tokens.json';
 const SCHEMA = 'docs/design/tokens.schema.json';
-const TARGET = 'apps/web/src/styles/tokens.css';
+const TARGETS = { web: 'apps/web/src/styles/tokens.css', site: 'apps/site/src/styles/tokens.css' };
 
 const typeOf = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v);
 const join = (path, key) => (path ? `${path}.${key}` : String(key));
@@ -79,7 +83,7 @@ function tokenError(tokens, schema) {
 
 const px = (n) => `${n}px`;
 
-function render(tokens) {
+function render(tokens, target = 'web') {
   const root = [];
   for (const key of ['sans', 'mono']) root.push(`--font-${key}: "${tokens.font[key].family}", ${tokens.font[key].fallback}`);
   for (const [name, r] of Object.entries(tokens.type)) {
@@ -122,6 +126,18 @@ function render(tokens) {
     .flatMap(([name, r]) => [`--type-${name}-size: ${px(r.web.size)}`, `--type-${name}-line: ${r.web.line}`]);
   const reduced = Object.entries(tokens.motion.duration).map(([name, d]) => `--motion-${name}: ${d.reduced ? d.reduced.ms : 0}ms`);
 
+  if (target === 'site') {
+    return [
+      `/* Generated from ${SOURCE} by scripts/design-tokens-to-css.mjs. Do not edit; run \`pnpm --filter site tokens\`. */`,
+      block(':root', root),
+      block(':root', colours('light')),
+      media('(prefers-color-scheme: dark)', ':root', colours('dark')),
+      media(`(min-width: ${px(layout.breakpoint)})`, ':root', web),
+      media('(prefers-reduced-motion: reduce)', ':root', reduced),
+      '',
+    ].join('\n\n');
+  }
+
   return [
     `/* Generated from ${SOURCE} by scripts/design-tokens-to-css.mjs. Do not edit; run \`pnpm --filter web tokens\`. */`,
     block(':root', root),
@@ -135,9 +151,21 @@ function render(tokens) {
   ].join('\n\n');
 }
 
-const args = process.argv.slice(2);
+// `--target site` and `--target=site` both work; any other `--flag` is an error, not ignored.
+const args = process.argv.slice(2).flatMap((a) => (a.startsWith('--target=') ? ['--target', a.slice('--target='.length)] : [a]));
+const unknown = args.find((a) => a.startsWith('--') && a !== '--print' && a !== '--target');
+if (unknown) {
+  console.error(`unknown option ${unknown}; use --print, --target <${Object.keys(TARGETS).join('|')}>`);
+  process.exit(1);
+}
 const print = args.includes('--print');
-const sourcePath = args.find((a) => !a.startsWith('--')) ?? resolve(ROOT, SOURCE);
+const targetAt = args.indexOf('--target');
+const target = targetAt >= 0 ? args[targetAt + 1] : 'web';
+if (!(target in TARGETS)) {
+  console.error(`--target must be one of: ${Object.keys(TARGETS).join(', ')}`);
+  process.exit(1);
+}
+const sourcePath = args.find((a, i) => !a.startsWith('--') && (targetAt < 0 || i !== targetAt + 1)) ?? resolve(ROOT, SOURCE);
 const tokens = JSON.parse(readFileSync(sourcePath, 'utf8'));
 const schema = JSON.parse(readFileSync(resolve(ROOT, SCHEMA), 'utf8'));
 const error = tokenError(tokens, schema);
@@ -145,6 +173,6 @@ if (error) {
   console.error(`${sourcePath}: ${error} fails tokens.schema.json`);
   process.exit(1);
 }
-const css = render(tokens);
+const css = render(tokens, target);
 if (print) process.stdout.write(css);
-else writeFileSync(resolve(ROOT, TARGET), css);
+else writeFileSync(resolve(ROOT, TARGETS[target]), css);

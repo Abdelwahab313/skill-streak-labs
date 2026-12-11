@@ -7,8 +7,10 @@ import { SUPPORT_EMAIL } from '../components/Footer.astro';
 
 <Base title="Delete your account — SkillStreak" description="How to delete your SkillStreak account from inside the app or by email, what is deleted, and how quickly.">
   <article class="prose page">
-    <h1>Delete your account</h1>
-    <p class="lead">Two ways: from the app, or by email if you no longer have it installed.</p>
+    <div class="page-head">
+      <h1 class="t-title">Delete your account</h1>
+      <p class="lead t-body">Two ways: from the app, or by email if you no longer have it installed.</p>
+    </div>
 
     <h2 id="in-app">In the app</h2>
     <p>Open Profile › Account › Delete account. You confirm twice. The deletion happens at once.</p>
@@ -23,19 +25,3 @@ import { SUPPORT_EMAIL } from '../components/Footer.astro';
     <p>Nothing. There is no archived copy, no "deactivated" state and no retention period. Data stored on your own phone is not on our server; it goes when you uninstall the app.</p>
   </article>
 </Base>
-
-<style>
-  .page {
-    padding: 40px 0 24px;
-  }
-  h1 {
-    font-size: 34px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    margin-bottom: 10px;
-  }
-  .lead {
-    color: var(--text-2);
-  }
-</style>
