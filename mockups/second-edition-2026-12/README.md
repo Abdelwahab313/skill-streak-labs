@@ -14,7 +14,7 @@ The same deliverables as `mockups/redesign-2026-10/`, in the same shapes:
 | `boards/3-components.html` | Every component in its states. The fifteen proposed ones are tagged. |
 | `mechanics-changes.md` | Each change: the screen, what happens today, what is proposed, why. Numbered on from the 2026-10 list. Open decisions are marked. |
 | `tokens.json` | The three layout lengths the workspace adds. No colour, type, radius or motion token is added or changed. |
-| `copy.json` | Proposed copy keys, key to string, in the style of `docs/design/copy/en.json`. |
+| `copy.json` | Proposed copy keys, key to string, in the style of `docs/design/copy/en.json`. No key repeats an existing one. Where the boards say something `en.json` already says, they use its words and the existing key stands: `today.title`, `practice.title`, `profile.title`, `tracks.title`, `streak.none`, `signin.title`, `done.nothing`. |
 | `guide/flows.md` | How the pieces go together, and a table mapping every screen the web client has today to this edition. |
 | `guide/components.md` | Guidelines for the fifteen proposed components. |
 | `assets/` | The logo mark for each appearance and the 23 line icons, as SVG. |

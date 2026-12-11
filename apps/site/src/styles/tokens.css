@@ -1,4 +1,5 @@
-/* Terminal Prestige tokens, copied from mockups/landing.html:12-42.
+/* Terminal Prestige tokens, copied from the 007 landing mockup (since removed).
+   This site still wears the design that preceded "Marked by hand" (docs/design/); see mockups/README.md.
    --text-3 is for borders and disabled glyphs only: it is about 3.2:1 on the
    canvas and fails AA for readable text (007 research.md section 7). */
 :root {
