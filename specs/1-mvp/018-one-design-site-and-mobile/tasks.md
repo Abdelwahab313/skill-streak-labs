@@ -22,7 +22,7 @@ All verifications below were run on 2026-12-11 in a cloud container (Node
 - [x] T002 [US1] Add `"tokens"` to `apps/site/package.json` and generate `apps/site/src/styles/tokens.css`. **Verify**: line 1 says generated; no `data-appearance` in the file. Done.
 - [x] T003 [US3] Write `apps/site/scripts/check-raw-values.mjs`: imports `checkSource` from the web's script; checks each `.css` except the generated one, and in each `.astro` every `<style>` block as CSS and the front matter and every `<script>` as TypeScript; reports `file:line`. **Verify**: on the unrestyled site it exits 1. Done: 207 findings before the restyle.
 - [x] T004 [US3] Add `typecheck` (`astro check`), `lint` and `test` (`node --test test/*.test.mjs`) to `apps/site/package.json`; `check` stays. **Verify**: the three run with `PUBLIC_API_URL` unset, as in CI. Done.
-- [x] T005 [US3] Write `apps/site/test/tokens.test.mjs`, `design.test.mjs`, `rawValues.test.mjs` and `test/fixtures/raw.astro`. **Verify**: `pnpm --filter site test`. Done: 10 pass, 0 fail.
+- [x] T005 [US3] Write `apps/site/test/tokens.test.mjs`, `design.test.mjs`, `rawValues.test.mjs` and `test/fixtures/raw.astro`. **Verify**: `pnpm --filter site test`. Done: 10 pass, 0 fail (11 after T037).
 
 ## Phase 2: Base and fonts
 
@@ -58,6 +58,27 @@ All verifications below were run on 2026-12-11 in a cloud container (Node
 ## Phase 6: Records
 
 - [x] T025 `mockups/README.md`: the site leaves "Where the earlier design is still live". Done.
+
+## Phase 7: Review
+
+An independent review of the Part A commit found the following; each was reproduced, fixed and re-verified on 2026-12-11.
+
+- [x] T026 The lint read CSS one line at a time, so a value on the lines after its property passed (the site writes `transition` and `grid-template-areas` that way). **Fix**: the site's check folds each declaration onto its first line, keeping line numbers. **Verify**: `rawValues.test.mjs` fixture lines 17 and 20. The same gap is in `apps/web/scripts/check-raw-values.mjs` and is left as found: it is the web's tool, and fixing it there may surface findings in `apps/web`.
+- [x] T027 The lint did not read the template: `style=""` attributes and SVG `fill`, `stroke` and `stroke-width` passed; front matter after a blank line and uppercase tags were skipped. **Fix**: all four. **Verify**: fixture lines 3, 6, 7 and 10; the parts test.
+- [x] T028 `.prose p` outranked the type-role classes, so "Last updated" and the lead lines rendered in the explain role. **Fix**: `.prose p:not([class])`. **Verify**: the label's computed family on `/privacy/` is IBM Plex Mono.
+- [x] T029 The sample card bound single keys on `document` (WCAG 2.1.4). **Fix**: keys act only while focus is inside the card; held keys and IME composition are ignored. **Verify**: a key with focus on `body` picks nothing.
+- [x] T030 Enter on a focused option checked a different, earlier pick. **Fix**: Enter on an option that is not the pick picks it; Enter on the pick checks. **Verify**: Playwright.
+- [x] T031 The options claimed the radio role without its keyboard pattern. **Fix**: one tab stop for the group and arrow keys that move and pick. **Verify**: Playwright.
+- [x] T032 After Check, focus moved to a panel with no outline, role or name. **Fix**: `role="group"` named by the verdict word, and the focus outline kept. **Verify**: Playwright.
+- [x] T033 The landing page had two primary buttons (FR-009). **Fix**: the card's Check and Try again are secondary; "Join the beta" is the one primary. **Verify**: one `[data-variant=primary]` on the page.
+- [x] T034 `--target=site` was silently ignored and wrote the web's file. **Fix**: the `=` form works and an unknown `--flag` exits 1. **Verify**: both forms print the site stylesheet; `--bogus` exits 1; the web output is unchanged.
+- [x] T035 At exactly 900 px the single-column layout met the desktop type step. **Fix**: `(width < 900px)`. **Verify**: at 900 px the hero has two columns.
+- [x] T036 "Written and checked by people" appeared three times on the landing page (`no-ai-look.md` rule 6), and "Answer B" was hard-coded. **Fix**: the line is gone from the card's verdict, the third row's heading reads "No card is generated", and the answer letter comes from the options. **Verify**: read.
+- [x] T037 Tests: the fixture now covers front matter, template, script and multi-line declarations; the earlier-design test covers ten values, not two. **Verify**: 11 site tests pass.
+
+Left as found from the review: the honeypot field is named `website` with a "Website" label, which a browser may autofill for a real person. The markup predates this feature and the API reads that field name (007 FR-010), so changing it is a change to the form contract.
+
+After these fixes: `typecheck` 0 errors; `links` 9 pages ok; `lhci` all assertions pass; `pnpm --filter web test` 470 pass.
 
 ## Departures from plan.md
 

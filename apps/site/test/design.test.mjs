@@ -12,7 +12,7 @@ const files = (dir) =>
 const sources = files(join(site, 'src')).map((path) => ({ path, text: readFileSync(path, 'utf8') }));
 
 test('no value or font of the earlier design remains in src', () => {
-  const earlier = [/#040506/i, /#3dd68c/i, /\bInter\b/, /JetBrains/i, /@fontsource\/(inter|jetbrains-mono)/, /exit 0/, /\buptime\b/i];
+  const earlier = [/#040506/i, /#3dd68c/i, /#0d0e12/i, /#13151b/i, /#1f2128/i, /#e6e7eb/i, /#8a8f98/i, /#5c616b/i, /#ff6363/i, /#f5a623/i, /\bInter\b/, /JetBrains/i, /@fontsource\/(inter|jetbrains-mono)/, /exit 0/, /\buptime\b/i];
   for (const { path, text } of sources) {
     for (const pattern of earlier) assert.ok(!pattern.test(text), `${path} matches ${pattern}`);
   }

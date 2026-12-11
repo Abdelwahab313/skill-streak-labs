@@ -47,8 +47,8 @@ const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
       <span class="t-caption ink-2 report">Report a problem</span>
     </div>
     <div class="text">
-      <h3 class="t-heading">Written and checked by people</h3>
-      <p class="t-body ink-2">No card is generated. If one looks wrong, you report it from the card and an editor reads it.</p>
+      <h3 class="t-heading">No card is generated</h3>
+      <p class="t-body ink-2">People write and check every one. If a card looks wrong, you report it from the card and an editor reads it.</p>
     </div>
   </div>
 </section>
@@ -154,7 +154,7 @@ const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     text-decoration: underline;
     text-underline-offset: var(--space-1);
   }
-  @media (max-width: 900px) {
+  @media (width < 900px) {
     .row {
       grid-template-columns: minmax(0, 1fr);
     }

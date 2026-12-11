@@ -151,7 +151,13 @@ function render(tokens, target = 'web') {
   ].join('\n\n');
 }
 
-const args = process.argv.slice(2);
+// `--target site` and `--target=site` both work; any other `--flag` is an error, not ignored.
+const args = process.argv.slice(2).flatMap((a) => (a.startsWith('--target=') ? ['--target', a.slice('--target='.length)] : [a]));
+const unknown = args.find((a) => a.startsWith('--') && a !== '--print' && a !== '--target');
+if (unknown) {
+  console.error(`unknown option ${unknown}; use --print, --target <${Object.keys(TARGETS).join('|')}>`);
+  process.exit(1);
+}
 const print = args.includes('--print');
 const targetAt = args.indexOf('--target');
 const target = targetAt >= 0 ? args[targetAt + 1] : 'web';

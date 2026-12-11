@@ -500,6 +500,12 @@ the widget and step it through its six states.
 - **011's skins** (two copy maps, a label font per skin) against
   `CONTEXT.md` "Skin". Author decision 6 follows `CONTEXT.md`.
 - **The site's launch copy against ADR-0021.** Open question 3.
+- **`no-ai-look.md` rule 13 against the design's own Button.** Rule 13 says
+  every button is a hairline ring (001 FR-016). 014 built an ink primary
+  button (verified: `apps/web/src/components/button.css`,
+  `[data-variant='primary']`). FR-004 applies `no-ai-look.md` to the site
+  except rule 13, and FR-009 follows 014's Button. The rule file itself is
+  not edited here.
 - **Closed specs cite removed mockups.** 001, 002, 004, 007 and 011 cite
   files deleted from `mockups/`; `mockups/README.md` records it. Not
   changed here.

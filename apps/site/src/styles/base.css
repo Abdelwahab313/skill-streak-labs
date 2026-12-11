@@ -190,7 +190,8 @@ svg {
   font: var(--type-row-title-weight) var(--type-row-title-size) / var(--type-row-title-line) var(--type-row-title-font);
 }
 
-.prose p,
+/* Only untyped paragraphs: a paragraph that carries a type-role class keeps its role. */
+.prose p:not([class]),
 .prose li {
   font: var(--type-explain-weight) var(--type-explain-size) / var(--type-explain-line) var(--type-explain-font);
 }
