@@ -45,7 +45,7 @@ tasks that depend on it start.
 
 **Site** (`apps/site`): Astro 7.3.5, static output, `@astrojs/sitemap`,
 TypeScript 5.9.3, `@lhci/cli` 0.15.1 (verified: `apps/site/package.json`).
-Styles are two global stylesheets and scoped `<style>` blocks in 13 of the
+Styles are two global stylesheets and scoped `<style>` blocks in 12 of the
 15 `.astro` files; two files carry a `<script>` (verified: a search for
 `<style` and `<script` in `apps/site/src`). CSS and JS are never inlined,
 because the CSP allows only `'self'` (verified:
@@ -58,7 +58,7 @@ positional argument names another source (verified: file header and lines
 
 **Raw-values check** (`apps/web/scripts/check-raw-values.mjs`): exports
 `checkSource(text, file, { breakpoints })`; its `main` walks
-`apps/web/src/**/*.{css,ts,tsx}` (verified: lines 140 to 172).
+`apps/web/src/**/*.{css,ts,tsx}` (verified: lines 185 to 217).
 
 **CI**: the JS/TS job runs `pnpm -r --if-present typecheck`, `lint` and
 `pnpm -r test` (verified: `.github/workflows/ci.yml`). `pnpm -r test` runs
@@ -112,7 +112,7 @@ site's base rules together (152 lines; verified). It splits in two:
 
 - `tokens.css`: generated, never edited.
 - `base.css`: the reset, the `.t-*` type-role classes written against the
-  `--type-*` variables exactly as `apps/web/src/styles/base.css:61-77`
+  `--type-*` variables exactly as `apps/web/src/styles/base.css:72-88`
   writes them, the focus ring (`--size-edge-strong`, `--color-focus`),
   `.visually-hidden`, the page wrap, and link and button base rules.
 
@@ -344,12 +344,12 @@ decision, reversible, and touches one generated file.
 | Claim | Status |
 | --- | --- |
 | The generator has one target and a `--print` flag | Verified: `scripts/design-tokens-to-css.mjs:2-7,138-150` |
-| `checkSource` is exported and takes text and a file name | Verified: `apps/web/scripts/check-raw-values.mjs:140` |
-| The web's check walks `.css`, `.ts` and `.tsx` only | Verified: `apps/web/scripts/check-raw-values.mjs:148-160` |
-| The site's styles are scoped blocks in 13 files and two scripts | Verified: search of `apps/site/src` for `<style` and `<script` |
+| `checkSource` is exported and takes text and a file name | Verified: `apps/web/scripts/check-raw-values.mjs:185` |
+| The web's check walks `.css`, `.ts` and `.tsx` only | Verified: `apps/web/scripts/check-raw-values.mjs:193-205` |
+| The site's styles are scoped blocks in 12 files and two scripts | Verified: search of `apps/site/src` for `<style` and `<script` |
 | The site forbids inline CSS and JS | Verified: `apps/site/astro.config.mjs` (`inlineStylesheets: 'never'`, `assetsInlineLimit: 0`); `public/_headers` CSP |
 | The layout preloads four faces and the landing page two more | Verified: `apps/site/src/layouts/Base.astro:5-16`; `apps/site/src/pages/index.astro:4-5,12-13` |
-| The web's type-role classes are written against `--type-*` variables | Verified: `apps/web/src/styles/base.css:61-77` |
+| The web's type-role classes are written against `--type-*` variables | Verified: `apps/web/src/styles/base.css:72-88` |
 | CI picks up per-package `typecheck`, `lint` and `test` | Verified: `.github/workflows/ci.yml` |
 | Six faces fit the 256 KB budget | Assumed: about 130 KB of fonts from the `@fontsource` latin file sizes. Measured by `lhci` in verification |
 | The wrap and hero compose from existing layout tokens | Assumed. Cost if wrong: one token added to `docs/design/tokens.json` |
