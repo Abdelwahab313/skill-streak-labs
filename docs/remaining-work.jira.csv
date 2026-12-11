@@ -1,0 +1,50 @@
+Issue ID,Parent ID,Issue Type,Summary,Priority,Labels,Due Date,Description
+1,,Epic,Launch setup that only the owner can do,Highest,skillstreak mvp,2026-12-13,"Accounts, hosts and keys the beta launch needs. Every item is an open ""User-owned"" task in a spec. Nothing in E2 can start without these."
+2,,Epic,Launch steps that follow the setup,Highest,skillstreak mvp,2026-12-20,"Deploys and live checks, in order, once E1 exists. Beta launch is due 2026-12-20 (stage.md ""Timebox"")."
+3,,Epic,Bring the launch runbook in line with the web launch,High,skillstreak mvp,2026-12-13,"009 still describes a mobile store launch. ADR-0021 made the web client the launch client. A spec edit, so it needs owner approval."
+4,,Epic,Decisions waiting on the owner,High,skillstreak mvp,2026-12-15,Approvals and merges that unblock work already prepared.
+5,,Epic,Site on the one design (018 Part A),Medium,skillstreak mvp,,"Restyle apps/site on ""Marked by hand"" and put it under CI. Spec Part A approved 2026-12-11; plan awaits approval."
+6,,Epic,After launch,Low,skillstreak mvp,,Not on the launch path. Each needs a grill or a decision first.
+7,1,Task,"Register the domain and name the site, app and API origins",Highest,skillstreak mvp owner,,Who: owner. 007 T001; 012 T001. Blocks every deploy and the CSP form-action value.
+8,1,Task,Create the Cloudflare account and the Pages projects for the site and the web client,Highest,skillstreak mvp owner,,Who: owner. 007 T002; 012 T044 prerequisites.
+9,1,Task,"Create the Supabase project: asymmetric signing keys, email-code template, redirect origins",Highest,skillstreak mvp owner,,"Who: owner. 003 T001; 012 T002. Blocks sign-in, sync and the bank publish."
+10,1,Task,Stand up the API host with the production environment,Highest,skillstreak mvp owner,,Who: owner. 012 T003 (003 T005). Needs WEB_ORIGIN and MIN_WEB_VERSION.
+11,1,Task,Pick an SMTP provider for sign-in codes and problem reports,Highest,skillstreak mvp owner,,Who: owner. 003 T004; 014 T001. One provider can serve both.
+12,1,Task,"Create the PostHog EU organisation, the beta and dev projects, tokens and the personal API key",High,skillstreak mvp owner,,"Who: owner. 005 T001, T002, T003. Blocks the kill-limit report."
+13,1,Task,Create the support mailbox and write it into the site,High,skillstreak mvp owner,,Who: owner. 007 T004.
+14,1,Task,Legal review of /privacy and /terms,High,skillstreak mvp owner,,"Who: owner. 007 T003: controller name and contact, regions, no ""Draft"" line left."
+15,1,Task,"Decide recruitment channels, the paid cap and the dry-run testers; sign off the invite texts",High,skillstreak mvp owner,,"Who: owner. 009 T008, T019."
+16,2,Task,Publish the question bank to the live project,Highest,skillstreak mvp owner,,"Who: owner. 010 T035, then bank.py check and rebuild --verify. Blocked by the Supabase project."
+17,2,Task,Deploy the web client as the Preview,Highest,skillstreak mvp owner,,Who: owner. 012 T044; 014 T002.
+18,2,Task,"Run the live sign-in, sync and analytics checks",Highest,skillstreak mvp agent-after-setup,,Who: agent-after-setup. 003 T023; 012 T045; 005 T027.
+19,2,Task,Deploy the site and run its live checks,High,skillstreak mvp owner,,"Who: owner. 007 T021: check, build, links, lhci, deploy."
+20,2,Task,"Read the last reviewer report and record ""pass""",Highest,skillstreak mvp owner,,Who: owner. 014 T071. This is the UI launch gate of ADR-0021.
+21,2,Task,Send a test problem report from the Preview,Medium,skillstreak mvp owner,,Who: owner. 014 T072. Confirms the report reaches the owner's inbox.
+22,2,Task,Open the deployed app in Firefox and Safari,Medium,skillstreak mvp owner,,Who: owner. 012 T046.
+23,2,Task,Readiness walk at L-7 and L-1,Highest,skillstreak mvp agent-and-owner,,"Who: agent+owner. 009 T023, on 2026-12-13 and 2026-12-19. Only meaningful once E3 is done."
+24,2,Task,Launch: send the invites and record L,Highest,skillstreak mvp owner,,"Who: owner. 009 T024, on 2026-12-20."
+25,3,Task,Rewrite 009 tasks and the readiness checklist for a web launch,High,skillstreak mvp agent,,"Who: agent. Open tasks T001 to T006, T010 to T013 and T020 to T022 are Apple, Google, EAS, TestFlight and Play steps that no longer gate launch (ADR-0021 ""Consequences""). Needs owner approval of the edit."
+26,3,Task,Correct the site's launch copy,High,skillstreak mvp agent,,"Who: agent. apps/site/src/pages/index.astro:25 says ""iOS and Android first; a web version follows"". /beta/install gives TestFlight steps. Covered by 018 Part A (one line) and 009 T028 (the install page)."
+27,4,Task,Merge PR 15: second-edition mockups and removal of the Terminal Prestige mockups,High,skillstreak mvp owner,,Who: owner. CI green on all three commits.
+28,4,Task,Approve the 018 Part A plan,High,skillstreak mvp owner,,Who: owner. specs/1-mvp/018-one-design-site-and-mobile/plan.md on branch claude/018-spec-site-and-mobile. Also answer spec questions 2 to 4 or let the assumed answers stand.
+29,4,Task,Approve the 016 plan (track map and XP),High,skillstreak mvp owner,,"Who: owner. Plan is ""Draft for owner approval""; no tasks.md exists. 016 aims for launch, so this is at risk."
+30,4,Task,Merge the seven routine Dependabot PRs,Medium,skillstreak mvp owner,,"Who: owner. PRs 3, 5, 9, 10, 11, 13, 14. CI green on each."
+31,4,Task,Hold the three major-version Dependabot PRs until after launch,Medium,skillstreak mvp owner,,"Who: owner. PR 2 (react-router 7 to 8), PR 4 (expo-task-manager 57 to 58), PR 6 (expo-updates 57 to 58)."
+32,4,Task,Record the owner's answer on the 011 design defaults,Low,skillstreak mvp owner,,Who: owner. 011 T001.
+33,4,Task,Decide SC-006 for the web client,Low,skillstreak mvp owner,,Who: owner. 012 T053.
+34,5,Task,Write tasks.md for 018 Part A,Medium,skillstreak mvp agent,,Who: agent. After the plan is approved.
+35,5,Task,Generator: add the site target and generate the site token stylesheet,Medium,skillstreak mvp agent,,"Who: agent. plan.md ""Generator: a second target""."
+36,5,Task,"Site checks: raw-values lint, stale-stylesheet test, design test; typecheck, lint and test scripts",Medium,skillstreak mvp agent,,"Who: agent. plan.md ""Checks and CI"". Done first so the restyle is written under them."
+37,5,Task,Site base stylesheet and fonts,Medium,skillstreak mvp agent,,Who: agent. Schibsted Grotesk and IBM Plex Mono replace Inter and JetBrains Mono.
+38,5,Task,Restyle the five site components; rebuild the sample card and the devices section,Medium,skillstreak mvp agent,,"Who: agent. plan.md ""Components"", ""Sample card"", ""What the product does""."
+39,5,Task,Restyle the nine site pages,Medium,skillstreak mvp agent,,"Who: agent. plan.md ""Pages""."
+40,5,Task,"Verify: lhci unchanged, both appearances, reduced motion, route and metadata diff",Medium,skillstreak mvp agent,,"Who: agent. plan.md ""Verification""."
+41,5,Task,Owner review: site and web client side by side,Medium,skillstreak mvp owner,,Who: owner. 018 SC-005.
+42,6,Task,Spec Practice (015),Low,skillstreak mvp owner-and-agent,,Who: owner+agent. Queued in stage.md; first in the cut order. Board 6 exists.
+43,6,Task,Weekly funnel reviews and the last countable invite,Low,skillstreak mvp owner,,"Who: owner. 009 T025, T026."
+44,6,Task,Decide mobile after launch,Low,skillstreak mvp owner,,Who: owner. ADR-0021. 018 Part B waits on this.
+45,6,Task,Grill the second-edition proposals,Low,skillstreak mvp owner,,"Who: owner. mockups/second-edition-2026-12/README.md lists five: the standing, extra cards and a Today home, recall, pick-several, the word ""Standing""."
+46,6,Task,Session panel (017),Low,skillstreak mvp owner-and-agent,,Who: owner+agent. ADR-0023: after the checkpoint (2027-02-14).
+47,6,Task,Remaining content change sets,Low,skillstreak mvp agent,,"Who: agent. CLAUDE.md ""First change sets after cutover""; 010 T037, T038."
+48,6,Task,On-device measurements,Low,skillstreak mvp owner,,"Who: owner. 001 T034, T036, T038; 002 T024; 003 T031 to T040; 011 T037. Mobile-only; they do not gate a web launch."
+49,6,Task,Checkpoint report and decision,Low,skillstreak mvp owner,,Who: owner. 2027-02-14: api report --launch; decision ADR within 7 days if the kill limit is missed.
