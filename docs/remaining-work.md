@@ -1,10 +1,10 @@
 # What is left on SkillStreak
 
-As of 2026-12-11, at `main@16fc8d5`. Read from `specs/1-mvp/stage.md`, every feature's `tasks.md`, the open pull requests and the 009 launch calendar. It is a snapshot: the specs and their task lists stay the source of truth, and this file goes stale as they move.
+As of 2026-12-11, at `main@9637f5b` (after PRs 15 and 16 merged). Read from `specs/1-mvp/stage.md`, every feature's `tasks.md`, the open pull requests and the 009 launch calendar. It is a snapshot: the specs and their task lists stay the source of truth, and this file goes stale as they move.
 
 Beta launch is due **2026-12-20** (`stage.md` "Timebox"). The first readiness walk is 2026-12-13.
 
-`remaining-work.jira.csv` beside this file holds the same items for a Jira CSV import: six epics and their tasks, linked by `Issue ID` and `Parent ID`. Map the columns to your project's fields in the importer; the column names are Jira's defaults but your project's issue types and priorities may differ.
+`remaining-work.jira.csv` beside this file holds the same items for a Jira CSV import: six epics and their tasks, linked by `Issue ID` and `Parent ID`, with a `Status` column (To Do, In Progress, Done). Map the columns to your project's fields in the importer; the column names are Jira's defaults but your project's issue types and priorities may differ.
 
 ## 1. Launch setup that only the owner can do
 
@@ -45,7 +45,7 @@ Deploys and live checks, in order, once the setup exists. Beta launch is due 202
 | What | Who | Where it is tracked |
 | --- | --- | --- |
 | Rewrite 009 tasks and the readiness checklist for a web launch | agent | Open tasks T001 to T006, T010 to T013 and T020 to T022 are Apple, Google, EAS, TestFlight and Play steps that no longer gate launch (ADR-0021 "Consequences"). Needs owner approval of the edit. |
-| Correct the site's launch copy | agent | apps/site/src/pages/index.astro:25 says "iOS and Android first; a web version follows". /beta/install gives TestFlight steps. Covered by 018 Part A (one line) and 009 T028 (the install page). |
+| Correct the site's launch copy (partly done) | agent | apps/site/src/pages/index.astro:25 says "iOS and Android first; a web version follows". /beta/install gives TestFlight steps. Covered by 018 Part A (one line) and 009 T028 (the install page). |
 
 ## 4. Decisions waiting on the owner
 
@@ -53,8 +53,8 @@ Approvals and merges that unblock work already prepared. Due 2026-12-15.
 
 | What | Who | Where it is tracked |
 | --- | --- | --- |
-| Merge PR 15: second-edition mockups and removal of the Terminal Prestige mockups | owner | CI green on all three commits. |
-| Approve the 018 Part A plan | owner | specs/1-mvp/018-one-design-site-and-mobile/plan.md on branch claude/018-spec-site-and-mobile. Also answer spec questions 2 to 4 or let the assumed answers stand. |
+| ~~Merge PR 15: second-edition mockups and removal of the Terminal Prestige mockups~~ Done. | owner | CI green on all three commits. |
+| ~~Approve the 018 Part A plan~~ Done. | owner | specs/1-mvp/018-one-design-site-and-mobile/plan.md on branch claude/018-spec-site-and-mobile. Also answer spec questions 2 to 4 or let the assumed answers stand. |
 | Approve the 016 plan (track map and XP) | owner | Plan is "Draft for owner approval"; no tasks.md exists. 016 aims for launch, so this is at risk. |
 | Merge the seven routine Dependabot PRs | owner | PRs 3, 5, 9, 10, 11, 13, 14. CI green on each. |
 | Hold the three major-version Dependabot PRs until after launch | owner | PR 2 (react-router 7 to 8), PR 4 (expo-task-manager 57 to 58), PR 6 (expo-updates 57 to 58). |
@@ -63,17 +63,17 @@ Approvals and merges that unblock work already prepared. Due 2026-12-15.
 
 ## 5. Site on the one design (018 Part A)
 
-Restyle apps/site on "Marked by hand" and put it under CI. Spec Part A approved 2026-12-11; plan awaits approval.
+Restyle apps/site on "Marked by hand" and put it under CI. Built and merged 2026-12-11 (PR 16). Open: the owner's side-by-side review, and the deploy (007 T021).
 
 | What | Who | Where it is tracked |
 | --- | --- | --- |
-| Write tasks.md for 018 Part A | agent | After the plan is approved. |
-| Generator: add the site target and generate the site token stylesheet | agent | plan.md "Generator: a second target". |
-| Site checks: raw-values lint, stale-stylesheet test, design test; typecheck, lint and test scripts | agent | plan.md "Checks and CI". Done first so the restyle is written under them. |
-| Site base stylesheet and fonts | agent | Schibsted Grotesk and IBM Plex Mono replace Inter and JetBrains Mono. |
-| Restyle the five site components; rebuild the sample card and the devices section | agent | plan.md "Components", "Sample card", "What the product does". |
-| Restyle the nine site pages | agent | plan.md "Pages". |
-| Verify: lhci unchanged, both appearances, reduced motion, route and metadata diff | agent | plan.md "Verification". |
+| ~~Write tasks.md for 018 Part A~~ Done. | agent | After the plan is approved. |
+| ~~Generator: add the site target and generate the site token stylesheet~~ Done. | agent | plan.md "Generator: a second target". |
+| ~~Site checks: raw-values lint, stale-stylesheet test, design test; typecheck, lint and test scripts~~ Done. | agent | plan.md "Checks and CI". Done first so the restyle is written under them. |
+| ~~Site base stylesheet and fonts~~ Done. | agent | Schibsted Grotesk and IBM Plex Mono replace Inter and JetBrains Mono. |
+| ~~Restyle the five site components; rebuild the sample card and the devices section~~ Done. | agent | plan.md "Components", "Sample card", "What the product does". |
+| ~~Restyle the nine site pages~~ Done. | agent | plan.md "Pages". |
+| ~~Verify: lhci unchanged, both appearances, reduced motion, route and metadata diff~~ Done. | agent | plan.md "Verification". |
 | Owner review: site and web client side by side | owner | 018 SC-005. |
 
 ## 6. After launch
