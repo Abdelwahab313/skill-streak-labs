@@ -1,0 +1,151 @@
+=== BrandMark | group="Brand" height=96
+mount(<div className="pv"><S.BrandMark /><S.BrandMark glyphOnly /></div>);
+=== Button | group="Actions" height=220
+mount(<div className="pv col">
+  <div className="pv-row"><S.Button variant="primary" label="Check" kbd="↵" /><S.Button label="Skip for now" /><S.Button variant="quiet" label="Report a problem" /><S.Button variant="destructive" label="Delete account" /></div>
+  <div className="pv-row"><S.Button variant="primary" label="Check" disabled /><S.Button variant="primary" label="Signing in" busy /><S.Button variant="quiet" tone="pen" label="Delete account" /></div>
+</div>);
+=== IconButton | group="Actions" height=96
+mount(<div className="pv"><S.IconButton icon="panel" label="Collapse the track list" /><S.IconButton icon="menu" label="Tracks" /><S.IconButton icon="close" label="Leave the session" /><S.IconButton icon="flag" label="Report a problem" /></div>);
+=== Kbd | group="Actions" height=88
+mount(<div className="pv"><span className="pv-row t-caption ink-2"><S.Kbd>A</S.Kbd><S.Kbd>B</S.Kbd><S.Kbd>C</S.Kbd><S.Kbd>D</S.Kbd> pick</span><span className="pv-row t-caption ink-2"><S.Kbd>↵</S.Kbd> check, then next</span><span className="pv-row t-caption ink-2"><S.Kbd>[</S.Kbd> track list</span></div>);
+=== Tag | group="Actions" height=88
+mount(<div className="pv"><S.Tag>L2</S.Tag><S.Tag tone="quiet">Node.js</S.Tag><S.Tag tone="mark">You</S.Tag><S.Tag tone="pen">2 to fix</S.Tag></div>);
+=== Icon | group="Actions" height=120
+mount(<div className="pv">{['panel','menu','close','tick','chevron-right','chevron-down','arrow-right','arrow-up','arrow-down','search','flag','info','clock','lock','people','person','code','pull-request','again','today','keyboard','plus'].map(n => <span key={n} title={n} style={{ display: 'inline-flex' }}><S.Icon name={n} title={n} /></span>)}</div>);
+=== CardMeta | group="Card" height=72
+mount(<div className="pv"><S.CardMeta track="Agentic engineering" format="Debug the snippet" isNew level="L1" /></div>);
+=== Option | group="Card" height=560 | .pv{max-width:720px}
+mount(<div className="pv col"><div className="opt-list" style={{ width: '100%' }}>
+  <S.Option letter="A">Split the contract into 40 requests of 1,000 tokens each</S.Option>
+  <S.Option letter="B" state="selected" picked>Move the question and instructions to the end, after the contract</S.Option>
+  <S.Option letter="B" state="correct" picked>Move the question and instructions to the end, after the contract</S.Option>
+  <S.Option letter="C" state="wrong" picked>Repeat the question every 5,000 tokens inside the contract</S.Option>
+  <S.Option letter="D" state="dimmed">Remove the XML tags, because tags cost tokens</S.Option>
+  <S.Option letter="D" multi state="missed">After the last failure the caller gets <code>null</code> instead of the error</S.Option>
+</div></div>);
+=== OptionList | group="Card" height=740 | .pv{max-width:720px}
+function Demo() {
+  const [one, setOne] = React.useState('B'); const [many, setMany] = React.useState(['A', 'C']);
+  return <div className="pv col" style={{ gap: 32 }}>
+    <S.OptionList options={CARD_CONTRACT.options} value={one} onChange={setOne} />
+    <S.OptionList multi options={CARD_REVIEW.options} value={many} onChange={setMany} />
+  </div>;
+}
+mount(<Demo />);
+=== Verdict | group="Card" height=300 | .pv{max-width:720px}
+mount(<div className="pv col" style={{ gap: 28 }}>
+  <S.Verdict kind="pass" answer="B" earned={3} />
+  <S.Verdict kind="fail" answer="B" earned={1} />
+  <S.Verdict kind="partial" answer="A, B, D" earned={1} note="1 of 3 found. A card counts as right only when every pick is right." />
+  <S.Verdict kind="overruled" />
+</div>);
+=== Explanation | group="Card" height=680 | .pv{max-width:720px}
+mount(<div className="pv col"><S.Explanation defaultOpen why={<p>{CARD_CONTRACT.why}</p>} onReport={() => {}}
+  whyNot={[{ letter: 'A', body: <p>{CARD_CONTRACT.whyNot.A}</p> }, { letter: 'C', mine: true, body: <p>{CARD_CONTRACT.whyNot.C}</p> }, { letter: 'D', body: <p>{CARD_CONTRACT.whyNot.D}</p> }]} /></div>);
+=== CodeWell | group="Card" height=640 | .pv{max-width:720px}
+mount(<div className="pv col"><S.CodeWell label="python" code={CARD_CONTRACT.code} /><S.CodeWell label="python" numbered marks={[9]} code={CARD_SCHEMA.code} /></div>);
+=== DiffWell | group="Card" height=480 | .pv{max-width:720px}
+mount(<div className="pv col"><S.DiffWell file="src/http/fetchWithRetry.js" lines={DIFF} /></div>);
+=== ProgressSegments | group="Card" height=72 | .pv{max-width:720px}
+mount(<div className="pv col"><S.ProgressSegments current={5} total={12} /></div>);
+=== ActionBar | group="Card" height=120
+mount(<S.ActionBar contained primary={<S.Button variant="primary" label="Check" kbd="↵" />} secondary={<S.Button label="Skip for now" />} />);
+=== StreakNumber | group="Streak" height=320
+mount(<div className="pv" style={{ gap: 56, alignItems: 'flex-end' }}><S.StreakNumber days={14} /><S.StreakNumber days={14} highlight={false} /><S.StreakNumber days={1} unit="Day 1 of a new streak" /></div>);
+=== WeekRow | group="Streak" height=140
+mount(<div className="pv" style={{ gap: 48 }}><S.WeekRow week={['done', 'done', 'freeze', 'done', 'today', 'future', 'future']} /><S.WeekRow week={['none', 'none', 'done', 'missed', 'empty', 'done', 'today']} /></div>);
+=== WeekCell | group="Streak" height=110
+mount(<div className="pv">{['done', 'freeze', 'missed', 'empty', 'today', 'future', 'none'].map(k => <span key={k} style={{ width: 40 }}><S.WeekCell cell={k} /></span>)}</div>);
+=== Mark | group="Streak" height=96
+mount(<div className="pv"><p className="t-verdict"><S.Mark>Right</S.Mark></p><p className="t-summary">+<S.Mark>31</S.Mark> XP today</p><p className="t-prompt"><S.Mark>Done.</S.Mark> That's today.</p></div>);
+=== Seal | group="Streak" height=200
+mount(<div className="pv" style={{ gap: 32 }}><S.Seal earned figure="7" label="Seven days in a row" sub="2 Dec" /><S.Seal earned figure="100" label="A hundred cards met" sub="28 Nov" /><S.Seal figure="30" label="Thirty days in a row" sub="14 of 30" /><S.Seal figure="L2" label="Kubernetes, level 2 met" sub="61 of 96" /></div>);
+=== TodayCard | group="Streak" height=450
+mount(<div className="pv" style={{ alignItems: 'stretch' }}><S.TodayCard due={9} fresh={3} /><S.TodayCard due={9} fresh={3} done={7} /><S.TodayCard state="done" /></div>);
+=== Tally | group="Progress and standing" height=110
+mount(<div className="pv" style={{ gap: 28 }}>{[0, 1, 2, 3, 4, 5].map(n => <S.Tally key={n} level={n} showLabel />)}</div>);
+=== ProgressLine | group="Progress and standing" height=200 | .pv{max-width:520px}
+mount(<div className="pv col"><S.ProgressLine label="Kubernetes" met={212} total={388} /><S.ProgressLine label="Postgres" met={37} total={361} /><S.ProgressLine label="Rust" met={0} total={349} /></div>);
+=== Figures | group="Progress and standing" height=130 | .pv{max-width:720px}
+mount(<div className="pv col"><S.Figures items={[{ label: 'XP today', value: '+31', mark: true, note: '10 of 12 right' }, { label: 'XP in all', value: '2,846', note: 'across 3 tracks' }, { label: 'Cards met', value: '313', note: 'of 1,120' }, { label: 'Best streak', value: '23', note: 'days' }]} /></div>);
+=== Standing | group="Progress and standing" height=530 | .pv{max-width:560px}
+mount(<div className="pv col"><S.Standing title="This week" rows={STANDING} note="23 learners who started the same week as you. XP from daily sessions since Monday; it resets on Monday at 04:00." /></div>);
+=== GhostRace | group="Progress and standing" height=380 | .pv{max-width:560px}
+mount(<div className="pv col"><S.GhostRace runs={RUNS} note="Your own runs only. Nobody else is ranked here." /></div>);
+=== TrackSidebar | group="Navigation" height=680 | #root{display:flex;gap:32px;height:680px}
+function Demo() {
+  const [v, setV] = React.useState('agentic/prompt'); const [rail, setRail] = React.useState(false);
+  return <><S.TrackSidebar tracks={TRACKS} more={MORE} value={v} onChange={setV} today={{ left: 5, total: 12 }} collapsed={rail} onToggle={() => setRail(!rail)} footer={<span className="t-caption">Practice does not affect your streak.</span>} />
+    <S.TrackSidebar tracks={TRACKS} value="today" today={{ left: 5, total: 12 }} collapsed onToggle={() => {}} /></>;
+}
+mount(<Demo />);
+=== Workspace | group="Navigation" height=520 | #root{height:520px}
+function Demo() {
+  const [rail, setRail] = React.useState(true);
+  return <S.Workspace sidebar={<S.TrackSidebar tracks={TRACKS} value="today" today={{ left: 5, total: 12 }} collapsed={rail} onToggle={() => setRail(!rail)} />}
+    bar={<S.ProgressSegments current={8} total={12} />} barEnd={<S.IconButton icon="close" label="Leave the session" />}
+    footer={<S.ActionBar contained primary={<S.Button variant="primary" label="Check" kbd="↵" disabled />} />}>
+    <div className="card"><div className="card-prompt"><S.CardMeta track="Kubernetes" format="What breaks" level="L2" /><h1 className="t-prompt">The sidebar, the bar and the footer stay put. Only this column scrolls.</h1></div></div>
+  </S.Workspace>;
+}
+mount(<Demo />);
+=== SegmentedControl | group="Navigation" height=110 | .pv{max-width:420px}
+function Demo() { const [v, setV] = React.useState('system'); return <div className="pv col"><S.SegmentedControl label="Appearance" value={v} onChange={setV} options={[{ value: 'system', label: 'System' }, { value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }]} /></div>; }
+mount(<Demo />);
+=== Row | group="Navigation" height=250 | .pv{max-width:560px}
+mount(<div className="pv col"><S.RowGroup><S.Row title="Tracks" sub="3 of 3 active" chevron onClick={() => {}} /><S.Row title="Account" sub="Sign in to back up your progress" chevron onClick={() => {}} /><S.Row title="Daily reminder" value="19:30" onClick={() => {}} /></S.RowGroup></div>);
+=== RowGroup | group="Navigation" height=180 | .pv{max-width:560px}
+mount(<div className="pv col"><S.RowGroup><S.Row title="Privacy" sub="What we keep, and why" chevron onClick={() => {}} /><S.Row title="Version" value="1.4.0" /></S.RowGroup></div>);
+=== Field | group="Forms" height=290 | .pv{max-width:420px}
+mount(<div className="pv col"><S.Field label="Email" placeholder="you@example.com" hint="We send a six-digit code. No password." /><S.Field label="Email" defaultValue="mona@" error="That doesn't look like an email address." /></div>);
+=== GoalChoice | group="Forms" height=124 | .pv{max-width:420px}
+function Demo() { const [v, setV] = React.useState('refresh'); return <div className="pv col"><S.GoalChoice label="Goal for Postgres" value={v} onChange={setV} /></div>; }
+mount(<Demo />);
+=== Notice | group="Forms" height=210 | .pv{max-width:620px}
+mount(<div className="pv col"><S.Notice text="A newer version is ready." sub="Reload when you are between cards." action={{ label: 'Reload', onClick() {} }} /><S.Notice tone="error" text="Today's cards didn't load." sub="Check your connection, then try again." action={{ label: 'Try again', onClick() {} }} /></div>);
+=== Sheet | group="Forms" height=400
+mount(<S.Sheet contained title="Keep these 14 days" onClose={() => {}}><p className="t-body ink-2">Your progress lives in this browser. Sign in with an emailed code and it follows you to your phone.</p><S.Field label="Email" placeholder="you@example.com" /><S.Button variant="primary" block label="Send the code" /></S.Sheet>);
+=== StatusIcon | group="Forms" height=96
+mount(<div className="pv"><S.StatusIcon icon="alert" /><S.StatusIcon icon="offline" /><S.StatusIcon icon="tabs" /></div>);
+=== Avatar | group="Forms" height=96
+mount(<div className="pv"><S.Avatar /><S.Avatar signedIn /><S.Avatar name="Mona Adel" /><S.Avatar name="Tomás Rivera" size="sm" /></div>);
+=== Spinner | group="Forms" height=72
+mount(<div className="pv"><S.Spinner /><S.Spinner label="Loading your tracks" /></div>);
+=== Blank | group="Card" height=150 | .pv{max-width:720px}
+mount(<div className="pv col t-code" style={{ gap: 12 }}><p>stop_reason == "<S.Blank />" <span className="t-caption ink-2">empty</span></p><p>stop_reason == "<S.Blank fill={{ text: 'tool_u', state: 'filled' }} />" <span className="t-caption ink-2">typing</span></p><p>stop_reason == "<S.Blank fill={{ text: 'tool_use', state: 'right' }} />" "<S.Blank fill={{ text: 'tool_call', state: 'wrong' }} />"</p></div>);
+=== TypedInput | group="Card" height=330 | .pv{max-width:720px}
+function Demo() { const [t, setT] = React.useState('tool_u'); return <div className="pv col"><S.TypedInput text={t} onType={setT} /><S.TypedInput text="tool_use" checked verdict="pass" /><S.TypedInput text="tool_call" checked verdict="fail" /></div>; }
+mount(<Demo />);
+=== AnswerPair | group="Card" height=100 | .pv{max-width:720px}
+mount(<div className="pv col"><S.AnswerPair typed="tool_call" accepted="tool_use" /></div>);
+=== RevealInput | group="Card" height=400 | .pv{max-width:720px}
+mount(<div className="pv col" style={{ gap: 32 }}><S.RevealInput /><S.RevealInput revealed answer="aws ec2 describe-regions" /></div>);
+=== OrderSlots | group="Card" height=690 | .pv{max-width:720px}
+function Demo() { const [p, setP] = React.useState([1, 3]); return <div className="pv col"><S.OrderSlots steps={CARD_ORDER.steps} correct={CARD_ORDER.correct} placed={p} onPlace={i => setP([...p, i])} onUnplace={i => setP(p.filter(x => x !== i))} onUndo={() => setP(p.slice(0, -1))} /></div>; }
+mount(<Demo />);
+=== VerdictPanel | group="Card" height=560 | .pv{max-width:720px}
+mount(<div className="pv col"><S.VerdictPanel kind="pass" answer="B" earned={2}><S.Explanation why={<p>{CARD_CONTRACT.why}</p>} whyNot={[{ letter: 'A', body: <p>{CARD_CONTRACT.whyNot.A}</p> }]} /></S.VerdictPanel>
+  <S.VerdictPanel kind="fail" earned={1}><S.AnswerPair typed="tool_call" accepted="tool_use" /><S.Explanation why={<p>{CARD_TYPED.why}</p>} /></S.VerdictPanel></div>);
+=== OpenWide | group="Card" height=420
+mount(<div className="pv col"><S.OpenWide contained label="iostat -x 1 2 vdb" columns={212} onClose={() => {}} code={CARD_SCHEMA.code} /></div>);
+=== ReportSheet | group="Forms" height=420
+mount(<S.ReportSheet contained onClose={() => {}} />);
+=== DoorCard | group="Forms" height=570 | .pv{max-width:620px}
+mount(<div className="pv col"><S.DoorCard title="Pro" body="More than three tracks at once, your full history, and a forecast of upcoming reviews." onHide={() => {}} /><S.DoorCard title="For your team" body="Seats for your team, shared tracks, and a view of where the team is sharp." phase="invite" email="mona@example.com" /></div>);
+=== ChoiceCard | group="Forms" height=260 | .pv{max-width:620px}
+function Demo() { const [v, setV] = React.useState('account'); return <div className="pv col" role="radiogroup" aria-label="Keep which"><S.ChoiceCard title="This browser" checked={v === 'browser'} onClick={() => setV('browser')}><span className="t-caption ink-2">3 days done, 2 tracks, last used today</span></S.ChoiceCard><S.ChoiceCard title="Your account" checked={v === 'account'} onClick={() => setV('account')}><span className="t-caption ink-2">14 days done, 3 tracks, last used yesterday</span></S.ChoiceCard></div>; }
+mount(<Demo />);
+=== TrackRow | group="Navigation" height=370 | .pv{max-width:620px}
+function Demo() { const [g, setG] = React.useState('polish'); return <div className="pv col"><S.TrackRow name="Kubernetes" goal={g} onGoal={setG} onRemove={() => {}} /><S.TrackRow name="Postgres" goal={null} missing /></div>; }
+mount(<Demo />);
+=== TrackPick | group="Navigation" height=230 | .pv{max-width:420px}
+mount(<div className="pv col" style={{ gap: 8 }}><S.TrackPick name="Kubernetes" picked /><S.TrackPick name="Postgres" /><S.TrackPick name="Rust" refused /></div>);
+=== CapMessage | group="Navigation" height=110 | .pv{max-width:620px}
+mount(<div className="pv col"><S.CapMessage text="Up to 3 at a time, so a day stays near five minutes. Unpick one to swap in Rust." /></div>);
+=== Header | group="Navigation" height=90
+mount(<S.Header start={<S.BrandMark />} end={<S.Avatar />} />);
+=== BackButton | group="Navigation" height=90
+mount(<S.Header start={<S.BackButton onClick={() => {}} />} center={<S.BrandMark glyphOnly />} />);
+=== Divided | group="Navigation" height=170 | .pv{max-width:620px}
+mount(<div className="pv col"><S.Divided rule={false}><p className="t-body" style={{ paddingBlock: 12 }}>First group</p></S.Divided><S.Divided><p className="t-body" style={{ paddingBlock: 12 }}>A hairline above every group after the first</p></S.Divided></div>);
