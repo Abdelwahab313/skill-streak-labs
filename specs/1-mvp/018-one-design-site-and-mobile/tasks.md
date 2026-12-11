@@ -51,7 +51,7 @@ All verifications below were run on 2026-12-11 in a cloud container (Node
 - [x] T019 [US2] SC-002: `pnpm --filter site typecheck && build && links && lhci` with `lighthouserc.json` unchanged. **Verify**: every assertion passes. Done: `astro check` 0 errors; `check-links: 9 page(s) ok`; 27 Lighthouse runs over 9 URLs, all assertions passed.
 - [x] T020 [US1] Playwright pass in light and dark at 1280 and 390 over `/`, `/beta/`, `/privacy/`, `/404.html`, `/beta/install/`. **Verify**: no console error; canvas is `rgb(228, 228, 223)` in light and `rgb(17, 18, 19)` in dark; the title's family is Schibsted Grotesk. Done.
 - [x] T021 The web client is untouched by T001. **Verify**: `pnpm --filter web test` and `lint`. Done: 470 tests pass; lint clean.
-- [ ] T022 [US3] SC-004 in CI: the JS/TS job runs the site's three scripts on the pull request. **Verify**: the job log shows `site typecheck`, `site lint` and `site test`. Open until a pull request exists.
+- [x] T022 [US3] SC-004 in CI: the JS/TS job runs the site's three scripts on the pull request. **Verify**: the job log shows `site typecheck`, `site lint` and `site test`. Done: on PR 16 at `4c2800f` the JS/TS job ran `apps/site typecheck` (`astro check`, 23 files, 0 errors), `apps/site lint` and `apps/site test`; both jobs passed.
 - [ ] T023 **User-owned.** SC-005: open the landing page and the web client side by side in both appearances and record "one product" here.
 - [ ] T024 **User-owned.** Deploy: 007 T021, blocked on 007 T001 and T002.
 
