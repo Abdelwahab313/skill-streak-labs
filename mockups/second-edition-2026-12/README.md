@@ -9,7 +9,7 @@ The same deliverables as `mockups/redesign-2026-10/`, in the same shapes:
 
 | File | What |
 | --- | --- |
-| `boards/1-walkthrough.html` | The whole journey as one clickable prototype: pick tracks, set goals, six cards covering every input, Done on day one, Today on day 14, the track map, extra cards, Practice, Standing, Profile, sign-in. |
+| `boards/1-walkthrough.html` | The whole journey as one clickable prototype: pick tracks, set goals, six cards covering every input, Done on day one, Today and Done on day 14, the track map, extra cards, Practice, Standing, Profile, sign-in. |
 | `boards/2-card-states.html` | Every card input in every state, including the proposed pick-several states. |
 | `boards/3-components.html` | Every component in its states. The fifteen proposed ones are tagged. |
 | `mechanics-changes.md` | Each change: the screen, what happens today, what is proposed, why. Numbered on from the 2026-10 list. Open decisions are marked. |
@@ -17,6 +17,7 @@ The same deliverables as `mockups/redesign-2026-10/`, in the same shapes:
 | `copy.json` | Proposed copy keys, key to string, in the style of `docs/design/copy/en.json`. |
 | `guide/flows.md` | How the pieces go together, and a table mapping every screen the web client has today to this edition. |
 | `guide/components.md` | Guidelines for the fifteen proposed components. |
+| `assets/` | The logo mark for each appearance and the 23 line icons, as SVG. |
 | `kit/` | The sources the boards are built from. |
 
 ## Opening the boards

@@ -225,7 +225,7 @@ export function Profile({ go, sheet }) {
 }
 
 // The whole journey in one prototype. The strip on top is prototype chrome, not product.
-const STEPS = [['pick', 'Pick tracks'], ['goals', 'Set goals'], ['session', 'Cards'], ['done1', 'Done, day one'], ['home', 'Today, day 14'], ['map', 'Track map'], ['extra', 'Extra cards'], ['practice', 'Practice'], ['standing', 'Standing'], ['profile', 'Profile'], ['signin', 'Sign in']];
+const STEPS = [['pick', 'Pick tracks'], ['goals', 'Set goals'], ['session', 'Cards'], ['done1', 'Done, day one'], ['home', 'Today, day 14'], ['done14', 'Done, day 14'], ['map', 'Track map'], ['extra', 'Extra cards'], ['practice', 'Practice'], ['standing', 'Standing'], ['profile', 'Profile'], ['signin', 'Sign in']];
 // On a board outside the design-system page, the strip also switches Appearance the way the web client does (data-appearance on <html>).
 export function AppearanceSwitch() {
   const [v, setV] = React.useState(document.documentElement.dataset.appearance || 'system');
@@ -239,12 +239,14 @@ export function Walkthrough({ appearance }) {
     if (['practice', 'standing', 'profile', 'signin'].includes(v)) return setStep(v);
     setTrack(String(v)); setStep(String(v).includes('/') ? 'extra' : 'map');
   };
-  const n = STEPS.findIndex(s => s[0] === (step === 'review' ? 'practice' : step));
+  const n = STEPS.findIndex(s => s[0] === (step === 'review' ? 'practice' : step === 'session14' ? 'home' : step));
   const screen = step === 'pick' ? <OnboardingPick picks={picks} setPicks={setPicks} next={() => setStep('goals')} />
     : step === 'goals' ? <OnboardingGoals picks={picks} goals={goals} setGoals={setGoals} back={() => setStep('pick')} next={() => setStep('session')} />
     : step === 'session' ? <Session key="s" go={go} finish={() => setStep('done1')} first={1} total={6} tracks={DAY1} />
     : step === 'done1' ? <Done go={go} first />
-    : step === 'home' ? <Today go={go} start={() => setStep('session')} />
+    : step === 'home' ? <Today go={go} start={() => setStep('session14')} />
+    : step === 'session14' ? <Session key="s14" go={go} finish={() => setStep('done14')} first={7} total={12} />
+    : step === 'done14' ? <Done go={go} />
     : step === 'map' ? <TrackMap go={go} id={track} extra={() => setStep('extra')} />
     : step === 'extra' ? <Session key="x" go={go} at={track.includes('/') ? track : 'agentic/tools'} cards={[CARD_SCHEMA, CARD_TYPED]} first={1} total={2} todayLeft={12} finish={() => setStep('map')} />
     : step === 'review' ? <Session key="r" go={go} at="practice" cards={[CARD_REVIEW]} first={1} total={1} todayLeft={12} finish={() => setStep('practice')} />
