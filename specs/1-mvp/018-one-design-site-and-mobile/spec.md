@@ -4,9 +4,10 @@
 
 **Created**: 2026-12-11
 
-**Status**: Draft for owner approval. Not approved. Part B cannot be approved
-as written: it conflicts with ADR-0021 and `stage.md` ("Gate" below).
-`plan.md` follows only after approval.
+**Status**: Part A approved by the owner 2026-12-11 ("proceed with part a").
+Part B stays drafted and is not approved: it conflicts with ADR-0021 and
+`stage.md` ("Gate" below). Open questions 2 to 4 are unanswered; `plan.md`
+proceeds on the recommendation given for each and says so.
 
 **Input**: the owner's request of 2026-12-11 to move the mobile app and the
 marketing site to the current design, so that it is the only one;
@@ -315,8 +316,9 @@ the widget and step it through its six states.
   `@fontsource` packages, self-hosted and unmodified (014 author decision
   7), latin subset, `font-display: optional`. `@fontsource/inter` and
   `@fontsource/jetbrains-mono` are removed from the site.
-- **FR-006**: A page MUST declare only the font faces it uses, and MUST
-  preload at most two. The 256 KB total and 10 KB script budgets stand.
+- **FR-006**: The site MUST declare only the font faces its pages use, and
+  the layout MUST preload at most four, as it does today. The 256 KB total
+  and 10 KB script budgets stand.
 - **FR-007**: The header MUST show the brand mark as the web client's
   `BrandMark` draws it, and `public/favicon.svg` MUST be the tally mark,
   the same file the web client serves.
