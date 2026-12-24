@@ -69,6 +69,16 @@ Rules:
   Before calling a feature done, check it against every acceptance criterion in
   `spec.md`.
 
+### The agent team
+
+Five subagents in `.claude/agents/` (product-lead, product-designer, architect,
+implementer, qa) carry the flow above. For a team run (`lead` and workers as herdr
+terminals, one worktree each under `../skill-streak-wt/`), roles and hand-offs are in
+[`docs/team.md`](docs/team.md), worker rules in [`docs/worker-brief.md`](docs/worker-brief.md),
+the start/rotate/merge how-to in the `team-handoff` skill. Start with
+`~/.skillstreak-lead/team/start.sh`; `scripts/merge-check.sh <worktree>` gates every merge
+to `main`. Agents draft and verify; only the owner approves a file or a gate.
+
 ### Out of the spec flow
 
 - **Content** (`content/`) lives in Postgres (`content` schema, ADR-0010), not in
