@@ -6,6 +6,7 @@
 
 **Status**: Approved by the owner 2026-11-07, with the six questions
 answered as recommended ("Questions answered by the owner" below).
+Amendments approved by the owner 2026-12-24.
 
 **Input**:
 - `docs/adr/0023-track-map-and-xp-before-session-panel.md` (the 2026-11-06
@@ -58,7 +59,8 @@ the owner "wants a visible reward figure per track and in total" (verified:
   then lesson rows, with the learner's Progress through them.
 
 016 also adds XP. A learner earns XP for every answer in a daily session.
-It shows on Done, Profile, the track page and the track catalogue.
+It shows on the verdict, Done, Profile, the track page and the track
+catalogue.
 
 The daily loop does not change. `/` stays the full-page daily session, and
 there is no lesson page (verified:
@@ -99,13 +101,16 @@ there is no lesson page (verified:
      - Done shows "+N today".
      - Profile shows the total and one figure per active track.
      - The track page and the track catalogue show the track's XP.
+     - The verdict shows the XP the answer earned.
    - Practice adds to the total only (verified: `CONTEXT.md:61-62`,
      2026-11-06). Its amount is 015's to decide. 016 leaves a slot for it.
 5. **Adding an un-added track.** A track page can add its track through the
    existing add-track flow: the goal choice, and the cap message at 3 active
    tracks (verified: `packages/app/src/flows/tracks.ts:20-53`,
    `apps/web/src/screens/Tracks.tsx:71,84-92`,
-   `packages/app/src/flows/onboarding.ts:7`, 2026-11-06).
+   `packages/app/src/flows/onboarding.ts:7`, 2026-11-06). On the visit that
+   added the track, the learner can pick another goal in the same goal
+   choice. That changes the goal, as on the Tracks screen.
 6. **Where the rules live.**
    - The rules live in the shared core (verified: ADR-0023:19, 2026-11-06).
    - The brief adds that they never run on the server.
@@ -229,10 +234,21 @@ sequences. The fixtures include:
     and no track's XP changes.
 - **AC-09**: When the core test suite runs, every XP and Progress rule is
   exported from `packages/core` and tested in `packages/core/test`. When
-  `api/**/*.go` and `api/db/**/*.sql` are searched case-insensitively for
-  the whole word `xp`, nothing is found. That search finds nothing today
-  (verified: `grep -rniw xp --include='*.go' --include='*.sql' api/` exits 1,
-  2026-11-06).
+  the API sources are searched for `xp` as a word or as part of an
+  identifier, nothing is found (verified: exits 1, 2026-12-24):
+
+  ```sh
+  grep -rnE '(^|[^A-Za-z])[Xx][Pp]|[a-z]X[Pp]' --include='*.go' --include='*.sql' api/
+  ```
+
+- **AC-47**: When an answer is checked and its XP is known, the verdict line
+  shows "+N XP", where N is the XP that answer earns (AC-01, AC-02). It has
+  no motion of its own.
+- **AC-48**: When a wrong typed answer to a card of difficulty `d` is
+  overruled, the verdict line shows "+d XP". When the learner presses Undo
+  before Next, it shows "+1 XP" again.
+- **AC-49**: When a right or overruled answer's difficulty is not known, the
+  verdict line shows no XP.
 
 ---
 
@@ -253,9 +269,15 @@ never-cut screen, so the new line has to pass the UI gate along with it.
 
 - **AC-10**: When the daily session is done, Done shows "+N XP today". N is
   the XP from that learner day's daily-session answers. Practice XP is not
-  part of N (author decision 7).
+  part of N (author decision 7). While none of that day's answers has been
+  counted yet (AC-45), Done shows no XP line.
 - **AC-11**: When Done opens again on the same learner day, it shows the
-  same N, with no motion. This is the already-done rule (014 FR-046).
+  same N, with no motion. This is the already-done rule (014 FR-046). Two
+  things change N that day:
+  - after a restore or Keep which, N is the XP of that day's answers in the
+    kept log;
+  - when the difficulty of a held answer arrives (AC-45), N rises by the XP
+    that adds.
 - **AC-12**: When a session finishes at 00:30 local, Done counts its XP in N
   for the previous learner day.
 - **AC-13**: When nothing is due (the NothingDue screen), the system shows
@@ -288,6 +310,8 @@ track contains, and how far the learner has come through it.
 - **AC-14**: When the learner opens `/tracks/:slug` for an active track, the
   system shows:
   - the track's name, goal and XP;
+  - the track's Progress, "{met} of {covered} met", the sum of its levels
+    that are not below the goal, with a line and no percentage;
   - its levels, in the order `L1`, `L2`, `L3`, `L4`, `BR`;
   - inside each level, its domains;
   - inside each domain, its lesson rows by lesson number. Each row shows
@@ -400,6 +424,16 @@ to start it, and the flow for that already exists.
   and no goal choice.
 - **AC-32**: When a removed track is re-added from its page, the system
   shows its earlier met cards and its XP again.
+- **AC-50**: When the learner has added a track from its page and, on the
+  same visit, picks a different goal there:
+  - the system changes the track's goal, and logs one `goal_change` event
+    and no second `track_add`;
+  - the met/covered figures follow the new goal, and the XP figures are
+    unchanged;
+  - today's built session is unchanged.
+
+  When the learner opens the page again while the track is still active, it
+  shows no goal choice; the goal is changed on the Tracks screen.
 
 ---
 
@@ -428,14 +462,14 @@ and record "pass".
 - **AC-34**: When the copy test runs, every new string comes from
   `docs/design/copy/en.json` through `t()` (014 FR-011, SC-004). This covers
   the track catalogue, the track page, the Profile row, the Profile XP
-  figures and Done's XP line.
+  figures, Done's XP line and the verdict's XP.
 - **AC-35**: When `/kit` renders, it shows every new component that the 016
   pages use, in every state that `docs/design/states.md` names for those
   pages (FR-005). Each appears in Dark and Light, at 360 and at 1280 (014
   FR-020, FR-021).
 - **AC-36**: When the reviewer session runs, it covers:
   - every track catalogue and track page state in `states.md`;
-  - Profile and Done with XP.
+  - Profile, Done and Session with XP.
 
   It reports both of the following (014 FR-027, FR-028, SC-006, SC-007):
   - a layout-shift score of at most 0.01, at load and across the add-track
@@ -448,7 +482,8 @@ and record "pass".
 - **AC-38**: When the launch build is made without that pass:
   - `/tracks` and `/tracks/:slug` redirect to `/`;
   - Done shows no XP line;
-  - Profile shows no track catalogue row and no XP.
+  - Profile shows no track catalogue row and no XP;
+  - the verdict shows no XP.
 - **AC-39**: When the 016 changes are diffed, no file under
   `apps/mobile/src` has changed.
 
@@ -508,6 +543,8 @@ Each case has an expected behaviour and the AC that tests it.
     - a wrong answer earns 1 at once;
     - a right answer is held, and counted as `d` once the difficulty
       arrives;
+    - an overruled answer keeps the 1 already counted on that install until
+      its difficulty arrives;
     - while the card is still published, the right answer is not counted
       as 1;
     - if the card is retired before its difficulty arrives, the exception
@@ -532,7 +569,8 @@ Each case has an expected behaviour and the AC that tests it.
   does not list the card. The card counts toward that track's figures
   nowhere (author decision 3, AC-04).
 - **016 cut.**
-  - Done, Profile and the Tracks screen ship as 014 left them (AC-38).
+  - Done, Profile, Session and the Tracks screen ship as 014 left them
+    (AC-38).
   - `/tracks` falls to the catch-all redirect (verified:
     `apps/web/src/app/router.tsx:61`, 2026-11-06).
 - **Shipping during the beta.**
@@ -556,7 +594,7 @@ Each case has an expected behaviour and the AC that tests it.
     (verified: `scripts/bank_bundle.py:56-109`,
     `packages/core/src/bundle.ts:9-41`, 2026-11-06).
 - **FR-002**: The client MUST receive each track's lesson outline: for each
-  lesson, its level, lesson number, title and domain. It arrives as an
+  lesson, its track, level, lesson number, title and domain. It arrives as an
   optional `lessons` array in each track bundle (question 4).
   - Today these fields exist only on bank lesson rows (verified:
     `content/SCHEMA.md:55-63`, 2026-11-06).
@@ -587,7 +625,7 @@ Each case has an expected behaviour and the AC that tests it.
 - **FR-005** (P2): Before the reviewer session runs, `docs/design/states.md`
   MUST gain:
   - sections for the track catalogue and the track page;
-  - XP states for Done and Profile.
+  - XP states for Done, Profile and Session.
 
   (verified: the current sections start at `docs/design/states.md:51,73,85`,
   2026-11-06)
@@ -596,14 +634,14 @@ Each case has an expected behaviour and the AC that tests it.
 
 - **Card difficulty**: the authored integer from 1 to 5 on each question,
   carried to the client on each card (FR-001).
-- **Lesson outline entry**: level, lesson number, title and domain. There is
-  one entry for each lesson with at least one card in the track's bundle.
+- **Lesson outline entry**: track, level, lesson number, title and domain.
+  There is one entry for each lesson with at least one card in the track's bundle.
 - **Track XP**: the XP of every counted answer whose card's home track is
   this track. It never decreases on an install.
 - **Total XP**: the sum of every track's XP, including removed and retired
   tracks, plus Practice XP. Practice XP is 0 until 015.
-- **Progress figure**: met / covered, for one lesson row or one level, under
-  the goal of an active track.
+- **Progress figure**: met / covered, for one lesson row, one level or the
+  whole track, under the goal of an active track.
 
 ## Success Criteria *(mandatory)*
 
@@ -611,7 +649,7 @@ Each case has an expected behaviour and the AC that tests it.
 
 - **SC-001**: The core XP property test (AC-07) passes over at least 10,000
   random sequences with zero decreases.
-- **SC-002**: The row and level figures on the track page each equal a count
+- **SC-002**: The row, level and track figures on the track page each equal a count
   made independently from the fixture's bundle and card states (two
   derivations, `.claude/rules/claims.md`). This holds for every goal
   (Learn, Refresh, Polish) on one real bundle.

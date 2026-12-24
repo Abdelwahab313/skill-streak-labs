@@ -11,8 +11,8 @@ order of ADR-0021.
 
 - **016 Track map and XP aims for launch, and is cut first.** `/tracks` and
   `/tracks/:slug` list levels, domains and lessons with progress (met cards)
-  and track XP, reached from a Profile row. XP is also shown on Done and
-  Profile. XP weighs a correct answer by the card's authored difficulty (1-5),
+  and track XP, reached from a Profile row. XP is also shown on Done, on
+  Profile and on the verdict of an answer. XP weighs a correct answer by the card's authored difficulty (1-5),
   gives 1 for a wrong answer, never drops, and goes to the card's home track.
   016 must pass the UI gate by 2026-12-13; if it slips, it is the first item
   cut and may ship during the beta. New cut order: 016, Practice, motion
