@@ -261,6 +261,6 @@ The Terminal values are the shipped strings, unchanged.
 | payoff | 1,200 ms | `Done.tsx` Seal, `theme.ts:28` |
 | payoff dots phase | 0–40% of payoff | `Done.tsx:30` |
 | payoff type-on start | 50% of payoff | `Done.tsx:31` |
-| type-on per character | 30 ms | `mockups/quiz.html:616` |
+| type-on per character | 30 ms | `a71d762:mockups/quiz.html:616` |
 | navigation | hard cut, 0 ms | design memory 2026-09-25 |
-| removed | sheet slide 300 ms (`quiz.html:278`), option reveal 150 ms (`quiz.html:229`) | FR-009, FR-017 |
+| removed | sheet slide 300 ms (`a71d762:mockups/quiz.html:278`), option reveal 150 ms (`a71d762:mockups/quiz.html:229`) | FR-009, FR-017 |

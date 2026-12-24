@@ -236,7 +236,7 @@ and confirm the deletion page states what to send and what happens next.
   Yours won't."), a sub-line that names the daily 3-minute session and the
   three goals (Learn, Refresh, Polish), one question card, the "join the beta"
   action linking to `/beta`, the three devices (verdict map, ghost race,
-  uptime streak) each with its own fragment as in `mockups/landing.html`, one
+  uptime streak) each with its own fragment as in `16fc8d5:mockups/landing.html`, one
   line for teams ("Bring your team? Tell us.") linking to `/beta?src=team`,
   and the footer. The card shows a real question from the question bank
   (`kubernetes-L2-01-debugging-pods-q02`, `content/kubernetes/kubernetes-L2-01-debugging-pods.md:64-88`)
@@ -244,7 +244,7 @@ and confirm the deletion page states what to send and what happens next.
   The page shows no price, no pricing link, no team dashboard, no learner
   count, no testimonial, no logo wall, no store badges, and no track count.
 - **FR-004**: The site uses the Terminal Prestige tokens
-  (`mockups/landing.html:12-42`): canvas `#040506`, surface `#0D0E12`,
+  (`16fc8d5:mockups/landing.html:12-42`): canvas `#040506`, surface `#0D0E12`,
   hairline `#1F2128`, text `#E6E7EB` and `#8A8F98`, accent `#3DD68C`, error
   `#FF6363`, amber `#F5A623`; Inter for prose and JetBrains Mono for
   terminal, code and meta text; 1 px rings and no drop shadows; transitions
@@ -487,7 +487,7 @@ Settled by the user on 2026-09-29 through this spec.
   face, not the probe: one question, no thresholds, no probe metrics.
 - `README.md:32-33` says to register the domain now. Still true; it is
   user-owned tasks.md T001.
-- `mockups/landing.html:296-297` has a "pricing" link and a "start free"
+- `a71d762:mockups/landing.html:296-297` has a "pricing" link and a "start free"
   action, and `:380-418` a teams band that links to the dashboard mockup.
   Prices and the dashboard are out of the stage (`stage.md:49-52`); FR-003
   drops the pricing link, replaces "start free" with the beta action and

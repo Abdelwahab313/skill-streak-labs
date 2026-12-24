@@ -158,8 +158,8 @@ leaves nothing, the onboarding gate opens (spec edge case).
   button with a `~` glyph (there is no account, so no initials yet; 003
   swaps in initials). It sits at the right of the `Session` header next to the
   verdict dots, and at the top of `Done` and `NothingDue`, as in
-  `mockups/home.html`. It opens `src/screens/Profile.tsx`, a list of rows in
-  the `mockups/settings.html` style with one row in 002: `tracks`, which opens
+  `16fc8d5:mockups/home.html`. It opens `src/screens/Profile.tsx`, a list of rows in
+  the `16fc8d5:mockups/settings.html` style with one row in 002: `tracks`, which opens
   Tracks. A `back` row returns to the day screen. 003 and 004 add their rows
   here.
 - **Look (FR-010)**: `theme.ts` tokens, 1px `ring` borders and no shadows.
@@ -221,11 +221,11 @@ scripts/build_content.py              # `retired` set
    assume one. This plan adds the `retired` set (build-time exclusion), and
    the missing-card guard in `App.tsx` so a session saved before a retirement
    can't reach the unchecked `cards.get(...) as Card` at `Session.tsx:69`.
-3. **Mockups vs spec.** `mockups/onboarding.html` says "Pick up to 4" (the
-   spec cap is 3). `mockups/goal.html` uses different goal copy and has a
+3. **Mockups vs spec.** `a71d762:mockups/onboarding.html` says "Pick up to 4" (the
+   spec cap is 3). `16fc8d5:mockups/goal.html` uses different goal copy and has a
    `#refresh` preselect deep link (against FR-003). The spec wins; the mockups
    are grooming artifacts.
-4. **Mockup settings page is wider than 002.** `mockups/settings.html` shows
+4. **Mockup settings page is wider than 002.** `16fc8d5:mockups/settings.html` shows
    appearance, schedule, session and account sections. 002 builds only the
    menu shell and the tracks row (FR-012); the rest belong to later features
    or are non-goals (session size).

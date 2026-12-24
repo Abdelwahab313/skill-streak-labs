@@ -280,7 +280,7 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
 ## Assumptions
 
 - **Session size of 12.** Assumed: it comes from the design decisions in
-  `docs/quiz-ui-inspiration.md:122` and is not yet measured against the 5-minute
+  `16fc8d5:docs/quiz-ui-inspiration.md:122` and is not yet measured against the 5-minute
   target. SC-001 checks it.
 - **No in-session relearning.** Assumed: a failed card is not shown again in
   the same session, only on a later day. This keeps a session a fixed 12 cards;
@@ -308,4 +308,4 @@ confirm the session resumes at card 6 with the 5 verdicts intact.
 | Explanation order Why, Why not, Handle, Deeper | Verified: `content/SCHEMA.md:241-242` |
 | BR `### Probe` is shown after answering and not graded | Verified: `content/SCHEMA.md:220-225` |
 | `ts-fsrs` sets initial difficulty from the grade alone, with no seed input | Verified: `ts-fsrs@5.4.2` `index.d.ts:251`, `index.mjs:957` ([research R2](./research.md)) |
-| Session length of 12 in the design | Verified: `docs/quiz-ui-inspiration.md:122` |
+| Session length of 12 in the design | Verified: `16fc8d5:docs/quiz-ui-inspiration.md:122` |

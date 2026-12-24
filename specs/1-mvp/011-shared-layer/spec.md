@@ -490,20 +490,20 @@ Final values are the ones in this spec.
 3. **001 plan.md "Design, App"** describes "a reveal sheet". The code is already
    inline (`apps/mobile/src/screens/Session.tsx:120-136`) and 001 FR-007 says
    inline. Final: inline; the 001 plan wording is stale and is not rewritten.
-4. **Mockups** (`quiz.html:261-282`, `quiz-spanish.html:170-187`, `goal.html:124-134`,
+4. **Mockups** (at `a71d762:mockups/`: `quiz.html:261-282`, `quiz-spanish.html:170-187`, `goal.html:124-134`,
    `onboarding.html:124-134`, `home.html:144-150`, `skill.html:147-153`,
    `landing.html:98-104`) use a filled accent CTA and a sliding sheet. Final:
    FR-009, FR-010; updated by FR-017.
-5. **`mockups/settings.html:204-207`** previews a points cell. Final: no points
+5. **`a71d762:mockups/settings.html:204-207`** previews a points cell. Final: no points
    (001 Non-goals); dropped by FR-017.
-6. **`mockups/quiz.html:229` and `landing.html:181`** transition option state
+6. **`a71d762:mockups/quiz.html:229` and `a71d762:mockups/landing.html:181`** transition option state
    over 150 ms. Final: option state changes are instant (FR-009); the design
    memory flagged this violation on 2026-09-25.
 7. **`apps/mobile/src/screens/SignIn.tsx:65`** decides the Apple button with
    `Platform.OS`. Final: the client's `AuthPort.methods` lists what it offers;
    the flow renders what it is given.
 8. **007 T007** builds `apps/site/src/styles/tokens.css` from
-   `mockups/landing.html:12-42`. Final: unchanged for 007; from 012 on the CSS
+   `16fc8d5:mockups/landing.html:12-42`. Final: unchanged for 007; from 012 on the CSS
    variables are generated from `docs/design/tokens.json`, and the two must
    agree (a 012 task).
 9. **stage.md candidate 11** says 011 builds after 004. On 2026-09-29
@@ -527,7 +527,7 @@ Final values are the ones in this spec.
 | `decideAfterSignIn` is a pure function in the mobile sync module | Verified: `apps/mobile/src/sync.ts:193-198`, 2026-09-29 |
 | The sign-in prompt decision reads `kv.signin_prompt_day` and the access token | Verified: `apps/mobile/App.tsx:194-200`, 2026-09-29 |
 | `#5C616B` on `#040506` is 3.28:1; on `#0D0E12` 3.10:1; `#8A8F98` is 6.28:1 and 5.94:1 | Verified: WCAG relative-luminance formula in Node, 2026-09-29; 007 spec FR-004 states about 3.2:1 independently |
-| The design memory flags a 300 ms sheet slide and 150 ms verdict-reveal transition as grammar violations | Verified: memory `project_design_direction.md` (2026-09-25 motion pass); `mockups/quiz.html:229,278`, 2026-09-29 |
+| The design memory flags a 300 ms sheet slide and 150 ms verdict-reveal transition as grammar violations | Verified: memory `project_design_direction.md` (2026-09-25 motion pass); `a71d762:mockups/quiz.html:229,278`, 2026-09-29 |
 | The 005 analytics module allows exactly two events | Verified: `apps/mobile/src/analytics.ts:36-46`; 005 plan.md "Test mock", 2026-09-29 |
 | Maestro flows depend on the listed `testID`s | Verified: `apps/mobile/e2e/{kill-mid-session,onboarding,answer-card,answer-session}.yaml`, 2026-09-29 |
 | 007 T018 wording: `config.ts` `SITE_URL`, `profile-privacy` row, `Linking.openURL`, case in `app.test.tsx` | Verified: `specs/1-mvp/007-static-site/tasks.md:116`, 2026-09-29 |

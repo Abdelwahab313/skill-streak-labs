@@ -68,13 +68,13 @@ apps/site/
 ├── tsconfig.json              # extends astro/tsconfigs/strict
 ├── lighthouserc.json          # collect.staticDistDir './dist', numberOfRuns 3; assertions per SC-001
 ├── public/
-│   ├── favicon.svg            # the mark from mockups/landing.html:7, as a file
+│   ├── favicon.svg            # the mark from 16fc8d5:mockups/landing.html:7, as a file
 │   ├── robots.txt             # User-agent: *  Allow: /  Sitemap: <SITE_URL>/sitemap-index.xml
 │   └── _headers               # FR-014 headers for every path
 ├── scripts/check-links.mjs    # SC-002: internal links resolve; head tags present
 └── src/
     ├── styles/fonts.css       # six @font-face rules, latin woff2 from the Fontsource packages, font-display optional
-    ├── styles/tokens.css      # :root variables from mockups/landing.html:12-42; base rules; reduced motion
+    ├── styles/tokens.css      # :root variables from 16fc8d5:mockups/landing.html:12-42; base rules; reduced motion
     ├── layouts/Base.astro     # <html lang="en">, head (title, description, canonical, favicon, four font preloads, head slot), header, footer, slot
     ├── components/
     │   ├── Header.astro       # brand mark + word; nav: support, beta

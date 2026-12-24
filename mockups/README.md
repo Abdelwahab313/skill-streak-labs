@@ -20,8 +20,9 @@ the three candidates under `candidates/` (`terminal-prestige`, `phosphor-crt`, `
 and `docs/quiz-ui-inspiration.md`, the audit that fed them.
 
 Specs 001, 002, 004, 007 and 011 cite those files by path and line as verified sources. The
-citations are a record of what was read on the date given; the files are in git history at commit
-`16fc8d5`.
+citations are a record of what was read on the date given, written `<commit>:<path>` and read with
+`git show`. The commit is `16fc8d5`, the last one before the removal, or `a71d762` where 011
+T035 and T036 later changed the text that was cited.
 
 ## Where the earlier design is still live
 
