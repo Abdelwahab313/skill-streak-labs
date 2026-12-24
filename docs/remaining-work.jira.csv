@@ -1,33 +1,33 @@
 Issue ID,Parent ID,Issue Type,Summary,Priority,Labels,Due Date,Description,Status
-1,,Epic,Launch setup that only the owner can do,Highest,skillstreak mvp,2026-12-13,"Accounts, hosts and keys the beta launch needs. Every item is an open ""User-owned"" task in a spec. None of the launch steps can start without these.",To Do
-2,,Epic,Launch steps that follow the setup,Highest,skillstreak mvp,2026-12-20,"Deploys and live checks, in order, once the setup exists. Beta launch is due 2026-12-20 (stage.md ""Timebox"").",To Do
-3,,Epic,Bring the launch runbook in line with the web launch,High,skillstreak mvp,2026-12-13,"009 still describes a mobile store launch. ADR-0021 made the web client the launch client. A spec edit, so it needs owner approval.",To Do
-4,,Epic,Decisions waiting on the owner,High,skillstreak mvp,2026-12-15,Approvals and merges that unblock work already prepared.,To Do
+1,,Epic,Launch setup that only the owner can do,Highest,skillstreak mvp,,"Accounts, hosts and keys the beta launch needs. Every item is an open ""User-owned"" task in a spec. None of the launch steps can start without these. No due date until the launch date is set.",To Do
+2,,Epic,Launch steps that follow the setup,Highest,skillstreak mvp,,"Deploys and live checks, in order, once the setup exists. The launch is postponed; no due date until the new date is set.",To Do
+3,,Epic,Bring the launch runbook in line with the web launch,High,skillstreak mvp,,"009 still describes a mobile store launch. ADR-0021 made the web client the launch client. A spec edit, so it needs owner approval. It waits for the owner's launch date.",To Do
+4,,Epic,Decisions waiting on the owner,High,skillstreak mvp,,Approvals and merges that unblock work already prepared.,To Do
 5,,Epic,Site on the one design (018 Part A),Medium,skillstreak mvp,,"Restyle apps/site on ""Marked by hand"" and put it under CI. Built and merged 2026-12-11 (PR 16). Open: the owner's side-by-side review and the deploy.",In Progress
-6,,Epic,After launch,Low,skillstreak mvp,,Not on the launch path. Each needs a grill or a decision first.,To Do
+6,,Epic,Second edition and later work,Low,skillstreak mvp,,Not on the launch path. The second edition is the work in progress; the rest needs a grill or a decision first.,In Progress
 7,1,Task,"Register the domain and name the site, app and API origins",Highest,skillstreak mvp owner,,Who: owner. 007 T001; 012 T001. Blocks every deploy and the CSP form-action value.,To Do
 8,1,Task,Create the Cloudflare account and the Pages projects for the site and the web client,Highest,skillstreak mvp owner,,Who: owner. 007 T002; 012 T044 prerequisites.,To Do
 9,1,Task,"Create the Supabase project: asymmetric signing keys, email-code template, redirect origins",Highest,skillstreak mvp owner,,"Who: owner. 003 T001; 012 T002. Blocks sign-in, sync and the bank publish.",To Do
-10,1,Task,Stand up the API host with the production environment,Highest,skillstreak mvp owner,,Who: owner. 012 T003 (003 T005). Needs WEB_ORIGIN and MIN_WEB_VERSION.,To Do
+10,1,Task,Stand up the API host with the production environment,Highest,skillstreak mvp owner,,"Who: owner. 012 T003. The host is chosen: Fly.io, Frankfurt (003 T005, ADR-0015). Needs WEB_ORIGIN and MIN_WEB_VERSION.",To Do
 11,1,Task,Pick an SMTP provider for sign-in codes and problem reports,Highest,skillstreak mvp owner,,Who: owner. 003 T004; 014 T001. One provider can serve both.,To Do
 12,1,Task,"Create the PostHog EU organisation, the beta and dev projects, tokens and the personal API key",High,skillstreak mvp owner,,"Who: owner. 005 T001, T002, T003. Blocks the kill-limit report.",To Do
 13,1,Task,Create the support mailbox and write it into the site,High,skillstreak mvp owner,,Who: owner. 007 T004.,To Do
 14,1,Task,Legal review of /privacy and /terms,High,skillstreak mvp owner,,"Who: owner. 007 T003: controller name and contact, regions, no ""Draft"" line left.",To Do
-15,1,Task,"Decide recruitment channels, the paid cap and the dry-run testers; sign off the invite texts",High,skillstreak mvp owner,,"Who: owner. 009 T008, T019.",To Do
-16,2,Task,Publish the question bank to the live project,Highest,skillstreak mvp owner,,"Who: owner. 010 T035, then bank.py check and rebuild --verify. Blocked by the Supabase project.",To Do
+15,1,Task,Sign off the invite texts; name the dry-run testers,High,skillstreak mvp owner,,"Who: owner. 009 T019, T008. Channels and the $500 cap are decided (009 spec.md ""Decisions"" 3).",To Do
+16,2,Task,Publish the question bank to the live project,Highest,skillstreak mvp owner,,"Who: owner. 010 T035, then bank.py check and rebuild --verify. Blocked by 010 T001.",To Do
 17,2,Task,Deploy the web client as the Preview,Highest,skillstreak mvp owner,,Who: owner. 012 T044; 014 T002.,To Do
 18,2,Task,"Run the live sign-in, sync and analytics checks",Highest,skillstreak mvp agent-after-setup,,Who: agent-after-setup. 003 T023; 012 T045; 005 T027.,To Do
-19,2,Task,Deploy the site and run its live checks,High,skillstreak mvp owner,,"Who: owner. 007 T021: check, build, links, lhci, deploy.",To Do
+19,2,Task,Deploy the site and run its live checks,High,skillstreak mvp owner,,"Who: owner. 007 T021 (also 018 T024): check, build, links, lhci, deploy.",To Do
 20,2,Task,"Read the last reviewer report and record ""pass""",Highest,skillstreak mvp owner,,Who: owner. 014 T071. This is the UI launch gate of ADR-0021.,To Do
 21,2,Task,Send a test problem report from the Preview,Medium,skillstreak mvp owner,,Who: owner. 014 T072. Confirms the report reaches the owner's inbox.,To Do
 22,2,Task,Open the deployed app in Firefox and Safari,Medium,skillstreak mvp owner,,Who: owner. 012 T046.,To Do
-23,2,Task,Readiness walk at L-7 and L-1,Highest,skillstreak mvp agent-and-owner,,"Who: agent+owner. 009 T023, on 2026-12-13 and 2026-12-19. Only meaningful once the runbook is corrected.",To Do
-24,2,Task,Launch: send the invites and record L,Highest,skillstreak mvp owner,,"Who: owner. 009 T024, on 2026-12-20.",To Do
-25,3,Task,Rewrite 009 tasks and the readiness checklist for a web launch,High,skillstreak mvp agent,,"Who: agent. Open tasks T001 to T006, T010 to T013 and T020 to T022 are Apple, Google, EAS, TestFlight and Play steps that no longer gate launch (ADR-0021 ""Consequences""). Needs owner approval of the edit.",To Do
-26,3,Task,Correct the site's launch copy,High,skillstreak mvp agent,,"Who: agent. apps/site/src/pages/index.astro:25 says ""iOS and Android first; a web version follows"". /beta/install gives TestFlight steps. Covered by 018 Part A (one line) and 009 T028 (the install page). Landing page and /beta/ corrected in PR 16. /beta/install still gives TestFlight steps (009 T028).",In Progress
+23,2,Task,Readiness walk at L-7 and L-1,Highest,skillstreak mvp agent-and-owner,,Who: agent+owner. 009 T023. Only meaningful once the runbook is corrected.,To Do
+24,2,Task,Launch: send the invites and record L,Highest,skillstreak mvp owner,,Who: owner. 009 T024. Date not set.,To Do
+25,3,Task,"Rewrite 009 tasks, calendar and the readiness checklist for a web launch",High,skillstreak mvp agent,,"Who: agent. Open tasks T001 to T006, T010 to T013, T020 to T022 and T027 are Apple, Google, EAS, TestFlight and Play steps that no longer gate launch (ADR-0021 ""Consequences""). calendar.md is generated for L = 2026-12-20. Needs the new date and owner approval of the edit.",To Do
+26,3,Task,Correct the site's launch copy,High,skillstreak mvp agent,,Who: agent. The landing page and /beta/ were corrected in PR 16. /beta/install still gives TestFlight and Play steps (009 T028) and needs the web origin.,In Progress
 27,4,Task,Merge PR 15: second-edition mockups and removal of the Terminal Prestige mockups,High,skillstreak mvp owner,,Who: owner. CI green on all three commits. Merged 2026-12-11 (9c73f24).,Done
 28,4,Task,Approve the 018 Part A plan,High,skillstreak mvp owner,,Who: owner. specs/1-mvp/018-one-design-site-and-mobile/plan.md on branch claude/018-spec-site-and-mobile. Also answer spec questions 2 to 4 or let the assumed answers stand. Approved 2026-12-11.,Done
-29,4,Task,Approve the 016 plan (track map and XP),High,skillstreak mvp owner,,"Who: owner. Plan is ""Draft for owner approval""; no tasks.md exists. 016 aims for launch, so this is at risk.",To Do
+29,4,Task,Approve the 016 plan (track map and XP),High,skillstreak mvp owner,,"Who: owner. The plan is ""Draft for owner approval"" and its Screens and Flows are being rewritten; no tasks.md exists. Its UI gate date, 2026-12-13 (ADR-0023), has passed.",In Progress
 30,4,Task,Merge the seven routine Dependabot PRs,Medium,skillstreak mvp owner,,"Who: owner. PRs 3, 5, 9, 10, 11, 13, 14. CI green on each.",To Do
 31,4,Task,Hold the three major-version Dependabot PRs until after launch,Medium,skillstreak mvp owner,,"Who: owner. PR 2 (react-router 7 to 8), PR 4 (expo-task-manager 57 to 58), PR 6 (expo-updates 57 to 58).",To Do
 32,4,Task,Record the owner's answer on the 011 design defaults,Low,skillstreak mvp owner,,Who: owner. 011 T001.,To Do
@@ -39,12 +39,21 @@ Issue ID,Parent ID,Issue Type,Summary,Priority,Labels,Due Date,Description,Statu
 38,5,Task,Restyle the five site components; rebuild the sample card and the devices section,Medium,skillstreak mvp agent,,"Who: agent. plan.md ""Components"", ""Sample card"", ""What the product does"". Done; merged in PR 16.",Done
 39,5,Task,Restyle the nine site pages,Medium,skillstreak mvp agent,,"Who: agent. plan.md ""Pages"". Done; merged in PR 16.",Done
 40,5,Task,"Verify: lhci unchanged, both appearances, reduced motion, route and metadata diff",Medium,skillstreak mvp agent,,"Who: agent. plan.md ""Verification"". Done 2026-12-11; Lighthouse ran in the light appearance only.",Done
-41,5,Task,Owner review: site and web client side by side,Medium,skillstreak mvp owner,,Who: owner. 018 SC-005.,To Do
-42,6,Task,Spec Practice (015),Low,skillstreak mvp owner-and-agent,,Who: owner+agent. Queued in stage.md; first in the cut order. Board 6 exists.,To Do
-43,6,Task,Weekly funnel reviews and the last countable invite,Low,skillstreak mvp owner,,"Who: owner. 009 T025, T026.",To Do
+41,5,Task,Owner review: site and web client side by side,Medium,skillstreak mvp owner,,Who: owner. 018 T023 (SC-005).,To Do
+42,6,Task,Spec Practice (015),Low,skillstreak mvp owner-and-agent,,"Who: owner+agent. Queued in stage.md. Cut second, after 016 (ADR-0023; stage.md still lists it first). Board 6 exists.",To Do
+43,6,Task,"Weekly funnel reviews, the last countable invite and the 009 final check",Low,skillstreak mvp owner,,"Who: owner. 009 T025, T026, T030.",To Do
 44,6,Task,Decide mobile after launch,Low,skillstreak mvp owner,,Who: owner. ADR-0021. 018 Part B waits on this.,To Do
-45,6,Task,Grill the second-edition proposals,Low,skillstreak mvp owner,,"Who: owner. mockups/second-edition-2026-12/README.md lists five: the standing, extra cards and a Today home, recall, pick-several, the word ""Standing"".",To Do
-46,6,Task,Session panel (017),Low,skillstreak mvp owner-and-agent,,Who: owner+agent. ADR-0023: after the checkpoint (2027-02-14).,To Do
-47,6,Task,Remaining content change sets,Low,skillstreak mvp agent,,"Who: agent. CLAUDE.md ""First change sets after cutover""; 010 T037, T038.",To Do
-48,6,Task,On-device measurements,Low,skillstreak mvp owner,,"Who: owner. 001 T034, T036, T038; 002 T024; 003 T031 to T040; 011 T037. Mobile-only; they do not gate a web launch.",To Do
-49,6,Task,Checkpoint report and decision,Low,skillstreak mvp owner,,Who: owner. 2027-02-14: api report --launch; decision ADR within 7 days if the kill limit is missed.,To Do
+45,6,Task,Grill the second-edition proposals,Low,skillstreak mvp owner,,"Who: owner. mockups/second-edition-2026-12/README.md lists five: the standing, extra cards and a Today home, recall, pick-several, the word ""Standing"". Notes for the grill are being written.",To Do
+46,6,Task,Session panel (017),Low,skillstreak mvp owner-and-agent,,Who: owner+agent. ADR-0023: after the checkpoint.,To Do
+47,6,Task,Remaining content change sets,Low,skillstreak mvp agent,,"Who: agent. CLAUDE.md ""First change sets after cutover""; 010 T037, T038 (the publish halves wait on 010 T001).",To Do
+48,6,Task,Mobile checks and measurements,Low,skillstreak mvp owner,,"Who: owner. 001 T034, T036, T037, T038; 002 T024; 003 T031, T032, T033, T036, T038; 004 T023, T027, T028; 011 T037. They do not gate a web launch.",To Do
+49,6,Task,Checkpoint report and decision,Low,skillstreak mvp owner,,Who: owner. 8 weeks after beta launch (ADR-0008): api report --launch; decision ADR within 7 days if the kill limit is missed.,To Do
+50,1,Task,Create the bank logins on the Supabase project,Highest,skillstreak mvp owner,,"Who: owner. 010 T001, after 003 T001. Blocks the bank publish.",To Do
+51,1,Task,Hand over the production values,High,skillstreak mvp owner,,"Who: owner. 009 T009, from 003, 005, 007 and 012. Kept outside the repo.",To Do
+52,4,Task,Set the new beta launch date,Highest,skillstreak mvp owner,2026-12-27,"Who: owner. ADR-0004 allows two outcomes after a miss: cut scope and launch by 2027-01-17, or kill. Its decision ADR is due within 7 days of 2026-12-20. A later date needs an ADR that supersedes that rule.",To Do
+53,4,Task,Record approval of the 013 spec and plan,Low,skillstreak mvp owner,,"Who: owner. Both still say ""draft, awaiting approval""; the code is built and merged (28/28).",To Do
+54,6,Task,Spec the parts of the second edition that need no grill (019),Medium,skillstreak mvp agent,,"Who: agent. The workspace layout and track list, code line numbers, letter keys, ""+N XP"" beside the verdict and the progress line. The spec is being drafted; it needs owner approval.",In Progress
+55,6,Task,Google and Apple sign-in,Low,skillstreak mvp owner,,"Who: owner. 003 T002, T003, T039, T040. Not in the web launch (ADR-0021).",To Do
+56,6,Task,Decide the reminder's time bound,Low,skillstreak mvp owner,,"Who: owner. 004 T029: loosen SC-003, or request the exact-alarm permission. Mobile only.",To Do
+57,6,Task,iOS widget,Low,skillstreak mvp owner-and-agent,,"Who: owner+agent. 008 T002, T013 to T016. Waits on the mobile decision.",To Do
+58,4,Task,Confirm the 018 Part A plan and tasks,High,skillstreak mvp owner,,"Who: owner. The approval was relayed from another session, and tasks.md was first committed together with the code (45f2475).",To Do
