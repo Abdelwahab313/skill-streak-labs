@@ -24,7 +24,9 @@ Never:
 11. Stock illustrations, mascots, 3D trophies and sticker icons.
 12. Flame icons, candy green `#58cc02`, confetti, donut KPIs, red–green ramps
     (the design memory's original ban list).
-13. Filled buttons of any colour (001 FR-016): every button is a hairline ring.
+13. Filled buttons, except one ink primary per screen or sheet, and the pen fill on
+    the button that confirms a deletion (014 FR-020). Never a highlighter, accent or
+    gradient fill. Every other button is an outline or plain text.
 14. Fake ranks or fake social proof; the ghost race compares a learner with
     their own last five runs only.
 15. A repeating background pattern; a canvas texture, if any, is irregular
@@ -34,4 +36,5 @@ Always:
 
 - a favicon and a clean console on every web page;
 - real question ids behind any sample card;
-- `pts` never `xp`, and no points at all in 011 (001 non-goal).
+- `XP`, never `pts`, `points` or `score`, and only on the screens a spec names
+  (ADR-0023).
