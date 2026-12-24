@@ -15,7 +15,7 @@ approved; only off-plan behaviour or scope goes to the owner.
 
 **Finish first, WIP 3.** At most 3 features in build at once. A feature in QA or waiting on
 the owner does not count. Features in QA close first, then the ones closest to acceptance.
-Order follows `specs/1-mvp/stage.md` (cut order, beta launch 2026-12-20).
+Order follows `specs/1-mvp/stage.md` (cut order, beta launch 2027-01-17).
 
 **Status lives in `tasks.md` checkboxes**, ticked only by QA. No other tracker.
 

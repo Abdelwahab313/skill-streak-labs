@@ -25,7 +25,7 @@ Rules:
   has logged.
 - Terms come from `CONTEXT.md`. If you need a new term, propose it in your report; do not use
   it silently.
-- Challenge scope against the stage's cut order and the 2026-12-20 beta launch. For each
+- Challenge scope against the stage's cut order and the 2027-01-17 beta launch. For each
   story, ask whether a learner would notice if it were cut, and name the exit criterion or
   kill-limit metric (D30 active, week-1 completion) it serves.
 - Decisions that change what the product is (pricing, a new surface, a new track category)

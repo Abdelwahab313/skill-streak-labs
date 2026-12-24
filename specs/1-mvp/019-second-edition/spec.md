@@ -492,8 +492,8 @@ This spec edits none of these. Each needs a line changed.
    owner separately.
 6. **`mechanics-changes.md` row 30**: says track rows do not open under 016. In 016 the *lesson*
    rows do not open (AC-17); tapping a *track* in the catalogue opens its page (AC-27).
-7. **`stage.md:78-80` and the constitution's Scope Constraints** still give the original launch
-   date. The owner has postponed launch and set no new date. This spec names none.
+7. **Launch cut** (ADR-0024): beta launch is due by 2027-01-17. User Stories 1 and 3 aim for it
+   and need the owner's "pass" (SC-009) by 2027-01-10. The others ship after the checkpoint.
 8. **012, door card scenario** (`012 spec.md:383-386`): the door card is the last element of Done.
    From 900 px, AC-26 puts the next seal after it.
 

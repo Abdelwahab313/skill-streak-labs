@@ -62,6 +62,10 @@ _Avoid_: Completion, mastery, score
 Points a learner earns for answering cards in the daily session, weighted by how hard each card is, and for Practice items. Each track has its own XP from its cards; Practice adds only to the learner's total. XP is a reward figure, not a measure of recall, and never affects the streak or scheduling.
 _Avoid_: Score, points (alone), level (a level is a band of lessons)
 
+**Seal**:
+A mark for a milestone of work done: days in a row, or cards met. Once earned it is kept, and opening the app never earns one.
+_Avoid_: Badge, trophy, achievement
+
 **Skin**:
 A named vocabulary and visual dressing laid over the same screens and mechanics. The product ships one skin and the learner does not choose it; a skin changes words, glyphs and colours, never what a screen does or when.
 _Avoid_: Theme, mode, persona, dark mode (a skin is not a light/dark switch)

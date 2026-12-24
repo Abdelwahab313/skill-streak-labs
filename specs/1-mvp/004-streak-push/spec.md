@@ -460,7 +460,8 @@ in on a second install and confirm it shows 07:30 after its first sync.
 - A streak on the web client (012) beyond what the shared layer (011) exposes:
   the streak function moves to the shared layer with 011; this feature puts it
   in `core`.
-- Leaderboards, longest-streak sharing, streak milestones and badges.
+- Leaderboards, longest-streak sharing and badges. Seals for days in a row are
+  019's (019 User Story 6).
 
 ## Assumptions
 

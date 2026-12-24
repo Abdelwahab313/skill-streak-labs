@@ -381,7 +381,8 @@ test, on the web).
 **Acceptance Scenarios**:
 
 1. **Given** `useDoors` returns a door, **When** the Done screen renders,
-   **Then** the card is the last element of `<main>`, with the 006 testids
+   **Then** the card is the last element of `<main>`, below 019's "To fix"
+   list (019 AC-26; only 019's next seal may follow it), with the 006 testids
    (`door-<door>`, `door-more`, `door-hide`, `door-email`, `door-invite`),
    and in each phase shows exactly what 006 FR-004 to FR-007 say.
 2. **Given** the work-email step is due, **When** the after-sign-in path
@@ -547,7 +548,8 @@ week row of 7 cells.
   (011 FR-008) with a `keydown` listener on `window` that ignores events
   whose target is a text field, except `Enter`; the typed field's own submit
   calls `check`. `Tab` order follows reading order; no key other than those
-  in the 011 mapping does anything.
+  in the 011 mapping does anything, except `[` where 019's track list shows
+  (019 FR-001).
 - **FR-005**: `apps/web/src/styles/tokens.css` is generated from
   `docs/design/tokens.json` by `scripts/design-tokens-to-css.mjs` and
   committed; a test fails when the committed file differs from a fresh

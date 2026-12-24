@@ -1,5 +1,5 @@
 ---
-status: accepted; cut order and never-cut list amended by ADR-0021
+status: accepted; never-cut list amended by ADR-0021, cut order by ADR-0024, which also records the missed 2026-12-20 date
 ---
 
 # The MVP must reach beta launch by 2026-12-20

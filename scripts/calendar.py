@@ -9,20 +9,18 @@ import sys
 from datetime import date, timedelta
 
 ENTRIES = [
-    (-21, "production API and Supabase Pro live; exclusions added; dry-run builds uploaded (T020)", "founder", "`curl -sI https://<api>/healthz`; `api exclude list`; console states"),
-    (-14, "external TestFlight submitted; Play closed track submitted; dry run done (T021, T022); W1 push", "founder", "App Store Connect and Play Console statuses; tester initials"),
-    (-7, "readiness gate walk (T023); invites signed off (T019); waiting list at 80 or more; W2 push", "founder", "gate table below; `invites/*.txt` headers; funnel query"),
-    (-3, "Beta App Review passed (SC-006), or the Android-first path is chosen", "founder", "App Store Connect status"),
+    (-15, "production API, Supabase Pro, first content publish and the site live; exclusions added (T020)", "founder", "`curl -sI https://<api>/healthz`; `/v1/content/manifest`; `curl -sI https://<site>/beta`; `api exclude list`"),
+    (-14, "W1 push", "founder", "post links; funnel query"),
+    (-7, "readiness gate walk (T023); dry run done (T021); UI passes recorded and launch build made (ADR-0024); invites signed off (T019); waiting list at 80 or more; W2 push", "founder", "gate table below; tester initials; `invites/*.txt` headers; funnel query"),
     (-1, "readiness gate walk again (T023); `api exclude list` saved (FR-012)", "founder", "gate table below; exclusion list"),
     (0, "go live: waiting list invited; launch query run; L recorded; reminders created (T024)", "founder", "first send time; query output; `api report --launch L`"),
     (7, "weekly funnel review: W3 against target (T025)", "founder", "funnel query output"),
-    (13, "measured rates replace the assumed ones (SC-003)", "founder", "Play and TestFlight tester counts; `api report --as-of`"),
+    (13, "measured rates replace the assumed ones (SC-003)", "founder", "installs in `psql`; `api report --as-of`"),
     (14, "weekly funnel review: W4 against target (T025)", "founder", "funnel query output"),
     (21, "weekly funnel review: W5 against target (T025)", "founder", "funnel query output"),
     (24, "last invite that can reach day 0 in time (T026)", "founder", "mailbox"),
     (26, "day-0 deadline", "-", "-"),
     (27, "cohort count recorded (SC-002); `api exclude list` saved; decision ADR draft started if under 50 (T026)", "founder", "`api report --launch L --as-of L+27` output"),
-    (45, "fresh build on both tracks (T027)", "agent + founder", "`eas build:list`; console states"),
     (56, "checkpoint; `api report --launch L` (005)", "founder", "report output"),
     (63, "decision ADR due if missed (ADR-0002 rule 3)", "founder", "`docs/adr/`"),
 ]

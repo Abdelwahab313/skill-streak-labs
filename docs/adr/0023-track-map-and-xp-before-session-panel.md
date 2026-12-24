@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted; gate date and cut order amended by ADR-0024
 ---
 
 # Track map and XP aim for launch; the Session panel waits for the checkpoint
@@ -9,15 +9,19 @@ a panel beside the content, borrowing layout patterns from course-path
 learning sites. The grill split this into two build units and amends the cut
 order of ADR-0021.
 
-- **016 Track map and XP aims for launch, and is cut first.** `/tracks` and
+- **016 Track map and XP aims for launch, and is cut second.** `/tracks` and
   `/tracks/:slug` list levels, domains and lessons with progress (met cards)
   and track XP, reached from a Profile row. XP is also shown on Done, on
   Profile and on the verdict of an answer. XP weighs a correct answer by the card's authored difficulty (1-5),
   gives 1 for a wrong answer, never drops, and goes to the card's home track.
-  016 must pass the UI gate by 2026-12-13; if it slips, it is the first item
-  cut and may ship during the beta. New cut order: 016, Practice, motion
+  016 must pass the UI gate by 2027-01-10; if it slips, it is cut from the
+  launch and waits for the checkpoint. Cut order: 019, 016, Practice, motion
   polish, tracks. Web only; the rules live in the shared core.
-- **017 Session panel ships after the checkpoint (2027-02-14).** The panel
+- **019 Second edition is cut before 016.** It ships before beta launch or after
+  the checkpoint, never between, because it changes Session and Done while the
+  cohort is measured on them. Its track list changes the session layout, so,
+  like the panel, it ships after the checkpoint.
+- **017 Session panel ships after the checkpoint (2027-03-14).** The panel
   overlays map pages with today's daily session only, never other cards. It
   needs the session screen's layout reworked to fit a narrow frame, which is
   a change to the core loop the measured cohort would see mid-beta.

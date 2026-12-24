@@ -5,8 +5,8 @@ status: accepted
 # Practice is a separate catalogue whose code runs in the learner's browser
 
 On 2026-10-29 the owner put Practice (drills and PR reviews, from the
-2026-10 redesign) into stage 1, shipped during the beta and first in the cut
-order (ADR-0021). Four choices shape it.
+2026-10 redesign) into stage 1, shipped during the beta and third in the cut
+order (ADR-0024). Four choices shape it.
 
 - **Source: Labs, converted by editors.** Review rooms become PR reviews (the
   listed bugs become seeded issues with lines and a category); workbench

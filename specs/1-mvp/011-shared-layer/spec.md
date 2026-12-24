@@ -313,7 +313,8 @@ and the URL, 011 owns the Profile screen edit.
   placed). Typed cards check on submit of non-empty text; reveal cards check
   on the self-grade tap.
 - **FR-008**: The flow MUST expose a keyboard mapping as a pure function from
-  a key name to a flow event: digits `1`–`4` select option A–D (digits `1`–`6`
+  a key name to a flow event: digits `1`–`4`, and the letters on the options'
+  badges in either case (019 US1), select option A–D (digits `1`–`6`
   place the step shown at that position on an order card), `Enter` is Check
   when checkable and next when checked, `Backspace` is undo on an order card,
   anything else is ignored. Binding keys to DOM events is 012's; mobile does

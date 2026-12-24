@@ -749,7 +749,7 @@ Every AC and SC, and the test or check that proves it. "core", "store",
 | AC-34 | `apps/web/test/app/copy.test.ts` |
 | AC-35 | `apps/web/test/kit/catalogue.test.ts` (FR_020 additions; states.md sections ↔ kit screens) |
 | AC-36 | `pnpm --filter web review --base http://localhost:4173 --out specs/1-mvp/016-track-map/review/<date>` on `VITE_KIT=1 vite build` + `vite preview`: CLS ≤ 0.01 per state; `outline` and `outline-end` anchors within 1 px across the add; siblings within 1 px in group `list`; the Session states, with `earned`, pass again. It measures 360 and 1280; QA checks 768 by hand |
-| AC-37 | owner: "pass" in `specs/1-mvp/016-track-map/review/<date>/report.md` dated ≤ 2026-12-13 |
+| AC-37 | owner: "pass" in `specs/1-mvp/016-track-map/review/<date>/report.md` dated ≤ 2027-01-10 |
 | AC-38 | web `cut.test.tsx` with `TRACK_MAP` false: `/tracks` → `/`, no `done-xp`, no `profile-all-tracks`, no XP text there or on the verdict, no bundle fetched for a non-active track; plus `pnpm --filter web build` (flag unset) output has no `screen-track-catalogue` string |
 | AC-39 | `git diff --stat <016 base>..HEAD -- apps/mobile/src` is empty; `pnpm --filter mobile test` and `pnpm --filter mobile exec tsc --noEmit` green |
 | AC-40 | web `router.test.tsx`: no active track → `/onboarding` for both routes |
@@ -767,7 +767,7 @@ Every AC and SC, and the test or check that proves it. "core", "store",
 | SC-002 | core test on the real kubernetes fixture for Learn, Refresh, Polish vs the SQL counts recorded in tasks.md, covered and met; the track figure against the SQL total over its levels not below the goal |
 | SC-003 | lint and copy test findings on the 016 files = 0 |
 | SC-004 | reviewer report: every new state CLS ≤ 0.01; `list` group within 1 px |
-| SC-005 | owner "pass" in a report dated ≤ 2026-12-13 |
+| SC-005 | owner "pass" in a report dated ≤ 2027-01-10 |
 | FR-004, cache | web `load.test.ts`: `loadTrack` fetches a track once and stores it under `loadContent`'s URL; a second call, and a call offline, make no request; after a new `bank_version` it fetches again |
 | FR-004, sessions | web `trackMap.test.tsx`: opening an un-added track's page leaves the app's `bundle` and today's session ids unchanged. core `session.test.ts`: with a non-active track's cards in the bundle, new and due, `buildSession` picks none of them |
 | Scroll | web e2e `track-map.spec.ts`, 360 × 640: scroll the catalogue to its end, open the last track → `scrollY` is 0; the same from a scrolled Profile to the catalogue; from a scrolled track, the page's Back and the browser's Back each open the catalogue at 0. `grep -rnE 'scrollTo\(' apps/web/src` lists those two screens only, and `ScrollRestoration` appears nowhere there |
@@ -823,7 +823,7 @@ The lanes above list every source file. `specs/1-mvp/016-track-map/` gains
    production `content.bundle` rows and commits `content.json` with
    `difficulty` and `lessons`. Agents never run it. Until it runs, a deployed
    016 would hold every right answer (AC-45) and show no titles (AC-44).
-2. **Reviewer pass by 2026-12-13.** The owner reads
+2. **Reviewer pass by 2027-01-10.** The owner reads
    `specs/1-mvp/016-track-map/review/<date>/report.md` and its shots, and
    writes "pass" in it (AC-37). Without it, the launch build is made without
    `VITE_TRACK_MAP=1` (AC-38).
@@ -851,10 +851,7 @@ Beyond spec.md "Conflicts with earlier docs and code":
 2. **`apps/web/src/kit/screens/fixtures.ts` `BANK`** lists 12 tracks by hand
    (`:47-50`); the catalogue states use a fixture manifest instead, so `BANK`
    is unchanged.
-3. **The gate date, 2026-12-13, has passed.** AC-37, SC-005 and "Owner-only
-   steps" 2 keep the approved spec's date until the owner replaces it. Read
-   literally, AC-38 already cuts 016 from the launch build.
-4. **`docs/design/no-ai-look.md`, last line, says "`pts` never `xp`".** ADR-0023
+3. **`docs/design/no-ai-look.md`, last line, says "`pts` never `xp`".** ADR-0023
    and CONTEXT.md chose XP. The owner decides; until the line changes, every 016
    screen review fails on it.
 

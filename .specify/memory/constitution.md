@@ -30,7 +30,7 @@ after that verification passes.
 
 ## Scope Constraints
 
-Scope, timebox (beta launch 2026-12-20), cut order and feature order are fixed in
+Scope, timebox (beta launch by 2027-01-17), cut order and feature order are fixed in
 `specs/1-mvp/stage.md`. Terms follow `CONTEXT.md`; decisions follow `docs/adr/`.
 
 ## Development Workflow
@@ -45,4 +45,4 @@ This constitution defers to `CLAUDE.md` where they overlap. Amendments need user
 approval and a version bump (MAJOR: principle removed or redefined; MINOR: principle
 added; PATCH: wording).
 
-**Version**: 2.0.1 | **Ratified**: 2026-09-27 | **Last Amended**: 2026-10-29
+**Version**: 2.0.2 | **Ratified**: 2026-09-27 | **Last Amended**: 2026-12-24

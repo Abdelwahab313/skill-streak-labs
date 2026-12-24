@@ -282,9 +282,8 @@ launch task lists 2026-12-20, 2027-01-15, 2027-02-14 and 2027-02-21.
   Machine in `fra` ([ADR-0015](../../../docs/adr/0015-api-on-fly-io-frankfurt.md)).
   The production API must answer over HTTPS by day −21 for the dry run; the
   gate lists it (FR-019).
-- **Launch slips past 2026-12-20.** ADR-0004 allows one cut-scope slip to
-  2027-01-17. Every relative date in this spec is unchanged; `calendar.md`
-  is regenerated from the new date (FR-017).
+- **Launch slips past 2027-01-17.** No later date exists: a miss kills the
+  stage (ADR-0004, ADR-0024).
 
 ## Requirements *(mandatory)*
 
@@ -403,14 +402,14 @@ launch task lists 2026-12-20, 2027-01-15, 2027-02-14 and 2027-02-21.
   under Timebox) on the launch day, and passes it as `--launch` to every
   `api report` run. If the date must be corrected, the correction is made in
   place with the reason; no second launch date exists.
-- **FR-017**: `calendar.md` holds, for the recorded launch date L: L − 21
-  (production API and Supabase Pro live, dry-run builds uploaded), L − 14
-  (external TestFlight submitted, closed track submitted, dry run done),
-  L − 7 (readiness gate closed, invites drafted, waiting list at target),
-  L (go live), L + 7, L + 14, L + 21 (weekly funnel reviews), L + 24 (last
-  sign-up that can still reach day 0 in time), L + 26 (day-0 deadline),
-  L + 27 (cohort count recorded), L + 45 (fresh build deadline), L + 56
-  (checkpoint; `api report` run), L + 63 (decision ADR due if missed,
+- **FR-017**: `calendar.md` holds, for the recorded launch date L: L − 15
+  (production API, Supabase Pro, first content publish and the site live),
+  L − 14 (first channel push), L − 7 (readiness gate walked, dry run done, UI
+  passes recorded, launch build made, invites signed off, waiting list at
+  target), L − 1 (second walk), L (go live), L + 7, L + 14, L + 21 (weekly
+  funnel reviews), L + 13 (measured rates), L + 24 (last sign-up that can
+  still reach day 0 in time), L + 26 (day-0 deadline), L + 27 (cohort count
+  recorded), L + 56 (checkpoint; `api report` run), L + 63 (decision ADR due if missed,
   ADR-0002 rule 3). It is generated from L by a script (plan.md "Calendar
   generator") so the arithmetic is never done by hand, and each entry names
   its owner and its evidence.

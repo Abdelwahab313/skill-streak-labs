@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted; launch date and cut order amended by ADR-0024
 ---
 
 # The web client is the beta launch client; mobile leaves stage 1's beta
@@ -17,7 +17,7 @@ the 2027-01-17 one-time fallback and the no-second-slip rule stay.
   infrastructure exists (domain, Cloudflare Pages, Supabase, Fly API, first
   content publish) and used by the founder and invited testers as a Preview,
   outside the beta cohort. Beta launch is the day the redesigned web client
-  opens to recruited learners, no later than 2026-12-20.
+  opens to recruited learners, no later than 2027-01-17 (ADR-0024).
 - **The UI is a launch gate.** The redesigned daily loop (onboarding, card,
   Done, nothing due, Profile, Tracks, sign-in, account) must pass: one token
   source with no raw design values in the client, a component library with a
@@ -35,9 +35,9 @@ the 2027-01-17 one-time fallback and the no-second-slip rule stay.
   counts toward the streak or the kill limit, and is grilled separately.
 
 Never cut: the web daily loop, the redesigned core-loop screens, the streak,
-the payer signals and the kill-limit instrumentation. Cut order, first to go:
-Practice, motion polish beyond the core loop, every track except the 3 most
-complete.
+the payer signals and the kill-limit instrumentation. Cut order, first to go
+(ADR-0024): 019 Second edition, 016 Track map and XP, Practice, motion polish
+beyond the core loop, every track except the 3 most complete.
 
 ## Considered options
 

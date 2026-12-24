@@ -48,6 +48,10 @@ dropped on 2026-09-26, so Stage 0 is skipped
   shared layer ([ADR-0012](../../docs/adr/0012-headless-shared-layer-dom-renderer.md)).
 - **Practice** (code playground drills and simulated PR reviews), shipped
   during the beta when ready, outside the streak and the kill limit.
+- **Track map and XP** (016, ADR-0023): browsable tracks with Progress, and XP
+  on the verdict, Done, Profile and the map. Web only. Aims for launch.
+- **Second edition** (019, ADR-0024): letter keys and the "To fix" list on Done
+  aim for launch. Its other stories ship after the checkpoint. Web only.
 
 ### Out
 
@@ -75,15 +79,21 @@ fit the timebox. Extra formats become candidate features once the loop ships.
 
 ## Timebox
 
-Beta launch is due by **2026-12-20**. If that is missed, the options are to cut
-scope and launch by **2027-01-17**, or to kill the stage
+Beta launch is due by **2027-01-17**, with the scope cut in
+[ADR-0024](../../docs/adr/0024-beta-launch-by-2027-01-17-with-a-scope-cut.md).
+A miss kills the stage: there is no second slip
 ([ADR-0004](../../docs/adr/0004-mvp-build-timebox.md)).
 
-Scope is cut in this order (ADR-0021):
+016 and 019 need the owner's recorded UI "pass" by **2027-01-10**. The launch
+build is made that day without whatever has no pass.
 
-1. Practice
-2. motion polish beyond the core loop
-3. every track except the 3 most complete
+Scope is cut in this order (ADR-0024):
+
+1. Second edition (019)
+2. Track map and XP (016)
+3. Practice
+4. motion polish beyond the core loop
+5. every track except the 3 most complete
 
 The web daily loop, the redesigned core-loop screens, the streak, the payer
 signals and the instrumentation are never cut.
@@ -154,15 +164,22 @@ written, and the order below is the proposed build order.
     (ADR-0012), the two-step Check input (001 FR-015), the Plain skin and its
     toggle, and the written design guide under `docs/design/`. Builds after
     004 and before 006, so 006, 007 and 009 land on the shared layer once.
-12. `012-web-client`: the web daily loop on the shared layer (ADR-0011),
-    with the API's per-track bundle endpoint (ADR-0013). After beta launch,
-    before the checkpoint; second in the cut order.
+12. `012-web-client`: the web daily loop on the shared layer, with the API's
+    per-track bundle endpoint (ADR-0013). The beta launch client (ADR-0021);
+    never cut.
 13. `014-redesign`: the "Marked by hand" tokens, Appearance, copy, the web
     component library with its `/kit` gallery, the UI gate, and every web
     screen redesigned, plus the accepted mechanics changes (ADR-0021). A
     launch blocker.
 14. `015-practice` (queued): the Practice catalogue, drills in the browser and
-    PR reviews (ADR-0022). Ships during the beta; first in the cut order.
+    PR reviews (ADR-0022). Ships during the beta; third in the cut order.
+15. `016-track-map`: the track catalogue, the Track map and XP (ADR-0023). Aims
+    for launch; second in the cut order.
+16. `017-session-panel` (queued): today's session as a panel on the Track map
+    (ADR-0023). After the checkpoint.
+17. `019-second-edition`: User Stories 1 and 3 aim for launch, the others ship
+    after the checkpoint, and none ships in between (ADR-0024). First in the
+    cut order.
 
 005 comes before 004 because it is never cut and its metrics need two
 independent sources; the widget is last because it is the first thing cut.

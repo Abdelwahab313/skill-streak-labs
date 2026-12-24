@@ -116,10 +116,9 @@ there is no lesson page (verified:
    - The brief adds that they never run on the server.
    - The feature is web only, and mobile is out (verified: ADR-0023:19,
      2026-11-06).
-7. **UI gate and cut order.** 016 must pass the UI gate by 2026-12-13. It is
-   first in the cut order and may ship during the beta. The new cut order is
-   016, then Practice, then motion polish, then tracks. (verified:
-   ADR-0023:17-19, 2026-11-06)
+7. **UI gate and cut order.** 016 must pass the UI gate by 2027-01-10. It is
+   second in the cut order; a miss waits for the checkpoint. The cut order is 019,
+   then 016, Practice, motion polish and tracks (ADR-0023, ADR-0024).
 
 ## Decisions by the author (2026-11-06; each reversible)
 
@@ -444,7 +443,7 @@ They read the reviewer report for the track catalogue and the track pages,
 and record "pass".
 
 **Why this priority**: ADR-0023 requires 016 to pass the UI gate by
-2026-12-13. If it does not, 016 is the first thing cut.
+2027-01-10. If it does not, 016 is cut from the launch.
 
 **Independent Test**: run these against a `VITE_KIT=1 vite build` served by
 `vite preview` (verified: `specs/1-mvp/014-redesign/tasks.md:423-425`,
@@ -477,7 +476,7 @@ and record "pass".
   - header height, column left edge, column width and gutter within 1 px of
     the "Lists" group (Profile, Tracks), at each width.
 - **AC-37**: When the owner reads a reviewer report dated on or before
-  2026-12-13 that covers the 016 states, the report records the owner's
+  2027-01-10 that covers the 016 states, the report records the owner's
   "pass" (014 SC-012).
 - **AC-38**: When the launch build is made without that pass:
   - `/tracks` and `/tracks/:slug` redirect to `/`;
@@ -573,11 +572,9 @@ Each case has an expected behaviour and the AC that tests it.
     (AC-38).
   - `/tracks` falls to the catch-all redirect (verified:
     `apps/web/src/app/router.tsx:61`, 2026-11-06).
-- **Shipping during the beta.**
-  - Done gains the XP line while the beta cohort is being measured
-    (Conflicts, item 8).
-  - The ship date is recorded so the 005 report can mark it, as 014 did for
-    the learner-day switch. Recording it is a plan task, not an AC.
+- **Shipping during the beta.** Not allowed: 016 changes Session and Done, the
+  screens the cohort is measured on. The ship date is still recorded for the
+  005 report.
 
 ## Requirements *(mandatory)*
 
@@ -658,7 +655,7 @@ Each case has an expected behaviour and the AC that tests it.
 - **SC-004**: Every new state has a layout-shift score of at most 0.01. The
   new pages match the "Lists" group to within 1 px (014 SC-006, SC-007).
 - **SC-005**: The owner records "pass" in a reviewer report dated on or
-  before 2026-12-13 (AC-37).
+  before 2027-01-10 (AC-37).
 
 ## Non-goals
 
@@ -901,15 +898,15 @@ track page, as CONTEXT.md defines it.
 - **015 Practice** supplies the Practice XP amount later. 016 does not wait
   for it.
 - **017 Session panel** builds on the track pages after the checkpoint.
-- **Cut order.** This is ADR-0021 as amended by ADR-0023 (verified:
-  ADR-0023:18-19, 2026-11-06). First to go:
-  1. 016 Track map and XP
-  2. Practice
-  3. motion polish beyond the core loop
-  4. every track except the 3 most complete
+- **Cut order** (ADR-0024). First to go:
+  1. 019 Second edition
+  2. 016 Track map and XP
+  3. Practice
+  4. motion polish beyond the core loop
+  5. every track except the 3 most complete
 
-  If the owner has not recorded a pass for 016 by 2026-12-13, 016 is cut
-  from the launch build (AC-38). It may ship later, during the beta.
+  If the owner has not recorded a pass for 016 by 2027-01-10, 016 is cut
+  from the launch build (AC-38) and ships after the checkpoint.
 
 ## Assumptions
 
