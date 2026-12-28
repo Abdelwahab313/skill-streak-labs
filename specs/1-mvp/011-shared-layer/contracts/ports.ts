@@ -6,7 +6,7 @@
 // This file is a contract, not code: `packages/app/src/ports.ts` is written from
 // it and `tsc` on the mobile app proves the modules satisfy it (`satisfies`).
 
-import type { ActiveTrack, Bundle, Goal, Input, Verdict } from 'core';
+import type { ActiveTrack, Bundle, Goal, Input, Verdict, XpRow } from 'core';
 
 // ---------------------------------------------------------------- storage
 
@@ -27,6 +27,8 @@ export interface Review {
   selfGraded: boolean;
   msTaken: number;
   cardBefore: string | null;
+  /** XP counted so far; never goes down (016). */
+  xp: number;
 }
 
 export interface CardState {
@@ -44,6 +46,8 @@ export interface AnswerArgs {
   now: Date;
   timeZone: string;
   bundleVersion: string;
+  /** Undefined while the loaded bundle does not carry it; a right answer's XP is then held (016). */
+  difficulty?: number;
 }
 
 export interface AnswerResult {
@@ -60,7 +64,15 @@ export interface StoragePort {
   saveSession(localDay: string, cardIds: string[], timeZone: string): void;
   getReviews(localDay: string): Review[];
   answer(a: AnswerArgs): AnswerResult | null;
-  overrule(reviewId: number, input: Input, now: Date): boolean;
+  overrule(reviewId: number, input: Input, now: Date, difficulty?: number): boolean;
+  // 016 XP
+  /** Every review's XP with its card's home track. */
+  xpRows(): XpRow[];
+  /** Right answers whose XP waits for their card's difficulty. */
+  heldXp(): { id: number; cardId: string; track: string }[];
+  settleXp(rows: { id: number; xp: number }[]): void;
+  /** Track XP and the total as shown. */
+  xpShown(practice?: number): { byTrack: Record<string, number>; total: number };
   // 002 goal picker
   completeOnboarding(picks: { track: string; goal: Goal }[], now: Date, timeZone: string): void;
   setGoal(track: string, goal: Goal, now: Date, timeZone: string): void;

@@ -19,17 +19,14 @@
 - Acceptance criteria are quoted from `spec.md`, without their source notes.
 - "The flag" is `TRACK_MAP` from T004. Everything 016 shows on the web sits behind it.
 
-**True on `main` today (2026-12-24), so not your regression:**
+**True on `main`, so not your regression:**
 
-- `scripts/tests/test_bundle.py` has 1 failure of 9. T001 fixes it.
-- `pnpm --filter mobile test` fails in all 22 suites (`expo-modules-core` is missing), and
-  `pnpm --filter mobile exec tsc --noEmit` gives 6 errors, in `src/reminder.ts` and
-  `src/screens/Done.tsx`. A card that touches mobile tests must add no seventh.
+- The main tree's `node_modules` lacks `expo-modules-core`, so mobile checks fail there. In a
+  worktree all 22 suites pass and `tsc --noEmit` gives 0 errors (2026-12-28).
 - `.venv` runs Python 3.13 in the main tree and in `skill-streak-wt/impl-a`. It is git-ignored, so
   another worktree needs its own: `uv venv --python 3.13 .venv`, then
   `uv pip install --python .venv/bin/python -r scripts/requirements.txt`.
-- `ss-pg` is up with all 7 migrations. Its bank draft is not rebuilt, so its bundles have no
-  `difficulty` or `lessons` until T019.
+- `ss-pg` is up with all 7 migrations. T019 rebuilt its bank draft.
 
 ## Lanes
 
@@ -77,13 +74,9 @@ T019 (lead) runs as soon as T001 is on `main`. T025 to T029 are the owner's.
   lessons and cards"; the concatenation rule covers both arrays; a new invariant, "every card's
   `(track, level, lesson)` has one `lessons` entry and every entry has at least one card". 012: the
   track bundle example gains `lessons`; the `check` row adds "and their concatenated lessons".
-- **Tests.** The bank-freeze test compares cards with `difficulty` removed, then asserts each
-  card's `difficulty` equals its question row's and is in 1..5. It fails today because commit
-  `7fd25fa` edited `nestjs-L2-01-custom-providers-q08` after the tag: name that id as the one
-  allowed difference and assert it is the only one. The two envelope tests gain `lessons`. New
-  tests: no lesson without a card; retiring a lesson's only card drops the lesson; the track
-  bodies' `lessons` concatenate to the full bundle's; every card has an entry; `bundle_problems`
-  names a body that lost a lesson.
+- **Tests.** The bank-freeze test compares cards without `difficulty`, checks `difficulty` against
+  the question rows, and allows one named difference, `nestjs-L2-01-custom-providers-q08`. New
+  tests cover `lessons` in the full bundle, the track bodies and `bundle_problems`.
 
 **Serves**: FR-001, FR-002 and
 - AC-24: "When a lesson has no card in the track's bundle, the system does not list it."
@@ -325,7 +318,7 @@ restore after a lowered difficulty keeps the floor, the next answer raises the f
 XP and the total equals the sum of the tracks; a fresh install shows the rebuilt figures; after
 `replaceAll`, Progress equals `replay()` and `dayXp` equals the kept log's rows for that day; 300
 seeded sequences of T005's property, `replaceAll` included.
-`pnpm --filter mobile exec tsc --noEmit` still gives 6 errors.
+`pnpm --filter mobile exec tsc --noEmit` gives 0 errors.
 
 - [x] T007 [US1] Ports, session flow, fakes and `settleHeld` in `packages/app`
 
@@ -333,8 +326,9 @@ seeded sequences of T005's property, `replaceAll` included.
 
 **Files**: `packages/app/src/{ports,index}.ts`; `packages/app/src/flows/session.ts`;
 `packages/app/src/flows/xp.ts` (new); `packages/app/test/fakes.ts`;
-`packages/app/test/session.hook.test.tsx`; `packages/app/test/xp.test.ts` (new); the `Review`
-literals in `packages/app/test/{done,session}.test.ts`, `packages/app/test/keepWhich.test.tsx` and
+`packages/app/test/session.hook.test.tsx`; `packages/app/test/xp.test.ts` (new); the `overrule`
+arguments in `apps/mobile/test/session.test.tsx`; the `Review` literals in
+`packages/app/test/{done,session}.test.ts`, `packages/app/test/keepWhich.test.tsx` and
 `apps/web/src/kit/screens/{Done,KeepWhich}.states.tsx`.
 
 **Decisions**
@@ -378,7 +372,7 @@ overrule, Undo, Next leaves 1. `xp.test.ts`: held then `d`; held then retired �
 - Then, in the background, for each listed track that is not active and still has held rows: await
   `trackBundle(slug)`, one at a time, and settle from it. This is the one-time fetch that counts
   reviews from before 016; the cache keeps it to once per track per version. `offline` or `gone`
-  leaves the rows held for the next load.
+  leaves the rows held for the next load. With held rows, an `online` event reloads the content.
 - One background pass at a time: a load that ends during a pass settles from its own bundle and
   starts no second pass. `trackBundle` itself calls `reloadContent()` on a 410, so without this a
   lasting 410 would loop.
@@ -458,7 +452,8 @@ the row order.
     `xpShown().byTrack` (0 when absent). Value: the goal, only when active. Chevron; the row opens
     `/tracks/:slug`.
 - `sizes` null: `catalogue.offline` as a plain `Notice` (`catalogue-offline`) under the heading from
-  the first paint, and subs show only the XP.
+  the first paint, and subs show only the XP. Hold `sizes` from mount (`useState`): a reload while
+  the page is open must not add or remove the notice, which would move the rows.
 - `window.scrollTo(0, 0)` in a mount-only layout effect. No `<ScrollRestoration>`, and no other
   screen's scrolling changes. jsdom has no `scrollTo`: stub it in the tests.
 - No new token, no motion.
@@ -480,7 +475,8 @@ the row order.
   slugs only."
 
 **Verify**: `pnpm --filter web test screens/trackCatalogue screens/semantics app kit` pass, with a
-case per criterion (AC-40 for `/tracks`), and a removed track's XP (AC-06).
+case per criterion (AC-40 for `/tracks`), a removed track's XP (AC-06), and `sizes` changing both
+ways while the page is open: no notice comes or goes.
 
 - [ ] T011 [US4] All tracks row and XP on `apps/web/src/screens/Profile.tsx`
 
@@ -620,7 +616,9 @@ with a fetched bundle, and `slotOpen` true through the visit and false on the ne
   the bundle arrives. The page of a track that is not active shows its name and XP until T015.
 - The levels region carries `data-anchor="outline"` and is at least one viewport high until it
   fills, so the scrollbar is there from the start. The last `LevelSection` gets `last`.
-- `window.scrollTo(0, 0)` in a mount-only layout effect, as on the catalogue.
+- The route component reads the slug and mounts the one that calls `useTrackMap` with `key={slug}`:
+  `slotOpen` is fixed per mount, so a reused mount breaks AC-50.
+- `window.scrollTo(0, 0)` in that component's mount-only layout effect, as on the catalogue.
 - Offline, an active track renders from the cache with no notice. No percentage anywhere.
 - `states.md` gains `## TrackMap` (listed under lists) with `active · Refresh`, `active · Learn`,
   `active · nothing met`, `active · cards on their way`, `no outline`, in that order. The kit file
@@ -643,7 +641,8 @@ with a fetched bundle, and `slotOpen` true through the visit and false on the ne
 
 **Verify**: `pnpm --filter web test screens/trackMap screens/semantics app kit` pass, with a case
 per criterion, plus on the page: one level's text equals its rows' sum
-(AC-15); AC-17, AC-18, AC-19 and AC-44; `/tracks/nope` and a held slug; AC-40 for `/tracks/:slug`.
+(AC-15); AC-17, AC-18, AC-19 and AC-44; `/tracks/nope` and a held slug; AC-40 for `/tracks/:slug`;
+navigating from one track's page to another's scrolls to the top again.
 
 ---
 
@@ -675,6 +674,7 @@ per criterion, plus on the page: one level's text equals its rows' sum
     lines high, so nothing below it moves. Focus stays on the picked goal.
 - **At the cap**, for a track not added on this visit: `CapMessage` (`map-cap`) with `tracks.cap`,
   then a quiet button `map.changeTracks` (`map-change-tracks`) to `/profile/tracks`. No goal choice.
+- Call `pick` once per handler: a second call before a re-render throws.
 - After the add only, call `reloadContent()`. Offline, the add is saved and the existing retry
   fetches the bundle later.
 - No motion of its own; `CapMessage` and `GoalChoice` keep theirs.
@@ -705,7 +705,8 @@ and AC-50 on the page (quoted in T013).
 **Verify**: `pnpm --filter web test screens/trackMap kit app/copy` pass, with
 a case per criterion, plus: today's session ids unchanged by the add; opening the page leaves
 `bundle` and today's session ids unchanged (FR-004); the caption is the same element before and
-after; the slot stays after a third track and is gone on the next visit; `gone` → `/tracks`.
+after; the slot stays after a third track and is gone on the next visit;
+navigating from an active track's page to an un-added one's shows the slot; `gone` → `/tracks`.
 
 ---
 
@@ -807,8 +808,7 @@ Flag unset, the search finds nothing. With `VITE_TRACK_MAP=1` in front of the bu
 
 **Depends on**: T001 on `main`. **Surface**: `ss-pg`. No commit; no file changes.
 
-**Decisions**: `make db-backup` first. Before the rebuild `check --draft` reports "concatenated cards
-differ". `check` against the bank keeps its 2 known problems until the first publish.
+**Decisions**: `make db-backup` first. `check` against the bank keeps its 2 known problems until the first publish.
 
 **Serves**: FR-001 and FR-002 in the dev web client, which then gets `draft-<epoch>` bundles; T020,
 T021.
@@ -873,6 +873,8 @@ only if the fallback below is needed.
 - At 360 × 640, onboarded with the shared `onboard` helper, `scrollY` is 0 after each of: the
   catalogue scrolled to its end, then its last track opened; Profile scrolled, then the catalogue
   opened; a track scrolled, then the page's Back; the same with the browser's Back.
+- After one answered card, its level's `ProgressLine` fill is 8 px wide (`space-2`, the minimum
+  mark), which jsdom cannot measure.
 - The browser's Back is an assumption (browsers restore scroll themselves). If it fails, set
   `history.scrollRestoration = 'manual'` while either page is mounted, and restore the old value on
   unmount.
@@ -928,13 +930,13 @@ anchor over 1 px, and the `list` group within 1 px.
 - Check by hand what no test covers: 768; the keyboard order (Back, the goal slot or cap button,
   Retry; lesson rows take no focus); an install with reviews from before 016, whose XP rises as
   bundles arrive and never falls.
-- The mobile Jest suites cannot run until `expo-modules-core` resolves. Report it.
+- Run the mobile Jest suites in the worktree.
 
 **Serves**: every criterion, and
 - AC-39: "When the 016 changes are diffed, no file under `apps/mobile/src` has changed."
 
 **Verify**: `rtk git log --oneline --grep='^016[^0-9]' -- apps/mobile/src` lists no commit; `pnpm
---filter mobile exec tsc --noEmit` gives no error beyond the 6 listed at the top;
+--filter mobile exec tsc --noEmit` gives 0 errors;
 `scripts/merge-check.sh` and `.venv/bin/python scripts/tests/test_bundle.py` pass; the report lists
 each criterion with its evidence.
 
