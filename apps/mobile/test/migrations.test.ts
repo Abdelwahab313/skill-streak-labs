@@ -97,7 +97,7 @@ describe('migrations', () => {
   it('bring a fresh database to the latest version with no active track', () => {
     const { db, sqlite } = load();
     db.openDb();
-    expect(version(sqlite)).toBe(4);
+    expect(version(sqlite)).toBe(5);
     expect(tables(sqlite)).toEqual(['active_track', 'card_state', 'kv', 'payer_signal', 'review', 'session', 'track_event']);
     expect(count(sqlite, 'active_track')).toBe(0);
     expect(installId(sqlite)).toMatch(UUID_V4);
@@ -113,7 +113,7 @@ describe('migrations', () => {
 
     db.openDb();
 
-    expect(version(sqlite)).toBe(4);
+    expect(version(sqlite)).toBe(5);
     expect(count(sqlite, 'active_track')).toBe(0);
     expect(count(sqlite, 'card_state')).toBe(1);
     expect(count(sqlite, 'review')).toBe(1);
@@ -125,7 +125,7 @@ describe('migrations', () => {
     sqlite.exec(`INSERT INTO active_track VALUES ('go', 'learn', 0)`);
     const id = installId(sqlite);
     db.openDb();
-    expect(version(sqlite)).toBe(4);
+    expect(version(sqlite)).toBe(5);
     expect(count(sqlite, 'active_track')).toBe(1);
     expect(count(sqlite, 'kv')).toBe(1);
     expect(installId(sqlite)).toBe(id);
@@ -157,7 +157,7 @@ describe('migrations', () => {
 
     db.openDb();
 
-    expect(version(sqlite)).toBe(4);
+    expect(version(sqlite)).toBe(5);
     const uids: string[] = [];
     for (const table of ['review', 'session', 'track_event'] as const) {
       expect(rows(table)).toEqual(before[table]);
@@ -189,7 +189,7 @@ describe('migrations', () => {
 
     db.openDb();
 
-    expect(version(sqlite)).toBe(4);
+    expect(version(sqlite)).toBe(5);
     expect(sqlite.prepare(`SELECT ${cols} FROM session ORDER BY local_day`).all()).toEqual(before);
     expect(sqlite.prepare('SELECT local_day, install_synced, event_captured FROM session ORDER BY local_day').all()).toEqual([
       { local_day: '2026-09-26', install_synced: 0, event_captured: 1 },
@@ -218,7 +218,7 @@ describe('migrations', () => {
     db.openDb();
     db.MIGRATIONS.push('CREATE TABLE partial (a TEXT); INSERT INTO no_such_table VALUES (1);');
     expect(() => db.openDb()).toThrow();
-    expect(version(sqlite)).toBe(4);
+    expect(version(sqlite)).toBe(5);
     expect(tables(sqlite)).not.toContain('partial');
   });
 });

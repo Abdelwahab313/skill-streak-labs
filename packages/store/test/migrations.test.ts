@@ -71,7 +71,7 @@ describe('migrations', () => {
   it('bring a fresh database to the latest version with no active track', () => {
     const { db, sqlite } = load();
     db.openDb();
-    expect(version(sqlite)).toBe(4);
+    expect(version(sqlite)).toBe(5);
     expect(tables(sqlite)).toEqual(['active_track', 'card_state', 'kv', 'payer_signal', 'review', 'session', 'track_event']);
     expect(count(sqlite, 'active_track')).toBe(0);
     expect(installId(sqlite)).toMatch(UUID_V4);
@@ -87,7 +87,7 @@ describe('migrations', () => {
 
     db.openDb();
 
-    expect(version(sqlite)).toBe(4);
+    expect(version(sqlite)).toBe(5);
     expect(count(sqlite, 'active_track')).toBe(0);
     expect(count(sqlite, 'card_state')).toBe(1);
     expect(count(sqlite, 'review')).toBe(1);
@@ -99,7 +99,7 @@ describe('migrations', () => {
     sqlite.exec(`INSERT INTO active_track VALUES ('go', 'learn', 0)`);
     const id = installId(sqlite);
     db.openDb();
-    expect(version(sqlite)).toBe(4);
+    expect(version(sqlite)).toBe(5);
     expect(count(sqlite, 'active_track')).toBe(1);
     expect(count(sqlite, 'kv')).toBe(1);
     expect(installId(sqlite)).toBe(id);
@@ -131,7 +131,7 @@ describe('migrations', () => {
 
     db.openDb();
 
-    expect(version(sqlite)).toBe(4);
+    expect(version(sqlite)).toBe(5);
     const uids: string[] = [];
     for (const table of ['review', 'session', 'track_event'] as const) {
       expect(rows(table)).toEqual(before[table]);
@@ -163,7 +163,7 @@ describe('migrations', () => {
 
     db.openDb();
 
-    expect(version(sqlite)).toBe(4);
+    expect(version(sqlite)).toBe(5);
     expect(sqlite.prepare(`SELECT ${cols} FROM session ORDER BY local_day`).all()).toEqual(before);
     expect(sqlite.prepare('SELECT local_day, install_synced, event_captured FROM session ORDER BY local_day').all()).toEqual([
       { local_day: '2026-09-26', install_synced: 0, event_captured: 1 },
@@ -172,6 +172,36 @@ describe('migrations', () => {
     ]);
     expect(tables(sqlite)).toContain('payer_signal');
     expect(count(sqlite, 'payer_signal')).toBe(0);
+  });
+
+  it.each([3, 4])('count old wrong answers as 1 and hold old right ones, from version %i (016 migration 5)', (from) => {
+    const { db, sqlite } = load();
+    db.MIGRATIONS.slice(0, from).forEach((sql) => sqlite.exec(sql));
+    sqlite.exec(`PRAGMA user_version = ${from}`);
+    sqlite.exec(`
+      INSERT INTO card_state VALUES ('a', 'go', 0, '{}'), ('b', 'go', 0, '{}'), ('c', 'sql', 0, '{}');
+      INSERT INTO review (uid, card_id, local_day, answered_at, verdict, overruled, overruled_at, self_graded, ms_taken, synced) VALUES
+        ('u1', 'a', '2026-11-01', 1, 'pass', 0, NULL, 0, 1000, 1),
+        ('u2', 'b', '2026-11-01', 2, 'pass', 1, 3, 0, 1000, 1),
+        ('u3', 'c', '2026-11-01', 4, 'fail', 0, NULL, 1, 1000, 0);
+    `);
+    const cols = 'id, uid, card_id, local_day, answered_at, verdict, overruled, overruled_at, self_graded, ms_taken, synced';
+    const before = sqlite.prepare(`SELECT ${cols} FROM review ORDER BY id`).all();
+
+    db.openDb();
+
+    expect(version(sqlite)).toBe(5);
+    expect(sqlite.prepare(`SELECT ${cols} FROM review ORDER BY id`).all()).toEqual(before);
+    expect(sqlite.prepare('SELECT uid, xp, xp_held FROM review ORDER BY id').all()).toEqual([
+      { uid: 'u1', xp: 0, xp_held: 1 },
+      { uid: 'u2', xp: 0, xp_held: 1 },
+      { uid: 'u3', xp: 1, xp_held: 0 },
+    ]);
+    expect(db.xpShown()).toEqual({ byTrack: { go: 0, sql: 1 }, total: 1 });
+    expect(db.heldXp()).toEqual([
+      { id: 1, cardId: 'a', track: 'go' },
+      { id: 2, cardId: 'b', track: 'go' },
+    ]);
   });
 
   it('roll back migration 4 together with its version bump when it fails', () => {
@@ -192,7 +222,7 @@ describe('migrations', () => {
     db.openDb();
     db.MIGRATIONS.push('CREATE TABLE partial (a TEXT); INSERT INTO no_such_table VALUES (1);');
     expect(() => db.openDb()).toThrow();
-    expect(version(sqlite)).toBe(4);
+    expect(version(sqlite)).toBe(5);
     expect(tables(sqlite)).not.toContain('partial');
   });
 });

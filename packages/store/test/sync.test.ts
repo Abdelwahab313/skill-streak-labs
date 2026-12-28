@@ -16,8 +16,11 @@ import {
   recordFakeDoorTap,
   recordInvite,
   recordWorkDomain,
+  heldXp,
   replaceAll,
   saveSession,
+  settleXp,
+  xpShown,
   type ExportData,
 } from '../src/db';
 
@@ -702,6 +705,25 @@ describe('account calls', () => {
     expect(done.map((d) => d.local_day)).toEqual(fx.expected.done_days);
     expect(pendingBatch(10_000)).toEqual({ reviews: [], sessions: [], track_events: [] });
     expect(getKv('learner_id')).toBe('L1');
+  });
+
+  it('uploads no XP, and a restore keeps the figure already shown while its passes wait (016 AC-46)', async () => {
+    completeOnboarding([{ track: 'go', goal: 'refresh' }], noon, TZ);
+    saveSession(DAY, ['go-a', 'go-b'], TZ);
+    const at = { track: 'go', localDay: DAY, selfGraded: false, msTaken: 1000, now: noon, timeZone: TZ, bundleVersion: 'b1' };
+    answer({ ...at, cardId: 'go-a', verdict: 'fail', difficulty: 4 });
+    answer({ ...at, cardId: 'go-b', verdict: 'pass', difficulty: 4 });
+    const exp: ExportData = { ...pendingBatch(100), active_tracks: getActiveTracks(), time_zone: TZ };
+    await syncNow();
+    expect(JSON.stringify(calls[0].body)).not.toMatch(/xp/i);
+
+    replies = [reply(200, exp)];
+    await restore('L1');
+    expect(xpShown()).toEqual({ byTrack: { go: 5 }, total: 5 });
+    const held = heldXp();
+    expect(held.map((h) => h.cardId)).toEqual(['go-b']);
+    settleXp([{ id: held[0].id, xp: 2 }]);
+    expect(xpShown()).toEqual({ byTrack: { go: 5 }, total: 5 });
   });
 
   it('deleteData calls DELETE /v1/me/data', async () => {

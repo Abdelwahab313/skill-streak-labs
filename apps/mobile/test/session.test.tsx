@@ -171,6 +171,7 @@ describe('Session', () => {
       selfGraded: false,
       msTaken: 0,
       cardBefore: null,
+      xp: 0,
       ...over,
     });
 
@@ -220,6 +221,7 @@ describe('Done', () => {
       selfGraded: false,
       msTaken: 0,
       cardBefore: null,
+      xp: 0,
       ...over,
     });
     (getReviews as jest.Mock).mockReturnValueOnce([

@@ -1,10 +1,10 @@
 // Runs db.ts against a real SQLite (Node's built-in node:sqlite) bound through the store's
 // five-method handle, so the SQL and the transaction logic are exercised for real.
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { openNodeDb } from './nodeSqlite';
 import { bind } from '../src/sqlite';
-import { schedule } from 'core';
+import { dayXp, outline, replay, schedule, settleXp as settledXp, type Bundle, type Card } from 'core';
 import {
   UUID_SQL,
   addTrack,
@@ -18,6 +18,7 @@ import {
   getKv,
   getTrackEvents,
   hasLocalData,
+  heldXp,
   localSummary,
   markAllUnsynced,
   markCaptured,
@@ -37,7 +38,10 @@ import {
   removeTrack,
   saveSession,
   setGoal,
+  settleXp,
   uncapturedDoneDays,
+  xpRows,
+  xpShown,
 } from '../src/db';
 
 const TZ = 'Europe/Berlin';
@@ -597,5 +601,232 @@ describe('006 records through pendingInstallBatch (SC-006, FR-013)', () => {
     expect(domain).toMatchObject({ kind: 'work_domain', domain: 'acme.example' });
     expect(domain.domain).not.toContain('@');
     for (const s of signals) expect(s.id).toMatch(UUID_V4);
+  });
+});
+
+describe('XP (016)', () => {
+  const D = '2026-12-01';
+  const at = (day: string) => new Date(`${day}T10:00:00Z`);
+  const give = (cardId: string, verdict: 'pass' | 'fail', difficulty?: number, over: { track?: string; localDay?: string; selfGraded?: boolean } = {}) =>
+    answer({ ...base, localDay: D, cardId, verdict, difficulty, now: at(over.localDay ?? D), ...over })!.reviewId;
+  const row = (id: number) => fresh.getFirstSync<{ xp: number; xp_held: number }>('SELECT xp, xp_held FROM review WHERE id = ?', id);
+  const exported = (): ExportData => {
+    markAllUnsynced();
+    return { ...pendingBatch(100_000), active_tracks: getActiveTracks(), time_zone: TZ };
+  };
+  const card = (id: string, difficulty?: number, lesson = 1, track = 'go'): Card =>
+    ({ id, track, level: 'L1', lesson, q: 1, format: 'mcq', input: 'options', stem: [], answer: {}, why: [], difficulty }) as Card;
+  const bundle = (...cards: Card[]): Bundle => ({ version: '1', tracks: ['go', 'sql'], cards });
+  /** What a content load does with the held rows. */
+  const load = ({ cards }: Bundle) =>
+    settleXp(
+      heldXp().flatMap(({ id, cardId }) => {
+        const found = cards.find((c) => c.id === cardId);
+        const xp = settledXp(xpRows().find((r) => r.id === id)!.xp, found?.difficulty, !found);
+        return xp === null ? [] : [{ id, xp }];
+      }),
+    );
+  const level = (b: Bundle) => {
+    const [l] = outline(b, 'go', 'learn', new Set(getCardStates().keys()));
+    return { covered: l.covered, met: l.met, lessons: l.domains.flatMap((d) => d.lessons.map((x) => [x.covered, x.met])) };
+  };
+  let fresh: ReturnType<typeof openNodeDb>;
+
+  beforeEach(() => {
+    fresh = openNodeDb();
+    bind(fresh);
+    openDb();
+  });
+
+  it('starts at nothing', () => {
+    expect(xpShown()).toEqual({ byTrack: {}, total: 0 });
+    expect(heldXp()).toEqual([]);
+  });
+
+  it('a right answer adds its difficulty and a wrong one 1, reveal included (AC-01, AC-02)', () => {
+    expect(row(give('a', 'pass', 4))).toEqual({ xp: 4, xp_held: 0 });
+    expect(row(give('b', 'fail', 4))).toEqual({ xp: 1, xp_held: 0 });
+    expect(row(give('c', 'fail', 5, { selfGraded: true }))).toEqual({ xp: 1, xp_held: 0 });
+    expect(xpShown()).toEqual({ byTrack: { go: 6 }, total: 6 });
+    expect(getReviews(D).map((r) => r.xp)).toEqual([4, 1, 1]);
+  });
+
+  it('a double submit adds nothing', () => {
+    give('a', 'fail', 3);
+    expect(answer({ ...base, localDay: D, cardId: 'a', verdict: 'pass', difficulty: 3, now: at(D) })).toBeNull();
+    expect(xpShown().total).toBe(1);
+  });
+
+  it('a wrong answer counts before its difficulty is known; a right one is held until it arrives (AC-45)', () => {
+    expect(row(give('a', 'fail'))).toEqual({ xp: 1, xp_held: 0 });
+    const held = give('b', 'pass');
+    expect(row(held)).toEqual({ xp: 0, xp_held: 1 });
+    expect(heldXp()).toEqual([{ id: held, cardId: 'b', track: 'go' }]);
+
+    load(bundle(card('a'), card('b')));
+    expect(row(held)).toEqual({ xp: 0, xp_held: 1 });
+    load(bundle(card('a', 3), card('b', 3)));
+    expect(row(held)).toEqual({ xp: 3, xp_held: 0 });
+    expect(heldXp()).toEqual([]);
+    expect(xpShown()).toEqual({ byTrack: { go: 4 }, total: 4 });
+  });
+
+  it('a held right answer earns 1 at the next settle when its card was retired (AC-45)', () => {
+    const held = give('a', 'pass');
+    load(bundle(card('b', 3)));
+    expect(row(held)).toEqual({ xp: 1, xp_held: 0 });
+    expect(xpShown()).toEqual({ byTrack: { go: 1 }, total: 1 });
+  });
+
+  it('an overrule raises 1 to the difficulty, or keeps 1 and waits for it (AC-03, AC-45)', () => {
+    const known = give('a', 'fail', 4);
+    expect(overrule(known, 'typed', at(D), 4)).toBe(true);
+    expect(row(known)).toEqual({ xp: 4, xp_held: 0 });
+
+    const late = give('b', 'fail');
+    expect(overrule(late, 'typed', at(D))).toBe(true);
+    expect(row(late)).toEqual({ xp: 1, xp_held: 1 });
+    expect(xpShown().total).toBe(5);
+    settleXp([{ id: late, xp: 3 }]);
+    expect(row(late)).toEqual({ xp: 3, xp_held: 0 });
+  });
+
+  it('a refused overrule leaves the XP alone', () => {
+    const id = give('a', 'fail', 4);
+    expect(overrule(id, 'options', at(D), 4)).toBe(false);
+    expect(row(id)).toEqual({ xp: 1, xp_held: 0 });
+  });
+
+  it('settling never lowers a row', () => {
+    const id = give('a', 'pass', 4);
+    settleXp([{ id, xp: 2 }]);
+    expect(row(id)).toEqual({ xp: 4, xp_held: 0 });
+  });
+
+  it('a cross-listed card adds only to its home track (AC-04)', () => {
+    give('a', 'pass', 2);
+    give('x', 'pass', 5, { track: 'sql' });
+    expect(xpShown()).toEqual({ byTrack: { go: 2, sql: 5 }, total: 7 });
+    // The same card met again from the other track's session: its home track was fixed by the first answer.
+    give('x', 'pass', 5, { localDay: '2026-12-02' });
+    expect(xpShown()).toEqual({ byTrack: { go: 2, sql: 10 }, total: 12 });
+  });
+
+  it('a removed track keeps its XP and continues from it after a re-add; a goal change moves nothing (AC-06, AC-20)', () => {
+    addTrack('go', 'learn', at(D), TZ);
+    give('a', 'pass', 4);
+    setGoal('go', 'polish', at(D), TZ);
+    removeTrack('go', at(D), TZ);
+    expect(xpShown()).toEqual({ byTrack: { go: 4 }, total: 4 });
+    addTrack('go', 'refresh', at(D), TZ);
+    expect(xpShown()).toEqual({ byTrack: { go: 4 }, total: 4 });
+    give('b', 'pass', 3);
+    expect(xpShown()).toEqual({ byTrack: { go: 7 }, total: 7 });
+  });
+
+  it('Practice XP raises the total and no track (AC-08)', () => {
+    give('a', 'pass', 4);
+    expect(xpShown(10)).toEqual({ byTrack: { go: 4 }, total: 14 });
+  });
+
+  it('a publish that lowers one card and retires another keeps the XP counted; later answers use the new difficulty (AC-05, AC-22)', () => {
+    const v1 = bundle(card('a', 5), card('b', 4), card('c', 3));
+    give('a', 'pass', 5);
+    give('b', 'pass', 4);
+    give('c', 'fail', 3);
+    const before = { shown: xpShown(), rows: xpRows() };
+    expect(before.shown).toEqual({ byTrack: { go: 10 }, total: 10 });
+    expect(level(v1)).toEqual({ covered: 3, met: 3, lessons: [[3, 3]] });
+
+    const v2 = bundle(card('a', 2), card('c', 3));
+    load(v2);
+    expect({ shown: xpShown(), rows: xpRows() }).toEqual(before);
+    expect(level(v2)).toEqual({ covered: 2, met: 2, lessons: [[2, 2]] });
+
+    give('a', 'pass', 2, { localDay: '2026-12-02' });
+    expect(xpShown()).toEqual({ byTrack: { go: 12 }, total: 12 });
+  });
+
+  it('a publish that adds cards raises the covered counts and leaves met and XP as they were (AC-21)', () => {
+    const v1 = bundle(card('a', 3), card('b', 2), card('z', 1, 2));
+    give('a', 'pass', 3);
+    give('b', 'fail', 2);
+    const before = { shown: xpShown(), rows: xpRows() };
+    expect(level(v1)).toEqual({ covered: 3, met: 2, lessons: [[2, 2], [1, 0]] });
+
+    const v2 = bundle(...v1.cards, card('n1', 5), card('n2', 4));
+    load(v2);
+    expect(level(v2)).toEqual({ covered: 5, met: 2, lessons: [[4, 2], [1, 0]] });
+    expect({ shown: xpShown(), rows: xpRows() }).toEqual(before);
+  });
+
+  it('after a restore with a lowered difficulty no figure drops, and the next answer adds its full XP (AC-46)', () => {
+    give('a', 'pass', 5);
+    give('b', 'fail', 3);
+    give('s', 'pass', 2, { track: 'sql' });
+    const shown = xpShown();
+    expect(shown).toEqual({ byTrack: { go: 6, sql: 2 }, total: 8 });
+
+    replaceAll(exported(), 'learner-1');
+    expect(xpShown()).toEqual(shown);
+    expect(heldXp().map((h) => h.cardId)).toEqual(['a', 's']);
+    load(bundle(card('a', 1), card('b', 3), card('s', 2, 1, 'sql')));
+    expect(xpRows().map((r) => r.xp)).toEqual([1, 1, 2]);
+    expect(xpShown()).toEqual(shown);
+
+    give('n', 'pass', 3);
+    expect(xpShown()).toEqual({ byTrack: { go: 9, sql: 2 }, total: 11 });
+
+    // A second restore carries the floored figure, not the rebuilt sum.
+    replaceAll(exported(), 'learner-1');
+    expect(xpShown()).toEqual({ byTrack: { go: 9, sql: 2 }, total: 11 });
+  });
+
+  it('keeping an empty account side keeps the figures, and the next answer still adds in full (AC-46)', () => {
+    give('a', 'pass', 5);
+    replaceAll({ reviews: [], sessions: [], track_events: [], active_tracks: [], time_zone: null }, 'learner-1');
+    expect(xpShown()).toEqual({ byTrack: { go: 5 }, total: 5 });
+    give('a', 'pass', 2);
+    expect(xpShown()).toEqual({ byTrack: { go: 7 }, total: 7 });
+  });
+
+  it('a fresh install shows the rebuilt figures, with Progress and the day XP of the kept log (AC-46, AC-11)', () => {
+    give('a', 'pass', 5);
+    overrule(give('b', 'fail', 3), 'typed', at(D), 3);
+    give('a', 'fail', 5, { localDay: '2026-12-02' });
+    const log = exported();
+    expect(xpShown().total).toBe(9);
+
+    bind(openNodeDb());
+    openDb();
+    replaceAll(log, 'learner-1');
+    expect(xpShown()).toEqual({ byTrack: { go: 1 }, total: 1 });
+    load(bundle(card('a', 2), card('b', 3)));
+    expect(xpShown()).toEqual({ byTrack: { go: 6 }, total: 6 });
+    expect(dayXp(getReviews(D))).toBe(5);
+    expect(dayXp(getReviews('2026-12-02'))).toBe(1);
+
+    const rebuilt = replay(
+      log.reviews.map((r) => ({
+        uid: r.id, cardId: r.card_id, verdict: r.verdict, answeredAt: r.answered_at, overruled: r.overruled, overruledAt: r.overruled_at,
+      })),
+    );
+    expect([...getCardStates()].map(([id, s]) => [id, s.fsrs])).toEqual([...rebuilt.cards].map(([id, c]) => [id, JSON.stringify(c)]));
+  });
+
+  it('a failed restore leaves XP and the floor as they were', () => {
+    give('a', 'pass', 5);
+    const bad = { ...exported(), active_tracks: [{ track: 'go', goal: 'master' as 'learn', position: 0 }] };
+    expect(() => replaceAll(bad, 'learner-1')).toThrow();
+    expect(xpShown()).toEqual({ byTrack: { go: 5 }, total: 5 });
+    expect(getKv('xp_floor')).toBeNull();
+  });
+
+  it('wipeLocal clears the XP and its floor', () => {
+    give('a', 'pass', 5);
+    replaceAll(exported(), 'learner-1');
+    expect(getKv('xp_floor')).not.toBeNull();
+    wipeLocal();
+    expect(xpShown()).toEqual({ byTrack: {}, total: 0 });
   });
 });

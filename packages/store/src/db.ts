@@ -1,5 +1,8 @@
 import { db } from './sqlite';
-import { localDay as localDayOf, replay, schedule, type DayRecord, type Input, type Verdict } from 'core';
+import {
+  answerXp, localDay as localDayOf, replay, schedule, totalXp, trackXp,
+  type DayRecord, type Input, type Verdict, type XpFloor, type XpRow,
+} from 'core';
 
 /** SQL expression for a random version-4 UUID; evaluated per row, so usable in `UPDATE` and `INSERT`. */
 export const UUID_SQL = `(lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
@@ -98,6 +101,14 @@ CREATE TABLE payer_signal (
   synced INTEGER NOT NULL DEFAULT 0
 );
 `,
+  // 5: XP per review (specs/1-mvp/016-track-map/plan.md "Migration 5"). An old wrong answer counts 1 at
+  // once; an old right one is held until its card's difficulty arrives.
+  `
+ALTER TABLE review ADD COLUMN xp INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE review ADD COLUMN xp_held INTEGER NOT NULL DEFAULT 0 CHECK (xp_held IN (0, 1));
+UPDATE review SET xp = 1 WHERE verdict = 'fail';
+UPDATE review SET xp_held = 1 WHERE verdict = 'pass';
+`,
 ];
 
 
@@ -148,6 +159,8 @@ export interface Review {
   selfGraded: boolean;
   msTaken: number;
   cardBefore: string | null;
+  /** XP counted so far; never goes down. */
+  xp: number;
 }
 
 export interface AnswerArgs {
@@ -164,6 +177,8 @@ export interface AnswerArgs {
   timeZone: string;
   /** Content bundle version the card came from. */
   bundleVersion: string;
+  /** Undefined while the loaded bundle does not carry it; a right answer's XP is then held. */
+  difficulty?: number;
 }
 
 export interface AnswerResult {
@@ -219,6 +234,7 @@ type ReviewRow = {
   self_graded: number;
   ms_taken: number;
   card_before: string | null;
+  xp: number;
 };
 
 /** Reviews recorded on `localDay`, oldest first. */
@@ -235,6 +251,7 @@ export function getReviews(localDay: string): Review[] {
       selfGraded: r.self_graded === 1,
       msTaken: r.ms_taken,
       cardBefore: r.card_before,
+      xp: r.xp,
     }));
 }
 
@@ -258,9 +275,10 @@ export function answer(a: AnswerArgs): AnswerResult | null {
     const before = db.getFirstSync<{ fsrs: string }>('SELECT fsrs FROM card_state WHERE card_id = ?', a.cardId);
     const cardBefore = before ? before.fsrs : null;
 
+    const { xp, held } = answerXp(a.verdict, a.difficulty);
     const { lastInsertRowId } = db.runSync(
-      `INSERT INTO review (uid, card_id, local_day, answered_at, verdict, self_graded, ms_taken, card_before, bundle_version, synced)
-       VALUES (${UUID_SQL}, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      `INSERT INTO review (uid, card_id, local_day, answered_at, verdict, self_graded, ms_taken, card_before, bundle_version, xp, xp_held, synced)
+       VALUES (${UUID_SQL}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       a.cardId,
       a.localDay,
       a.now.getTime(),
@@ -269,6 +287,8 @@ export function answer(a: AnswerArgs): AnswerResult | null {
       a.msTaken,
       cardBefore,
       a.bundleVersion,
+      xp,
+      held ? 1 : 0,
     );
 
     const after = schedule(cardBefore ? parseFsrs(cardBefore) : null, a.verdict, a.now);
@@ -304,7 +324,7 @@ export function answer(a: AnswerArgs): AnswerResult | null {
  * Writes nothing and returns false unless the review exists, is a fail, is not yet
  * overruled, and `input` is `typed`. `session.done_at` is untouched: the answer already counted.
  */
-export function overrule(reviewId: number, input: Input, now: Date): boolean {
+export function overrule(reviewId: number, input: Input, now: Date, difficulty?: number): boolean {
   let written = false;
   db.withTransactionSync(() => {
     const r = db.getFirstSync<ReviewRow>('SELECT * FROM review WHERE id = ?', reviewId);
@@ -312,10 +332,40 @@ export function overrule(reviewId: number, input: Input, now: Date): boolean {
 
     const after = schedule(r.card_before ? parseFsrs(r.card_before) : null, 'pass', now);
     db.runSync('UPDATE card_state SET due = ?, fsrs = ? WHERE card_id = ?', after.due.getTime(), JSON.stringify(after), r.card_id);
-    db.runSync("UPDATE review SET verdict = 'pass', overruled = 1, overruled_at = ?, synced = 0 WHERE id = ?", now.getTime(), reviewId);
+    const { xp, held } = answerXp('pass', difficulty);
+    db.runSync(
+      "UPDATE review SET verdict = 'pass', overruled = 1, overruled_at = ?, xp = max(xp, ?), xp_held = ?, synced = 0 WHERE id = ?",
+      now.getTime(),
+      xp,
+      held ? 1 : 0,
+      reviewId,
+    );
     written = true;
   });
   return written;
+}
+
+/** Every review's XP with its card's home track; rows of removed and retired tracks included. */
+export function xpRows(): XpRow[] {
+  return db.getAllSync<XpRow>('SELECT r.id, c.track, r.xp FROM review r JOIN card_state c ON c.card_id = r.card_id');
+}
+
+/** Right answers whose XP waits for their card's difficulty. */
+export function heldXp(): { id: number; cardId: string; track: string }[] {
+  return db.getAllSync('SELECT r.id, r.card_id AS cardId, c.track FROM review r JOIN card_state c ON c.card_id = r.card_id WHERE r.xp_held = 1 ORDER BY r.id');
+}
+
+export function settleXp(rows: { id: number; xp: number }[]): void {
+  db.withTransactionSync(() => {
+    rows.forEach((r) => db.runSync('UPDATE review SET xp = max(xp, ?), xp_held = 0 WHERE id = ?', r.xp, r.id));
+  });
+}
+
+/** Track XP and the total as shown, never below what this install showed before a restore. */
+export function xpShown(practice = 0): { byTrack: Record<string, number>; total: number } {
+  const floor = getKv('xp_floor');
+  const byTrack = trackXp(xpRows(), floor === null ? undefined : (JSON.parse(floor) as XpFloor));
+  return { byTrack, total: totalXp(byTrack, practice) };
 }
 
 export type TrackEventKind = 'onboarding_complete' | 'goal_change' | 'track_add' | 'track_remove';
@@ -641,7 +691,8 @@ export function hasLocalData(): boolean {
 /**
  * Restore (data-model.md "Restore"): in one transaction, replaces the learner's rows with
  * `data`, marked synced, rebuilds `card_state` and `card_before` with core `replay`, and
- * records `learnerId`. `install_id` and the timezone keys stay.
+ * records `learnerId`. `install_id` and the timezone keys stay. The track XP shown before
+ * becomes the floor of the rebuilt rows (016 AC-46).
  */
 export function replaceAll(data: ExportData, learnerId: string): void {
   const { cards, before } = replay(
@@ -660,14 +711,16 @@ export function replaceAll(data: ExportData, learnerId: string): void {
   }
 
   db.withTransactionSync(() => {
+    const { byTrack } = xpShown();
     ['review', 'session', 'card_state', 'active_track', 'track_event'].forEach((t) => db.runSync(`DELETE FROM ${t}`));
     for (const r of data.reviews) {
       const b = before.get(r.id);
+      const { xp, held } = answerXp(r.verdict);
       db.runSync(
-        `INSERT INTO review (uid, card_id, local_day, answered_at, verdict, overruled, overruled_at, self_graded, ms_taken, card_before, bundle_version, synced)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+        `INSERT INTO review (uid, card_id, local_day, answered_at, verdict, overruled, overruled_at, self_graded, ms_taken, card_before, bundle_version, xp, xp_held, synced)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
         r.id, r.card_id, r.local_day, r.answered_at, r.verdict, r.overruled ? 1 : 0, r.overruled_at, r.self_graded ? 1 : 0,
-        r.ms_taken, b ? JSON.stringify(b) : null, r.bundle_version,
+        r.ms_taken, b ? JSON.stringify(b) : null, r.bundle_version, xp, held ? 1 : 0,
       );
     }
     for (const [cardId, card] of cards) {
@@ -689,6 +742,8 @@ export function replaceAll(data: ExportData, learnerId: string): void {
         e.id, e.kind, e.track, e.old_goal, e.new_goal, e.at, e.local_day,
       );
     }
+    const upTo = db.getFirstSync<{ id: number | null }>('SELECT max(id) AS id FROM review')!.id ?? 0;
+    setKv('xp_floor', JSON.stringify({ upTo, byTrack } satisfies XpFloor));
     setKv('learner_id', learnerId);
   });
 }
