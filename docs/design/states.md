@@ -52,9 +52,9 @@ one header. On a phone the gutter is `--gutter-phone` (20 px).
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
-| first day | `done.seal`, `done.summary`, `done.first`, `done.firstSub`, the week row with today sealed | — | board § First done day |
-| streak extended | the streak number with its highlighter (`seal`, `tick`), `done.dayInRow` or `done.daysInRow`, `done.next` | — | board § Streak extended today |
-| already done | the number without its highlighter, no seal or tick, `done.again` | — | board § Already done today; FR-046 |
+| first day | `done.seal`, `done.summary`, `done.xp`, `done.first`, `done.firstSub`, the week row with today sealed | — | board § First done day |
+| streak extended | the streak number with its highlighter (`seal`, `tick`), `done.dayInRow` or `done.daysInRow`, `done.xp`, `done.next` | — | board § Streak extended today |
+| already done | the number without its highlighter, no seal or tick, `done.again`, `done.xp` | — | board § Already done today; FR-046 |
 | streak restarted | `streak.restarted`, `streak.restartedSub` (best streak); no door card | — | board § Streak restarted; FR-043, FR-054 |
 | freeze earned | `streak.earned`, `streak.earnRule` | — | board § Freeze earned |
 | freeze used | `streak.used` naming the covered day; that day hatched in the week row | — | FR-044 |

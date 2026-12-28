@@ -1,9 +1,10 @@
 import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { formatElapsed, nextSessionAt, summary, useDoors, useStreak, workEmailDue, type Ports } from 'app';
-import { computeStreak } from 'core';
+import { computeStreak, dayXp } from 'core';
 import { useT } from '../app/copy';
 import { useApp } from '../app/context';
+import { TRACK_MAP } from '../app/features';
 import { Divided } from '../components/Divided';
 import { DoorCard } from '../components/DoorCard';
 import { Notice } from '../components/Notice';
@@ -55,6 +56,8 @@ export function Done({ localDay, timeZone }: { localDay: string; timeZone: strin
   const t = useT();
   const offerWork = useMemo(() => workEmailOffered(ports.storage, !!email, localDay), [ports, email, localDay]);
   const s = useMemo(() => summary(ports.storage.getReviews(localDay)), [ports, localDay]);
+  // Not memoised: a held answer can settle between renders (016 AC-11).
+  const xp = TRACK_MAP ? dayXp(ports.storage.getReviews(localDay)) : 0;
   const doors = useDoors({ ports, day: localDay });
   const { streak, tick, restarted, earned } = useStreak({
     ports,
@@ -92,6 +95,11 @@ export function Done({ localDay, timeZone }: { localDay: string; timeZone: strin
             total: s.verdicts.length,
           })}
         </p>
+        {xp > 0 && (
+          <p data-testid="done-xp" className="t-code">
+            {t('done.xp', { n: xp.toLocaleString('en') })}
+          </p>
+        )}
         <NextOpen timeZone={timeZone} />
       </Divided>
       {offerWork && <WorkEmailRow localDay={localDay} />}

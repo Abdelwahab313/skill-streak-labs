@@ -83,6 +83,7 @@
   "today.trackCards": "{n} cards",
   "done.seal": "Done",
   "done.summary": "{time} · {right} of {total} right",
+  "done.xp": "+{n} XP today",
   "done.today": "That's today.",
   "done.first": "Day one.",
   "done.firstSub": "Come back tomorrow to make it two.",
