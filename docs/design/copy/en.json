@@ -117,6 +117,8 @@
   "profile.title": "Profile",
   "profile.tracks": "Tracks",
   "profile.tracksSub": "Skills and goals",
+  "profile.xpTotal": "{n} XP in total",
+  "profile.trackLine": "{track} · {goal} ({n} XP)",
   "profile.account": "Account",
   "profile.accountSub": "Sign in to back up your progress",
   "profile.appearance": "Appearance",

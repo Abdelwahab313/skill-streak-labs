@@ -74,10 +74,11 @@ screen shares one header. On a phone the gutter is `--gutter-phone` (20 px).
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
-| signed out · System | `profile.title`, the streak line, the week row, Tracks, Account (`profile.accountSub`), Appearance on System, privacy | open tracks, sign in, change appearance, open privacy | board § Signed out · appearance System; FR-005, FR-055 |
-| signed in · Dark | the account row shows the email; Appearance on Dark | open account | board § Signed in · appearance Dark |
-| Light | Appearance on Light | change appearance | board § appearance Light |
-| new learner | `streak.none`; the week row with no done days | — | board § New learner · nothing finished yet |
+| signed out · System | `profile.title`, the streak line, the week row, the All tracks row (`catalogue.title`, `profile.xpTotal`), Tracks (`profile.trackLine` per active track), Account (`profile.accountSub`), Appearance on System, privacy | open the track catalogue, open tracks, sign in, change appearance, open privacy | board § Signed out · appearance System; FR-005, FR-055; 016 AC-25, AC-26 |
+| signed in · Dark | the All tracks row; the account row shows the email; Appearance on Dark | open account | board § Signed in · appearance Dark |
+| Light | the All tracks row; Appearance on Light | change appearance | board § appearance Light |
+| new learner | `streak.none`; the week row with no done days; the All tracks row reads "0 XP in total" | — | board § New learner · nothing finished yet |
+| XP · removed track | a total larger than the active tracks' sum | open the track catalogue | 016 AC-06, AC-26 |
 
 Week cells: Done (highlighter), Covered by a freeze (hatch), Missed, Nothing was due (dotted),
 Today not done yet, Coming up, Before you started (`streak.cell.*`).

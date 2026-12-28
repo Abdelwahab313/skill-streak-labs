@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { readStreak } from 'app';
-import { localDay } from 'core';
+import { localDay, type ActiveTrack } from 'core';
 import { trackName, useT } from '../app/copy';
 import { useApp } from '../app/context';
+import { TRACK_MAP } from '../app/features';
 import { APPEARANCES, useAppearance, type Appearance } from '../app/appearance';
 import { Button } from '../components/Button';
 import { Row, RowGroup } from '../components/Row';
@@ -49,14 +50,19 @@ function StreakBlock() {
   );
 }
 
-/** Profile (014 FR-005, FR-055; board § Profile): streak, tracks, account, Appearance, privacy. No skin, no reminder. */
+/** Profile (014 FR-005, FR-055; board § Profile; 016 US4): streak, XP, tracks, account, Appearance, privacy. No skin, no reminder. */
 export function Profile() {
-  const { ports, email } = useApp();
+  const { ports, email, bundle } = useApp();
   const navigate = useNavigate();
   const t = useT();
   const { appearance, setAppearance } = useAppearance(ports.storage);
   const siteUrl = import.meta.env.VITE_SITE_URL ?? '';
-  const tracks = ports.storage.getActiveTracks();
+  const xp = TRACK_MAP ? ports.storage.xpShown() : null;
+  const tracks = ports.storage.getActiveTracks().filter((a) => !xp || bundle.tracks.includes(a.track));
+  const trackLine = ({ track, goal }: ActiveTrack) =>
+    xp
+      ? t('profile.trackLine', { track: trackName(track), goal: t(`goal.${goal}`), n: (xp.byTrack[track] ?? 0).toLocaleString('en') })
+      : `${trackName(track)} · ${t(`goal.${goal}`)}`;
   return (
     <main className="profile" data-testid="screen-profile">
       <div className="screen-head">
@@ -65,10 +71,19 @@ export function Profile() {
       <h1 className="t-title">{t('profile.title')}</h1>
       <StreakBlock />
       <RowGroup>
+        {xp && (
+          <Row
+            testid="profile-all-tracks"
+            title={t('catalogue.title')}
+            sub={t('profile.xpTotal', { n: xp.total.toLocaleString('en') })}
+            chevron
+            onClick={() => navigate('/tracks')}
+          />
+        )}
         <Row
           testid="profile-tracks"
           title={t('profile.tracks')}
-          sub={tracks.length > 0 ? tracks.map((a) => `${trackName(a.track)} · ${t(`goal.${a.goal}`)}`).join(', ') : t('profile.tracksSub')}
+          sub={tracks.length > 0 ? tracks.map(trackLine).join(', ') : t('profile.tracksSub')}
           chevron
           onClick={() => navigate('/profile/tracks')}
         />
