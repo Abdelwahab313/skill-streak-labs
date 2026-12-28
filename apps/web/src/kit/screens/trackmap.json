@@ -1,0 +1,3052 @@
+{
+ "version": "bank-freeze",
+ "tracks": [
+  "kubernetes"
+ ],
+ "lessons": [
+  {
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "title": "Pods & containers",
+   "domain": "workloads-scheduling"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "title": "Deployments & Services",
+   "domain": "workloads-scheduling"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "title": "kubectl essentials",
+   "domain": "troubleshooting"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "title": "Cluster components",
+   "domain": "cluster-architecture"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "title": "ConfigMaps & Secrets",
+   "domain": "workloads-scheduling"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "title": "Namespaces & labels",
+   "domain": "cluster-architecture"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "title": "Debugging pods",
+   "domain": "troubleshooting"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "title": "Services & CoreDNS",
+   "domain": "networking"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "title": "Ingress & Gateway API intro",
+   "domain": "networking"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "title": "PV & PVC basics",
+   "domain": "storage"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "title": "RBAC",
+   "domain": "cluster-architecture"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "title": "Scheduling: requests, limits, affinity",
+   "domain": "workloads-scheduling"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "title": "Probes & restart policies",
+   "domain": "troubleshooting"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "title": "Helm & Kustomize",
+   "domain": "cluster-architecture"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "title": "Node troubleshooting",
+   "domain": "troubleshooting"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "title": "Network troubleshooting",
+   "domain": "troubleshooting"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "title": "NetworkPolicies",
+   "domain": "networking"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "title": "Gateway API",
+   "domain": "networking"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "title": "StorageClasses & dynamic provisioning",
+   "domain": "storage"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "title": "kubeadm cluster lifecycle",
+   "domain": "cluster-architecture"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "title": "CRDs & Operators",
+   "domain": "cluster-architecture"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "title": "Control-plane troubleshooting",
+   "domain": "troubleshooting"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "title": "etcd backup & restore",
+   "domain": "cluster-architecture"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "title": "Advanced scheduling & preemption",
+   "domain": "workloads-scheduling"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "title": "CNI deep dive",
+   "domain": "networking"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "title": "AuthN/AuthZ & admission deep dive",
+   "domain": "cluster-architecture"
+  },
+  {
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "title": "Storage failure modes",
+   "domain": "storage"
+  },
+  {
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 1,
+   "title": "Cluster upgrades: tradeoffs",
+   "domain": "cluster-architecture"
+  },
+  {
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 2,
+   "title": "Multi-tenancy: defend your choice",
+   "domain": "networking"
+  },
+  {
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 3,
+   "title": "Outage scenarios: what breaks",
+   "domain": "troubleshooting"
+  }
+ ],
+ "cards": [
+  {
+   "id": "kubernetes-L1-01-pods-basics-q01",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "q": 1,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-01-pods-basics-q02",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "q": 2,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-01-pods-basics-q03",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "q": 3,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-01-pods-basics-q04",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "q": 4,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-01-pods-basics-q05",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "q": 5,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-01-pods-basics-q06",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "q": 6,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-01-pods-basics-q07",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "q": 7,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-01-pods-basics-q08",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "q": 8,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-01-pods-basics-q09",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "q": 9,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-01-pods-basics-q10",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "q": 10,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-01-pods-basics-q11",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "q": 11,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-01-pods-basics-q12",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 1,
+   "q": 12,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-02-deployments-services-q01",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "q": 1,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-02-deployments-services-q02",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "q": 2,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-02-deployments-services-q03",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "q": 3,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-02-deployments-services-q04",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "q": 4,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-02-deployments-services-q05",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "q": 5,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-02-deployments-services-q06",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "q": 6,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-02-deployments-services-q07",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "q": 7,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-02-deployments-services-q08",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "q": 8,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-02-deployments-services-q09",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "q": 9,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-02-deployments-services-q10",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "q": 10,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-02-deployments-services-q11",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "q": 11,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-02-deployments-services-q12",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 2,
+   "q": 12,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-03-kubectl-essentials-q01",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "q": 1,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-03-kubectl-essentials-q02",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "q": 2,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-03-kubectl-essentials-q03",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "q": 3,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-03-kubectl-essentials-q04",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "q": 4,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-03-kubectl-essentials-q05",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "q": 5,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-03-kubectl-essentials-q06",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "q": 6,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-03-kubectl-essentials-q07",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "q": 7,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-03-kubectl-essentials-q08",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "q": 8,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-03-kubectl-essentials-q09",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "q": 9,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-03-kubectl-essentials-q10",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "q": 10,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-03-kubectl-essentials-q11",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "q": 11,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-03-kubectl-essentials-q12",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 3,
+   "q": 12,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-04-cluster-components-q01",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "q": 1,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-04-cluster-components-q02",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "q": 2,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-04-cluster-components-q03",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "q": 3,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-04-cluster-components-q04",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "q": 4,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-04-cluster-components-q05",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "q": 5,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-04-cluster-components-q06",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "q": 6,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-04-cluster-components-q07",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "q": 7,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-04-cluster-components-q08",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "q": 8,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-04-cluster-components-q09",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "q": 9,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-04-cluster-components-q10",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "q": 10,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-04-cluster-components-q11",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "q": 11,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-04-cluster-components-q12",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 4,
+   "q": 12,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-05-config-secrets-q01",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "q": 1,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-05-config-secrets-q02",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "q": 2,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-05-config-secrets-q03",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "q": 3,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-05-config-secrets-q04",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "q": 4,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-05-config-secrets-q05",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "q": 5,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-05-config-secrets-q06",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "q": 6,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-05-config-secrets-q07",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "q": 7,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-05-config-secrets-q08",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "q": 8,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-05-config-secrets-q09",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "q": 9,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-05-config-secrets-q10",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "q": 10,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-05-config-secrets-q11",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "q": 11,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-05-config-secrets-q12",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 5,
+   "q": 12,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-06-namespaces-labels-q01",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "q": 1,
+   "difficulty": 1
+  },
+  {
+   "id": "kubernetes-L1-06-namespaces-labels-q02",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "q": 2,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-06-namespaces-labels-q03",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "q": 3,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-06-namespaces-labels-q04",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "q": 4,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-06-namespaces-labels-q05",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "q": 5,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-06-namespaces-labels-q06",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "q": 6,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-06-namespaces-labels-q07",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "q": 7,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-06-namespaces-labels-q08",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "q": 8,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-06-namespaces-labels-q09",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "q": 9,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-06-namespaces-labels-q10",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "q": 10,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-06-namespaces-labels-q11",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "q": 11,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L1-06-namespaces-labels-q12",
+   "track": "kubernetes",
+   "level": "L1",
+   "lesson": 6,
+   "q": 12,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-01-debugging-pods-q01",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "q": 1,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-01-debugging-pods-q02",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "q": 2,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-01-debugging-pods-q03",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "q": 3,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-01-debugging-pods-q04",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "q": 4,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-01-debugging-pods-q05",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "q": 5,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-01-debugging-pods-q06",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "q": 6,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-01-debugging-pods-q07",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "q": 7,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-01-debugging-pods-q08",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "q": 8,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-01-debugging-pods-q09",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "q": 9,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-01-debugging-pods-q10",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "q": 10,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-01-debugging-pods-q11",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "q": 11,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-01-debugging-pods-q12",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 1,
+   "q": 12,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-02-services-dns-q01",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "q": 1,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-02-services-dns-q02",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "q": 2,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-02-services-dns-q03",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "q": 3,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-02-services-dns-q04",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "q": 4,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-02-services-dns-q05",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "q": 5,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-02-services-dns-q06",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "q": 6,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-02-services-dns-q07",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "q": 7,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-02-services-dns-q08",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "q": 8,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-02-services-dns-q09",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "q": 9,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-02-services-dns-q10",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "q": 10,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-02-services-dns-q11",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "q": 11,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-02-services-dns-q12",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 2,
+   "q": 12,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-03-ingress-gateway-intro-q01",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "q": 1,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-03-ingress-gateway-intro-q02",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "q": 2,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-03-ingress-gateway-intro-q03",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "q": 3,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-03-ingress-gateway-intro-q04",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "q": 4,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-03-ingress-gateway-intro-q05",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "q": 5,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-03-ingress-gateway-intro-q06",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "q": 6,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-03-ingress-gateway-intro-q07",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "q": 7,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-03-ingress-gateway-intro-q08",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "q": 8,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-03-ingress-gateway-intro-q09",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "q": 9,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-03-ingress-gateway-intro-q10",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "q": 10,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-03-ingress-gateway-intro-q11",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "q": 11,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-03-ingress-gateway-intro-q12",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 3,
+   "q": 12,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-04-pv-pvc-basics-q01",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "q": 1,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-04-pv-pvc-basics-q02",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "q": 2,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-04-pv-pvc-basics-q03",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "q": 3,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-04-pv-pvc-basics-q04",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "q": 4,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-04-pv-pvc-basics-q05",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "q": 5,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-04-pv-pvc-basics-q06",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "q": 6,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-04-pv-pvc-basics-q07",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "q": 7,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-04-pv-pvc-basics-q08",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "q": 8,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-04-pv-pvc-basics-q09",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "q": 9,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-04-pv-pvc-basics-q10",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "q": 10,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-04-pv-pvc-basics-q11",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "q": 11,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-04-pv-pvc-basics-q12",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 4,
+   "q": 12,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-05-rbac-q01",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "q": 1,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-05-rbac-q02",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "q": 2,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-05-rbac-q03",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "q": 3,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-05-rbac-q04",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "q": 4,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-05-rbac-q05",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "q": 5,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-05-rbac-q06",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "q": 6,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-05-rbac-q07",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "q": 7,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-05-rbac-q08",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "q": 8,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-05-rbac-q09",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "q": 9,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-05-rbac-q10",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "q": 10,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-05-rbac-q11",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "q": 11,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-05-rbac-q12",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 5,
+   "q": 12,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-06-scheduling-basics-q01",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "q": 1,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-06-scheduling-basics-q02",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "q": 2,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-06-scheduling-basics-q03",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "q": 3,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-06-scheduling-basics-q04",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "q": 4,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-06-scheduling-basics-q05",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "q": 5,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-06-scheduling-basics-q06",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "q": 6,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-06-scheduling-basics-q07",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "q": 7,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-06-scheduling-basics-q08",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "q": 8,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-06-scheduling-basics-q09",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "q": 9,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-06-scheduling-basics-q10",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "q": 10,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-06-scheduling-basics-q11",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "q": 11,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-06-scheduling-basics-q12",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 6,
+   "q": 12,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-07-probes-restarts-q01",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "q": 1,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-07-probes-restarts-q02",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "q": 2,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-07-probes-restarts-q03",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "q": 3,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-07-probes-restarts-q04",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "q": 4,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-07-probes-restarts-q05",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "q": 5,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-07-probes-restarts-q06",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "q": 6,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-07-probes-restarts-q07",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "q": 7,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-07-probes-restarts-q08",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "q": 8,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-07-probes-restarts-q09",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "q": 9,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-07-probes-restarts-q10",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "q": 10,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-07-probes-restarts-q11",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "q": 11,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-07-probes-restarts-q12",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 7,
+   "q": 12,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-08-helm-kustomize-q01",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "q": 1,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-08-helm-kustomize-q02",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "q": 2,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-08-helm-kustomize-q03",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "q": 3,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-08-helm-kustomize-q04",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "q": 4,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-08-helm-kustomize-q05",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "q": 5,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-08-helm-kustomize-q06",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "q": 6,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-08-helm-kustomize-q07",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "q": 7,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-08-helm-kustomize-q08",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "q": 8,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-08-helm-kustomize-q09",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "q": 9,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-08-helm-kustomize-q10",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "q": 10,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L2-08-helm-kustomize-q11",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "q": 11,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L2-08-helm-kustomize-q12",
+   "track": "kubernetes",
+   "level": "L2",
+   "lesson": 8,
+   "q": 12,
+   "difficulty": 2
+  },
+  {
+   "id": "kubernetes-L3-01-node-troubleshooting-q01",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "q": 1,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-01-node-troubleshooting-q02",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "q": 2,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-01-node-troubleshooting-q03",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "q": 3,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-01-node-troubleshooting-q04",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "q": 4,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-01-node-troubleshooting-q05",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "q": 5,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-01-node-troubleshooting-q06",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "q": 6,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-01-node-troubleshooting-q07",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "q": 7,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-01-node-troubleshooting-q08",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "q": 8,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-01-node-troubleshooting-q09",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "q": 9,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-01-node-troubleshooting-q10",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "q": 10,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-01-node-troubleshooting-q11",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "q": 11,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-01-node-troubleshooting-q12",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 1,
+   "q": 12,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-02-network-troubleshooting-q01",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "q": 1,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-02-network-troubleshooting-q02",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "q": 2,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-02-network-troubleshooting-q03",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "q": 3,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-02-network-troubleshooting-q04",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "q": 4,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-02-network-troubleshooting-q05",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "q": 5,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-02-network-troubleshooting-q06",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "q": 6,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-02-network-troubleshooting-q07",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "q": 7,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-02-network-troubleshooting-q08",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "q": 8,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-02-network-troubleshooting-q09",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "q": 9,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-02-network-troubleshooting-q10",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "q": 10,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-02-network-troubleshooting-q11",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "q": 11,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-02-network-troubleshooting-q12",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 2,
+   "q": 12,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-03-network-policies-q01",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "q": 1,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-03-network-policies-q02",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "q": 2,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-03-network-policies-q03",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "q": 3,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-03-network-policies-q04",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "q": 4,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-03-network-policies-q05",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "q": 5,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-03-network-policies-q06",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "q": 6,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-03-network-policies-q07",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "q": 7,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-03-network-policies-q08",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "q": 8,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-03-network-policies-q09",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "q": 9,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-03-network-policies-q10",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "q": 10,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-03-network-policies-q11",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "q": 11,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-03-network-policies-q12",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 3,
+   "q": 12,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-04-gateway-api-q01",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "q": 1,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-04-gateway-api-q02",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "q": 2,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-04-gateway-api-q03",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "q": 3,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-04-gateway-api-q04",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "q": 4,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-04-gateway-api-q05",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "q": 5,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-04-gateway-api-q06",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "q": 6,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-04-gateway-api-q07",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "q": 7,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-04-gateway-api-q08",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "q": 8,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-04-gateway-api-q09",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "q": 9,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-04-gateway-api-q10",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "q": 10,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-04-gateway-api-q11",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "q": 11,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-04-gateway-api-q12",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 4,
+   "q": 12,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-05-storage-classes-q01",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "q": 1,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-05-storage-classes-q02",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "q": 2,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-05-storage-classes-q03",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "q": 3,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-05-storage-classes-q04",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "q": 4,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-05-storage-classes-q05",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "q": 5,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-05-storage-classes-q06",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "q": 6,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-05-storage-classes-q07",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "q": 7,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-05-storage-classes-q08",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "q": 8,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-05-storage-classes-q09",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "q": 9,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-05-storage-classes-q10",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "q": 10,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-05-storage-classes-q11",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "q": 11,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-05-storage-classes-q12",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 5,
+   "q": 12,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-06-kubeadm-lifecycle-q01",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "q": 1,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-06-kubeadm-lifecycle-q02",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "q": 2,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-06-kubeadm-lifecycle-q03",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "q": 3,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-06-kubeadm-lifecycle-q04",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "q": 4,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-06-kubeadm-lifecycle-q05",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "q": 5,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-06-kubeadm-lifecycle-q06",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "q": 6,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-06-kubeadm-lifecycle-q07",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "q": 7,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-06-kubeadm-lifecycle-q08",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "q": 8,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-06-kubeadm-lifecycle-q09",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "q": 9,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-06-kubeadm-lifecycle-q10",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "q": 10,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-06-kubeadm-lifecycle-q11",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "q": 11,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-06-kubeadm-lifecycle-q12",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 6,
+   "q": 12,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-07-crds-operators-q01",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "q": 1,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-07-crds-operators-q02",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "q": 2,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-07-crds-operators-q03",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "q": 3,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-07-crds-operators-q04",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "q": 4,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-07-crds-operators-q05",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "q": 5,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-07-crds-operators-q06",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "q": 6,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-07-crds-operators-q07",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "q": 7,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-07-crds-operators-q08",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "q": 8,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-07-crds-operators-q09",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "q": 9,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-07-crds-operators-q10",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "q": 10,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-07-crds-operators-q11",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "q": 11,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-07-crds-operators-q12",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 7,
+   "q": 12,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-08-control-plane-troubleshooting-q01",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "q": 1,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-08-control-plane-troubleshooting-q02",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "q": 2,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-08-control-plane-troubleshooting-q03",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "q": 3,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-08-control-plane-troubleshooting-q04",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "q": 4,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-08-control-plane-troubleshooting-q05",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "q": 5,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-08-control-plane-troubleshooting-q06",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "q": 6,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-08-control-plane-troubleshooting-q07",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "q": 7,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-08-control-plane-troubleshooting-q08",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "q": 8,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-08-control-plane-troubleshooting-q09",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "q": 9,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L3-08-control-plane-troubleshooting-q10",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "q": 10,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-08-control-plane-troubleshooting-q11",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "q": 11,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L3-08-control-plane-troubleshooting-q12",
+   "track": "kubernetes",
+   "level": "L3",
+   "lesson": 8,
+   "q": 12,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-01-etcd-backup-restore-q01",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "q": 1,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-01-etcd-backup-restore-q02",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "q": 2,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-01-etcd-backup-restore-q03",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "q": 3,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-01-etcd-backup-restore-q04",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "q": 4,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-01-etcd-backup-restore-q05",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "q": 5,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-01-etcd-backup-restore-q06",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "q": 6,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-L4-01-etcd-backup-restore-q07",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "q": 7,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L4-01-etcd-backup-restore-q08",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "q": 8,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-01-etcd-backup-restore-q09",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "q": 9,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L4-01-etcd-backup-restore-q10",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "q": 10,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-01-etcd-backup-restore-q11",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "q": 11,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-01-etcd-backup-restore-q12",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 1,
+   "q": 12,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-02-advanced-scheduling-q01",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "q": 1,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-02-advanced-scheduling-q02",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "q": 2,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L4-02-advanced-scheduling-q03",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "q": 3,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-02-advanced-scheduling-q04",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "q": 4,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-02-advanced-scheduling-q05",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "q": 5,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-02-advanced-scheduling-q06",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "q": 6,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-02-advanced-scheduling-q07",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "q": 7,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-02-advanced-scheduling-q08",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "q": 8,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-02-advanced-scheduling-q09",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "q": 9,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L4-02-advanced-scheduling-q10",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "q": 10,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-02-advanced-scheduling-q11",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "q": 11,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L4-02-advanced-scheduling-q12",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 2,
+   "q": 12,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-03-cni-deep-dive-q01",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "q": 1,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-03-cni-deep-dive-q02",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "q": 2,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-03-cni-deep-dive-q03",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "q": 3,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-03-cni-deep-dive-q04",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "q": 4,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-03-cni-deep-dive-q05",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "q": 5,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-03-cni-deep-dive-q06",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "q": 6,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-03-cni-deep-dive-q07",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "q": 7,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-L4-03-cni-deep-dive-q08",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "q": 8,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L4-03-cni-deep-dive-q09",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "q": 9,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-03-cni-deep-dive-q10",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "q": 10,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-03-cni-deep-dive-q11",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "q": 11,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-03-cni-deep-dive-q12",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 3,
+   "q": 12,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-04-authn-authz-deep-q01",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "q": 1,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-04-authn-authz-deep-q02",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "q": 2,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-04-authn-authz-deep-q03",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "q": 3,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-04-authn-authz-deep-q04",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "q": 4,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-04-authn-authz-deep-q05",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "q": 5,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-04-authn-authz-deep-q06",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "q": 6,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L4-04-authn-authz-deep-q07",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "q": 7,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-L4-04-authn-authz-deep-q08",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "q": 8,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-04-authn-authz-deep-q09",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "q": 9,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-04-authn-authz-deep-q10",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "q": 10,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-04-authn-authz-deep-q11",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "q": 11,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-04-authn-authz-deep-q12",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 4,
+   "q": 12,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-L4-05-storage-failure-modes-q01",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "q": 1,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-05-storage-failure-modes-q02",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "q": 2,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-05-storage-failure-modes-q03",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "q": 3,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-05-storage-failure-modes-q04",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "q": 4,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-05-storage-failure-modes-q05",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "q": 5,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L4-05-storage-failure-modes-q06",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "q": 6,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-05-storage-failure-modes-q07",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "q": 7,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-05-storage-failure-modes-q08",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "q": 8,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-05-storage-failure-modes-q09",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "q": 9,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-L4-05-storage-failure-modes-q10",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "q": 10,
+   "difficulty": 3
+  },
+  {
+   "id": "kubernetes-L4-05-storage-failure-modes-q11",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "q": 11,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-L4-05-storage-failure-modes-q12",
+   "track": "kubernetes",
+   "level": "L4",
+   "lesson": 5,
+   "q": 12,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-BR-01-upgrade-tradeoffs-q01",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 1,
+   "q": 1,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-BR-01-upgrade-tradeoffs-q02",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 1,
+   "q": 2,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-01-upgrade-tradeoffs-q03",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 1,
+   "q": 3,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-BR-01-upgrade-tradeoffs-q04",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 1,
+   "q": 4,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-01-upgrade-tradeoffs-q05",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 1,
+   "q": 5,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-01-upgrade-tradeoffs-q06",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 1,
+   "q": 6,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-01-upgrade-tradeoffs-q07",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 1,
+   "q": 7,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-01-upgrade-tradeoffs-q08",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 1,
+   "q": 8,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-01-upgrade-tradeoffs-q09",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 1,
+   "q": 9,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-01-upgrade-tradeoffs-q10",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 1,
+   "q": 10,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-02-multi-tenancy-defense-q01",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 2,
+   "q": 1,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-02-multi-tenancy-defense-q02",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 2,
+   "q": 2,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-02-multi-tenancy-defense-q03",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 2,
+   "q": 3,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-BR-02-multi-tenancy-defense-q04",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 2,
+   "q": 4,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-02-multi-tenancy-defense-q05",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 2,
+   "q": 5,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-02-multi-tenancy-defense-q06",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 2,
+   "q": 6,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-02-multi-tenancy-defense-q07",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 2,
+   "q": 7,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-02-multi-tenancy-defense-q08",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 2,
+   "q": 8,
+   "difficulty": 4
+  },
+  {
+   "id": "kubernetes-BR-02-multi-tenancy-defense-q09",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 2,
+   "q": 9,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-02-multi-tenancy-defense-q10",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 2,
+   "q": 10,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-03-outage-what-breaks-q01",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 3,
+   "q": 1,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-03-outage-what-breaks-q02",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 3,
+   "q": 2,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-03-outage-what-breaks-q03",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 3,
+   "q": 3,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-03-outage-what-breaks-q04",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 3,
+   "q": 4,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-03-outage-what-breaks-q05",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 3,
+   "q": 5,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-03-outage-what-breaks-q06",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 3,
+   "q": 6,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-03-outage-what-breaks-q07",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 3,
+   "q": 7,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-03-outage-what-breaks-q08",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 3,
+   "q": 8,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-03-outage-what-breaks-q09",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 3,
+   "q": 9,
+   "difficulty": 5
+  },
+  {
+   "id": "kubernetes-BR-03-outage-what-breaks-q10",
+   "track": "kubernetes",
+   "level": "BR",
+   "lesson": 3,
+   "q": 10,
+   "difficulty": 5
+  }
+ ]
+}

@@ -1,0 +1,7124 @@
+{
+ "version": "bank-freeze",
+ "tracks": [
+  "linux"
+ ],
+ "lessons": [
+  {
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "title": "Processes & signals basics",
+   "domain": "cpu-process"
+  },
+  {
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "title": "Memory basics: free & virtual memory",
+   "domain": "memory"
+  },
+  {
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "title": "Disks & filesystems basics",
+   "domain": "io-storage"
+  },
+  {
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "title": "Networking basics: ip, ports, DNS",
+   "domain": "networking"
+  },
+  {
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "title": "Load average & monitoring essentials",
+   "domain": "cpu-process"
+  },
+  {
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "title": "Process lifecycle & signals",
+   "domain": "cpu-process"
+  },
+  {
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "title": "Memory observability: /proc, vmstat, page cache",
+   "domain": "memory"
+  },
+  {
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "title": "Swap & OOM basics",
+   "domain": "memory"
+  },
+  {
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "title": "Disk I/O tools: iostat, iotop",
+   "domain": "io-storage"
+  },
+  {
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "title": "Network tools: ss, tcpdump, curl",
+   "domain": "networking"
+  },
+  {
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "title": "mpstat, pidstat, top fields",
+   "domain": "cpu-process"
+  },
+  {
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "title": "Filesystems, mounts & fstab",
+   "domain": "io-storage"
+  },
+  {
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "title": "cgroups v2 & resource limits",
+   "domain": "cpu-process"
+  },
+  {
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "title": "Memory management: overcommit, THP, reclaim",
+   "domain": "memory"
+  },
+  {
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "title": "OOM killer & memory pressure (PSI)",
+   "domain": "memory"
+  },
+  {
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "title": "I/O schedulers & tuning",
+   "domain": "io-storage"
+  },
+  {
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "title": "TCP stack behavior & tuning",
+   "domain": "networking"
+  },
+  {
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "title": "Network troubleshooting",
+   "domain": "networking"
+  },
+  {
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "title": "CPU scheduling: CFS/EEVDF, nice, affinity",
+   "domain": "cpu-process"
+  },
+  {
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "title": "Page cache & writeback internals",
+   "domain": "memory"
+  },
+  {
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "title": "NUMA & hugepages",
+   "domain": "memory"
+  },
+  {
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "title": "perf & tracing (ftrace, eBPF basics)",
+   "domain": "cpu-process"
+  },
+  {
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "title": "Network internals: softirqs, rings, offloads",
+   "domain": "networking"
+  },
+  {
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "title": "Block layer & storage internals",
+   "domain": "io-storage"
+  },
+  {
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "title": "Performance triage: defend your first move",
+   "domain": "cpu-process"
+  },
+  {
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "title": "Memory pressure: defend your choice",
+   "domain": "memory"
+  },
+  {
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "title": "I/O & network: what breaks at scale",
+   "domain": "networking"
+  }
+ ],
+ "cards": [
+  {
+   "id": "linux-L1-01-processes-basics-q01",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 1,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q02",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 2,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q03",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 3,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q04",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 4,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q05",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 5,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q06",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 6,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q07",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 7,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q08",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 8,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q09",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 9,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q10",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 10,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q11",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 11,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q12",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 12,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q13",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 13,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q14",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 14,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q15",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 15,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q16",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 16,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q17",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 17,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q18",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 18,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q19",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 19,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q20",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 20,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-01-processes-basics-q21",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 1,
+   "q": 21,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q01",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q02",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 2,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q03",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 3,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q04",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 4,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q05",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 5,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q06",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 6,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q07",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 7,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q08",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 8,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q09",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 9,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q10",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 10,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q11",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 11,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q12",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 12,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q13",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 13,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q14",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 14,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q15",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 15,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q16",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 16,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q17",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 17,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q18",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 18,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q19",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 19,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q20",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 20,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q21",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 21,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-02-memory-basics-q22",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 2,
+   "q": 22,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q01",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 1,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q02",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 2,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q03",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 3,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q04",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 4,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q05",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 5,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q06",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 6,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q07",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 7,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q08",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 8,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q09",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 9,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q10",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 10,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q11",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 11,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q12",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 12,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q13",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 13,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q14",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 14,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q15",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 15,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q16",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 16,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q17",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 17,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q18",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 18,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q19",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 19,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q20",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 20,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q21",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 21,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-03-disks-filesystems-basics-q22",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 3,
+   "q": 22,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q01",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 1,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q02",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 2,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q03",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 3,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q04",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 4,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q05",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 5,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q06",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 6,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q07",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 7,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q08",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 8,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q09",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 9,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q10",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 10,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q11",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 11,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q12",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 12,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q13",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 13,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q14",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 14,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q15",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 15,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q16",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 16,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q17",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 17,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q18",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 18,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q19",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 19,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-04-networking-basics-q20",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 4,
+   "q": 20,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q01",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 1,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q02",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 2,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q03",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 3,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q04",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 4,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q05",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 5,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q06",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 6,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q07",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 7,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q08",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 8,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q09",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 9,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q10",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 10,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q11",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 11,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q12",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 12,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q13",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 13,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q14",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 14,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q15",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 15,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q16",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 16,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q17",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 17,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q18",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 18,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q19",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 19,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L1-05-load-monitoring-essentials-q20",
+   "track": "linux",
+   "level": "L1",
+   "lesson": 5,
+   "q": 20,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q01",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 1,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q02",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 2,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q03",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 3,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q04",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 4,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q05",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 5,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q06",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 6,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q07",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 7,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q08",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 8,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q09",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 9,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q10",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 10,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q11",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 11,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q12",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 12,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q13",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 13,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q14",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 14,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q15",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 15,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q16",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 16,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q17",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 17,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q18",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 18,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q19",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 19,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q20",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 20,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q21",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 21,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-01-process-lifecycle-signals-q22",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 1,
+   "q": 22,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q01",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 1,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q02",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 2,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q03",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 3,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q04",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 4,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q05",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 5,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q06",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 6,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q07",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 7,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q08",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 8,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q09",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 9,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q10",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 10,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q11",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 11,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q12",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 12,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q13",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 13,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q14",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 14,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q15",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 15,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q16",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 16,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q17",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 17,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q18",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 18,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q19",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 19,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q20",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 20,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q21",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 21,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q22",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 22,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-02-memory-observability-q23",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 2,
+   "q": 23,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q01",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q02",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 2,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q03",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 3,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q04",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 4,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q05",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 5,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q06",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 6,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q07",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 7,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q08",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 8,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q09",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 9,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q10",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 10,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q11",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 11,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q12",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 12,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q13",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 13,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q14",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 14,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q15",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 15,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q16",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 16,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q17",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 17,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q18",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 18,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q19",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 19,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q20",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 20,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-03-swap-oom-basics-q21",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 3,
+   "q": 21,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q01",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q02",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 2,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q03",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 3,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q04",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 4,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q05",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 5,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q06",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 6,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q07",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 7,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q08",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 8,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q09",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 9,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q10",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 10,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q11",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 11,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q12",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 12,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q13",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 13,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q14",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 14,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q15",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 15,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q16",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 16,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q17",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 17,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q18",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 18,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q19",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 19,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-04-disk-io-tools-q20",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 4,
+   "q": 20,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q01",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 1,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-05-network-tools-q02",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 2,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q03",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 3,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-05-network-tools-q04",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 4,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-05-network-tools-q05",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 5,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q06",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 6,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-05-network-tools-q07",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 7,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q08",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 8,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q09",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 9,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-05-network-tools-q10",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 10,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q11",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 11,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-05-network-tools-q12",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 12,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-05-network-tools-q13",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 13,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q14",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 14,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q15",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 15,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q16",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 16,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q17",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 17,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-05-network-tools-q18",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 18,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-05-network-tools-q19",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 19,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-05-network-tools-q20",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 20,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q21",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 21,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q22",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 22,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-05-network-tools-q23",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 5,
+   "q": 23,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q01",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q02",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 2,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q03",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 3,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q04",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 4,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q05",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 5,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q06",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 6,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q07",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 7,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q08",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 8,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q09",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 9,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q10",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 10,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q11",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 11,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q12",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 12,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q13",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 13,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q14",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 14,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q15",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 15,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q16",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 16,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q17",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 17,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-06-cpu-usage-tools-q18",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 6,
+   "q": 18,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q01",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q02",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 2,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q03",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 3,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q04",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 4,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q05",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 5,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q06",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 6,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q07",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 7,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q08",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 8,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q09",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 9,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q10",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 10,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q11",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 11,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q12",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 12,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q13",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 13,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q14",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 14,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q15",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 15,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q16",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 16,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q17",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 17,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q18",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 18,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q19",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 19,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q20",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 20,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q21",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 21,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q22",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 22,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q23",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 23,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L2-07-filesystems-mounts-q24",
+   "track": "linux",
+   "level": "L2",
+   "lesson": 7,
+   "q": 24,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q01",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q02",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 2,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q03",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 3,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q04",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 4,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q05",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 5,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q06",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 6,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q07",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 7,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q08",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 8,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q09",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 9,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q10",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 10,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q11",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 11,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q12",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 12,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q13",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 13,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q14",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 14,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q15",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 15,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q16",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 16,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q17",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 17,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q18",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 18,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q19",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 19,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q20",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 20,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q21",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 21,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q22",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 22,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-01-cgroups-resource-limits-q23",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 1,
+   "q": 23,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q01",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q02",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 2,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q03",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 3,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q04",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 4,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q05",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 5,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q06",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 6,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q07",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 7,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q08",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 8,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q09",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 9,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q10",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 10,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q11",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 11,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q12",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 12,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q13",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 13,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q14",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 14,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q15",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 15,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q16",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 16,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q17",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 17,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q18",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 18,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q19",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 19,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q20",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 20,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q21",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 21,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q22",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 22,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q23",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 23,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-02-memory-management-deep-q24",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 2,
+   "q": 24,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q01",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q02",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 2,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q03",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 3,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q04",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 4,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q05",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 5,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q06",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 6,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q07",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 7,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q08",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 8,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q09",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 9,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q10",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 10,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q11",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 11,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q12",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 12,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q13",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 13,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q14",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 14,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q15",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 15,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q16",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 16,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q17",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 17,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q18",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 18,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q19",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 19,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q20",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 20,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q21",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 21,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q22",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 22,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q23",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 23,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-03-oom-killer-q24",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 3,
+   "q": 24,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q01",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q02",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 2,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q03",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 3,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q04",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 4,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q05",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 5,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q06",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 6,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q07",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 7,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q08",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 8,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q09",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 9,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q10",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 10,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q11",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 11,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q12",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 12,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q13",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 13,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q14",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 14,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q15",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 15,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q16",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 16,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q17",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 17,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q18",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 18,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q19",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 19,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q20",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 20,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q21",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 21,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q22",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 22,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q23",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 23,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "linux-L3-04-io-schedulers-tuning-q24",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 4,
+   "q": 24,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q01",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 1,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q02",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 2,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q03",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 3,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q04",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 4,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q05",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 5,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q06",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 6,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q07",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 7,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q08",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 8,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q09",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 9,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q10",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 10,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q11",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 11,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q12",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 12,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q13",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 13,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q14",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 14,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q15",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 15,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q16",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 16,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q17",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 17,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q18",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 18,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q19",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 19,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q20",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 20,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q21",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 21,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q22",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 22,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q23",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 23,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-05-tcp-stack-tuning-q24",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 5,
+   "q": 24,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q01",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 1,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q02",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 2,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q03",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 3,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q04",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 4,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q05",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 5,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q06",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 6,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q07",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 7,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q08",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 8,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q09",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 9,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q10",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 10,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q11",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 11,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q12",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 12,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q13",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 13,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q14",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 14,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q15",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 15,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q16",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 16,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q17",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 17,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q18",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 18,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q19",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 19,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q20",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 20,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-06-network-troubleshooting-q21",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 6,
+   "q": 21,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q01",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q02",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 2,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q03",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 3,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q04",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 4,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q05",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 5,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q06",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 6,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q07",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 7,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q08",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 8,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q09",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 9,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q10",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 10,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q11",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 11,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q12",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 12,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q13",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 13,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q14",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 14,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q15",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 15,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q16",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 16,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q17",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 17,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q18",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 18,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q19",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 19,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q20",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 20,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q21",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 21,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q22",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 22,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q23",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 23,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L3-07-cpu-scheduling-q24",
+   "track": "linux",
+   "level": "L3",
+   "lesson": 7,
+   "q": 24,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q01",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q02",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 2,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q03",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 3,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q04",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 4,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q05",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 5,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q06",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 6,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q07",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 7,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q08",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 8,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q09",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 9,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q10",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 10,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q11",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 11,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q12",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 12,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q13",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 13,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q14",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 14,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q15",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 15,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q16",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 16,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q17",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 17,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q18",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 18,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q19",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 19,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q20",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 20,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q21",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 21,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q22",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 22,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-01-page-cache-writeback-q23",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 1,
+   "q": 23,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q01",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q02",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 2,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q03",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 3,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q04",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 4,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q05",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 5,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q06",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 6,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q07",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 7,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q08",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 8,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q09",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 9,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q10",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 10,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q11",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 11,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q12",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 12,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q13",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 13,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q14",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 14,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q15",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 15,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q16",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 16,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q17",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 17,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q18",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 18,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q19",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 19,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q20",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 20,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q21",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 21,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q22",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 22,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q23",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 23,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-02-numa-hugepages-q24",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 2,
+   "q": 24,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q01",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q02",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 2,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q03",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 3,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q04",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 4,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q05",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 5,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q06",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 6,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q07",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 7,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q08",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 8,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q09",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 9,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q10",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 10,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q11",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 11,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q12",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 12,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q13",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 13,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q14",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 14,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q15",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 15,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q16",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 16,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q17",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 17,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q18",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 18,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q19",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 19,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q20",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 20,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q21",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 21,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q22",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 22,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-03-perf-tracing-q23",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 3,
+   "q": 23,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-04-network-internals-q01",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q02",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 2,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q03",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 3,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q04",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 4,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q05",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 5,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q06",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 6,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q07",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 7,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q08",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 8,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-04-network-internals-q09",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 9,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-04-network-internals-q10",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 10,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q11",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 11,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q12",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 12,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-04-network-internals-q13",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 13,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q14",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 14,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q15",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 15,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-04-network-internals-q16",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 16,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q17",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 17,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-04-network-internals-q18",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 18,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q19",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 19,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q20",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 20,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q21",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 21,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q22",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 22,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q23",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 23,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-04-network-internals-q24",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 4,
+   "q": 24,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q01",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 1,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q02",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 2,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q03",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 3,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q04",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 4,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q05",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 5,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q06",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 6,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q07",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 7,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q08",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 8,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q09",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 9,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q10",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 10,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q11",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 11,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q12",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 12,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q13",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 13,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q14",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 14,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q15",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 15,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q16",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 16,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q17",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 17,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q18",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 18,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q19",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 19,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q20",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 20,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q21",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 21,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q22",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 22,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q23",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 23,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-L4-05-storage-internals-q24",
+   "track": "linux",
+   "level": "L4",
+   "lesson": 5,
+   "q": 24,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q01",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 1,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q02",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 2,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q03",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 3,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q04",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 4,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q05",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 5,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q06",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 6,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q07",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 7,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q08",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 8,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q09",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 9,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q10",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 10,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q11",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 11,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q12",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 12,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q13",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 13,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q14",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 14,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q15",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 15,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q16",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 16,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q17",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 17,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-01-performance-triage-q18",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 1,
+   "q": 18,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q01",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 1,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q02",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 2,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q03",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 3,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q04",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 4,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q05",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 5,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q06",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 6,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q07",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 7,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q08",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 8,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q09",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 9,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q10",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 10,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q11",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 11,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q12",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 12,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q13",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 13,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q14",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 14,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q15",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 15,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q16",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 16,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q17",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 17,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q18",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 18,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q19",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 19,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-02-memory-pressure-defense-q20",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 2,
+   "q": 20,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q01",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 1,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q02",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 2,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q03",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 3,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q04",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 4,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q05",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 5,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q06",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 6,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q07",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 7,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q08",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 8,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q09",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 9,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q10",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 10,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q11",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 11,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q12",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 12,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q13",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 13,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q14",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 14,
+   "intent": [
+    "learn",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q15",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 15,
+   "intent": [
+    "refresh",
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q16",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 16,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q17",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 17,
+   "intent": [
+    "learn",
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q18",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 18,
+   "intent": [
+    "polish"
+   ],
+   "difficulty": 5
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q19",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 19,
+   "intent": [
+    "refresh"
+   ],
+   "difficulty": 4
+  },
+  {
+   "id": "linux-BR-03-io-network-what-breaks-q20",
+   "track": "linux",
+   "level": "BR",
+   "lesson": 3,
+   "q": 20,
+   "intent": [
+    "learn"
+   ],
+   "difficulty": 4
+  }
+ ]
+}
