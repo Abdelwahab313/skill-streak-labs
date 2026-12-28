@@ -6,14 +6,14 @@ import { tokens } from '../src/tokens';
 const DAY = '2026-09-27';
 const t0 = Date.parse('2026-09-27T10:00:00Z');
 const review = (over: Partial<Review>): Review => ({
-  id: 1, cardId: 'x', localDay: DAY, answeredAt: t0, verdict: 'pass', overruled: false, selfGraded: false, msTaken: 0, cardBefore: null, ...over,
+  id: 1, cardId: 'x', localDay: DAY, answeredAt: t0, verdict: 'pass', overruled: false, selfGraded: false, msTaken: 0, cardBefore: null, xp: 2, ...over,
 });
 
 describe('summary (001 FR-010)', () => {
   it('measures from the first card shown to the last answer, and counts overrules as passes', () => {
     const s = summary([
       review({ id: 1, answeredAt: t0 + 5_000, msTaken: 5_000 }),
-      review({ id: 2, answeredAt: t0 + 60_000, verdict: 'fail' }),
+      review({ id: 2, answeredAt: t0 + 60_000, verdict: 'fail', xp: 1 }),
       review({ id: 3, answeredAt: t0 + 125_000, verdict: 'pass', overruled: true }),
     ]);
     expect(s).toEqual({ elapsedSeconds: 125, accuracyPct: 67, verdicts: ['pass', 'fail', 'pass'] });

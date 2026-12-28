@@ -21,7 +21,7 @@ const DAY = '2026-09-27';
 const NOW = 1_000;
 
 const review = (cardId: string, over: Partial<Review> = {}): Review => ({
-  id: 1, cardId, localDay: DAY, answeredAt: 0, verdict: 'pass', overruled: false, selfGraded: false, msTaken: 0, cardBefore: null, ...over,
+  id: 1, cardId, localDay: DAY, answeredAt: 0, verdict: 'pass', overruled: false, selfGraded: false, msTaken: 0, cardBefore: null, xp: 2, ...over,
 });
 
 function run(state: SessionState, ...events: SessionEvent[]): SessionState {
@@ -33,7 +33,7 @@ const checked = (verdict: 'pass' | 'fail', response: string): SessionEvent => ({
 
 describe('initSession', () => {
   it('starts at the first card without a review and seeds the dots (001 US4 AS1)', () => {
-    const s = initSession(ids, [review(options.id, { verdict: 'fail' }), review(order.id, { verdict: 'fail', overruled: true })], cards, NOW);
+    const s = initSession(ids, [review(options.id, { verdict: 'fail', xp: 1 }), review(order.id, { verdict: 'fail', overruled: true, xp: 1 })], cards, NOW);
     expect(s.index).toBe(2);
     expect(s.verdicts).toEqual(['fail', 'pass', null, null]);
     expect(s.phase).toBe('selecting');

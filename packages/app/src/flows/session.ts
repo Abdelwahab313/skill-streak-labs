@@ -281,6 +281,7 @@ export function useSessionFlow({ bundle, session, ports, onDone }: UseSessionFlo
         now,
         timeZone: ports.clock.timeZone(),
         bundleVersion: bundle.version,
+        difficulty: card.difficulty,
       });
       dispatch({ type: 'checked', verdict, response, reviewId: result?.reviewId ?? null });
     },
@@ -308,12 +309,15 @@ export function useSessionFlow({ bundle, session, ports, onDone }: UseSessionFlo
     dispatch({ type: 'overruled' });
   }, [card, state]);
 
-  const pending = useRef<{ reviewId: number; input: Card['input'] } | null>(null);
-  pending.current = state.answered?.overruled && state.answered.reviewId !== null && card ? { reviewId: state.answered.reviewId, input: card.input } : null;
+  const pending = useRef<{ reviewId: number; input: Card['input']; difficulty?: number } | null>(null);
+  pending.current =
+    state.answered?.overruled && state.answered.reviewId !== null && card
+      ? { reviewId: state.answered.reviewId, input: card.input, difficulty: card.difficulty }
+      : null;
   const storePending = useCallback(() => {
     const p = pending.current;
     pending.current = null;
-    if (p) ports.storage.overrule(p.reviewId, p.input, ports.clock.now());
+    if (p) ports.storage.overrule(p.reviewId, p.input, ports.clock.now(), p.difficulty);
   }, [ports]);
   useEffect(() => storePending, [storePending]);
 

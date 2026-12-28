@@ -31,7 +31,7 @@ describe('useKeepWhich (003 FR-012)', () => {
   it('the phone side carries the latest answered day (014 FR-051)', () => {
     const ports = makePorts();
     const review = (id: number, localDay: string) =>
-      ({ id, cardId: `c${id}`, localDay, answeredAt: 0, verdict: 'pass', overruled: false, selfGraded: false, msTaken: 0, cardBefore: null }) as const;
+      ({ id, cardId: `c${id}`, localDay, answeredAt: 0, verdict: 'pass', overruled: false, selfGraded: false, msTaken: 0, cardBefore: null, xp: 2 }) as const;
     ports.storage.reviews.push(review(1, '2026-10-21'), review(2, '2026-10-19'));
     const hook = renderHook(() => useKeepWhich({ me, ports, onDone: () => {} }));
     expect(hook.result.current.phone.lastDay).toBe('2026-10-21');

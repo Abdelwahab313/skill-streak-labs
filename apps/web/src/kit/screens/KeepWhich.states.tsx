@@ -23,7 +23,7 @@ function state(label: string, me: Me, steps: KitStep[] = [], script: (p: FakePor
       const ports = learnerPorts(['2026-09-25', '2026-09-26', KIT_DAY]);
       ports.storage.reviews.push({
         id: 1, cardId: APPENDIX.cards[0]!.id, localDay: KIT_DAY, answeredAt: ports.clock.now().getTime(), verdict: 'pass',
-        overruled: false, selfGraded: false, msTaken: 9_000, cardBefore: null,
+        overruled: false, selfGraded: false, msTaken: 9_000, cardBefore: null, xp: 2,
       });
       ports.storage.setKv('keep_which_pending', JSON.stringify(me));
       ports.auth.token = 'tok';

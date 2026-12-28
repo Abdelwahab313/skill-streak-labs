@@ -9,8 +9,8 @@ import { makePorts } from './fakes';
 
 const p = (t: string) => [{ p: [{ t }] }];
 const base = { track: 'go', level: 'L2', lesson: 1, q: 1, stem: p('stem'), why: p('because') } satisfies Partial<Card>;
-const options: Card = { ...base, id: 'go-L2-01-q01', format: 'mcq', input: 'options', options: [p('a'), p('b'), p('c'), p('d')], answer: { key: 'C' } };
-const typed: Card = { ...base, id: 'go-L2-01-q04', format: 'fill-blank', input: 'typed', answer: { accepted: ['type'] } };
+const options: Card = { ...base, id: 'go-L2-01-q01', format: 'mcq', input: 'options', options: [p('a'), p('b'), p('c'), p('d')], answer: { key: 'C' }, difficulty: 3 };
+const typed: Card = { ...base, id: 'go-L2-01-q04', format: 'fill-blank', input: 'typed', answer: { accepted: ['type'] }, difficulty: 4 };
 const reveal: Card = { ...base, id: 'go-L2-01-q02', format: 'command-recall', input: 'reveal', answer: { reveal: p('go test') } };
 const bundle: Bundle = { version: 'test.1', tracks: ['go'], cards: [options, typed, reveal] };
 const DAY = '2026-09-27';
@@ -100,6 +100,43 @@ describe('useSessionFlow', () => {
     act(() => hook.result.current!.overrule());
     act(() => hook.result.current!.next());
     expect(ports.storage.reviews[0]).toMatchObject({ verdict: 'fail', overruled: false });
+  });
+
+  it('a right answer earns the difficulty of its card, or waits for it (016 AC-01, AC-45)', () => {
+    const { ports, hook } = setup([options.id, reveal.id]);
+    act(() => hook.result.current!.select('C'));
+    act(() => hook.result.current!.check());
+    expect(ports.storage.xpShown()).toEqual({ byTrack: { go: 3 }, total: 3 });
+    act(() => hook.result.current!.next());
+    act(() => hook.result.current!.reveal());
+    act(() => hook.result.current!.selfGrade('pass'));
+    expect(ports.storage.xpShown().total).toBe(3);
+    expect(ports.storage.heldXp()).toEqual([{ id: 2, cardId: reveal.id, track: 'go' }]);
+  });
+
+  it('an overrule earns the difficulty on Next, or when the session closes (016 AC-03)', () => {
+    for (const leave of ['next', 'close'] as const) {
+      const { ports, hook } = setup([typed.id]);
+      act(() => hook.result.current!.type('struct'));
+      act(() => hook.result.current!.check());
+      act(() => hook.result.current!.overrule());
+      expect(ports.storage.reviews[0]!.xp).toBe(1);
+      if (leave === 'next') act(() => hook.result.current!.next());
+      else hook.unmount();
+      expect(ports.storage.reviews[0]!.xp).toBe(4);
+      expect(ports.storage.heldXp()).toEqual([]);
+    }
+  });
+
+  it('an overrule undone before Next leaves the answer at 1 XP (016 AC-03)', () => {
+    const { ports, hook } = setup([typed.id]);
+    act(() => hook.result.current!.type('struct'));
+    act(() => hook.result.current!.check());
+    act(() => hook.result.current!.overrule());
+    act(() => hook.result.current!.undoOverrule());
+    act(() => hook.result.current!.next());
+    expect(ports.storage.reviews[0]!.xp).toBe(1);
+    expect(ports.storage.xpShown()).toEqual({ byTrack: { go: 1 }, total: 1 });
   });
 
   it('self-grades a reveal card after reveal, marked selfGraded', () => {

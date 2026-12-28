@@ -26,6 +26,7 @@ export {
 export type { Answered, KeyAction, Phase, Response, SessionEvent, SessionFlow, SessionState, UseSessionFlowArgs } from './flows/session';
 export { MAX_TRACKS, initOnboarding, onboardingReady, reduceOnboarding, useOnboarding } from './flows/onboarding';
 export type { OnboardingEvent, OnboardingFlow, OnboardingState } from './flows/onboarding';
+export { settleHeld } from './flows/xp';
 export { useTracks } from './flows/tracks';
 export type { TracksFlow } from './flows/tracks';
 export { formatElapsed, nextSessionAt, payoffTimeline, summary } from './flows/done';

@@ -1,7 +1,7 @@
 // Ports of the headless package (spec FR-004). The package declares these; each client
 // implements them. Mobile: apps/mobile/src/{db,auth,sync,analytics,lifecycle,clock}.ts.
 // Kept in step with specs/1-mvp/011-shared-layer/contracts/ports.ts.
-import type { ActiveTrack, Bundle, DayRecord, Goal, Input, Verdict } from 'core';
+import type { ActiveTrack, Bundle, DayRecord, Goal, Input, Verdict, XpRow } from 'core';
 
 // ---------------------------------------------------------------- storage
 
@@ -22,6 +22,8 @@ export interface Review {
   selfGraded: boolean;
   msTaken: number;
   cardBefore: string | null;
+  /** XP counted so far; never goes down. */
+  xp: number;
 }
 
 export interface CardState {
@@ -39,6 +41,8 @@ export interface AnswerArgs {
   now: Date;
   timeZone: string;
   bundleVersion: string;
+  /** Undefined while the loaded bundle does not carry it; a right answer's XP is then held. */
+  difficulty?: number;
 }
 
 export interface AnswerResult {
@@ -56,7 +60,14 @@ export interface StoragePort {
   saveSession(localDay: string, cardIds: string[], timeZone: string): void;
   getReviews(localDay: string): Review[];
   answer(a: AnswerArgs): AnswerResult | null;
-  overrule(reviewId: number, input: Input, now: Date): boolean;
+  overrule(reviewId: number, input: Input, now: Date, difficulty?: number): boolean;
+  /** Every review's XP with its card's home track. */
+  xpRows(): XpRow[];
+  /** Right answers whose XP waits for their card's difficulty. */
+  heldXp(): { id: number; cardId: string; track: string }[];
+  settleXp(rows: { id: number; xp: number }[]): void;
+  /** Track XP and the total as shown. */
+  xpShown(practice?: number): { byTrack: Record<string, number>; total: number };
   completeOnboarding(picks: { track: string; goal: Goal }[], now: Date, timeZone: string): void;
   setGoal(track: string, goal: Goal, now: Date, timeZone: string): void;
   addTrack(track: string, goal: Goal, now: Date, timeZone: string): void;

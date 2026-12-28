@@ -32,6 +32,7 @@ function ports({ days, doors = false, ticked = false, email }: Setup): FakePorts
       selfGraded: false,
       msTaken: 40_000,
       cardBefore: null,
+      xp: i === 3 || i === 7 ? 1 : 2 + (i % 3),
     }),
   );
   if (!doors) p.storage.setKv('doors_hidden', '1');

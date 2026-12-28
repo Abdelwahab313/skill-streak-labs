@@ -1,7 +1,9 @@
 // In-memory ports for the flow tests. The storage fake keeps the db.ts semantics the flows
 // depend on: one review per card per day, answer() refuses a duplicate, overrule() only for a
 // typed fail not yet overruled, completeOnboarding() replaces the active rows.
-import { schedule, type ActiveTrack, type DayRecord, type Goal, type Input, type Verdict } from 'core';
+import {
+  answerXp, schedule, totalXp, trackXp, type ActiveTrack, type DayRecord, type Goal, type Input, type Verdict, type XpFloor, type XpRow,
+} from 'core';
 import type {
   AnalyticsPort, AnswerArgs, AnswerResult, AuthPort, CardState, ClockPort, Door, LifecyclePort, Me, NetworkPort, Ports,
   Review, Session, SignInMethod, StoragePort, SyncStatus,
@@ -24,6 +26,10 @@ export class FakeStorage implements StoragePort {
   private nextId = 1;
   /** Card id -> input, so `overrule` can apply the typed-only rule like db.ts's caller does. */
   inputs = new Map<string, Input>();
+  /** Card id -> home track, set by the first `answer` (the `track` of a `card_state` row). */
+  cardTracks = new Map<string, string>();
+  /** Review ids whose XP is held. */
+  held = new Set<number>();
 
   getActiveTracks() {
     return [...this.tracks].sort((a, b) => a.position - b.position);
@@ -48,10 +54,13 @@ export class FakeStorage implements StoragePort {
     const before = this.cardStates.get(a.cardId);
     const after = schedule(before ? JSON.parse(before.fsrs) : null, a.verdict, a.now);
     this.cardStates.set(a.cardId, { due: after.due.getTime(), fsrs: JSON.stringify(after) });
+    if (!before) this.cardTracks.set(a.cardId, a.track);
     const id = this.nextId++;
+    const { xp, held } = answerXp(a.verdict, a.difficulty);
+    if (held) this.held.add(id);
     this.reviews.push({
       id, cardId: a.cardId, localDay: a.localDay, answeredAt: a.now.getTime(), verdict: a.verdict,
-      overruled: false, selfGraded: a.selfGraded, msTaken: a.msTaken, cardBefore: before?.fsrs ?? null,
+      overruled: false, selfGraded: a.selfGraded, msTaken: a.msTaken, cardBefore: before?.fsrs ?? null, xp,
     });
     this.events.push(`answer ${a.cardId} ${a.verdict}`);
     let done = false;
@@ -62,13 +71,37 @@ export class FakeStorage implements StoragePort {
     }
     return { reviewId: id, done };
   }
-  overrule(reviewId: number, input: Input, now: Date) {
+  overrule(reviewId: number, input: Input, now: Date, difficulty?: number) {
     const r = this.reviews.find((x) => x.id === reviewId);
     if (!r || r.verdict !== 'fail' || r.overruled || input !== 'typed') return false;
     r.verdict = 'pass';
     r.overruled = true;
+    const { xp, held } = answerXp('pass', difficulty);
+    r.xp = Math.max(r.xp, xp);
+    if (held) this.held.add(r.id);
     this.events.push(`overrule ${r.cardId} ${now.getTime()}`);
     return true;
+  }
+  xpRows(): XpRow[] {
+    return this.reviews.flatMap(({ id, cardId, xp }) => {
+      const track = this.cardTracks.get(cardId);
+      return track === undefined ? [] : [{ id, track, xp }];
+    });
+  }
+  heldXp() {
+    return this.reviews.filter((r) => this.held.has(r.id)).map((r) => ({ id: r.id, cardId: r.cardId, track: this.cardTracks.get(r.cardId)! }));
+  }
+  settleXp(rows: { id: number; xp: number }[]) {
+    for (const { id, xp } of rows) {
+      const r = this.reviews.find((x) => x.id === id);
+      if (r) r.xp = Math.max(r.xp, xp);
+      this.held.delete(id);
+    }
+  }
+  xpShown(practice = 0) {
+    const floor = this.kv.get('xp_floor');
+    const byTrack = trackXp(this.xpRows(), floor === undefined ? undefined : (JSON.parse(floor) as XpFloor));
+    return { byTrack, total: totalXp(byTrack, practice) };
   }
   completeOnboarding(picks: { track: string; goal: Goal }[]) {
     this.tracks = picks.map((p, position) => ({ ...p, position }));
@@ -113,6 +146,8 @@ export class FakeStorage implements StoragePort {
     this.cardStates.clear();
     this.sessions.clear();
     this.reviews = [];
+    this.cardTracks.clear();
+    this.held.clear();
     this.kv.clear();
     if (install) this.kv.set('install_id', install);
     this.events.push('wipeLocal');

@@ -140,7 +140,7 @@ describe('Session', () => {
     expect(overrule).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('next'));
     expect(overrule).toHaveBeenCalledTimes(1);
-    expect(overrule).toHaveBeenCalledWith(42, 'typed', expect.any(Date));
+    expect(overrule).toHaveBeenCalledWith(42, 'typed', expect.any(Date), undefined);
   });
 
   it('moves on when the db refuses the overrule at Next', async () => {
