@@ -54,7 +54,7 @@ T019 (lead) runs as soon as T001 is on `main`. T025 to T029 are the owner's.
 
 ## Phase 1: Foundation (blocks every story)
 
-- [ ] T001 [P] Bundle: `difficulty` on every card, `lessons` per track, in `scripts/bank_bundle.py`
+- [x] T001 [P] Bundle: `difficulty` on every card, `lessons` per track, in `scripts/bank_bundle.py`
 
 **Depends on**: nothing. **Surface**: content tooling, no database.
 
@@ -91,7 +91,7 @@ T019 (lead) runs as soon as T001 is on `main`. T025 to T029 are the owner's.
 **Verify**: `.venv/bin/python scripts/tests/test_bundle.py` passes with 0 failures. The draft
 rows are rebuilt and checked in T019.
 
-- [ ] T002 [P] Core types, covered set and outline in `packages/core/src/progress.ts`
+- [x] T002 [P] Core types, covered set and outline in `packages/core/src/progress.ts`
 
 **Depends on**: nothing. **Surface**: core.
 
@@ -211,7 +211,7 @@ offline, make no request; a new `bank_version` fetches again; 404, 410 then succ
 
 **Independent test**: core and store suites over fixture sequences; no screen needed.
 
-- [ ] T005 [US1] XP rules and the property test in `packages/core/src/progress.ts`
+- [x] T005 [US1] XP rules and the property test in `packages/core/src/progress.ts`
 
 **Depends on**: T002. **Surface**: core.
 
@@ -803,7 +803,7 @@ rtk grep -rl screen-track-catalogue apps/web/dist
 
 Flag unset, the search finds nothing. With `VITE_TRACK_MAP=1` in front of the build, it finds a file.
 
-- [ ] T019 **Lead.** Rebuild the bank draft on `ss-pg` with T001's code
+- [x] T019 **Lead.** Rebuild the bank draft on `ss-pg` with T001's code
 
 **Depends on**: T001 on `main`. **Surface**: `ss-pg`. No commit; no file changes.
 
