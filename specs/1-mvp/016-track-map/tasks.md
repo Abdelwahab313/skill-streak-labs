@@ -393,7 +393,7 @@ a second load makes no request; offline leaves it held, and coming back online s
 
 **Independent test**: finish a fixture session, read the number, reopen Done.
 
-- [ ] T009 [US2] The XP line on `apps/web/src/screens/Done.tsx`
+- [x] T009 [US2] The XP line on `apps/web/src/screens/Done.tsx`
 
 **Depends on**: T004, T007. **Surface**: web, a never-cut screen.
 
