@@ -169,7 +169,7 @@ cards in the bundle, new and due, `buildSession` picks none of them (FR-004).
 run. Every card has a `difficulty` in 1..5 and a `lessons` entry (assert it in the script).
 `pnpm --filter core test` passes.
 
-- [ ] T004 [P] The flag, manifest sizes and `trackBundle` in `apps/web/src/{app,boot,content}`
+- [x] T004 [P] The flag, manifest sizes and `trackBundle` in `apps/web/src/{app,boot,content}`
 
 **Depends on**: T002. **Surface**: web.
 
@@ -565,7 +565,7 @@ count.
 for: 0, 1, all but one and all met in `ProgressLine`; a click and Enter on a row do nothing, and
 the row is not found by role `link` or `button`; the below-goal and card-count looks.
 
-- [ ] T013 [P] [US3] `useTrackMap` in `packages/app/src/flows/trackMap.ts`
+- [x] T013 [P] [US3] `useTrackMap` in `packages/app/src/flows/trackMap.ts`
 
 **Depends on**: T007. **Surface**: app layer (web).
 
