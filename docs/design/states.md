@@ -9,8 +9,8 @@ mobile", and the widget.
 
 Layout groups (014 FR-028): day screens (Session, Done, NothingDue) use the card column
 (`--column-card`, 680 px) on the web; forms (SignIn, KeepWhich, WorkEmail, Account) use the form
-column (`--column-form`, 560 px); lists (Profile, Tracks) use the card column. Every screen shares
-one header. On a phone the gutter is `--gutter-phone` (20 px).
+column (`--column-form`, 560 px); lists (Profile, Tracks, TrackCatalogue) use the card column. Every
+screen shares one header. On a phone the gutter is `--gutter-phone` (20 px).
 
 ## Onboarding
 
@@ -90,6 +90,14 @@ Today not done yet, Coming up, Before you started (`streak.cell.*`).
 | one active | Remove disabled with `tracks.lastOne` | change the goal, add | board § One active · remove disabled |
 | three active · cap | `tracks.cap`; nothing to add | change a goal, remove | board § Three active · cap reached |
 | removed | `tracks.kept` | add it back later | FR-053 |
+
+## TrackCatalogue
+
+| State | Shows | Can | Source |
+| --- | --- | --- | --- |
+| two active | `catalogue.title`, a row per listed track with `catalogue.line`; the goal on the two active rows; 0 XP on a track never answered | open any track | 016 AC-27 |
+| removed track with XP | that track with its XP and no goal | open it | 016 AC-06 |
+| offline | `catalogue.offline` under the heading; the rows show `xp.amount` only | open any track | 016 AC-42 |
 
 ## SignIn
 

@@ -2,6 +2,7 @@
 // to the parent when a precondition is missing; they read the store through `setGuards`, set once by App.
 import { redirect, type RouteObject } from 'react-router';
 import { workEmailDue, type StoragePort } from 'app';
+import { TRACK_MAP } from './features';
 import { Layout, type RouteHandle } from './Layout';
 import { Account } from '../screens/Account';
 import { KeepWhich } from '../screens/KeepWhich';
@@ -9,6 +10,7 @@ import { Onboarding } from '../screens/Onboarding';
 import { Profile } from '../screens/Profile';
 import { SignIn } from '../screens/SignIn';
 import { Today } from '../screens/Today';
+import { TrackCatalogue } from '../screens/TrackCatalogue';
 import { Tracks } from '../screens/Tracks';
 import { WorkEmail } from '../screens/WorkEmail';
 
@@ -47,6 +49,7 @@ export const routes: RouteObject[] = [
       { path: '/onboarding', loader: () => (hasTracks() ? redirect('/') : null), element: <Onboarding /> },
       { path: '/profile', element: <Profile /> },
       { path: '/profile/tracks', loader: needTracks, element: <Tracks /> },
+      ...(TRACK_MAP ? [{ path: '/tracks', loader: needTracks, element: <TrackCatalogue /> }] : []),
       { path: '/profile/account', loader: needSignedIn, element: <Account />, handle: form },
       { path: '/profile/account/work-email', loader: needSignedIn, element: <WorkEmail fromAccount />, handle: form },
       { path: '/sign-in', element: <SignIn />, handle: form },

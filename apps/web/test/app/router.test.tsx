@@ -1,12 +1,16 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import type { AppView } from 'app';
 import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx } from '../../src/app/context';
 import { routes, setGuards } from '../../src/app/router';
 
-afterEach(cleanup);
+beforeEach(() => vi.stubGlobal('scrollTo', () => {}));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 // A day with nothing due, so `/` renders NothingDue without a session.
 const today = { session: { localDay: '2026-09-30', cardIds: [], createdAt: 1, doneAt: null }, timeZone: 'UTC' };
@@ -50,6 +54,7 @@ describe('router (FR-002)', () => {
     ['/onboarding', 'screen-onboarding', {}],
     ['/profile', 'screen-profile', {}],
     ['/profile/tracks', 'screen-tracks', { tracks: ['go'] }],
+    ['/tracks', 'screen-track-catalogue', { tracks: ['go'] }],
     ['/profile/account', 'screen-account', { signedIn: true }],
     ['/profile/account/work-email', 'screen-workemail', { signedIn: true }],
     ['/sign-in?from=/profile', 'screen-signin', {}],
@@ -78,6 +83,7 @@ describe('router (FR-002)', () => {
     ['/', 'card', { tracks: ['go'] }],
     ['/profile', 'card', {}],
     ['/profile/tracks', 'card', { tracks: ['go'] }],
+    ['/tracks', 'card', { tracks: ['go'] }],
     ['/profile/account', 'form', { signedIn: true }],
     ['/profile/account/work-email', 'form', { signedIn: true }],
     ['/sign-in?from=/profile', 'form', {}],
@@ -96,10 +102,14 @@ describe('router (FR-002)', () => {
     expect(path(r)).toBe('/');
   });
 
-  it('no effective tracks: / and /profile/tracks redirect to /onboarding', async () => {
+  it('no effective tracks: /, /profile/tracks and /tracks (016 AC-40) redirect to /onboarding', async () => {
     expect(path(await at('/'))).toBe('/onboarding');
     cleanup();
     expect(path(await at('/profile/tracks'))).toBe('/onboarding');
+    cleanup();
+    expect(path(await at('/tracks'))).toBe('/onboarding');
+    cleanup();
+    expect(path(await at('/tracks', { tracks: ['cobol'] }))).toBe('/onboarding');
     cleanup();
     // a retired track (not in the manifest) does not count
     expect(path(await at('/', { tracks: ['cobol'] }))).toBe('/onboarding');

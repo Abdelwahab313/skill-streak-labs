@@ -19,6 +19,7 @@ import { Onboarding } from '../../src/screens/Onboarding';
 import { Profile } from '../../src/screens/Profile';
 import { Session } from '../../src/screens/Session';
 import { SignIn } from '../../src/screens/SignIn';
+import { TrackCatalogue } from '../../src/screens/TrackCatalogue';
 import { Tracks } from '../../src/screens/Tracks';
 import { WorkEmail } from '../../src/screens/WorkEmail';
 
@@ -29,7 +30,10 @@ const typed: Card = { ...base, id: 'go-q02', format: 'fill-blank', input: 'typed
 const bundle: Bundle = { version: 'v', tracks: ['go', 'linux'], cards: [options, typed] };
 const DAY = '2026-09-30';
 
-beforeEach(() => vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} })));
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal('scrollTo', () => {});
+});
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -66,6 +70,7 @@ const SCREENS: [string, React.ReactNode, string?][] = [
   ['Onboarding', <Onboarding />],
   ['Profile', <Profile />],
   ['Tracks', <Tracks />],
+  ['TrackCatalogue', <TrackCatalogue />],
   ['Account', <Account />],
   ['WorkEmail', <WorkEmail />],
   ['SignIn', <SignIn />],
