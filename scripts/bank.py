@@ -636,7 +636,7 @@ def bundle_problems(rows, reference, version):
     problems = []
     if [r["track"] for r in rows] != reference["tracks"]:
         problems.append(f"bundle rows: tracks {[r['track'] for r in rows]} != {reference['tracks']}")
-    cards = []
+    cards, lessons, differing = [], [], []
     for r in rows:
         raw = r["body"].encode("utf-8")
         doc = json.loads(r["body"])
@@ -645,6 +645,12 @@ def bundle_problems(rows, reference, version):
         if (doc.get("version"), doc.get("bank_version"), doc.get("tracks")) != (version, version, [r["track"]]):
             problems.append(f"bundle rows: {r['track']}: body envelope is not the track bundle at {version}")
         cards += doc["cards"]
+        lessons += doc.get("lessons", [])
+        if doc.get("lessons", []) != [l for l in reference.get("lessons", []) if l["track"] == r["track"]]:
+            differing.append(r["track"])
+    if lessons != reference.get("lessons", []):
+        problems.append(f"bundle rows: concatenated lessons ({len(lessons)}) differ from the reference "
+                        f"({len(reference.get('lessons', []))}) in tracks {differing}")
     if cards != reference["cards"]:
         problems.append(f"bundle rows: concatenated cards ({len(cards)}) differ from the reference ({len(reference['cards'])})")
     return problems

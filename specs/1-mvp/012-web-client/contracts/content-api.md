@@ -68,6 +68,7 @@ Response 200: the row's `body`, byte for byte. A **track bundle** is the 001
   "version": "cs-20260929-1645-import",       // equals bank_version for API bundles (spec Decision 8)
   "bank_version": "cs-20260929-1645-import",
   "tracks": ["go"],
+  "lessons": [ /* every lesson of the track with a card, in the 001 order */ ],
   "cards": [ /* every card of the track, in the 001 order */ ]
 }
 ```
@@ -99,12 +100,12 @@ and rate-limited by the host, not by the API.
 
 | Command | Change |
 | --- | --- |
-| `publish <id>` | in step 8, after `build_bundle`, splits `cards` by track and rewrites `content.bundle` (delete all, insert one row per track with `bank_version` = the change set id) in the same transaction; a rollback removes the rows with everything else |
+| `publish <id>` | in step 8, after `build_bundle`, splits `lessons` and `cards` by track and rewrites `content.bundle` (delete all, insert one row per track with `bank_version` = the change set id) in the same transaction; a rollback removes the rows with everything else |
 | `bundle [--draft]` (new) | builds the same rows from the draft copy (`DRAFT_URL`) with `bank_version` `draft-<epoch seconds of the newest updated_at>`; `--draft` is the only mode in 012 (production rows come from publish alone) |
-| `check` | also asserts: `content.bundle` rows exist, share one `bank_version` equal to `content.json`'s, and their concatenated cards (slug order) deep-equal `content.json`'s `cards` |
+| `check` | also asserts: `content.bundle` rows exist, share one `bank_version` equal to `content.json`'s, and their concatenated cards (slug order) deep-equal `content.json`'s `cards`, and their concatenated lessons its `lessons` |
 
 The per-track body is `bank_bundle.bundle_text({version: bank_version,
-bank_version, tracks: [slug], cards: track_cards})` without the trailing
+bank_version, tracks: [slug], lessons: track_lessons, cards: track_cards})` without the trailing
 newline, so `bytes` and `sha256` describe the served bytes.
 
 ## Config (env, API)

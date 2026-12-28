@@ -1,11 +1,19 @@
 """T017: a bundle built from bank rows equals build_content.py's at `bank-freeze` (plan.md "Bundle")."""
+import hashlib
 import json
 import unittest
 
 import helpers
+import bank
 import bank_bundle
 
 COMPACT = {"ensure_ascii": False, "separators": (",", ":")}
+# Commit 7fd25fa edited this question in the import change set after the `bank-freeze` tag.
+EDITED_AFTER_FREEZE = "nestjs-L2-01-custom-providers-q08"
+
+
+def lesson_key(x):
+    return x["track"], x["level"], x["lesson"]
 
 
 def card(**over):
@@ -36,14 +44,38 @@ class FrozenBundleTest(unittest.TestCase):
         self.assertEqual(bundle["tracks"], self.old["tracks"])
         self.assertEqual(len(bundle["cards"]), 4417)
         self.assertEqual(len(self.old["cards"]), 4417)
+        difficulty = {q["id"]: q["difficulty"] for q in self.questions}
+        differing = []
         for new, old in zip(bundle["cards"], self.old["cards"]):
-            if new != old:
-                key = next((k for k in old if new.get(k) != old.get(k)), None) or next(k for k in new if k not in old)
-                self.fail(f"{old['id']} (built {new['id']}): first differing key {key!r}:\n"
-                          f"  new {json.dumps(new.get(key), **COMPACT)[:300]}\n  old {json.dumps(old.get(key), **COMPACT)[:300]}")
-            if list(new) != list(old):
-                self.fail(f"{old['id']}: key order {list(new)} != {list(old)}")
-        self.assertEqual(json.dumps(bundle["cards"], **COMPACT), json.dumps(self.old["cards"], **COMPACT))
+            self.assertEqual(new["id"], old["id"])
+            self.assertEqual(new["difficulty"], difficulty[new["id"]], new["id"])
+            self.assertIn(new["difficulty"], range(1, 6), new["id"])
+            keys = list(new)
+            self.assertEqual(keys.index("difficulty"), keys.index("input") + 1, new["id"])
+            bare = {k: v for k, v in new.items() if k != "difficulty"}
+            if json.dumps(bare, **COMPACT) != json.dumps(old, **COMPACT):
+                differing.append(new["id"])
+        self.assertEqual(differing, [EDITED_AFTER_FREEZE])
+
+    def test_lessons_are_the_rows_of_the_lessons_with_cards_in_card_order(self):
+        bundle = self.build()
+        keys = [lesson_key(l) for l in bundle["lessons"]]
+        self.assertEqual(keys, list(dict.fromkeys(lesson_key(c) for c in bundle["cards"])))
+        self.assertLess(len(keys), len(self.lessons))
+        rows = {bank_bundle.bank_doc.parse_lesson_id(l["id"])[:3]: l for l in self.lessons}
+        for l in bundle["lessons"]:
+            self.assertEqual(list(l), ["track", "level", "lesson", "title", "domain"])
+            row = rows[lesson_key(l)]
+            self.assertEqual((l["title"], l["domain"]), (row["title"], row["domain"]))
+
+    def test_retiring_a_lessons_only_card_drops_the_lesson(self):
+        q = self.verified_mcq()
+        key = bank_bundle.bank_doc.parse_lesson_id(q["lesson_id"])[:3]
+        only = [x for x in self.questions if x["lesson_id"] != q["lesson_id"] or x["id"] == q["id"]]
+        before = self.build(questions=only)["lessons"]
+        self.assertIn(key, [lesson_key(l) for l in before])
+        after = self.build(questions=[dict(x, status="retired") if x["id"] == q["id"] else x for x in only])["lessons"]
+        self.assertEqual(after, [l for l in before if lesson_key(l) != key])
 
     def test_held_tracks_come_from_the_track_rows(self):
         tracks = [dict(t, held=t["slug"] == "go" or (t["held"] and t["slug"] != "sql")) for t in self.tracks]
@@ -66,7 +98,7 @@ class FrozenBundleTest(unittest.TestCase):
 
     def test_output_carries_bank_version_and_text_round_trips(self):
         bundle = self.build()
-        self.assertEqual(list(bundle), ["version", "bank_version", "tracks", "cards"])
+        self.assertEqual(list(bundle), ["version", "bank_version", "tracks", "lessons", "cards"])
         self.assertEqual(bundle["bank_version"], "cs-test")
         text = bank_bundle.bundle_text(bundle)
         self.assertTrue(text.endswith("}\n") and not text.endswith("\n\n"))
@@ -101,13 +133,41 @@ class TrackBodiesTest(unittest.TestCase):
         self.assertEqual(cards, self.bundle["cards"])
         self.assertEqual(sum(r[4] for r in self.rows), 4417)
 
+    def test_lessons_concat_equals_the_full_bundles(self):
+        self.assertEqual([l for r in self.rows for l in json.loads(r[1])["lessons"]], self.bundle["lessons"])
+
+    def problems(self, bodies, reference):
+        rows = [{"track": slug, "bank_version": "cs-test", "body": body, "sha256": hashlib.sha256(body.encode()).hexdigest(),
+                 "bytes": len(body.encode()), "card_count": len(json.loads(body)["cards"])} for slug, body in bodies]
+        return bank.bundle_problems(rows, reference, "cs-test")
+
+    def test_bundle_problems_names_a_body_that_lost_a_lesson(self):
+        bodies = [(r[0], r[1]) for r in self.rows]
+        self.assertEqual(self.problems(bodies, self.bundle), [])
+        slug, body = bodies[3]
+        doc = json.loads(body)
+        doc["lessons"].pop()
+        bodies[3] = (slug, bank_bundle.compact(doc))
+        problems = self.problems(bodies, self.bundle)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("lessons", problems[0])
+        self.assertIn(slug, problems[0])
+
+    def test_bundle_problems_accepts_rows_and_reference_without_lessons(self):
+        bodies = []
+        for slug, body, *_ in self.rows:
+            doc = json.loads(body)
+            del doc["lessons"]
+            bodies.append((slug, bank_bundle.compact(doc)))
+        self.assertEqual(self.problems(bodies, {k: v for k, v in self.bundle.items() if k != "lessons"}), [])
+
     def test_each_body_is_a_track_bundle_at_bank_version(self):
-        import hashlib
         for slug, body, sha256, nbytes, card_count in self.rows:
             doc = json.loads(body)
-            self.assertEqual(list(doc), ["version", "bank_version", "tracks", "cards"])
+            self.assertEqual(list(doc), ["version", "bank_version", "tracks", "lessons", "cards"])
             self.assertEqual((doc["version"], doc["bank_version"], doc["tracks"]), ("cs-test", "cs-test", [slug]))
             self.assertTrue(all(c["track"] == slug for c in doc["cards"]))
+            self.assertEqual({lesson_key(l) for l in doc["lessons"]}, {lesson_key(c) for c in doc["cards"]})
             self.assertEqual(card_count, len(doc["cards"]))
             self.assertFalse(body.endswith("\n"))
             self.assertEqual(body, json.dumps(doc, **COMPACT))

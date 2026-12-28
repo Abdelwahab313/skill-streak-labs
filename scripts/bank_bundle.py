@@ -65,6 +65,7 @@ def _card(view, lesson):
         "q": bank_doc.parse_question_id(qid)[1],
         "format": fmt,
         "input": inp,
+        "difficulty": view["difficulty"],
     }
     if view["intent"]:
         card["intent"] = view["intent"]
@@ -131,6 +132,18 @@ def cards(tracks, lessons, questions):
     return out
 
 
+def lesson_entries(lessons, cards):
+    """One entry per lesson with at least one card in `cards`, in card order."""
+    shown = {(c["track"], c["level"], c["lesson"]) for c in cards}
+    out = []
+    for row in lessons:
+        track, level, lesson_no, _ = bank_doc.parse_lesson_id(row["id"])
+        if (track, level, lesson_no) in shown:
+            out.append({"track": track, "level": level, "lesson": lesson_no, "title": row["title"], "domain": row["domain"]})
+    out.sort(key=lambda l: (l["track"], LEVELS.index(l["level"]), l["lesson"]))
+    return out
+
+
 def expected_count(tracks, lessons, questions):
     """Verified questions of non-held tracks in a launch format or with a launch rendition, counted
     from the ids and formats alone rather than through card_for."""
@@ -164,7 +177,8 @@ def build_bundle(tracks, lessons, questions, version, bank_version):
     if problems:
         raise BundleError("\n  ".join(["bundle invariants failed:", *problems]))
     return {"version": version, "bank_version": bank_version,
-            "tracks": sorted({c["track"] for c in all_cards}), "cards": all_cards}
+            "tracks": sorted({c["track"] for c in all_cards}),
+            "lessons": lesson_entries(lessons, all_cards), "cards": all_cards}
 
 
 def compact(doc):
@@ -185,7 +199,9 @@ def track_bodies(bundle):
     out = []
     for slug in bundle["tracks"]:
         cards = by_track.get(slug, [])
-        body = compact({"version": bundle["bank_version"], "bank_version": bundle["bank_version"], "tracks": [slug], "cards": cards})
+        lessons = [l for l in bundle["lessons"] if l["track"] == slug]
+        body = compact({"version": bundle["bank_version"], "bank_version": bundle["bank_version"], "tracks": [slug],
+                        "lessons": lessons, "cards": cards})
         raw = body.encode("utf-8")
         out.append((slug, body, hashlib.sha256(raw).hexdigest(), len(raw), len(cards)))
     return out
