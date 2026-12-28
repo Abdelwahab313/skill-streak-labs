@@ -1,5 +1,6 @@
 import type { Bundle, Card } from './bundle';
 import { endOfLocalDay } from './day';
+import { LEVEL_RANK, covers } from './progress';
 
 // Rules: specs/1-mvp/001-daily-loop/data-model.md "Rules" (FR-001, FR-002, FR-003, FR-013).
 
@@ -21,16 +22,6 @@ export interface CardState {
 export const SESSION_SIZE = 12;
 export const RESERVED_NEW = 2;
 
-const LEVEL_RANK: Record<Card['level'], number> = { L1: 0, L2: 1, L3: 2, L4: 3, BR: 4 };
-const START_LEVEL: Record<Goal, Card['level']> = { learn: 'L1', refresh: 'L2', polish: 'L3' };
-
-function eligible(card: Card, goal: Goal): boolean {
-  return (
-    (card.intent === undefined || card.intent.includes(goal)) &&
-    LEVEL_RANK[card.level] >= LEVEL_RANK[START_LEVEL[goal]]
-  );
-}
-
 const byLevelLessonQ = (a: Card, b: Card) =>
   LEVEL_RANK[a.level] - LEVEL_RANK[b.level] || a.lesson - b.lesson || a.q - b.q;
 
@@ -45,7 +36,7 @@ function newCards(
     .sort((a, b) => a.position - b.position)
     .map(({ track, goal }) =>
       bundle.cards
-        .filter((c) => c.track === track && !cardStates.has(c.id) && eligible(c, goal))
+        .filter((c) => c.track === track && !cardStates.has(c.id) && covers(c, goal))
         .sort(byLevelLessonQ)
         .map((c) => c.id),
     );

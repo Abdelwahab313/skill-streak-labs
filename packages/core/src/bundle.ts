@@ -22,6 +22,8 @@ export interface Card {
     | 'cloze-config'
     | 'command-recall';
   input: Input;
+  /** 1..5; absent in bundles built before 016. */
+  difficulty?: number;
   intent?: ('learn' | 'refresh' | 'polish')[];
   title?: string;
   stem: Block[];
@@ -40,8 +42,18 @@ export interface Card {
   deeperKind?: 'deeper' | 'probe';
 }
 
+export interface Lesson {
+  track: string;
+  level: Card['level'];
+  lesson: number;
+  title: string;
+  domain: string;
+}
+
 export interface Bundle {
   version: string;
   tracks: string[];
+  /** Absent in bundles built before 016. */
+  lessons?: Lesson[];
   cards: Card[];
 }

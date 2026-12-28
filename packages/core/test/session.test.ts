@@ -242,6 +242,14 @@ describe('buildSession: due cards', () => {
     });
   });
 
+  it('picks no card, new or due, of a non-active track in the bundle (016 FR-004)', () => {
+    const cards = [card('a', 'L1', 1, 1), card('b', 'L1', 1, 1), card('b', 'L1', 1, 2)];
+    const states = new Map<string, CardState>([['b-L1-01-q01', state(0)]]);
+    expect(buildSession(bundle(cards), [{ track: 'a', goal: 'learn', position: 0 }], states, DAY, TZ)).toEqual([
+      'a-L1-01-q01',
+    ]);
+  });
+
   it('ignores due cards of inactive tracks', () => {
     const cards = [card('a', 'L1', 1, 1), card('b', 'L1', 1, 1)];
     const states = new Map<string, CardState>([

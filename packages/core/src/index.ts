@@ -1,8 +1,10 @@
 export const CORE_VERSION = '0.0.0';
-export type { Block, Bundle, Card, Input, Span } from './bundle';
+export type { Block, Bundle, Card, Input, Lesson, Span } from './bundle';
 export { DAY_START_HOUR, localDay, endOfLocalDay, nextDayStart } from './day';
 export { schedule } from './fsrs';
 export { grade } from './grade';
+export { belowGoal, covers, outline } from './progress';
+export type { OutlineDomain, OutlineLesson, OutlineLevel } from './progress';
 export { replay } from './replay';
 export type { ReplayResult, ReplayReview } from './replay';
 export type { Verdict } from './grade';
