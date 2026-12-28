@@ -66,4 +66,28 @@ describe('boot', () => {
     if ('guard' in r && r.guard) throw new Error('guarded');
     expect(r.keepWhich).toEqual(me);
   });
+
+  it("sizes are the manifest's card counts, null when no manifest came; loadTrack reads the same content (016)", async () => {
+    let online = true;
+    const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+      if (!online) throw new TypeError('offline');
+      if (String(input).endsWith('/manifest')) {
+        return Response.json({ bank_version: 'v1', tracks: [{ slug: 'go', cards: 12, bytes: 1, sha256: 'x' }, { slug: 'rust', cards: 7, bytes: 1, sha256: 'x' }] });
+      }
+      return Response.json({ version: 'v1', tracks: ['rust'], cards: [] });
+    });
+    const r = await boot(deps({ fetch: fetchFn as never }));
+    if ('guard' in r && r.guard) throw new Error('guarded');
+    expect(r.sizes).toEqual({ go: 12, rust: 7 });
+    expect(await r.loadTrack('rust')).toEqual({ version: 'v1', tracks: ['rust'], cards: [] });
+    expect(fetchFn).toHaveBeenLastCalledWith('http://api.test/v1/content/v1/tracks/rust', expect.anything());
+    online = false;
+    expect((await r.loadContent()).sizes).toBeNull();
+  });
+
+  it('sizes are null on a first visit offline', async () => {
+    const r = await boot(deps());
+    if ('guard' in r && r.guard) throw new Error('guarded');
+    expect(r.sizes).toBeNull();
+  });
 });

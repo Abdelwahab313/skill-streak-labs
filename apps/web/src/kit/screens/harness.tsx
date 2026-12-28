@@ -8,7 +8,7 @@ import { makePorts, type FakePorts } from '../../../../../packages/app/test/fake
 import { App } from '../../app/App';
 import { AppContext, type AppCtx, type Dots } from '../../app/context';
 import { Layout, type RouteHandle } from '../../app/Layout';
-import type { BootResult, ContentState, GuardResult } from '../../boot/types';
+import type { BootResult, ContentState, GuardResult, Sizes } from '../../boot/types';
 import type { KitStep } from '../types';
 
 export { makePorts, type FakePorts };
@@ -86,12 +86,15 @@ export interface KitAppProps {
   column?: RouteHandle['column'];
   email?: string | null;
   content?: ContentState;
+  sizes?: Sizes;
+  trackBundle?: AppCtx['trackBundle'];
   steps?: KitStep[];
 }
 
 const READY: ContentState = { state: 'ready', pending: [] };
+const noTrack: AppCtx['trackBundle'] = async () => 'offline';
 
-export function KitApp({ bundle, screen, ports: given, path = '/', column = 'card', email = null, content = READY, steps = [] }: KitAppProps) {
+export function KitApp({ bundle, screen, ports: given, path = '/', column = 'card', email = null, content = READY, sizes = null, trackBundle = noTrack, steps = [] }: KitAppProps) {
   const [ports] = useState(() => given ?? makePorts());
   const [router] = useState(() =>
     createMemoryRouter([{ element: <Layout />, children: [{ path: '*', element: screen, handle: { column } satisfies RouteHandle }] }], {
@@ -114,13 +117,15 @@ export function KitApp({ bundle, screen, ports: given, path = '/', column = 'car
       ports,
       bundle,
       content,
+      sizes,
       view: { ...view, updateRequired: notice },
       email,
       reloadContent: async () => {},
+      trackBundle,
       dots,
       setDots,
     }),
-    [ports, bundle, content, view, notice, email, dots],
+    [ports, bundle, content, sizes, view, notice, email, trackBundle, dots],
   );
   return (
     <AppContext.Provider value={ctx}>
@@ -141,7 +146,16 @@ export function KitBoot({ guard, content, ports }: { guard?: GuardResult; conten
     // App reconciles appearance from kv, so the fake kv carries the kit page's ?appearance=.
     const appearance = document.documentElement.dataset.appearance;
     if (appearance) p.storage.setKv('appearance', appearance);
-    return { ports: p, bundle: null, content: state, version: '0.0.0', keepWhich: null, loadContent: async () => ({ bundle: null, content: state }) };
+    return {
+      ports: p,
+      bundle: null,
+      content: state,
+      sizes: null,
+      version: '0.0.0',
+      keepWhich: null,
+      loadContent: async () => ({ bundle: null, content: state, sizes: null }),
+      loadTrack: async () => 'offline',
+    };
   });
   useState(() => setReady('false'));
   return (

@@ -37,7 +37,7 @@ afterEach(() => {
 
 function ctx(ports: FakePorts): AppCtx {
   const view = { updateRequired: false, pauseSync() {}, reloadToday() {}, sync() {}, clear() {}, effectiveTracks: () => [] } as unknown as AppView;
-  return { ports, bundle, content: { state: 'ready', pending: [] }, view, email: 'ada@example.com', reloadContent: async () => {}, dots: null, setDots() {} };
+  return { ports, bundle, content: { state: 'ready', pending: [] }, view, email: 'ada@example.com', reloadContent: async () => {}, sizes: null, trackBundle: async () => 'offline', dots: null, setDots() {} };
 }
 
 // App renders these before the router exists (App.tsx), so they bring their own header.

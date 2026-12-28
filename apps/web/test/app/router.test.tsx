@@ -20,6 +20,8 @@ function ctx(ports: FakePorts, email: string | null = null): AppCtx {
     view,
     email,
     reloadContent: async () => {},
+    sizes: null,
+    trackBundle: async () => 'offline',
     dots: null,
     setDots: () => {},
   };

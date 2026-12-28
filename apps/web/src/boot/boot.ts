@@ -2,7 +2,7 @@
 // nothing else starts, so the page shows one sentence and holds no half-open state.
 import type { Me, Ports } from 'app';
 import { openContentCache, type ContentCache } from '../content/cache';
-import { loadContent, type ContentDeps } from '../content/load';
+import { loadContent, loadTrack, type ContentDeps } from '../content/load';
 import { APP_VERSION } from '../ports/network';
 import type { BootResult } from './types';
 
@@ -29,9 +29,10 @@ export async function boot(deps: BootDeps): Promise<BootResult> {
   const ports = deps.createPorts();
   const { storage } = ports;
   const cache = await deps.openCache();
+  const contentDeps: ContentDeps = { fetch: deps.fetch, apiUrl: deps.apiUrl, version: APP_VERSION, cache, storage };
   const load = async () => {
-    const loaded = await loadContent({ fetch: deps.fetch, apiUrl: deps.apiUrl, version: APP_VERSION, cache, storage });
-    return { bundle: loaded.bundle, content: loaded.state };
+    const { bundle, state, manifest } = await loadContent(contentDeps);
+    return { bundle, content: state, sizes: manifest && Object.fromEntries(manifest.tracks.map((t) => [t.slug, t.cards])) };
   };
   const first = await load();
   const pending = storage.getKv('keep_which_pending');
@@ -39,9 +40,11 @@ export async function boot(deps: BootDeps): Promise<BootResult> {
     ports,
     bundle: first.bundle,
     content: first.content,
+    sizes: first.sizes,
     version: APP_VERSION,
     keepWhich: pending ? (JSON.parse(pending) as Me) : null,
     loadContent: load,
+    loadTrack: (slug) => loadTrack(contentDeps, slug),
   };
 }
 

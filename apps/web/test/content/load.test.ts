@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeStorage } from '../../../../packages/app/test/fakes';
 import { versionOf, type ContentCache } from '../../src/content/cache';
-import { loadContent, type ContentDeps } from '../../src/content/load';
+import { loadContent, loadTrack, type ContentDeps } from '../../src/content/load';
+import { contentHeaders } from '../../src/content/manifest';
 import { merge } from '../../src/content/merge';
 
 const API = 'http://api.test';
@@ -10,7 +11,7 @@ const API = 'http://api.test';
 class FakeCache implements ContentCache {
   store = new Map<string, Response>();
   async match(req: RequestInfo | URL) {
-    return this.store.get(keyOf(req));
+    return this.store.get(keyOf(req))?.clone();
   }
   async put(req: RequestInfo | URL, res: Response) {
     this.store.set(keyOf(req), res);
@@ -143,11 +144,77 @@ describe('loadContent (FR-011)', () => {
     expect(r.bundle?.cards).toEqual([]);
   });
 
+  it('merge: lessons concatenate as cards do; a body from before 016 adds none', () => {
+    const lesson = (track: string) => ({ track, level: 'L1' as const, lesson: 1, title: track, domain: 'd' });
+    const part = (track: string, lessons?: ReturnType<typeof lesson>[]) => ({ version: 'v9', tracks: [track], cards: [], lessons });
+    expect(merge('v9', ['a', 'b', 'c'], [part('a', [lesson('a')]), part('b'), part('c', [lesson('c')])]).lessons).toEqual([lesson('a'), lesson('c')]);
+  });
+
   it('merge: version equals bank_version and cards concatenate in the given order', () => {
     const b = merge('v9', ['a', 'b'], [{ version: 'v9', tracks: ['a'], cards: [card('a', 1)] as never }, { version: 'v9', tracks: ['b'], cards: [card('b', 1)] as never }]);
     expect(b.version).toBe('v9');
     expect(b.bank_version).toBe('v9');
     expect(b.tracks).toEqual(['a', 'b']);
     expect(b.cards.map((c) => c.id)).toEqual(['a-1', 'b-1']);
+  });
+});
+
+describe('loadTrack (016 FR-004)', () => {
+  const tracks = { go: 1, linux: 1, rust: 2 };
+  const RUST = `${API}/v1/content/v1/tracks/rust`;
+  const answering = (status: number) => vi.fn(async () => new Response('{}', { status })) as unknown as typeof fetch;
+
+  beforeEach(async () => {
+    await loadContent(deps(server({ version: 'v1', tracks }).fetchFn));
+  });
+
+  it("fetches a track once, with loadContent's URL and headers, and stores it there", async () => {
+    const { fetchFn, log } = server({ version: 'v1', tracks });
+    const r = await loadTrack(deps(fetchFn), 'rust');
+    expect(r).toMatchObject({ version: 'v1', tracks: ['rust'], cards: [{ id: 'rust-1' }, { id: 'rust-2' }] });
+    expect(log).toEqual([RUST]);
+    expect(fetchFn).toHaveBeenCalledWith(RUST, { headers: contentHeaders('1.0.0') });
+    expect(cache.store.has(RUST)).toBe(true);
+    expect(await loadTrack(deps(fetchFn), 'rust')).toEqual(r);
+    expect(log).toEqual([RUST]);
+  });
+
+  it('offline: a cached track makes no request, any other is offline', async () => {
+    await loadTrack(deps(server({ version: 'v1', tracks }).fetchFn), 'rust');
+    const off = server({ version: 'v1', tracks, offline: true });
+    expect(await loadTrack(deps(off.fetchFn), 'rust')).toMatchObject({ tracks: ['rust'] });
+    expect(off.log).toEqual([]);
+    expect(await loadTrack(deps(off.fetchFn), 'sql')).toBe('offline');
+  });
+
+  it('a new bank_version fetches again', async () => {
+    await loadTrack(deps(server({ version: 'v1', tracks }).fetchFn), 'rust');
+    const { fetchFn, log } = server({ version: 'v2', tracks });
+    await loadContent(deps(fetchFn));
+    log.length = 0;
+    expect(await loadTrack(deps(fetchFn), 'rust')).toMatchObject({ version: 'v2' });
+    expect(log).toEqual([`${API}/v1/content/v2/tracks/rust`]);
+  });
+
+  it.each([
+    [404, 'gone'],
+    [410, 'stale'],
+    [503, 'offline'],
+  ])('%i is %s, and nothing is cached', async (status, result) => {
+    expect(await loadTrack(deps(answering(status)), 'rust')).toBe(result);
+    expect(cache.store.has(RUST)).toBe(false);
+  });
+
+  it('a body that cannot be read is offline', async () => {
+    const broken = vi.fn(async () => new Response('<html>')) as unknown as typeof fetch;
+    expect(await loadTrack(deps(broken), 'rust')).toBe('offline');
+    expect(cache.store.has(RUST)).toBe(false);
+  });
+
+  it('no version known yet is offline, with no request', async () => {
+    storage = new FakeStorage();
+    const { fetchFn, log } = server({ version: 'v1', tracks });
+    expect(await loadTrack(deps(fetchFn), 'rust')).toBe('offline');
+    expect(log).toEqual([]);
   });
 });

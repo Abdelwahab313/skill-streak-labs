@@ -96,3 +96,24 @@ export async function loadContent(deps: ContentDeps): Promise<Loaded> {
     return { state: { state, pending }, bundle: merge(version, tracks, parts), manifest };
   }
 }
+
+/** One track's bundle at the current version, for a page about a track that may not be active (016 FR-004). `stale`: the bank has moved on. */
+export async function loadTrack(deps: ContentDeps, slug: string): Promise<Bundle | 'offline' | 'gone' | 'stale'> {
+  const version = deps.storage.getKv(KV_VERSION);
+  if (version === null) return 'offline';
+  const url = trackUrl(deps.apiUrl, version, slug);
+  try {
+    const hit = await deps.cache.match(url);
+    if (hit) return (await hit.json()) as Bundle;
+    const res = await deps.fetch(url, { headers: contentHeaders(deps.version) });
+    if (res.status === 404) return 'gone';
+    if (res.status === 410) return 'stale';
+    if (!res.ok) return 'offline';
+    const copy = res.clone();
+    const bundle = (await res.json()) as Bundle;
+    await deps.cache.put(url, copy);
+    return bundle;
+  } catch {
+    return 'offline';
+  }
+}

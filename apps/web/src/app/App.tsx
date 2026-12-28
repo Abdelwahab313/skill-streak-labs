@@ -4,12 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RouterProvider, createBrowserRouter } from 'react-router';
 import { useAppView, type Ports } from 'app';
 import type { Bundle } from 'core';
-import type { BootResult, Booted, ContentState } from '../boot/types';
+import type { BootResult, Booted, ContentState, Sizes } from '../boot/types';
 import './app.css';
 import { ContentNotice } from '../screens/ContentNotice';
 import { useAppearance } from './appearance';
 import { Guard } from '../screens/Guard';
-import { AppContext, type Dots } from './context';
+import { AppContext, type AppCtx, type Dots } from './context';
 import { routes, setGuards } from './router';
 
 export function App({ boot }: { boot: BootResult }) {
@@ -20,17 +20,28 @@ export function App({ boot }: { boot: BootResult }) {
 function BootedApp({ boot }: { boot: Booted }) {
   const { ports } = boot;
   useAppearance(ports.storage);
-  const [content, setContent] = useState<{ bundle: Bundle | null; content: ContentState }>({ bundle: boot.bundle, content: boot.content });
+  const [content, setContent] = useState<{ bundle: Bundle | null; content: ContentState; sizes: Sizes }>({ bundle: boot.bundle, content: boot.content, sizes: boot.sizes });
 
   const reloadContent = useCallback(async () => {
     setContent((c) => ({ ...c, content: { ...c.content, state: 'loading' } }));
     setContent(await boot.loadContent());
   }, [boot]);
 
+  const trackBundle = useCallback<AppCtx['trackBundle']>(
+    async (slug) => {
+      const first = await boot.loadTrack(slug);
+      if (first !== 'stale') return first;
+      await reloadContent();
+      const second = await boot.loadTrack(slug);
+      return second === 'stale' ? 'offline' : second;
+    },
+    [boot, reloadContent],
+  );
+
   return (
     <>
       {content.bundle ? (
-        <Ready ports={ports} bundle={content.bundle} content={content.content} reloadContent={reloadContent} />
+        <Ready ports={ports} bundle={content.bundle} content={content.content} sizes={content.sizes} reloadContent={reloadContent} trackBundle={trackBundle} />
       ) : (
         <ContentNotice content={content.content} tracks={ports.storage.getActiveTracks().map((a) => a.track)} onRetry={reloadContent} />
       )}
@@ -42,10 +53,12 @@ interface ReadyProps {
   ports: Ports;
   bundle: Bundle;
   content: ContentState;
+  sizes: Sizes;
   reloadContent(): Promise<void>;
+  trackBundle: AppCtx['trackBundle'];
 }
 
-function Ready({ ports, bundle, content, reloadContent }: ReadyProps) {
+function Ready({ ports, bundle, content, sizes, reloadContent, trackBundle }: ReadyProps) {
   const view = useAppView({ bundle, ports });
   const [email, setEmail] = useState<string | null>(null);
   const [dots, setDots] = useState<Dots | null>(null);
@@ -84,7 +97,7 @@ function Ready({ ports, bundle, content, reloadContent }: ReadyProps) {
   });
   const router = useMemo(() => createBrowserRouter(routes), []);
 
-  const ctx = { ports, bundle, content, view, email, reloadContent, dots, setDots };
+  const ctx = { ports, bundle, content, sizes, view, email, reloadContent, trackBundle, dots, setDots };
   return (
     <AppContext.Provider value={ctx}>
       <RouterProvider router={router} />
