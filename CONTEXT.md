@@ -20,7 +20,7 @@ _Avoid_: Course, curriculum, deck
 
 **Domain**:
 A subject area within one skill, such as networking within Kubernetes. It is used to group lessons.
-_Avoid_: Track (the content files' `track:` field means this, not a track)
+_Avoid_: Track
 
 **Home lesson**:
 The one lesson that owns a question. Every question has exactly one, and its track is the question's home track.
@@ -46,6 +46,10 @@ _Avoid_: Mode, Acquire, Keep
 The browsable view of a track: its levels, domains and lessons, with counts and the learner's progress through them. It shows what a track contains; it holds no teaching prose.
 _Avoid_: Path, course page, curriculum, syllabus
 
+**Track catalogue**:
+The list of every track a learner can browse, whether active or not.
+_Avoid_: Library, course list
+
 **Session panel**:
 The overlay that shows today's daily session on top of a track map page, without moving that page's content. It holds the same cards as the daily session on the home screen and never any others.
 _Avoid_: Side panel, drawer, extension panel
@@ -55,7 +59,7 @@ A card the learner has answered at least once in a daily session. A later wrong 
 _Avoid_: Learned, mastered, completed, seen
 
 **Progress**:
-How many of the cards a learner's goal covers in a track they have met, shown as met out of total. It only goes up, except when a publish adds cards or the learner changes goal.
+How many of the cards a learner's goal covers in a track they have met, shown as met out of total. It only goes up, except when a publish adds or retires cards, the learner changes goal, or the account's record replaces this install's.
 _Avoid_: Completion, mastery, score
 
 **XP**:

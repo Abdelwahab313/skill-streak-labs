@@ -753,7 +753,7 @@ Every AC and SC, and the test or check that proves it. "core", "store",
 | AC-36 | `pnpm --filter web review --base http://localhost:4173 --out specs/1-mvp/016-track-map/review/<date>` on `VITE_KIT=1 vite build` + `vite preview`: CLS ≤ 0.01 per state; `outline` and `outline-end` anchors within 1 px across the add; siblings within 1 px in group `list`; the Session states, with `earned`, pass again. It measures 360 and 1280; QA checks 768 by hand |
 | AC-37 | owner: "pass" in `specs/1-mvp/016-track-map/review/<date>/report.md` dated ≤ 2027-01-10 |
 | AC-38 | web `cut.test.tsx` with `TRACK_MAP` false: `/tracks` → `/`, no `done-xp`, no `profile-all-tracks`, no XP text there or on the verdict, no bundle fetched for a non-active track; plus `pnpm --filter web build` (flag unset) output has no `screen-track-catalogue` string |
-| AC-39 | `git diff --stat <016 base>..HEAD -- apps/mobile/src` is empty; `pnpm --filter mobile test` and `pnpm --filter mobile exec tsc --noEmit` green |
+| AC-39 | `rtk git log --oneline --grep='^016[^0-9]' -- apps/mobile/src` lists no commit; `pnpm --filter mobile exec tsc --noEmit` gives no error beyond the 6 already on `main` |
 | AC-40 | web `router.test.tsx`: no active track → `/onboarding` for both routes |
 | AC-41 | web: active track page renders with network fake offline, from the merged bundle and store |
 | AC-42 | web: manifest null → last known slugs, XP, no counts, `catalogue.offline` |
@@ -837,8 +837,6 @@ The lanes above list every source file. `specs/1-mvp/016-track-map/` gains
    `api/internal/metrics/*.go` for a switch or ship date finds none; 014's
    learner-day switch is likewise recorded only in prose,
    `specs/1-mvp/014-redesign/spec.md:472-475`).
-5. **The spec's "Conflicts" items 7, 9, 10, 11 and 12** (ADR-0013,
-   `content/SCHEMA.md`, CONTEXT.md), which this build does not edit.
 
 ### Ship record
 

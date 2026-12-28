@@ -971,11 +971,11 @@ its XP on the verdict.
 
 **Verify**: the line holds a date.
 
-- [ ] T029 **Owner.** Decide the five open items in `spec.md`, "Conflicts"
+- [ ] T029 **Owner.** Decide the five document corrections 016 implies
 
-Items 7 (ADR-0013), 9 (`content/SCHEMA.md`), 10, 11 and 12 (`CONTEXT.md`).
+Approved 2026-12-28 and applied: ADR-0013, `content/SCHEMA.md`, `content/AUTHORING.md`, `CONTEXT.md`.
 
-**Verify**: each of the five is edited or declined.
+**Verify**: `spec.md` "Conflicts" lists none open.
 
 ---
 

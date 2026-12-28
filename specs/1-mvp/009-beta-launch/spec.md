@@ -462,10 +462,9 @@ the restore in SC-011 matches.
 ### Who does what
 
 The dates fit one person over the holidays: nothing is due on 2026-12-25 or
-2027-01-01, and only what recruiting needs is due by L − 15. Steps 1 to 5 can start
-before any approval, but step 4 needs Decision 7 first. The Fly.io configuration
-(step 6) and the site wording (step 8) are product changes, so they need this spec approved by 2026-12-26 and the plan and
-setup tasks by 2026-12-28. "Waits on" names another company whose answer can take
+2027-01-01, and only what recruiting needs is due by L − 15. Steps 1 to 5 need
+no further approval. The Fly.io configuration (step 6) and the site wording (step 8)
+are product changes, so they need the plan and setup tasks approved by 2026-12-28. "Waits on" names another company whose answer can take
 time; those lead times are assumed unless Claims says otherwise.
 
 | # | Only the owner | The team prepares in advance | Waits on | Do by |
@@ -473,7 +472,7 @@ time; those lead times are assumed unless Claims says otherwise.
 | 1 | Buy the domain; name the site, web client and API origins (007 T001, 012 T001) | The list of places each origin goes, ready to fill | Registrar | 2026-12-26 |
 | 2 | Create the Cloudflare account and its two projects; point the domain at it (007 T002, 012 T001) | Builds that pass every check | Registrar and Cloudflare, up to 24 hours | 2026-12-27 |
 | 3 | Choose the mail provider, start the domain check, create the support mailbox (003 T004, 014 T001, 007 T004) | The settings list and the text of both code emails | Mail provider: domain check, perhaps an account review | Started 2026-12-28, passed 2026-12-31 |
-| 4 | After Decision 7, in this order: create the production Supabase project, pay for Pro, switch to asymmetric signing keys, run `go -C api run ./cmd/api migrate`, check the Data API (FR-023), create the bank logins (003 T001, 010 T001) | Step-by-step settings; the migrations, tried on an empty database | – | 2026-12-29 |
+| 4 | In this order: create the production Supabase project, pay for Pro, switch to asymmetric signing keys, run `go -C api run ./cmd/api migrate`, check the Data API (FR-023), create the bank logins (003 T001, 010 T001) | Step-by-step settings; the migrations, tried on an empty database | – | 2026-12-29 |
 | 5 | Create the PostHog organisation, projects and keys (005 T001 to T003) | The settings list | – | 2027-01-04 |
 | 6 | Create the Fly.io account, add a card, enter the secrets, deploy the API (after 4) | The deploy configuration (none exists today) and the secrets list | Fly.io: card check | 2026-12-30 |
 | 7 | Run the first publish (010 T035; after 4) | The ordered list of change sets; the check commands | – | 2027-01-04 |
@@ -528,7 +527,7 @@ sign-ups are under the number shown, or, from L + 7, the projection is under 50.
 
 | Date | Checks | Behind if under | If behind |
 | --- | --- | --- | --- |
-| L − 7, 2027-01-10 | W1 | 30 | Post in the next two communities this week and ask five contacts to repost. Separately, if the waiting list is under 60, book the newsletter slot for W4 (Decision 3) |
+| L − 7, 2027-01-10 | W1 | 30 | Post in the next two communities this week and ask five contacts to repost. Separately, if the waiting list is under 40, book the newsletter slot for W4 (Decision 3) |
 | L, 2027-01-17 | W2 | 30 | Launch anyway. Post in the next community today, besides the Product Hunt listing |
 | L + 7, 2027-01-24 | W3 | 38 | Post in the next community. If the newsletter is not booked, spend the paid cap on the earliest slot that runs by L + 21 |
 | L + 13, 2027-01-30 | The rate | 25% | Replace 35% with the measured rate; raise W5 and W6 to what 65 learners need at that rate; use whatever is left of the paid cap |
@@ -640,8 +639,8 @@ Every channel link is `/beta?src=<slug>`, one slug per post, stored in
 1. ADR-0016 (store accounts) and ADR-0017 (over-the-air updates) concern the
    mobile apps and have no effect on this launch.
 2. Launch scope and the gate date (2027-01-10) are ADR-0024's.
-3. Recruitment channels (owner, 2026-09-30): A and B as the base over W1 to W3, E
-   on L, and C as the backstop, booked for W4 only if the waiting list is under 60
+3. Recruitment channels (owner, 2026-09-30; booking rule 2026-12-28): A and B as the base over W1 to W3, E
+   on L, and C as the backstop, booked for W4 only if the waiting list is under 40
    on L − 7. D is not used. Paid budget cap: $500 without a new decision. Slugs:
    `hn`, `r-kubernetes`, `r-devops`, `r-golang`, `r-experienceddevs`, `devto`,
    `lobsters`, `cncf-slack`, `linkedin`, `x`, `ph`, `nl-<name>`.
@@ -668,12 +667,13 @@ Every channel link is `/beta?src=<slug>`, one slug per post, stored in
    A blocked event, a lost event and a forged upload for an install that never signed
    in cannot be told apart. The decision ADR states how many such installs the server
    has and PostHog lacks entirely.
-6. **Open, needed with this spec's approval**: L is the date the first learner invite
-   is sent (FR-015). Recommended: yes. If L were the first finished session, a finish
+6. Launch date (owner, 2026-12-28): L is the date the first learner invite is sent
+   (FR-015). If L were the first finished session, a finish
    on 2027-01-18 would move the checkpoint to 2027-03-15, past ADR-0024's limit.
-7. **Open, needed before step 4**: one Supabase project, production only.
-   Recommended: yes. The cost is no separate place to try database changes once
-   learners arrive.
+7. Supabase (owner, 2026-12-28): one project, production only. The cost is no
+   separate place to try database changes once learners arrive.
+8. Invite link (owner, 2026-12-28): it opens the web client, and `/beta/install` is
+   removed (FR-022).
 
 ## Conflicts with other documents
 

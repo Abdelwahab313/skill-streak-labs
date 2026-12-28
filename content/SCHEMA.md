@@ -203,7 +203,7 @@ U+0085, U+2028, U+2029 and U+FEFF. `put` names the JSON path of the offender.
 | `format` | yes | see the format table |
 | `status` | yes | `draft` → `verified` → (`retired`) |
 | `title` | schema 2 | 2–6 words, specific and a little wry ("Counting into nothing", not "Map question") |
-| `difficulty` | yes | integer 1–5; the FSRS scheduler seeds initial difficulty from it |
+| `difficulty` | yes | integer 1–5; the XP a right answer earns (ADR-0023). The scheduler does not use it |
 | `intent` | schema 2 | non-empty subset of `[learn, refresh, polish]` — which goal sessions surface the item |
 | `tags` | yes | 1–4 kebab-case concept tags, no whitespace; used for cross-lesson interference checks |
 | `trap` | no | `true` when the intuitive answer is wrong; the app pairs it with a confidence prompt |

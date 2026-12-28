@@ -63,10 +63,10 @@ weights come from the sources cited in `TRACKS.md`.
     restating *what*. The explanation is the product's teaching moment; a
     lazy Why wastes the user's wrong answer.
 
-## Difficulty tagging (FSRS-friendly)
+## Difficulty tagging
 
-`difficulty` 1–5 seeds the scheduler's initial difficulty. Tag by *who gets it
-wrong on first sight*, not by how obscure the fact feels:
+`difficulty` 1–5 is the XP a right answer earns; the scheduler does not use it.
+Tag by *who gets it wrong on first sight*, not by how obscure the fact feels:
 
 | d | First-sight failure profile |
 | :---: | --- |

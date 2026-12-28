@@ -513,7 +513,7 @@ Each case has an expected behaviour and the AC that tests it.
 - **A publish that retires a met card.** The card leaves the bundle
   (verified: `scripts/bank_bundle.py:114`, 2026-11-06), so it leaves both
   counts (AC-22). XP is unchanged (AC-05). The fraction can fall, which
-  CONTEXT.md does not yet allow (Conflicts, item 11).
+  CONTEXT.md allows ("Progress").
 - **A publish that changes a card's difficulty.** XP already counted is
   unchanged (AC-05).
 - **Goal change.**
@@ -879,8 +879,7 @@ track page, as CONTEXT.md defines it.
   review.
 - Profile shows "All tracks" directly above "Tracks". The two names are
   close, but they say what each row holds.
-- Whichever name is chosen, CONTEXT.md should gain an entry for it
-  (Conflicts, item 12).
+- CONTEXT.md has an entry for it ("Track catalogue").
 
 ## Dependencies and cut order
 
@@ -922,55 +921,8 @@ track page, as CONTEXT.md defines it.
 
 ## Conflicts with earlier docs and code
 
-This spec edits none of these files. Each item lists the current text and
-the change it needs, for the owner, or for the 016 plan where noted.
-
-7. **ADR-0013:7-8.**
-   - Current (verified: `docs/adr/0013-content-bundles-served-by-api.md:7-8`,
-     2026-11-06): "a client fetches the bundles of the learner's active
-     tracks".
-   - 016 also fetches bundles of tracks that are not active:
-     - when the page of an un-added track opens (FR-004);
-     - once, to replay old reviews (question 1).
-
-     The endpoint and the offline loop are unchanged.
-   - Change: add a consequence line. "Track map pages (016) may fetch a
-     non-active track's bundle for display, or to rebuild XP. Sessions still
-     use active tracks only."
-
-<!-- keeps item 9's number -->
-
-9. **`content/SCHEMA.md:206` versus the code.**
-   - The doc says "the FSRS scheduler seeds initial difficulty from it". In
-     the code, every card starts from `createEmptyCard`, with no difficulty
-     (verified: `content/SCHEMA.md:206`, `packages/core/src/fsrs.ts:6-8`,
-     2026-11-06).
-   - This is outside 016, which uses difficulty only for XP and changes no
-     scheduling. The owner decides whether the sentence or the scheduler
-     changes.
-10. **`CONTEXT.md:23` (Domain, *Avoid*).**
-    - It says "the content files' `track:` field means this, not a track".
-      But the bank lesson's `track` field is the skill slug (verified:
-      `content/SCHEMA.md:58`, 2026-11-06), and so is a bundle card's `track`
-      (verified: `packages/core/src/bundle.ts:11`,
-      `scripts/bank_bundle.py:58-62`, 2026-11-06).
-    - The note describes the frozen markdown files. CONTEXT.md has
-      uncommitted edits, so it is left to the owner.
-    - Change: limit the note to the frozen markdown, or drop it.
-11. **`CONTEXT.md:58` (Progress).**
-    - It says Progress "only goes up, except when a publish adds cards or
-      the learner changes goal" (verified: `CONTEXT.md:57-58`, 2026-11-06).
-      Retiring a met card lowers it as well (AC-22).
-    - CONTEXT.md is left to the owner.
-    - Change to: "except when a publish adds or retires cards, or the
-      learner changes goal".
-12. **CONTEXT.md has no term for the list of every track.**
-    - The track catalogue is a new learner-facing concept, and CLAUDE.md
-      "Grooming" sends new terms into CONTEXT.md.
-    - CONTEXT.md is left to the owner.
-    - Change: add an entry for the name chosen in question 6, for example:
-      "**Track catalogue**: the list of every track a learner can browse,
-      whether active or not. _Avoid_: Library, course list."
+None open. The owner settled the last five on 2026-12-28 (ADR-0013,
+`content/SCHEMA.md`, `CONTEXT.md`).
 
 ## Claims
 

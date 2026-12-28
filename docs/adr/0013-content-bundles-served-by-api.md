@@ -33,3 +33,5 @@ publish no longer needs an app release to reach learners.
   reader, specified in `012-web-client`.
 - The bundle contract (`001-daily-loop/contracts/content-bundle.md`) gains a
   per-track shape and keeps `bank_version`.
+- Track map pages (016) may fetch a non-active track's bundle for display, or to
+  rebuild XP. Sessions still use active tracks only.
