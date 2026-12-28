@@ -2,7 +2,7 @@
 // is due; this file owns content, the account email and the router.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RouterProvider, createBrowserRouter } from 'react-router';
-import { useAppView, type Ports } from 'app';
+import { settleHeld, useAppView, type Ports } from 'app';
 import type { Bundle } from 'core';
 import type { BootResult, Booted, ContentState, Sizes } from '../boot/types';
 import './app.css';
@@ -10,7 +10,10 @@ import { ContentNotice } from '../screens/ContentNotice';
 import { useAppearance } from './appearance';
 import { Guard } from '../screens/Guard';
 import { AppContext, type AppCtx, type Dots } from './context';
+import { TRACK_MAP } from './features';
 import { routes, setGuards } from './router';
+
+type Loaded = Awaited<ReturnType<Booted['loadContent']>>;
 
 export function App({ boot }: { boot: BootResult }) {
   if (boot.guard) return <Guard guard={boot.guard} />;
@@ -20,12 +23,29 @@ export function App({ boot }: { boot: BootResult }) {
 function BootedApp({ boot }: { boot: Booted }) {
   const { ports } = boot;
   useAppearance(ports.storage);
-  const [content, setContent] = useState<{ bundle: Bundle | null; content: ContentState; sizes: Sizes }>({ bundle: boot.bundle, content: boot.content, sizes: boot.sizes });
+  // The slugs of the last manifest, null when none came: what `settleHeld` calls listed (016 AC-45).
+  const listed = useRef<string[] | null>(null);
+  const settle = useCallback(
+    (bundle: Bundle | null) => {
+      if (TRACK_MAP) settleHeld({ storage: ports.storage, listed: listed.current, bundleOf: () => bundle });
+    },
+    [ports],
+  );
+  const settled = useCallback(
+    (loaded: Loaded): Loaded => {
+      listed.current = loaded.sizes && Object.keys(loaded.sizes);
+      settle(loaded.bundle);
+      return loaded;
+    },
+    [settle],
+  );
+  const [content, setContent] = useState(() => settled({ bundle: boot.bundle, content: boot.content, sizes: boot.sizes }));
 
   const reloadContent = useCallback(async () => {
     setContent((c) => ({ ...c, content: { ...c.content, state: 'loading' } }));
-    setContent(await boot.loadContent());
-  }, [boot]);
+    setContent(settled(await boot.loadContent()));
+    void settleOthers();
+  }, [boot, settled]);
 
   const trackBundle = useCallback<AppCtx['trackBundle']>(
     async (slug) => {
@@ -37,6 +57,32 @@ function BootedApp({ boot }: { boot: Booted }) {
     },
     [boot, reloadContent],
   );
+
+  // After a load, the held answers of tracks that are not active, one track at a time. `trackBundle`
+  // reloads the content on a 410, so a load that ends during a pass must start no second one.
+  const passing = useRef(false);
+  async function settleOthers() {
+    if (!TRACK_MAP || passing.current) return;
+    const { storage } = ports;
+    const tried = new Set<string>();
+    const next = () => {
+      const active = storage.getActiveTracks().map((t) => t.track);
+      return storage.heldXp().find(({ track }) => listed.current?.includes(track) && !active.includes(track) && !tried.has(track))?.track;
+    };
+    passing.current = true;
+    try {
+      for (let slug = next(); slug !== undefined; slug = next()) {
+        tried.add(slug);
+        const bundle = await trackBundle(slug);
+        if (typeof bundle !== 'string') settle(bundle);
+      }
+    } finally {
+      passing.current = false;
+    }
+  }
+  useEffect(() => {
+    void settleOthers();
+  }, [boot]);
 
   return (
     <>
@@ -88,6 +134,14 @@ function Ready({ ports, bundle, content, sizes, reloadContent, trackBundle }: Re
       offForeground();
       offOnline();
     };
+  }, [pending, ports, reloadContent]);
+
+  // Held answers wait for a load too, also when every active track is cached.
+  useEffect(() => {
+    if (!TRACK_MAP || pending) return;
+    return ports.network.onReachable(() => {
+      if (ports.storage.heldXp().length > 0) void reloadContent();
+    });
   }, [pending, ports, reloadContent]);
 
   setGuards({
