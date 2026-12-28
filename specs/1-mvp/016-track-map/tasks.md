@@ -359,7 +359,7 @@ arguments in `apps/mobile/test/session.test.tsx`; the `Review` literals in
 overrule, Undo, Next leaves 1. `xp.test.ts`: held then `d`; held then retired → 1; track unlisted →
 1; no manifest, a pre-016 bundle, and a merged bundle missing that track all leave the row held.
 
-- [ ] T008 [P] [US1] Settle held answers after each content load, in `apps/web/src/app/App.tsx`
+- [x] T008 [P] [US1] Settle held answers after each content load, in `apps/web/src/app/App.tsx`
 
 **Depends on**: T004, T007. **Surface**: web.
 
@@ -433,7 +433,7 @@ Built before US3 because the track page redirects to `/tracks`.
 **Independent test**: a 12-track manifest, two active, one removed with XP; check every figure and
 the row order.
 
-- [ ] T010 [US4] The track catalogue at `/tracks`, `apps/web/src/screens/TrackCatalogue.tsx`
+- [x] T010 [US4] The track catalogue at `/tracks`, `apps/web/src/screens/TrackCatalogue.tsx`
 
 **Depends on**: T009, T012. **Surface**: web.
 
