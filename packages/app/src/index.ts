@@ -29,6 +29,8 @@ export type { OnboardingEvent, OnboardingFlow, OnboardingState } from './flows/o
 export { settleHeld } from './flows/xp';
 export { useTracks } from './flows/tracks';
 export type { TracksFlow } from './flows/tracks';
+export { useTrackMap } from './flows/trackMap';
+export type { TrackMapFlow, UseTrackMapArgs } from './flows/trackMap';
 export { formatElapsed, nextSessionAt, payoffTimeline, summary } from './flows/done';
 export type { Summary } from './flows/done';
 export { DEFAULT_REMINDER_MINUTE, REMINDER_DAYS, planReminders, readReminder, saveReminder, wallClock } from './flows/reminder';
