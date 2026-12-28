@@ -272,7 +272,7 @@ exits 1:
 grep -rnE '(^|[^A-Za-z])[Xx][Pp]|[a-z]X[Pp]' --include='*.go' --include='*.sql' api/
 ```
 
-- [ ] T006 [US1] Migration 5 and the store's XP functions in `packages/store/src/db.ts`
+- [x] T006 [US1] Migration 5 and the store's XP functions in `packages/store/src/db.ts`
 
 **Depends on**: T005. **Surface**: store (web and mobile installs run the migration); mobile tests
 only, no file under `apps/mobile/src`.
