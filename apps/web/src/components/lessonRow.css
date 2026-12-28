@@ -1,0 +1,21 @@
+.lesson-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+}
+
+.lesson-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A fixed width, so a title never re-wraps when its figure changes. */
+.lesson-figure {
+  position: relative;
+  flex: none;
+  width: var(--space-10);
+  text-align: right;
+  white-space: nowrap;
+}

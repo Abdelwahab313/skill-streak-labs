@@ -1,0 +1,50 @@
+.level {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.level-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.level-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-height: var(--space-7);
+}
+
+.level-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.level-figure {
+  flex: none;
+}
+
+/* Kept when there is no line, so the lessons below never move. */
+.level-line {
+  height: var(--space-2);
+}
+
+.level-panel {
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.level-domain {
+  padding-block: var(--space-2);
+}
+
+.level-domain + .level-domain {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.level-domain-name {
+  padding: var(--space-2) var(--space-4);
+}

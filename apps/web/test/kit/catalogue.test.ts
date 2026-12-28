@@ -50,6 +50,9 @@ const FR_020: Record<string, string[]> = {
   'Header with avatar': ['signed in', 'signed out'],
   'Progress segments': ['1 of 12'],
   TrackRow: ['goal Refresh, with Remove', 'cap message, onboarding', 'cap message, tracks'],
+  LessonRow: ['figure', 'card count', 'no title', 'long title'],
+  LevelSection: ['covered', 'below the goal', 'counts only', 'no outline'],
+  ProgressLine: ['empty', 'one met', 'partly met', 'full'],
 };
 
 describe('/kit registry', () => {
