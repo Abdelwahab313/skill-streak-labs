@@ -925,49 +925,6 @@ track page, as CONTEXT.md defines it.
 This spec edits none of these files. Each item lists the current text and
 the change it needs, for the owner, or for the 016 plan where noted.
 
-1. **ADR-0021, cut order.**
-   - Current (verified: `docs/adr/0021-web-is-the-beta-launch-client.md:38-40`,
-     2026-11-06): "Cut order, first to go: Practice, motion polish beyond
-     the core loop, every track except the 3 most complete."
-   - Change to: "Cut order, first to go: 016 Track map and XP, Practice,
-     motion polish beyond the core loop, every track except the 3 most
-     complete (amended by ADR-0023)."
-2. **stage.md, scope "In".**
-   - Current (verified: `specs/1-mvp/stage.md:43-50`, 2026-11-06): the list
-     names the web client as the launch client, and Practice as "shipped
-     during the beta when ready". It has no Track map and no XP.
-   - Change: add this bullet. "**Track map and XP** (016, ADR-0023):
-     browsable tracks with Progress, and XP on Done, Profile and the map.
-     Web only. Aims for launch, first in the cut order, may ship during the
-     beta."
-3. **stage.md, cut order.**
-   - Current (verified: `specs/1-mvp/stage.md:82-89`, 2026-11-06): "1.
-     Practice / 2. motion polish beyond the core loop / 3. every track
-     except the 3 most complete", citing ADR-0021.
-   - Change: insert "1. Track map and XP (016)", renumber the rest, and cite
-     "(ADR-0021, amended by ADR-0023)". The never-cut sentence at lines
-     88-89 stays as it is.
-4. **stage.md:157-159 is stale.**
-   - Current (verified: `specs/1-mvp/stage.md:157-159`, 2026-11-06):
-     "`012-web-client`: … After beta launch, before the checkpoint; second
-     in the cut order."
-   - It is stale because ADR-0021 made the web client the beta launch
-     client and put the web daily loop on the never-cut list (verified:
-     `docs/adr/0021-web-is-the-beta-launch-client.md:16-20,37`;
-     `specs/1-mvp/stage.md:43,88`, 2026-11-06).
-   - Change to: "The beta launch client (ADR-0021); never cut."
-5. **stage.md:164-165, the 015 entry.**
-   - Current (verified: `specs/1-mvp/stage.md:164-165`, 2026-11-06): "Ships
-     during the beta; first in the cut order."
-   - Change: "second in the cut order". Also add entry 15
-     (`016-track-map`, first in the cut order) and entry 16
-     (`017-session-panel`, after the checkpoint).
-6. **ADR-0022:7-9.**
-   - Current (verified:
-     `docs/adr/0022-practice-catalogue-runs-in-the-browser.md:7-9`, working
-     tree, 2026-11-06): Practice is "first in the cut order (ADR-0021)".
-   - This file has uncommitted edits, so it is left to the owner.
-   - Change to: "second in the cut order (ADR-0021, amended by ADR-0023)".
 7. **ADR-0013:7-8.**
    - Current (verified: `docs/adr/0013-content-bundles-served-by-api.md:7-8`,
      2026-11-06): "a client fetches the bundles of the learner's active
@@ -980,22 +937,9 @@ the change it needs, for the owner, or for the 016 plan where noted.
    - Change: add a consequence line. "Track map pages (016) may fetch a
      non-active track's bundle for display, or to rebuild XP. Sessions still
      use active tracks only."
-8. **ADR-0023 and ADR-0021: the tension of shipping during the beta.**
-   Recorded here, not reopened.
-   - ADR-0021 rejected launching early with the old design because "a UI
-     changing mid-cohort would muddy the kill-limit numbers" (verified:
-     `docs/adr/0021-web-is-the-beta-launch-client.md:47-48`, 2026-11-06).
-   - ADR-0023 rejected the map as home page because it "changes a never-cut
-     core screen before launch" (verified: ADR-0023:34-35, 2026-11-06). It
-     deferred the panel partly because of a mid-beta change to the core
-     loop (ADR-0023:21-23).
-   - 016 adds a line to Done, and figures and a row to Profile. Both are
-     never-cut screens (verified:
-     `docs/adr/0021-web-is-the-beta-launch-client.md:21-22,37`,
-     2026-11-06). Yet ADR-0023:18 lets 016 ship during the beta.
-   - The "Shipping during the beta" edge case records the ship date for the
-     005 report. No file needs editing; the owner may want to weigh this
-     when choosing whether to cut 016.
+
+<!-- keeps item 9's number -->
+
 9. **`content/SCHEMA.md:206` versus the code.**
    - The doc says "the FSRS scheduler seeds initial difficulty from it". In
      the code, every card starts from `createEmptyCard`, with no difficulty

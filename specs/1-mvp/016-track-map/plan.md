@@ -217,19 +217,21 @@ counts because `outline` counts only the bundle's cards (AC-22).
 **Tests** (`packages/core/test/progress.test.ts`, `xp-property.test.ts`):
 - Fixtures: a hand-written 3-level bundle with a cross-listed card (`also`
   to another track), intents that exclude a goal, and a lesson without
-  cards; plus `packages/core/test/fixtures/kubernetes-outline.json`, the
-  real kubernetes track body from the rebuilt draft trimmed to `id, track,
+  cards; plus `packages/core/test/fixtures/linux-outline.json`, the
+  real linux track body from the rebuilt draft trimmed to `id, track,
   level, lesson, q, intent, difficulty` and `lessons` (a script in
   `packages/core/scripts/`, rerunnable; no content edited).
 - SC-002: on the real fixture, for each goal, every lesson and level figure,
   **covered and met**, equals a count made by a second path: SQL on ss-pg over
   `content.question` ⋈ `content.lesson` (storage layer), run once by the task and
-  its numbers recorded in tasks.md. The fixture's card states are the cards whose
+  its numbers recorded in tasks.md. The track is linux: all its 596 cards have an
+  `intent`, and kubernetes' 354 have none (verified: SQL on ss-pg and the
+  `bank-freeze` rows, 2026-12-24). The fixture's card states are the cards whose
   question number divides by 3, at every level and intent, so some met cards lie
   outside each goal. The SQL counts met with
   `count(*) FILTER (WHERE q_no % 3 = 0)` under the same covered conditions and
   never reads core's output. Core's own test asserts the recorded numbers, and
-  that for Refresh and Polish some met cards are left out.
+  that for each goal some met cards are left out by `intent`.
 - AC-07 / SC-001: 10,000 seeded sequences of 1 to 60 operations drawn from
   answer (pass, fail, reveal fail), overrule, undo-before-Next, goal change,
   remove, re-add, publish (raise, lower, retire, add cards), settle, restore
@@ -764,7 +766,7 @@ Every AC and SC, and the test or check that proves it. "core", "store",
 | AC-49 | web `session.test.tsx`: right and overruled with unknown difficulty → no XP |
 | AC-50 | app `trackMap.test.ts` and web `trackMap.test.tsx`: a second pick logs one `goal_change` and no second `track_add`; figures follow the new goal; XP and today's session ids unchanged; no slot on the next visit while the track is active |
 | SC-001 | AC-07's core test count asserted ≥ 10,000 |
-| SC-002 | core test on the real kubernetes fixture for Learn, Refresh, Polish vs the SQL counts recorded in tasks.md, covered and met; the track figure against the SQL total over its levels not below the goal |
+| SC-002 | core test on the real linux fixture for Learn, Refresh, Polish vs the SQL counts recorded in tasks.md, covered and met; the track figure against the SQL total over its levels not below the goal |
 | SC-003 | lint and copy test findings on the 016 files = 0 |
 | SC-004 | reviewer report: every new state CLS ≤ 0.01; `list` group within 1 px |
 | SC-005 | owner "pass" in a report dated ≤ 2027-01-10 |
@@ -835,8 +837,8 @@ The lanes above list every source file. `specs/1-mvp/016-track-map/` gains
    `api/internal/metrics/*.go` for a switch or ship date finds none; 014's
    learner-day switch is likewise recorded only in prose,
    `specs/1-mvp/014-redesign/spec.md:472-475`).
-5. **The spec's "Conflicts" items 1 to 12** (CONTEXT.md, ADRs, stage.md),
-   which this build does not edit.
+5. **The spec's "Conflicts" items 7, 9, 10, 11 and 12** (ADR-0013,
+   `content/SCHEMA.md`, CONTEXT.md), which this build does not edit.
 
 ### Ship record
 
@@ -851,9 +853,6 @@ Beyond spec.md "Conflicts with earlier docs and code":
 2. **`apps/web/src/kit/screens/fixtures.ts` `BANK`** lists 12 tracks by hand
    (`:47-50`); the catalogue states use a fixture manifest instead, so `BANK`
    is unchanged.
-3. **`docs/design/no-ai-look.md`, last line, says "`pts` never `xp`".** ADR-0023
-   and CONTEXT.md chose XP. The owner decides; until the line changes, every 016
-   screen review fails on it.
 
 ## Decisions needing an ADR
 
