@@ -517,7 +517,7 @@ case per criterion, one for a retired active track, and one for the total after 
 **Independent test**: known met cards, the page once per goal, every figure against an independent
 count.
 
-- [ ] T012 [P] [US3] `LessonRow`, `LevelSection` and `ProgressLine` in `apps/web/src/components`
+- [x] T012 [P] [US3] `LessonRow`, `LevelSection` and `ProgressLine` in `apps/web/src/components`
 
 **Depends on**: T002. First card of lane C. **Surface**: web.
 
