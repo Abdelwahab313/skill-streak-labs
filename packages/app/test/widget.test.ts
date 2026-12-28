@@ -42,6 +42,11 @@ describe('widgetState (008 SC-001, data-model truth table)', () => {
     expect(widgetState(input({ session: session({ cardIds: [] }) }))).toEqual({ state: 'nothing', remaining: 0, total: 0 });
   });
 
+  it('an empty session that is done is done', () => {
+    expect(widgetState(input({ session: session({ cardIds: [], doneAt: 5 }) }))).toEqual({ state: 'done', remaining: 0, total: 0 });
+    expect(widgetState(input({ session: session({ cardIds: [] }), doneDay: DAY }))).toEqual({ state: 'done', remaining: 0, total: 0 });
+  });
+
   it('reviews of ids outside the session do not count', () => {
     expect(widgetState(input({ answeredIds: new Set(['x', 'c0']) })).remaining).toBe(11);
   });

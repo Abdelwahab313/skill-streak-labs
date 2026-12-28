@@ -4,11 +4,11 @@ import type { Me, Session } from './ports';
 
 export type DayScreen = 'onboarding' | 'session' | 'done' | 'nothing_due';
 
-/** No effective track → onboarding; empty playable session → nothing due; done today → done; else session. */
+/** No effective track → onboarding; done today → done; empty playable session → nothing due; else session. */
 export function pickDayScreen({ hasTracks, session, doneDay }: { hasTracks: boolean; session: Session | null; doneDay: string | null }): DayScreen {
   if (!hasTracks || session === null) return 'onboarding';
-  if (session.cardIds.length === 0) return 'nothing_due';
   if (session.doneAt !== null || doneDay === session.localDay) return 'done';
+  if (session.cardIds.length === 0) return 'nothing_due';
   return 'session';
 }
 

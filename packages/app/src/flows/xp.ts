@@ -7,11 +7,13 @@ export interface SettleHeldArgs {
   storage: Pick<StoragePort, 'heldXp' | 'xpRows' | 'settleXp'>;
   /** The manifest's track slugs; null when no manifest came. */
   listed: string[] | null;
+  /** Review ids held when this content was asked for; a later one may be to a card newer than the bundle. */
+  known: Set<number>;
   bundleOf(slug: string): Bundle | null;
 }
 
-export function settleHeld({ storage, listed, bundleOf }: SettleHeldArgs): void {
-  const held = storage.heldXp();
+export function settleHeld({ storage, listed, known, bundleOf }: SettleHeldArgs): void {
+  const held = storage.heldXp().filter((h) => known.has(h.id));
   if (listed === null || held.length === 0) return;
   const current = new Map(storage.xpRows().map((r) => [r.id, r.xp]));
 

@@ -39,8 +39,8 @@ export function widgetState(i: WidgetInput): { state: WidgetState; remaining: nu
   const today = localDay(i.now, i.timeZone);
   if (i.session.localDay !== today) throw new Error(`widget: session ${i.session.localDay} is not today ${today}`);
   const total = i.session.cardIds.length;
-  if (total === 0) return { state: 'nothing', remaining: 0, total: 0 };
   if (i.session.doneAt !== null || i.doneDay === i.session.localDay) return { state: 'done', remaining: 0, total };
+  if (total === 0) return { state: 'nothing', remaining: 0, total: 0 };
   const remaining = i.session.cardIds.filter((id) => !i.answeredIds.has(id)).length;
   return { state: 'due', remaining, total };
 }

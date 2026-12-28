@@ -5,10 +5,12 @@ import type { Me, Session } from '../src/ports';
 const session = (over: Partial<Session> = {}): Session => ({ localDay: '2026-09-27', cardIds: ['a', 'b'], createdAt: 1, doneAt: null, ...over });
 
 describe('pickDayScreen (FR-005)', () => {
-  it('follows App.tsx: onboarding, nothing due, done, session', () => {
+  it('follows App.tsx: onboarding, done, nothing due, session', () => {
     expect(pickDayScreen({ hasTracks: false, session: null, doneDay: null })).toBe('onboarding');
     expect(pickDayScreen({ hasTracks: false, session: session(), doneDay: null })).toBe('onboarding');
     expect(pickDayScreen({ hasTracks: true, session: session({ cardIds: [] }), doneDay: null })).toBe('nothing_due');
+    expect(pickDayScreen({ hasTracks: true, session: session({ cardIds: [], doneAt: 5 }), doneDay: null })).toBe('done');
+    expect(pickDayScreen({ hasTracks: true, session: session({ cardIds: [] }), doneDay: '2026-09-27' })).toBe('done');
     expect(pickDayScreen({ hasTracks: true, session: session({ doneAt: 5 }), doneDay: null })).toBe('done');
     expect(pickDayScreen({ hasTracks: true, session: session(), doneDay: '2026-09-27' })).toBe('done');
     expect(pickDayScreen({ hasTracks: true, session: session(), doneDay: '2026-09-26' })).toBe('session');

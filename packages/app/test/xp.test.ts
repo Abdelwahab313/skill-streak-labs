@@ -21,7 +21,7 @@ const give = (cardId: string, verdict: 'pass' | 'fail', difficulty?: number, tra
     cardId, track, localDay: now.toISOString().slice(0, 10), verdict, selfGraded: false, msTaken: 0, now, timeZone: 'UTC', bundleVersion: '1', difficulty,
   })!.reviewId;
 };
-const load = (b: Bundle | null, listed: string[] | null = ['go', 'sql']) => settleHeld({ storage, listed, bundleOf: () => b });
+const load = (b: Bundle | null, listed: string[] | null = ['go', 'sql'], known = new Set(heldIds())) => settleHeld({ storage, listed, known, bundleOf: () => b });
 const xpOf = (id: number) => storage.reviews.find((r) => r.id === id)!.xp;
 const heldIds = () => storage.heldXp().map((h) => h.id);
 const counts = (b: Bundle) => {
@@ -83,12 +83,23 @@ describe('settleHeld, a held right answer (AC-45)', () => {
     expect(heldIds()).toEqual([id]);
   });
 
+  it.each<[string, Bundle | null, string[]]>([
+    ['present', bundle([card('a', 4)]), ['go']],
+    ['absent', bundle([card('b', 4)]), ['go']],
+    ['of an unlisted track', null, ['sql']],
+  ])('an answer outside `known` stays held when its card is %s', (_, b, listed) => {
+    const id = give('a', 'pass');
+    load(b, listed, new Set([id + 1]));
+    expect(xpOf(id)).toBe(0);
+    expect(heldIds()).toEqual([id]);
+  });
+
   it('settles each row from its own track in one call', () => {
     const go = give('a', 'pass');
     const sql = give('s', 'pass', undefined, 'sql');
     const gone = give('r', 'pass', undefined, 'rust');
     const bundles: Record<string, Bundle> = { go: bundle([card('a', 3)]) };
-    settleHeld({ storage, listed: ['go', 'sql'], bundleOf: (slug) => bundles[slug] ?? null });
+    settleHeld({ storage, listed: ['go', 'sql'], known: new Set(heldIds()), bundleOf: (slug) => bundles[slug] ?? null });
     expect([go, sql, gone].map(xpOf)).toEqual([3, 0, 1]);
     expect(heldIds()).toEqual([sql]);
   });

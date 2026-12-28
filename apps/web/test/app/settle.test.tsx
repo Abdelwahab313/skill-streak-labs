@@ -32,6 +32,8 @@ afterEach(() => {
 const card = (track: string, difficulty?: number): Card => ({
   id: `${track}-L1-01-q01`, track, level: 'L1', lesson: 1, q: 1, format: 'mcq', input: 'options', stem: [], options: [], answer: { key: 'A' }, why: [], difficulty,
 });
+/** A card only v2 has. */
+const newer = (track: string): Card => ({ ...card(track, 5), id: `${track}-L1-01-q02`, q: 2 });
 const DIFFICULTY: Record<string, number> = { go: 3, sql: 4, rust: 5 };
 
 /** The content API: what each track answers with, and every track request made. */
@@ -44,7 +46,18 @@ function makeApi() {
     /** Versions whose bundles predate 016. */
     old: [] as string[],
     requests: [] as string[],
+    /** The next request whose path ends so is read now and answered when `release` runs. */
+    holdNext: '',
+    release: () => {},
     fetch: async (input: RequestInfo | URL) => {
+      const res = await api.answer(input);
+      if (api.holdNext && String(input).endsWith(api.holdNext)) {
+        api.holdNext = '';
+        await new Promise<void>((done) => (api.release = done));
+      }
+      return res;
+    },
+    answer: async (input: RequestInfo | URL) => {
       if (!api.online) throw new TypeError('offline');
       const path = String(input);
       if (path.endsWith('/manifest')) {
@@ -56,7 +69,7 @@ function makeApi() {
       if (status) return new Response(null, { status });
       const body: Bundle = api.old.includes(version!)
         ? { version: version!, tracks: [slug!], cards: [card(slug!)] }
-        : { version: version!, tracks: [slug!], cards: [card(slug!, DIFFICULTY[slug!])], lessons: [{ track: slug!, level: 'L1', lesson: 1, title: 't', domain: 'd' }] };
+        : { version: version!, tracks: [slug!], cards: [card(slug!, DIFFICULTY[slug!]), ...(version === 'v2' ? [newer(slug!)] : [])], lessons: [{ track: slug!, level: 'L1', lesson: 1, title: 't', domain: 'd' }] };
       return Response.json(body);
     },
   };
@@ -181,5 +194,67 @@ describe('settling held answers after a content load', () => {
     await flush();
     expect(api.requests.filter((slug) => slug === 'sql')).toHaveLength(2);
     expect(held()).toEqual(['sql']);
+  });
+});
+
+describe('a restored answer to a card newer than the bundle at hand', () => {
+  /** Adds a held right answer to the v2-only card of `track`, as a restore does. */
+  const restore = ({ ports }: ReturnType<typeof install>, track: string) =>
+    ports.storage.answer({
+      cardId: newer(track).id, track, localDay: '2026-09-21', verdict: 'pass', selfGraded: false, msTaken: 0, now: new Date('2026-09-21T10:00:00Z'),
+      timeZone: 'UTC', bundleVersion: 'v2',
+    });
+  const release = async (api: ReturnType<typeof makeApi>) => {
+    act(() => api.release());
+    await flush();
+  };
+
+  it('is not settled by a v1 track fetch in flight', async () => {
+    const i = install(['sql']);
+    i.api.holdNext = '/sql';
+    await i.open();
+    restore(i, 'sql');
+    await release(i.api);
+    expect(i.xp()).toEqual({ sql: 4 });
+    expect(i.held()).toEqual(['sql']);
+    i.api.version = 'v2';
+    await reload();
+    expect(i.xp()).toEqual({ sql: 9 });
+    expect(i.held()).toEqual([]);
+  });
+
+  it('is not settled by a v1 content load in flight', async () => {
+    const i = install([]);
+    await i.open();
+    i.api.holdNext = '/manifest';
+    let loading!: Promise<void>;
+    act(() => void (loading = ctx().reloadContent()));
+    await flush();
+    restore(i, 'go');
+    restore(i, 'sql');
+    i.api.version = 'v2';
+    await release(i.api);
+    await act(() => loading);
+    expect(ctx().bundle.version).toBe('v1');
+    expect(i.xp()).toEqual({ go: 0, sql: 0 });
+    expect(i.held()).toEqual(['go', 'sql']);
+    await reload();
+    expect(i.xp()).toEqual({ go: 5, sql: 5 });
+    expect(i.held()).toEqual([]);
+  });
+
+  it('is not picked up by a pass that runs before the reload of the restore', async () => {
+    const i = install(['sql']);
+    i.api.holdNext = '/sql';
+    await i.open();
+    restore(i, 'rust');
+    await release(i.api);
+    expect(i.xp()).toEqual({ sql: 4, rust: 0 });
+    expect(i.held()).toEqual(['rust']);
+    expect(i.api.requests).toEqual(['go', 'sql']);
+    i.api.version = 'v2';
+    await reload();
+    expect(i.xp()).toEqual({ sql: 4, rust: 5 });
+    expect(i.held()).toEqual([]);
   });
 });

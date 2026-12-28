@@ -25,25 +25,31 @@ function BootedApp({ boot }: { boot: Booted }) {
   useAppearance(ports.storage);
   // The slugs of the last manifest, null when none came: what `settleHeld` calls listed (016 AC-45).
   const listed = useRef<string[] | null>(null);
+  const heldIds = () => new Set(ports.storage.heldXp().map((h) => h.id));
+  // The answers held before that load began: only these may its bundles settle.
+  const known = useRef(new Set<number>());
   const settle = useCallback(
-    (bundle: Bundle | null) => {
-      if (TRACK_MAP) settleHeld({ storage: ports.storage, listed: listed.current, bundleOf: () => bundle });
+    (bundle: Bundle | null, ids: Set<number>) => {
+      if (TRACK_MAP) settleHeld({ storage: ports.storage, listed: listed.current, known: ids, bundleOf: () => bundle });
     },
     [ports],
   );
   const settled = useCallback(
-    (loaded: Loaded): Loaded => {
+    (loaded: Loaded, ids: Set<number>): Loaded => {
       listed.current = loaded.sizes && Object.keys(loaded.sizes);
-      settle(loaded.bundle);
+      known.current = ids;
+      settle(loaded.bundle, ids);
       return loaded;
     },
     [settle],
   );
-  const [content, setContent] = useState(() => settled({ bundle: boot.bundle, content: boot.content, sizes: boot.sizes }));
+  const [content, setContent] = useState(() => settled({ bundle: boot.bundle, content: boot.content, sizes: boot.sizes }, heldIds()));
 
   const reloadContent = useCallback(async () => {
     setContent((c) => ({ ...c, content: { ...c.content, state: 'loading' } }));
-    setContent(settled(await boot.loadContent()));
+    const ids = heldIds();
+    const loaded = await boot.loadContent();
+    setContent(settled(loaded, ids));
     void settleOthers();
   }, [boot, settled]);
 
@@ -67,14 +73,15 @@ function BootedApp({ boot }: { boot: Booted }) {
     const tried = new Set<string>();
     const next = () => {
       const active = storage.getActiveTracks().map((t) => t.track);
-      return storage.heldXp().find(({ track }) => listed.current?.includes(track) && !active.includes(track) && !tried.has(track))?.track;
+      return storage.heldXp().find(({ id, track }) => known.current.has(id) && listed.current?.includes(track) && !active.includes(track) && !tried.has(track))?.track;
     };
     passing.current = true;
     try {
       for (let slug = next(); slug !== undefined; slug = next()) {
         tried.add(slug);
+        const ids = known.current;
         const bundle = await trackBundle(slug);
-        if (typeof bundle !== 'string') settle(bundle);
+        if (typeof bundle !== 'string') settle(bundle, ids);
       }
     } finally {
       passing.current = false;
@@ -104,10 +111,14 @@ interface ReadyProps {
   trackBundle: AppCtx['trackBundle'];
 }
 
-function Ready({ ports, bundle, content, sizes, reloadContent, trackBundle }: ReadyProps) {
-  const view = useAppView({ bundle, ports });
+function Ready({ ports, bundle: incoming, content, sizes, reloadContent, trackBundle }: ReadyProps) {
   const [email, setEmail] = useState<string | null>(null);
   const [dots, setDots] = useState<Dots | null>(null);
+  // A new bundle waits while a session is on screen, which is exactly when `dots` is set (012 edge cases).
+  const shown = useRef(incoming);
+  if (dots === null) shown.current = incoming;
+  const bundle = shown.current;
+  const view = useAppView({ bundle, ports });
 
   useEffect(() => {
     const read = () => ports.auth.currentEmail().then(setEmail, () => setEmail(null));
