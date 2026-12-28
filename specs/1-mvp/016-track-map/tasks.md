@@ -327,7 +327,7 @@ XP and the total equals the sum of the tracks; a fresh install shows the rebuilt
 seeded sequences of T005's property, `replaceAll` included.
 `pnpm --filter mobile exec tsc --noEmit` still gives 6 errors.
 
-- [ ] T007 [US1] Ports, session flow, fakes and `settleHeld` in `packages/app`
+- [x] T007 [US1] Ports, session flow, fakes and `settleHeld` in `packages/app`
 
 **Depends on**: T006. **Surface**: app layer (web); mobile gets the column filled with no edit.
 
