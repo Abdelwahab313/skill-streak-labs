@@ -1,4 +1,5 @@
 import type { Bundle, Card } from './bundle';
+import type { Verdict } from './grade';
 import type { Goal } from './session';
 
 // Rules: specs/1-mvp/016-track-map/spec.md FR-003.
@@ -85,4 +86,47 @@ export function outline(bundle: Bundle, track: string, goal: Goal | null, met: S
       },
     ];
   });
+}
+
+export interface XpRow {
+  id: number;
+  track: string;
+  xp: number;
+}
+
+/** The track XP an install showed when its rows were replaced; `upTo` is the last replaced row id. */
+export interface XpFloor {
+  upTo: number;
+  byTrack: Record<string, number>;
+}
+
+/** XP of a new answer. A right answer whose difficulty is not known yet is held at 0. */
+export function answerXp(verdict: Verdict, difficulty?: number): { xp: number; held: boolean } {
+  if (verdict === 'fail') return { xp: 1, held: false };
+  return difficulty === undefined ? { xp: 0, held: true } : { xp: difficulty, held: false };
+}
+
+/** XP of a held right answer after a content load, or null while it stays held. */
+export function settleXp(current: number, difficulty: number | undefined, retired: boolean): number | null {
+  if (retired) return Math.max(current, 1);
+  return difficulty === undefined ? null : Math.max(current, difficulty);
+}
+
+/** XP per track. Rows up to `floor.upTo` count for at least the floor; later rows add in full. */
+export function trackXp(rows: XpRow[], floor?: XpFloor): Record<string, number> {
+  const upTo = floor?.upTo ?? 0;
+  const byTrack: Record<string, number> = {};
+  const add = (r: XpRow) => (byTrack[r.track] = (byTrack[r.track] ?? 0) + r.xp);
+  rows.filter((r) => r.id <= upTo).forEach(add);
+  for (const [track, xp] of Object.entries(floor?.byTrack ?? {})) byTrack[track] = Math.max(byTrack[track] ?? 0, xp);
+  rows.filter((r) => r.id > upTo).forEach(add);
+  return byTrack;
+}
+
+export function totalXp(byTrack: Record<string, number>, practice = 0): number {
+  return Object.values(byTrack).reduce((sum, xp) => sum + xp, practice);
+}
+
+export function dayXp(reviews: { xp: number }[]): number {
+  return reviews.reduce((sum, r) => sum + r.xp, 0);
 }

@@ -5,9 +5,15 @@ import {
   type Goal,
   type Lesson,
   type OutlineLevel,
+  answerXp,
   belowGoal,
   covers,
+  dayXp,
+  grade,
   outline,
+  settleXp,
+  totalXp,
+  trackXp,
 } from '../src/index';
 
 function card(track: string, level: Card['level'], lesson: number, q: number, intent?: Goal[]): Card {
@@ -207,5 +213,122 @@ describe('outline', () => {
       [1, 0, 0],
       [2, 0, 0],
     ]);
+  });
+});
+
+describe('XP', () => {
+  const difficulties = [1, 2, 3, 4, 5];
+
+  it.each(difficulties)('a right answer of difficulty %i adds it to the track and the total (AC-01)', (d) => {
+    const before = [{ id: 1, track: 'k', xp: 3 }];
+    const answer = answerXp('pass', d);
+    expect(answer).toEqual({ xp: d, held: false });
+    const byTrack = trackXp([...before, { id: 2, track: 'k', xp: answer.xp }]);
+    expect(byTrack).toEqual({ k: 3 + d });
+    expect(totalXp(byTrack)).toBe(3 + d);
+  });
+
+  it("a wrong answer earns 1 at any difficulty, a reveal's own fail included (AC-02)", () => {
+    const reveal: Card = { ...card('k', 'L1', 1, 1), input: 'reveal' };
+    for (const d of [...difficulties, undefined]) {
+      expect(answerXp('fail', d)).toEqual({ xp: 1, held: false });
+      expect(answerXp(grade(reveal, 'fail'), d)).toEqual({ xp: 1, held: false });
+    }
+    const byTrack = trackXp([{ id: 1, track: 'k', xp: 1 }]);
+    expect(byTrack).toEqual({ k: 1 });
+    expect(totalXp(byTrack)).toBe(1);
+  });
+
+  it("a cross-listed card's XP goes to its home track only (AC-04)", () => {
+    const crossListed = fixture.cards.find((c) => c.track === 'x')!;
+    const rows = [{ id: 1, track: 'k', xp: 2 }];
+    const after = trackXp([...rows, { id: 2, track: crossListed.track, xp: answerXp('pass', 4).xp }]);
+    expect(after).toEqual({ k: 2, x: 4 });
+  });
+
+  // What an install does on a content load: held rows settle against the new bundle.
+  type Row = { id: number; track: string; cardId: string; xp: number; held: boolean };
+  const load = (rows: Row[], bundle: Bundle): Row[] =>
+    rows.map((r) => {
+      if (!r.held) return r;
+      const published = bundle.cards.find((c) => c.id === r.cardId);
+      const xp = settleXp(r.xp, published?.difficulty, published === undefined);
+      return xp === null ? r : { ...r, xp, held: false };
+    });
+  const answered = (id: number, c: Card): Row => ({
+    id,
+    track: c.track,
+    cardId: c.id,
+    ...answerXp('pass', c.difficulty),
+  });
+  const rated = { ...card('k', 'L1', 1, 1), difficulty: 4 };
+  const unrated = card('k', 'L1', 1, 2);
+  const published = (...cards: Card[]): Bundle => ({ version: 'test', tracks: ['k'], cards });
+
+  it('a lowered or retired card keeps the XP already counted, and a new answer uses the new difficulty (AC-05)', () => {
+    const rows = [answered(1, rated)];
+    const lowered = { ...rated, difficulty: 2 };
+    expect(trackXp(load(rows, published(lowered)))).toEqual({ k: 4 });
+    expect(trackXp(load(rows, published()))).toEqual({ k: 4 });
+    expect(trackXp([...load(rows, published(lowered)), answered(2, lowered)])).toEqual({ k: 6 });
+  });
+
+  it('a publish that adds a card leaves track XP and the total exactly equal (AC-21)', () => {
+    const rows = [answered(1, rated), answered(2, unrated)];
+    const old = published(rated, unrated);
+    const grown = published(rated, unrated, { ...card('k', 'L1', 1, 3), difficulty: 5 });
+    const covered = (b: Bundle) => sum(outline(b, 'k', 'learn', new Set())).covered;
+    expect(covered(grown)).toBe(covered(old) + 1);
+    const [before, after] = [trackXp(load(rows, old)), trackXp(load(rows, grown))];
+    expect(before).toEqual({ k: 4 });
+    expect(after).toEqual(before);
+    expect(totalXp(after)).toBe(totalXp(before));
+  });
+
+  it('Practice raises the total and no track; the total sums every track given (AC-08)', () => {
+    const byTrack = trackXp([
+      { id: 1, track: 'k', xp: 5 },
+      { id: 2, track: 'removed', xp: 3 },
+      { id: 3, track: 'retired', xp: 1 },
+    ]);
+    expect(totalXp(byTrack)).toBe(9);
+    expect(totalXp(byTrack, 7)).toBe(16);
+    expect(byTrack).toEqual({ k: 5, removed: 3, retired: 1 });
+    expect(totalXp({})).toBe(0);
+  });
+
+  it('holds a right answer until its difficulty arrives (AC-45)', () => {
+    expect(answerXp('fail')).toEqual({ xp: 1, held: false });
+    expect(answerXp('pass')).toEqual({ xp: 0, held: true });
+    expect(settleXp(0, undefined, false)).toBeNull();
+    expect(settleXp(0, 3, false)).toBe(3);
+    expect(settleXp(0, undefined, true)).toBe(1);
+  });
+
+  it('an overruled answer keeps its 1 while held, and never settles lower (AC-45)', () => {
+    expect(settleXp(1, undefined, false)).toBeNull();
+    expect(settleXp(1, 4, false)).toBe(4);
+    expect(settleXp(1, 1, false)).toBe(1);
+    expect(settleXp(1, undefined, true)).toBe(1);
+    expect(settleXp(3, 2, false)).toBe(3);
+    expect(settleXp(3, 2, true)).toBe(3);
+  });
+
+  it('a floor holds the rows it covers, and a later answer adds its full XP', () => {
+    const floor = { upTo: 2, byTrack: { k: 9, gone: 4 } };
+    const rows = [
+      { id: 1, track: 'k', xp: 2 },
+      { id: 2, track: 'k', xp: 3 },
+    ];
+    expect(trackXp(rows, floor)).toEqual({ k: 9, gone: 4 });
+    const later = trackXp([...rows, { id: 3, track: 'k', xp: 5 }, { id: 4, track: 'new', xp: 1 }], floor);
+    expect(later).toEqual({ k: 14, gone: 4, new: 1 });
+    expect(totalXp(later)).toBe(19);
+    expect(trackXp(rows, { upTo: 2, byTrack: { k: 1 } })).toEqual({ k: 5 });
+  });
+
+  it('sums a day', () => {
+    expect(dayXp([{ xp: 4 }, { xp: 1 }, { xp: 0 }])).toBe(5);
+    expect(dayXp([])).toBe(0);
   });
 });
