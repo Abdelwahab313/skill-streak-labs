@@ -169,6 +169,9 @@ async function review(browser, index, width, appearance) {
 async function firstPaint(browser, appearance) {
   const other = appearance === 'dark' ? 'light' : 'dark';
   const context = await browser.newContext({ viewport: { width: 1280, height: HEIGHT }, colorScheme: other });
+  // The app's store is empty here, so its boot would reset the page to System, sometimes before the first
+  // frame. What paints first is index.html, appearance.js and the CSS alone.
+  await context.route('**/assets/*.js', (route) => route.abort());
   await context.addInitScript((stored) => {
     localStorage.setItem('ss.appearance', stored);
     requestAnimationFrame(() => {
@@ -264,7 +267,7 @@ function report({ runs, paints, browserVersion, commit, server }) {
   push('');
 
   // SC-008.
-  push('## First paint (SC-008)', '', `${FIRST_PAINT_RELOADS} reloads of \`/\` per appearance, \`ss.appearance\` stored, the OS set to the other one; the background in the first animation frame.`, '');
+  push('## First paint (SC-008)', '', `${FIRST_PAINT_RELOADS} reloads of \`/\` per appearance, \`ss.appearance\` stored, the OS set to the other one, with the app's scripts blocked; the background in the first animation frame.`, '');
   push('| Stored | OS | Expected | Seen | Matches | Result |', '| --- | --- | --- | --- | ---: | --- |');
   for (const p of paints) {
     if (p.skipped) {
