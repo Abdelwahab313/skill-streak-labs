@@ -19,6 +19,10 @@
   gap: var(--space-7);
 }
 
+.map-outline:focus {
+  outline: none;
+}
+
 /* The scrollbar is there from the start, so filling in moves nothing sideways. */
 .map-outline[data-waiting] {
   min-height: 100vh;

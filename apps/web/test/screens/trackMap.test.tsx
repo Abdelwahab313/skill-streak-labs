@@ -389,6 +389,34 @@ describe('TrackMap of an un-added track (016 US5)', () => {
     expect(trackBundle).toHaveBeenCalledTimes(3);
   });
 
+  it('012 T062 after Try again focus stays on the outline: loading, a second failure, the levels', async () => {
+    const arrive: ((b: Bundle | 'offline') => void)[] = [];
+    const { user } = await open('/tracks/rust', { trackBundle: () => new Promise((resolve) => arrive.push(resolve)) });
+    await act(async () => arrive[0]!('offline'));
+    screen.getByTestId('map-retry').focus();
+    await user.keyboard('{Enter}');
+    expect(text(outlineBox())).toBe('Getting Rust ready');
+    expect(document.activeElement).toBe(outlineBox());
+    await act(async () => arrive[1]!('offline'));
+    expect(document.activeElement).toBe(outlineBox());
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByTestId('map-retry'));
+    await user.keyboard('{Enter}');
+    await act(async () => arrive[2]!(RUST));
+    expect(levels()).toHaveLength(2);
+    expect(document.activeElement).toBe(outlineBox());
+  });
+
+  it('012 T062 an automatic retry leaves focus where it is, and the loading line is a status', async () => {
+    const answers = [Promise.resolve('offline' as const), new Promise<Bundle>(() => {})];
+    const { ports, trackBundle } = await open('/tracks/rust', { trackBundle: () => answers.shift()! });
+    screen.getByTestId('map-back').focus();
+    await act(async () => ports.network.fireReachable());
+    expect(trackBundle).toHaveBeenCalledTimes(2);
+    expect(document.activeElement).toBe(screen.getByTestId('map-back'));
+    expect(text(within(outlineBox()).getByRole('status'))).toBe('Getting Rust ready');
+  });
+
   it('added offline, it fills in when the content reload brings the cards', async () => {
     const { user, load } = await open('/tracks/rust');
     await user.click(screen.getByTestId('goal-refresh'));

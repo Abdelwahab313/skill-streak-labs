@@ -5,6 +5,10 @@
   padding-top: var(--space-10);
 }
 
+.status-screen:focus {
+  outline: none;
+}
+
 .status-text,
 .status-tracks {
   display: flex;

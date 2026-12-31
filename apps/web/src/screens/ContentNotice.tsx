@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode, type Ref } from 'react';
 import { trackName, useT } from '../app/copy';
 import type { ContentState } from '../boot/types';
 import { useApp } from '../app/context';
@@ -15,17 +15,19 @@ import './notices.css';
  * line and at most one action. Shown before the router exists, so it renders the shared header and
  * column itself, as Layout does (FR-028).
  */
-export function StatusScreen({ testid, icon, title, sub, children }: { testid: string; icon?: StatusIconName; title: string; sub?: string; children?: ReactNode }) {
+export function StatusScreen({ testid, icon, title, sub, mainRef, children }: { testid: string; icon?: StatusIconName; title: string; sub?: string; mainRef?: Ref<HTMLElement>; children?: ReactNode }) {
   return (
     <>
       <div data-anchor="header">
         <Header start={<BrandMark />} />
       </div>
       <div data-layout="column" data-column="card">
-        <main data-testid={testid} className="status-screen">
+        <main ref={mainRef} tabIndex={-1} data-testid={testid} className="status-screen">
           {icon && <StatusIcon icon={icon} />}
           <div className="status-text">
-            <h1 className="t-title">{title}</h1>
+            <h1 className="t-title" aria-live="polite">
+              {title}
+            </h1>
             {sub && <p className="t-body ink-2">{sub}</p>}
           </div>
           {children}
@@ -60,9 +62,15 @@ function TrackStates({ tracks, ready }: { tracks: string[]; ready: (track: strin
 /** No bundle to run on (states.md "Content"): first visit offline, the server unreachable, or loading. */
 export function ContentNotice({ content, tracks, onRetry }: { content: ContentState; tracks: string[]; onRetry(): void }) {
   const t = useT();
+  const main = useRef<HTMLElement>(null);
+  // The button leaves the page while the content loads.
+  const retry = () => {
+    main.current?.focus({ preventScroll: true });
+    onRetry();
+  };
   if (content.state === 'loading') {
     return (
-      <StatusScreen testid="content-notice" title={t('content.loading', { tracks: tracks.map(trackName).join(', ') })}>
+      <StatusScreen mainRef={main} testid="content-notice" title={t('content.loading', { tracks: tracks.map(trackName).join(', ') })}>
         <TrackStates tracks={tracks} ready={() => false} />
       </StatusScreen>
     );
@@ -70,13 +78,14 @@ export function ContentNotice({ content, tracks, onRetry }: { content: ContentSt
   const offline = content.state === 'offline_first_visit';
   return (
     <StatusScreen
+      mainRef={main}
       testid="content-notice"
       icon={offline ? 'offline' : 'alert'}
       title={t(offline ? 'content.offlineFirst' : 'content.err')}
       sub={t(offline ? 'content.offlineFirstSub' : 'content.errSub')}
     >
       <div>
-        <Button testid="content-retry" variant="primary" label={t('action.retry')} onClick={onRetry} />
+        <Button testid="content-retry" variant="primary" label={t('action.retry')} onClick={retry} />
       </div>
     </StatusScreen>
   );

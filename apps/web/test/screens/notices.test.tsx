@@ -69,6 +69,24 @@ describe('ContentNotice (US2 AS5; FR-008; board 5 § Web only)', () => {
     expect(screen.queryByTestId('content-retry')).toBeNull();
   });
 
+  it('012 T062 after Try again focus stays on the same main: loading, then a second failure', async () => {
+    const onRetry = vi.fn();
+    const notice = (state: 'error' | 'loading') => <ContentNotice content={{ state, pending: [] }} tracks={['go']} onRetry={onRetry} />;
+    const { rerender } = render(notice('error'));
+    const main = screen.getByRole('main');
+    screen.getByTestId('content-retry').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    for (const state of ['loading', 'error'] as const) {
+      rerender(notice(state));
+      expect(screen.getByRole('main')).toBe(main);
+      expect(document.activeElement).toBe(main);
+    }
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByTestId('content-retry'));
+    expect(screen.getByRole('heading', { level: 1 }).getAttribute('aria-live')).toBe('polite');
+  });
+
   it('ContentLoading: a track in the bundle is ready, the others are on their way', () => {
     const view = { effectiveTracks: () => [{ track: 'go' }, { track: 'linux' }] } as unknown as AppView;
     const ctx = { view, bundle: { version: 'v', tracks: ['go'], cards: [] } } as unknown as AppCtx;

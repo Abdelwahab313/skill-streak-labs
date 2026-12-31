@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { MAX_TRACKS, useTrackMap } from 'app';
 import type { Bundle, Goal } from 'core';
@@ -26,6 +26,7 @@ function TrackPage({ slug }: { slug: string }) {
   // The track's own bundle, kept for the visit; null while it is on its way.
   const [fetched, setFetched] = useState<Bundle | 'offline' | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const outline = useRef<HTMLDivElement>(null);
   const held = bundle.cards.some((c) => c.track === slug);
   const source = held || !fetched || fetched === 'offline' ? bundle : { ...fetched, tracks: bundle.tracks };
   const { levels, goal, xp, active, atCap, slotOpen, pick } = useTrackMap({ bundle: source, slug, ports });
@@ -47,6 +48,11 @@ function TrackPage({ slug }: { slug: string }) {
   const retry = () => {
     setFetched(null);
     setAttempt((n) => n + 1);
+  };
+  // Only a press moves focus: the button leaves the page while the bundle loads.
+  const onRetry = () => {
+    outline.current?.focus({ preventScroll: true });
+    retry();
   };
   const offline = fetching && fetched === 'offline';
   useEffect(() => (offline ? ports.network.onReachable(retry) : undefined), [offline, ports]);
@@ -106,15 +112,19 @@ function TrackPage({ slug }: { slug: string }) {
             </p>
           </section>
         ))}
-      <div className="map-outline" data-anchor="outline" data-waiting={waiting || undefined}>
+      <div ref={outline} tabIndex={-1} className="map-outline" data-anchor="outline" data-waiting={waiting || undefined}>
         {waiting && !slotOpen && <p className="t-body ink-2">{t('content.pending')}</p>}
-        {fetching && fetched === null && <p className="t-body ink-2">{t('content.loading', { tracks: trackName(slug) })}</p>}
+        {fetching && fetched === null && (
+          <p role="status" className="t-body ink-2">
+            {t('content.loading', { tracks: trackName(slug) })}
+          </p>
+        )}
         {offline && (
           <Notice
             testid="map-offline"
             text={t('map.offline')}
             sub={t('map.offlineSub')}
-            action={{ label: t('action.retry'), onClick: retry, testid: 'map-retry' }}
+            action={{ label: t('action.retry'), onClick: onRetry, testid: 'map-retry' }}
           />
         )}
         {levels.map((level, i) => (
