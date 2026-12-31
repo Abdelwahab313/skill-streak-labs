@@ -99,6 +99,7 @@ async function open(path: string, { active = [['go', 'refresh'], ['linux', 'lear
 
 const page = () => screen.getByTestId('screen-track-map');
 const meta = () => screen.getByTestId('map-meta').textContent;
+const progress = () => screen.getByTestId('map-progress');
 const outlineBox = () => document.querySelector<HTMLElement>('[data-anchor="outline"]')!;
 const levels = () => [...page().querySelectorAll<HTMLElement>('[data-testid^="level-"]')];
 const rowsIn = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('[data-testid^="lesson-"]')];
@@ -128,6 +129,21 @@ describe('TrackMap (016 US3)', () => {
     expect(figure('lesson-L2-1')).toBe('1 / 3');
     // AC-24: a lesson without cards is not listed.
     expect(screen.queryByTestId('lesson-L3-2')).toBeNull();
+    expect(page().textContent).not.toContain('%');
+  });
+
+  it.each([
+    ['learn', ['go-L1-1-1', 'go-L2-2-2'], '2 of 11 met'],
+    ['refresh', ['go-L1-1-1', 'go-L2-1-1', 'go-L2-2-2'], '1 of 7 met'],
+    ['polish', ['go-L2-1-1', 'go-L3-1-1', 'go-BR-1-1'], '2 of 3 met'],
+  ] as [Goal, string[], string][])("AC-14 the track's Progress sums the levels not below the goal (%s)", async (goal, met, want) => {
+    await open('/tracks/go', { active: [['go', goal]], prepare: (ports) => met.forEach((id) => answer(ports, id)) });
+    expect(text(progress())).toBe(want);
+    const shown = levels().map((l) => /^(\d+) of (\d+) met$/.exec(text(l.querySelector('.level-figure')) ?? '')).filter((m) => m !== null);
+    const sum = (i: number) => shown.reduce((n, m) => n + Number(m[i]), 0);
+    expect(want).toBe(`${sum(1)} of ${sum(2)} met`);
+    expect(progress().querySelector('.progress-line')).not.toBeNull();
+    expect(screen.getByTestId('map-meta').compareDocumentPosition(progress()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(page().textContent).not.toContain('%');
   });
 
@@ -196,6 +212,7 @@ describe('TrackMap (016 US3)', () => {
     expect(text(screen.getByRole('heading', { level: 1 }))).toBe('Go');
     expect(meta()).toBe('Refresh · 0 XP');
     expect(text(outlineBox())).toBe('Cards on their way');
+    expect(progress().childElementCount).toBe(0);
     expect(outlineBox().dataset.waiting).toBe('true');
     const box = outlineBox();
     load(BUNDLE);
@@ -275,6 +292,16 @@ describe('TrackMap of an un-added track (016 US5)', () => {
     expect(text(note)).toBe(t('map.added'));
     expect(document.activeElement).toBe(screen.getByTestId('goal-refresh'));
     expect(ports.storage.getSession('2026-09-27')).toEqual(today);
+  });
+
+  it('the track Progress slot is empty until the add, then fills in place above the goal slot', async () => {
+    const { user } = await open('/tracks/rust', { trackBundle: rust });
+    const box = progress();
+    expect(box.childElementCount).toBe(0);
+    expect(box.compareDocumentPosition(slot()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(screen.getByTestId('goal-refresh'));
+    expect(progress()).toBe(box);
+    expect(text(box)).toBe('0 of 2 met');
   });
 
   it('AC-50 another pick changes the goal, adds nothing again, and the slot is gone on the next visit', async () => {
@@ -375,6 +402,14 @@ describe('TrackMap of an un-added track (016 US5)', () => {
   it('a track gone from the bank redirects to /tracks', async () => {
     const { router } = await open('/tracks/rust', { trackBundle: async () => 'gone' });
     expect(router.state.location.pathname).toBe('/tracks');
+  });
+
+  it('a gone answer after the learner has left does not pull them back to /tracks', async () => {
+    let arrive!: (r: 'gone') => void;
+    const { router } = await open('/tracks/rust', { trackBundle: () => new Promise((resolve) => (arrive = resolve)) });
+    await act(() => router.navigate('/profile/tracks'));
+    await act(async () => arrive('gone'));
+    expect(router.state.location.pathname).toBe('/profile/tracks');
   });
 
   it("from an active track's page to an un-added one's, the slot shows", async () => {

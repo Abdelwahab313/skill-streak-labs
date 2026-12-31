@@ -104,16 +104,16 @@ Today not done yet, Coming up, Before you started (`streak.cell.*`).
 
 | State | Shows | Can | Source |
 | --- | --- | --- | --- |
-| active · Refresh | the track's name, `map.meta`, its levels with `map.levelFigure` and a line, domains, lesson rows with `map.figure`; L1 with `map.belowGoal` and `cards.count` | go back to the catalogue | 016 AC-14, AC-18 |
-| active · Learn | the same, with no level below the goal | go back | 016 AC-14 |
-| active · nothing met | every figure at 0 met, the lines empty | go back | 016 AC-14 |
-| active · cards on their way | the name and `map.meta`; `content.pending` where the levels go | go back | 012 FR-008 |
-| un-added · goal choice | the name and `xp.amount`; `map.addTitle`, the goal choice with nothing picked, `tracks.note`; the levels with `cards.count` on every row | pick a goal, go back | 016 AC-29 |
-| just added | `map.goalTitle`, the goal choice with the picked goal checked, `map.added`; the levels with figures | pick another goal, go back | 016 AC-30, AC-50 |
-| un-added · cap | `tracks.cap` and `map.changeTracks` where the goal choice goes; the levels with `cards.count` | open Tracks, go back | 016 AC-31 |
-| un-added · loading | the goal choice; `content.loading` where the levels go | pick a goal, go back | 016 US5 |
-| un-added · offline | the goal choice; a notice with `map.offline` and `map.offlineSub` where the levels go | retry (`action.retry`), pick a goal, go back | 016 AC-43 |
-| no outline | the levels with `map.lessonNo` for each title and no domain names | go back | 016 AC-44 |
+| active · Refresh | the track's name, `map.meta`, the track's Progress (`map.levelFigure` with a line), its levels with `map.levelFigure` and a line, domains, lesson rows with `map.figure`; L1 with `map.belowGoal` and `cards.count` | go back to the catalogue | 016 AC-14, AC-18 |
+| active · Learn | the same, the track's Progress included, with no level below the goal | go back | 016 AC-14 |
+| active · nothing met | every figure at 0 met, the track's Progress included, the lines empty | go back | 016 AC-14 |
+| active · cards on their way | the name and `map.meta`; the track's Progress slot empty; `content.pending` where the levels go | go back | 012 FR-008 |
+| un-added · goal choice | the name and `xp.amount`; the track's Progress slot empty; `map.addTitle`, the goal choice with nothing picked, `tracks.note`; the levels with `cards.count` on every row | pick a goal, go back | 016 AC-29 |
+| just added | the track's Progress (`map.levelFigure` with a line); `map.goalTitle`, the goal choice with the picked goal checked, `map.added`; the levels with figures | pick another goal, go back | 016 AC-30, AC-50 |
+| un-added · cap | the track's Progress slot empty; `tracks.cap` and `map.changeTracks` where the goal choice goes; the levels with `cards.count` | open Tracks, go back | 016 AC-31 |
+| un-added · loading | the track's Progress slot empty; the goal choice; `content.loading` where the levels go | pick a goal, go back | 016 US5 |
+| un-added · offline | the track's Progress slot empty; the goal choice; a notice with `map.offline` and `map.offlineSub` where the levels go | retry (`action.retry`), pick a goal, go back | 016 AC-43 |
+| no outline | the track's Progress (`map.levelFigure` with a line); the levels with `map.lessonNo` for each title and no domain names | go back | 016 AC-44 |
 
 ## SignIn
 

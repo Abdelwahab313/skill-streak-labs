@@ -8,6 +8,7 @@ import { Button } from '../components/Button';
 import { GoalChoice } from '../components/GoalChoice';
 import { LevelSection } from '../components/LevelSection';
 import { Notice } from '../components/Notice';
+import { ProgressLine } from '../components/ProgressLine';
 import { CapMessage } from '../components/TrackRow';
 import './trackMap.css';
 
@@ -61,6 +62,9 @@ function TrackPage({ slug }: { slug: string }) {
 
   const amount = t('xp.amount', { n: xp.toLocaleString('en') });
   const waiting = levels.length === 0;
+  // A level below the goal covers no cards, so it adds nothing here.
+  const met = levels.reduce((n, l) => n + l.met, 0);
+  const covered = levels.reduce((n, l) => n + l.covered, 0);
   return (
     <main data-testid="screen-track-map">
       <div className="screen-head">
@@ -71,6 +75,14 @@ function TrackPage({ slug }: { slug: string }) {
         <p data-testid="map-meta" className="t-body ink-2">
           {goal ? t('map.meta', { goal: t(`goal.${goal}`), xp: amount }) : amount}
         </p>
+        <div data-testid="map-progress" className="map-progress t-code ink-2">
+          {covered > 0 && (
+            <>
+              <p>{t('map.levelFigure', { met, covered })}</p>
+              <ProgressLine met={met} covered={covered} />
+            </>
+          )}
+        </div>
       </div>
       {slotOpen &&
         (goal === null && atCap ? (
