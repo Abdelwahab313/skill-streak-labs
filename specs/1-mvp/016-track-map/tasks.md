@@ -861,7 +861,7 @@ independently from the fixture's bundle and card states (two derivations,
 **Verify**: `pnpm --filter core test` and `pnpm --filter web test kit` pass. Changing one literal
 fails the core test (then revert).
 
-- [ ] T021 Scroll check `apps/web/e2e/track-map.spec.ts`
+- [x] T021 Scroll check `apps/web/e2e/track-map.spec.ts`
 
 **Depends on**: T016, T019. **Surface**: web e2e. Needs the e2e lock and the local API on `ss-pg`'s
 rebuilt draft (`E2E_API`, default `http://localhost:8090`), which `lead` starts.
