@@ -12,14 +12,15 @@ export interface BootDeps {
   openCache(): Promise<ContentCache>;
   fetch: ContentDeps['fetch'];
   apiUrl: string;
-  /** Schedules one reload when the pool looks taken; false when this tab already tried one just now. */
+  /** Schedules one reload when the pool looks taken; false after `LOCK_RELOADS` in a row. */
   reloadForLock(): boolean;
 }
 
 // A reload or typed URL can start this page before the page it replaces lets go of the pool, and a page
-// whose open failed cannot reopen it in place, so the first failure reloads; a second one is a real tab.
-const LOCK_RELOAD_KEY = 'ss.lockReloadAt';
-const LOCK_RELOAD_WINDOW_MS = 5000;
+// whose open failed cannot reopen it in place, so it reloads; still failing after that is a real tab.
+// Failures in a row are counted, not timed, so a page that opens gives the next one its full set.
+const LOCK_RELOADS_KEY = 'ss.lockReloads';
+const LOCK_RELOADS = 2;
 const LOCK_RELOAD_DELAY_MS = 300;
 
 export async function boot(deps: BootDeps): Promise<BootResult> {
@@ -52,15 +53,22 @@ export async function boot(deps: BootDeps): Promise<BootResult> {
 export async function browserDeps(): Promise<BootDeps> {
   const [{ openStore }, { createPorts }] = await Promise.all([import('../storage/db'), import('../ports')]);
   return {
-    openStore,
+    openStore: async () => {
+      const opened = await openStore();
+      if (opened !== 'otherTab') sessionStorage.removeItem(LOCK_RELOADS_KEY);
+      return opened;
+    },
     createPorts,
     openCache: openContentCache,
     fetch: (input, init) => window.fetch(input, init),
     apiUrl: import.meta.env.VITE_API_URL ?? '',
     reloadForLock: () => {
-      const last = Number(sessionStorage.getItem(LOCK_RELOAD_KEY) ?? 0);
-      if (Date.now() - last < LOCK_RELOAD_WINDOW_MS) return false;
-      sessionStorage.setItem(LOCK_RELOAD_KEY, String(Date.now()));
+      const reloads = Number(sessionStorage.getItem(LOCK_RELOADS_KEY) ?? 0);
+      if (reloads >= LOCK_RELOADS) {
+        sessionStorage.removeItem(LOCK_RELOADS_KEY);
+        return false;
+      }
+      sessionStorage.setItem(LOCK_RELOADS_KEY, String(reloads + 1));
       setTimeout(() => location.reload(), LOCK_RELOAD_DELAY_MS);
       return true;
     },

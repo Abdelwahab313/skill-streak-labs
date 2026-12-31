@@ -1,6 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makePorts } from '../../../../packages/app/test/fakes';
-import { boot, type BootDeps } from '../../src/boot/boot';
+import { boot, browserDeps, type BootDeps } from '../../src/boot/boot';
+
+const { openStore } = vi.hoisted(() => ({ openStore: vi.fn() }));
+vi.mock('../../src/storage/db', () => ({ openStore }));
+vi.mock('../../src/ports', () => ({ createPorts: vi.fn() }));
 
 const cache = { match: vi.fn(async () => undefined), put: vi.fn(async () => {}), keys: vi.fn(async () => []), delete: vi.fn(async () => true) };
 
@@ -89,5 +93,45 @@ describe('boot', () => {
     const r = await boot(deps());
     if ('guard' in r && r.guard) throw new Error('guarded');
     expect(r.sizes).toBeNull();
+  });
+});
+
+describe('browserDeps: the pool looks taken', () => {
+  const reload = vi.fn();
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('location', { reload });
+    sessionStorage.clear();
+    reload.mockClear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** One page load whose open ends in `result`; true when it reloads instead of guarding. */
+  async function pageLoad(result: 'ok' | 'otherTab') {
+    openStore.mockResolvedValueOnce(result);
+    const d = await browserDeps();
+    const before = reload.mock.calls.length;
+    const reloads = (await d.openStore()) === 'otherTab' && d.reloadForLock();
+    vi.advanceTimersByTime(300);
+    expect(reload.mock.calls.length - before).toBe(reloads ? 1 : 0);
+    return reloads;
+  }
+
+  it('reloads twice in a row, then guards and leaves the next try its full set', async () => {
+    expect(await pageLoad('otherTab')).toBe(true);
+    expect(await pageLoad('otherTab')).toBe(true);
+    expect(await pageLoad('otherTab')).toBe(false);
+    expect(sessionStorage.getItem('ss.lockReloads')).toBeNull();
+  });
+
+  it('gives the next page its full set after one that opened, however close they are', async () => {
+    expect(await pageLoad('otherTab')).toBe(true);
+    expect(await pageLoad('ok')).toBe(false);
+    expect(await pageLoad('otherTab')).toBe(true);
+    expect(await pageLoad('otherTab')).toBe(true);
+    expect(await pageLoad('otherTab')).toBe(false);
   });
 });
