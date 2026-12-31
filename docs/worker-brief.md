@@ -29,9 +29,10 @@ starting. Rule numbers are stable because prompts cite them; a retired rule leav
    `mise exec pnpm@10.23.0 -- pnpm --dir <worktree> …` (10.23.0 installed the current
    `node_modules`). A new worktree or a rebase that touches the lockfile:
    `mise exec pnpm@10.23.0 -- pnpm --dir <worktree> install --frozen-lockfile`. Never add,
-   remove or upgrade a dependency (pnpm or `go get`). `scripts/merge-check.sh` leaves out
-   `apps/mobile` (its Jest suites fail on `main` with a missing `expo-modules-core`); pass
-   `--mobile` when the card's Surface is mobile.
+   remove or upgrade a dependency (pnpm or `go get`). `scripts/merge-check.sh <worktree>` takes
+   the worktree path as its first argument, before any flag. It leaves out `apps/mobile`; add
+   `--mobile` when the card's Surface is mobile. The mobile Jest suites pass in the worktrees
+   and fail only in the main tree, whose `node_modules` lacks `expo-modules-core`.
 9. Browsers: three pooled headless Chromes (CDP 9222, 9223, 9224). Before any browser run
    (Playwright MCP, `agent-shot`, Lighthouse), lease one with the `browser-pool` skill and
    release it when done. Never launch a browser per call or the installed Google Chrome.

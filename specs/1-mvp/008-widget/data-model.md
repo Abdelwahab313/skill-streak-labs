@@ -79,8 +79,8 @@ export function widgetRecord(i: WidgetInput, copy: CopyMap, labelFont: 'mono' | 
 | --- | --- | --- | --- | --- | --- |
 | false | any | — | — | — | `none` |
 | true | null | — | — | — | `none` (no session could be built: treated as not started) |
-| true | row | — | 0 | — | `nothing` |
-| true | row | yes | ≥ 1 | 0 | `done` |
+| true | row | yes | any | — | `done` |
+| true | row | no | 0 | — | `nothing` |
 | true | row | no | ≥ 1 | ≥ 1 | `due` |
 
 Precondition: `session.localDay === localDay(now, timeZone)`; `widgetState`

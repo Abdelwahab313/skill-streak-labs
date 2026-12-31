@@ -983,8 +983,13 @@ Approved 2026-12-28 and applied: ADR-0013, `content/SCHEMA.md`, `content/AUTHORI
 
 ## SC-002 counts
 
-`arch` fills this from T020's report: per goal, each level's and the track's covered and met, with the
-draft version and the date.
+Linux, `draft-1798470031`, T020's SQL run on 2026-12-31. Each cell is covered / met.
+
+| Goal | L1 | L2 | L3 | L4 | BR | Track |
+| --- | --- | --- | --- | --- | --- | --- |
+| Learn | 53 / 21 | 67 / 23 | 57 / 14 | 44 / 12 | 23 / 8 | 244 / 78 |
+| Refresh | below | 103 / 32 | 111 / 34 | 78 / 27 | 35 / 10 | 327 / 103 |
+| Polish | below | below | 95 / 35 | 71 / 24 | 45 / 14 | 211 / 73 |
 
 ## Order and delivery
 

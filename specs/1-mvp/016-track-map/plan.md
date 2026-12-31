@@ -594,7 +594,8 @@ Inside the existing group, in this order:
 | `XP · removed track` | a total larger than the active tracks' sum (AC-06, AC-26) |
 | `new learner` | "0 XP in total" |
 
-A retired active track is left out of the Tracks sub; its XP stays in the total.
+A retired active track is left out of the Tracks sub; its XP stays in the total. This follows the
+current bundle; a mid-visit retirement may shorten the row.
 
 ### S4. Done
 

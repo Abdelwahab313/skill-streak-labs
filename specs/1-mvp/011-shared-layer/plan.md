@@ -152,8 +152,8 @@ twice (spec edge case).
 ### Screen decisions (FR-005)
 
 `screens.ts` holds three pure functions (contracts/flows.ts). `pickDayScreen`
-encodes `App.tsx:209,263-265`: no effective tracks → onboarding; empty playable
-session → nothing due; `doneAt !== null || doneDay === localDay` → done; else
+encodes `App.tsx:209,263-265`: no effective tracks → onboarding; `doneAt !== null
+|| doneDay === localDay` → done; empty playable session → nothing due; else
 session. `signInPromptDue` is `App.tsx:194-197` without the side effects; the
 client writes `signin_prompt_day` and sets its own view. `decideAfterSignIn`
 moves from `sync.ts:193-198` unchanged; `sync.ts` stops exporting it.
