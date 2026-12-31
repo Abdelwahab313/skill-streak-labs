@@ -917,7 +917,7 @@ match the "Lists" group to within 1 px"), FR-005, the measured half of AC-28 (T0
 and TrackMap state of `states.md`, Profile, Done and Session, `add track` with CLS ≤ 0.01 and no
 anchor over 1 px, and the `list` group within 1 px.
 
-- [ ] T023 **QA.** Walk every acceptance criterion
+- [x] T023 **QA.** Walk every acceptance criterion
 
 **Depends on**: T022. **Surface**: web, browser pool, `ss-pg` (dev bundles), mobile (checks only).
 
