@@ -136,7 +136,7 @@ for each criterion above, for each goal, for AC-24 in `outline`, and for the tra
 sum over levels that are not below the goal. `session.test.ts` gains: with a non-active track's
 cards in the bundle, new and due, `buildSession` picks none of them (FR-004).
 
-- [ ] T003 [P] Fixture script `packages/core/scripts/outline-fixture.ts` and its first outputs
+- [x] T003 [P] Fixture script `packages/core/scripts/outline-fixture.ts` and its first outputs
 
 **Depends on**: T001, T002. **Surface**: core and web kit data, no database.
 
@@ -478,7 +478,7 @@ the row order.
 case per criterion (AC-40 for `/tracks`), a removed track's XP (AC-06), and `sizes` changing both
 ways while the page is open: no notice comes or goes.
 
-- [ ] T011 [US4] All tracks row and XP on `apps/web/src/screens/Profile.tsx`
+- [x] T011 [US4] All tracks row and XP on `apps/web/src/screens/Profile.tsx`
 
 **Depends on**: T010. **Surface**: web.
 
