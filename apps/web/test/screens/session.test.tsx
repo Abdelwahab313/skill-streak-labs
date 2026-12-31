@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useState } from 'react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shuffledOrder } from 'app';
 import type { Bundle, Card } from 'core';
 import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
@@ -11,6 +11,16 @@ import { t } from '../../src/app/copy';
 import { Layout } from '../../src/app/Layout';
 import { Session } from '../../src/screens/Session';
 
+const flag = vi.hoisted(() => ({ on: true }));
+vi.mock('../../src/app/features', () => ({
+  get TRACK_MAP() {
+    return flag.on;
+  },
+}));
+
+beforeEach(() => {
+  flag.on = true;
+});
 afterEach(cleanup);
 
 const p = (t: string) => [{ p: [{ t }] }];
@@ -30,14 +40,14 @@ const reveal: Card = { ...base, id: 'go-q04', format: 'command-recall', input: '
 const bundle: Bundle = { version: 't.1', tracks: ['go'], cards: [options, order, typed, reveal] };
 const DAY = '2026-09-27';
 
-function mount(cardIds: string[], onDone = vi.fn()) {
+function mount(cardIds: string[], onDone = vi.fn(), content = bundle) {
   const ports = makePorts();
   let dots: Dots | null = null;
   const ctx = { ports, setDots: (d: Dots | null) => (dots = d) } as unknown as AppCtx;
   const view = render(
     <>
       <AppContext.Provider value={ctx}>
-        <Session bundle={bundle} session={{ localDay: DAY, cardIds }} onDone={onDone} />
+        <Session bundle={content} session={{ localDay: DAY, cardIds }} onDone={onDone} />
       </AppContext.Provider>
     </>,
   );
@@ -204,6 +214,73 @@ describe('Session (FR-003, FR-004; 011 FR-011)', () => {
     await user.keyboard('3{Enter}');
     await act(async () => {});
     expect(ports.logged.map(([n]) => n)).toEqual(['verdict_ms']);
+  });
+});
+
+describe('XP on the verdict (016 US1)', () => {
+  /** The same cards, each worth its difficulty. */
+  const rated: Bundle = { ...bundle, cards: bundle.cards.map((c) => ({ ...c, difficulty: 4 })) };
+  const rate = (id: string, content = rated) => mount([id], undefined, content);
+  const xp = () => screen.queryByTestId('verdict-xp')?.textContent ?? null;
+
+  it.each([
+    ['right', 'C', '+4 XP'],
+    ['wrong', 'A', '+1 XP'],
+  ])('AC-47 a %s answer shows the XP it earns, the same as its review stores', async (_name, key, want) => {
+    const { user, ports } = rate(options.id);
+    await user.click(screen.getByTestId(`option-${key}`));
+    expect(xp()).toBeNull();
+    await user.click(screen.getByTestId('check'));
+    expect(xp()).toBe(want);
+    expect(`+${ports.storage.reviews[0]!.xp} XP`).toBe(want);
+    expect(screen.getByTestId('verdict-region').contains(screen.getByTestId('verdict-xp'))).toBe(true);
+  });
+
+  it("AC-47 I didn't on a reveal card shows +1", async () => {
+    const { user } = rate(reveal.id);
+    await user.click(screen.getByTestId('reveal'));
+    await user.click(screen.getByTestId('fail'));
+    expect(screen.getByTestId('verdict').textContent).toBe(t('verdict.selfFail'));
+    expect(xp()).toBe('+1 XP');
+  });
+
+  it('AC-48 an overrule shows the difficulty, and Undo shows +1 again', async () => {
+    const { user } = rate(typed.id);
+    await user.type(screen.getByTestId('typed'), 'typo{Enter}');
+    expect(xp()).toBe('+1 XP');
+    await user.click(screen.getByTestId('overrule'));
+    expect(xp()).toBe('+4 XP');
+    await user.click(screen.getByTestId('undo-overrule'));
+    expect(xp()).toBe('+1 XP');
+  });
+
+  it('AC-49 without a difficulty a right or overruled answer shows no XP, a wrong one +1', async () => {
+    const { user } = rate(typed.id, bundle);
+    await user.type(screen.getByTestId('typed'), 'typo{Enter}');
+    expect(xp()).toBe('+1 XP');
+    await user.click(screen.getByTestId('overrule'));
+    expect(xp()).toBeNull();
+    cleanup();
+    const right = rate(options.id, bundle);
+    await right.user.keyboard('3{Enter}');
+    expect(screen.getByTestId('verdict').textContent).toBe(t('verdict.pass'));
+    expect(xp()).toBeNull();
+  });
+
+  it('an answer storage refused as a duplicate shows no XP', async () => {
+    const { user, ports } = rate(options.id);
+    ports.storage.answer = () => null;
+    await user.keyboard('3{Enter}');
+    expect(screen.getByTestId('verdict')).toBeTruthy();
+    expect(xp()).toBeNull();
+  });
+
+  it('shows no XP with TRACK_MAP off', async () => {
+    flag.on = false;
+    const { user } = rate(options.id);
+    await user.keyboard('3{Enter}');
+    expect(screen.getByTestId('verdict')).toBeTruthy();
+    expect(xp()).toBeNull();
   });
 });
 

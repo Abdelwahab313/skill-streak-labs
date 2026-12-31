@@ -28,7 +28,7 @@ const FR_020: Record<string, string[]> = {
     'default · letter badge', 'selected before Check', 'the answer', 'picked, not right',
     'your pick and the answer', 'disabled after Check',
   ],
-  Verdict: ['Right', 'Not quite', 'Counted as right'],
+  Verdict: ['Right', 'Not quite', 'Counted as right', 'Right · earned', 'Not quite · earned', 'Counted as right · earned'],
   CodeWell: ['output that fits', 'output wider than the well · iostat, column count and edge fade'],
   Blank: ['empty · expected width only', 'typing', 'filled', 'right', 'wrong'],
   OpenWide: ['open · iostat at the code-wide size (shown in place)'],

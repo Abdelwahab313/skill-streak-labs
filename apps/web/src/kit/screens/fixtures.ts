@@ -5,7 +5,9 @@ import type { Bundle } from 'core';
 import appendix from './appendixA.json';
 import { KIT_DAY, makePorts, type FakePorts } from './harness';
 
-export const APPENDIX = appendix as Bundle;
+// The copy predates `difficulty`; 3 lets the Session states show the XP earned (016).
+const copied = appendix as Bundle;
+export const APPENDIX: Bundle = { ...copied, cards: copied.cards.map((c) => ({ ...c, difficulty: 3 })) };
 
 export const CARD = {
   mcq: 'agentic-engineering-L1-01-prompt-structure-basics-q01',

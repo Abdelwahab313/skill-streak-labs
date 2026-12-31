@@ -7,7 +7,9 @@
 
 .vd-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-3);
 }
 
@@ -44,6 +46,9 @@
 .vd-word {
   position: relative;
   isolation: isolate;
+  /* Always beside the icon: a long word breaks in place, and only what follows it wraps. */
+  max-width: calc(100% - var(--space-7) - var(--space-3));
+  margin-right: auto;
 }
 
 .vd-text {
@@ -99,8 +104,12 @@
 }
 
 .vd-answer {
-  margin-left: auto;
   color: var(--color-ink-2);
+  white-space: nowrap;
+}
+
+.vd-xp {
+  color: var(--color-ink);
   white-space: nowrap;
 }
 

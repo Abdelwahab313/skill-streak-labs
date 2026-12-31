@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSessionFlow } from 'app';
 import { trackName, useT } from '../app/copy';
-import type { Bundle } from 'core';
+import { answerXp, type Bundle } from 'core';
 import { useApp } from '../app/context';
+import { TRACK_MAP } from '../app/features';
 import { ActionBar } from '../components/ActionBar';
 import { Blocks } from '../components/Blocks';
 import { Button } from '../components/Button';
@@ -100,6 +101,9 @@ export function Session({ bundle, session, onDone }: SessionProps) {
   const r = state.response;
   const overruled = state.answered?.overruled === true;
 
+  // The XP of the verdict as shown, so an overrule and its Undo change it before Next stores either.
+  const earned = TRACK_MAP && state.answered && state.answered.reviewId !== null ? answerXp(state.answered.verdict, card.difficulty) : null;
+
   let input;
   if (r.input === 'options') input = <OptionsInput card={card} chosen={r.chosen} checked={checked} onSelect={flow.select} />;
   else if (r.input === 'order') input = <OrderSlots card={card} order={flow.order} placed={r.placed} checked={checked} onPlace={flow.place} onUnplace={flow.unplace} onUndo={flow.undo} />;
@@ -129,7 +133,7 @@ export function Session({ bundle, session, onDone }: SessionProps) {
       {input}
       {checked && state.answered && (
         <section ref={verdictRef} data-testid="verdict-region" aria-live="polite" tabIndex={-1} className="verdict-region">
-          <Reveal card={card} verdict={state.answered.verdict} response={state.answered.response} overruled={overruled} onSendReport={sendReport} />
+          <Reveal card={card} verdict={state.answered.verdict} response={state.answered.response} overruled={overruled} earned={earned && !earned.held ? earned.xp : undefined} onSendReport={sendReport} />
         </section>
       )}
       <ActionBar secondary={secondary} primary={primary} />

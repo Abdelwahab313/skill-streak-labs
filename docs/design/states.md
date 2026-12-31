@@ -28,24 +28,24 @@ column. Every screen shares one header. On a phone the gutter is `--gutter-phone
 | --- | --- | --- | --- |
 | resumed | `today.resumed` with the count answered before the return, above the first unanswered card | answer | board § Today · Resumed mid-session (count only, no start screen); FR-041 |
 | options · answering | prompt, options, Check disabled until one is selected | select, Check | board § Card · options · Answering, Check disabled |
-| options · checked right | `verdict.pass` with the highlighter `mark`, the right option on `highlighter-wash`, Why clamped to three lines | open the explanation, Next | board § Checked · right; FR-031 |
-| options · checked wrong | `verdict.fail` with the red-pen `squiggle`, the pick on `pen-wash`, `section.whyNotMine` above Why | open the explanation, Next | board § Checked · wrong; FR-030 |
-| options · explanation open | every non-empty section, `card.human`, `action.report` | report a problem, close, Next | board § Explanation open; FR-031, FR-057 |
+| options · checked right | `verdict.pass` with the highlighter `mark`, `card.earned`, the right option on `highlighter-wash`, Why clamped to three lines | open the explanation, Next | board § Checked · right; FR-031 |
+| options · checked wrong | `verdict.fail` with the red-pen `squiggle`, `card.earned`, the pick on `pen-wash`, `section.whyNotMine` above Why | open the explanation, Next | board § Checked · wrong; FR-030 |
+| options · explanation open | the verdict with `card.earned`; every non-empty section, `card.human`, `action.report` | report a problem, close, Next | board § Explanation open; FR-031, FR-057 |
 | code · wide | code scrolls sideways with an edge fade and `card.codeColumns` | Open wide (`action.openWide`) | board § the longest code block; FR-036 |
 | code · opened wide | full-screen reader in `code-wide`, landscape-ready | close (`action.close`, Escape) | board § Code opened wide; FR-036 |
 | typed · answering | the blank filled in place as the learner types; Check disabled while empty | type, Check | board § Card · typed · Answering, Check disabled; FR-033 |
-| typed · checked right | `verdict.pass`, `card.accepted` | Next | board § Checked · right · fill-blank |
-| typed · checked wrong | `verdict.fail`, `card.youTyped` beside `card.accepted`, `action.overrule` | Count mine as right, Next | board § Checked · wrong · cloze-config; FR-032 |
-| typed · overruled | `verdict.overruled`, Undo until Next | Undo, Next | board § Overruled · counted as right; FR-032 |
+| typed · checked right | `verdict.pass` and `card.earned`, `card.accepted` | Next | board § Checked · right · fill-blank |
+| typed · checked wrong | `verdict.fail` and `card.earned`, `card.youTyped` beside `card.accepted`, `action.overrule` | Count mine as right, Next | board § Checked · wrong · cloze-config; FR-032 |
+| typed · overruled | `verdict.overruled` and `card.earned`, Undo until Next | Undo, Next | board § Overruled · counted as right; FR-032 |
 | reveal · before | `card.thinkFirst`, Show answer (`action.reveal`) | reveal | board § Card · reveal · Before reveal; FR-034 |
 | reveal · after | the answer alone (`card.answerLabel`), `card.gradeAsk`, I knew it / I didn't | self-grade | board § After reveal · grade yourself; FR-034 |
-| reveal · graded knew | `verdict.pass`, then Why | Next | board § Graded · I knew it |
-| reveal · graded didn't | `verdict.selfFail` in ink with `card.selfFailNote`, then Why | Next | board § Graded · I didn't; FR-034 |
+| reveal · graded knew | `verdict.pass` and `card.earned`, then Why | Next | board § Graded · I knew it |
+| reveal · graded didn't | `verdict.selfFail` in ink with `card.selfFailNote`, `card.earned`, then Why | Next | board § Graded · I didn't; FR-034 |
 | order · nothing placed | numbered empty slots, the pool, `card.placeHint`; Check disabled | place a step | board § Card · order · Check disabled; FR-035 |
 | order · partly placed | placed steps in slots, dashed ghosts in the pool, `card.placeLeft` | place, tap a placed step to return it, Undo | board § Answering · two placed; FR-035 |
 | order · all placed | every slot filled; Check enabled | Check, Undo | board § Answering · all placed |
-| order · checked right | every slot marked right | Next | board § Checked · right · First Aid |
-| order · checked wrong | per-slot marks; a wrong step shows `card.shouldBe` | Next | board § Checked · wrong; FR-035 |
+| order · checked right | the verdict with `card.earned`; every slot marked right | Next | board § Checked · right · First Aid |
+| order · checked wrong | the verdict with `card.earned`; per-slot marks; a wrong step shows `card.shouldBe` | Next | board § Checked · wrong; FR-035 |
 | report sheet | `report.title`, the note field (`report.placeholder`), `report.send`; then `report.sent` or `report.err` | send, close | FR-057 |
 
 ## Done

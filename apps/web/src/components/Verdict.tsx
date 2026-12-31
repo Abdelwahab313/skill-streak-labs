@@ -9,12 +9,14 @@ export interface VerdictProps {
   kind: VerdictKind;
   /** The right option's letter, shown as "Answer B" on options cards. */
   answer?: string;
+  /** XP the answer earned; left out when it is not known (016 AC-49). */
+  earned?: number;
 }
 
 const WORD = { pass: 'verdict.pass', fail: 'verdict.fail', overruled: 'verdict.overruled', selfFail: 'verdict.selfFail' } as const;
 
-/** The verdict line (014 FR-020): icon, the word with its mark, and the answer letter. */
-export function Verdict({ kind, answer }: VerdictProps) {
+/** The verdict line (014 FR-020): icon, the word with its mark, the answer letter and the XP earned (016). */
+export function Verdict({ kind, answer, earned }: VerdictProps) {
   const graded = kind === 'pass' || kind === 'overruled' ? 'pass' : 'fail';
   return (
     <div className="vd" data-kind={kind}>
@@ -29,6 +31,7 @@ export function Verdict({ kind, answer }: VerdictProps) {
           )}
         </p>
         {answer && <span className="vd-answer t-code">{t('card.answer', { option: answer })}</span>}
+        {earned !== undefined && <span className="vd-xp t-code" data-testid="verdict-xp">{t('card.earned', { n: earned })}</span>}
       </div>
       {kind === 'selfFail' && <p className="vd-note t-explain">{t('card.selfFailNote')}</p>}
     </div>

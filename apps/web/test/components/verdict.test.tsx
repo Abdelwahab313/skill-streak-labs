@@ -17,6 +17,16 @@ describe('Verdict (014 FR-020, FR-034)', () => {
     expect(screen.getByText(t('card.answer', { option: 'B' }))).toBeTruthy();
   });
 
+  it('the XP earned is last on the line, after the answer letter, and absent when not given (016 AC-47)', () => {
+    const { rerender } = render(<Verdict kind="pass" answer="B" earned={3} />);
+    const line = document.querySelector('.vd-line')!;
+    expect(line.lastElementChild).toBe(screen.getByTestId('verdict-xp'));
+    expect(line.lastElementChild!.textContent).toBe('+3 XP');
+    expect(line.lastElementChild!.previousElementSibling!.textContent).toBe(t('card.answer', { option: 'B' }));
+    rerender(<Verdict kind="pass" answer="B" />);
+    expect(screen.queryByTestId('verdict-xp')).toBeNull();
+  });
+
   it('Not quite draws the squiggle, which is decoration only', () => {
     render(<Verdict kind="fail" />);
     expect(screen.getByTestId('verdict').textContent).toBe(t('verdict.fail'));

@@ -47,6 +47,7 @@
   "section.probe": "Test yourself",
   "card.progress": "{n} / {total}",
   "card.answer": "Answer {option}",
+  "card.earned": "+{n} XP",
   "card.answerTag": "Answer",
   "card.yourPick": "Your pick",
   "card.yourPickAnswer": "Your pick · Answer",
