@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { checkByKeys, dots, onboard, store } from './helpers/app';
 import { API, manifest } from './helpers/api';
+import { at } from './helpers/clock';
 import { sql } from './helpers/db';
 import en from '../../../docs/design/copy/en.json' with { type: 'json' };
 
@@ -87,4 +88,36 @@ test('an API that refuses this web version shows the reload notice and the loop 
   // Nothing else is blocked: the app still navigates and the finished day still shows.
   await page.goto('/');
   await expect(page.getByTestId('done')).toBeVisible();
+});
+
+test("after a 426, Reload and the card's action both work in the next day's session", async ({ page }) => {
+  await page.route(`${API}/v1/install/sync`, (r) => r.fulfill({ status: 426, contentType: 'application/json', body: '{"error":"app_too_old"}' }));
+  await at(page, '2026-11-10T10:00:00Z');
+  await onboard(page, { go: 'refresh' });
+  // The sign-in prompt opens after Done has painted; marking it shown for the day keeps Done on screen.
+  await store(page, 'setKv', 'signin_prompt_day', '2026-11-10');
+  const cards = (await dots(page)).length;
+  for (let i = 0; i < cards; i++) {
+    await checkByKeys(page);
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByTestId('done')).toBeVisible();
+  await expect(page.getByTestId('update-required')).toBeVisible();
+
+  await page.clock.setSystemTime(new Date('2026-11-11T10:00:00Z'));
+  await page.reload();
+  await expect(page.getByTestId('card')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('update-required')).toBeVisible();
+  for (const width of [360, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.getByTestId('reload').click({ trial: true, timeout: 5_000 });
+    // By the point, not a click: Check is disabled until an option is picked.
+    const uncovered = await page.locator('[data-anchor="primary-action"] button').evaluate((button) => {
+      const r = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    });
+    expect(uncovered, `the card's action at ${width}`).toBe(true);
+  }
+  await Promise.all([page.waitForEvent('load'), page.getByTestId('reload').click()]);
+  await expect(page.getByTestId('card')).toBeVisible({ timeout: 30_000 });
 });

@@ -86,11 +86,26 @@ main {
   gap: var(--space-2);
 }
 
-/* The update notice sits at the bottom, over the screen, inside the column (states.md). */
+/* The update notice sticks above the bottom of the window, or above the action bar, and takes its own
+   space at the end of the page, so it never hides a control for good. Under the bar (5) and sheets (10). */
 [data-testid='update-required'] {
-  position: fixed;
-  inset-inline: var(--gutter-phone);
+  position: sticky;
   bottom: var(--space-6);
+  z-index: 4;
+  width: calc(100% - 2 * var(--gutter-phone));
   max-width: var(--column-card);
   margin-inline: auto;
+}
+
+html:has(.action-bar:not([data-contained])) [data-testid='update-required'] {
+  bottom: calc(var(--action-bar-reserve) + var(--space-4));
+}
+
+/* Focus scrolling stops above the notice: two button heights cover its tallest form, at 360 wide. */
+html:has([data-testid='update-required']) {
+  scroll-padding-block-end: calc(2 * var(--size-button) + var(--space-9));
+}
+
+html:has(.action-bar:not([data-contained])):has([data-testid='update-required']) {
+  scroll-padding-block-end: calc(var(--action-bar-reserve) + 2 * var(--size-button) + var(--space-9));
 }
