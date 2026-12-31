@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useT } from '../app/copy';
 import './openWide.css';
 
@@ -17,7 +17,8 @@ export function OpenWide({ code, label, columns, onClose, contained }: OpenWideP
   const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  // Layout phase: the cleanup must close the dialog while it is still in the page, or focus is not returned.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (!contained && typeof dialog.showModal === 'function') dialog.showModal();

@@ -106,3 +106,28 @@ test('keyboard only: onboarding, a full session, the profile walk, and back', as
 
   console.log('tab_stops', tabStops.count);
 });
+
+// 014 FR-036: the reader gives focus back; opened by mouse, it leaves Enter to the card.
+test('closing the full-screen reader returns focus', async ({ page }) => {
+  await page.goto('/kit/screen/Session/code%20%C2%B7%20wide');
+  const open = page.getByTestId('open-wide-button');
+  const reader = page.getByTestId('open-wide');
+  await expect(page.getByTestId('card')).toBeVisible();
+  // Focus lands on Close when the reader opens, so Enter presses it.
+  for (const close of ['Escape', 'Enter']) {
+    await open.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('open-wide-close')).toBeFocused();
+    await page.keyboard.press(close);
+    await expect(reader).toHaveCount(0);
+    await expect(open, `closed with ${close}`).toBeFocused();
+  }
+  await open.blur();
+  await open.click();
+  await expect(reader).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(reader).toHaveCount(0);
+  await page.keyboard.press('1');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('verdict')).toBeVisible();
+});
