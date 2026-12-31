@@ -733,7 +733,7 @@ not below the goal, with a line and no percentage"; the track figure of SC-002.
 **Verify**: `pnpm --filter web test screens/trackMap kit` pass, with a case
 per goal, one for an un-added track (empty, same slot), and one with no `%` on the page.
 
-- [ ] T017 [US1] XP on the verdict, `apps/web/src/components/Verdict.tsx`
+- [x] T017 [US1] XP on the verdict, `apps/web/src/components/Verdict.tsx`
 
 **Depends on**: T016 (same lane) and T007. **Surface**: web. It changes the never-cut Session screen,
 so its states pass the gate again in T022.
@@ -775,7 +775,7 @@ with a case per criterion and one for "I didn't" on a reveal card (+1).
 
 **Independent test**: lint, the copy test, the catalogue test and the reviewer on a built kit.
 
-- [ ] T018 [US6] Prove the cut, and that `/` holds nothing from 016, in `apps/web/test/app/cut.test.tsx`
+- [x] T018 [US6] Prove the cut, and that `/` holds nothing from 016, in `apps/web/test/app/cut.test.tsx`
 
 **Depends on**: T008, T017. **Surface**: web.
 
