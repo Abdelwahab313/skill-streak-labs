@@ -53,7 +53,11 @@ export async function browserDeps(): Promise<BootDeps> {
   return {
     openStore: async () => {
       const opened = await openStore();
-      if (opened === 'ok') sessionStorage.removeItem(LOCK_RELOADS_KEY);
+      try {
+        if (opened === 'ok') sessionStorage.removeItem(LOCK_RELOADS_KEY);
+      } catch {
+        // Blocked storage holds no count to clear.
+      }
       return opened;
     },
     createPorts,
@@ -61,14 +65,18 @@ export async function browserDeps(): Promise<BootDeps> {
     fetch: (input, init) => window.fetch(input, init),
     apiUrl: import.meta.env.VITE_API_URL ?? '',
     reloadForLock: () => {
-      const reloads = Number(sessionStorage.getItem(LOCK_RELOADS_KEY) ?? 0);
-      if (!(reloads < LOCK_RELOADS)) {
-        sessionStorage.removeItem(LOCK_RELOADS_KEY);
-        return false;
+      try {
+        const reloads = Number(sessionStorage.getItem(LOCK_RELOADS_KEY) ?? 0);
+        if (!(reloads < LOCK_RELOADS)) {
+          sessionStorage.removeItem(LOCK_RELOADS_KEY);
+          return false;
+        }
+        sessionStorage.setItem(LOCK_RELOADS_KEY, String(reloads + 1));
+        setTimeout(() => location.reload(), LOCK_RELOAD_DELAY_MS);
+        return true;
+      } catch {
+        return false; // Without a count, reloading could go on forever.
       }
-      sessionStorage.setItem(LOCK_RELOADS_KEY, String(reloads + 1));
-      setTimeout(() => location.reload(), LOCK_RELOAD_DELAY_MS);
-      return true;
     },
   };
 }

@@ -141,12 +141,26 @@ describe('browserDeps: the pool looks taken', () => {
     expect(sessionStorage.getItem('ss.lockReloads')).toBeNull();
   });
 
-  it('keeps the guard of a browser whose sessionStorage throws', async () => {
-    const blocked = () => {
-      throw new DOMException('denied', 'SecurityError');
-    };
-    vi.stubGlobal('sessionStorage', { getItem: blocked, setItem: blocked, removeItem: blocked });
-    openStore.mockResolvedValueOnce('browser');
-    expect(await (await browserDeps()).openStore()).toBe('browser');
+  describe('sessionStorage throws', () => {
+    beforeEach(() => {
+      const blocked = () => {
+        throw new DOMException('denied', 'SecurityError');
+      };
+      vi.stubGlobal('sessionStorage', { getItem: blocked, setItem: blocked, removeItem: blocked });
+    });
+
+    it("keeps the browser's own guard", async () => {
+      openStore.mockResolvedValueOnce('browser');
+      expect(await (await browserDeps()).openStore()).toBe('browser');
+    });
+
+    it('opens a free store', async () => {
+      openStore.mockResolvedValueOnce('ok');
+      expect(await (await browserDeps()).openStore()).toBe('ok');
+    });
+
+    it('guards at once, with no reload, when the pool looks taken', async () => {
+      expect(await pageLoad('otherTab')).toBe(false);
+    });
   });
 });
