@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import en from '../../../../docs/design/copy/en.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RouterProvider, createMemoryRouter } from 'react-router';
+import { Route, RouterProvider, Routes, createMemoryRouter } from 'react-router';
 import type { AppView } from 'app';
 import type { Bundle, Card } from 'core';
 import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
@@ -20,6 +20,7 @@ import { Profile } from '../../src/screens/Profile';
 import { Session } from '../../src/screens/Session';
 import { SignIn } from '../../src/screens/SignIn';
 import { TrackCatalogue } from '../../src/screens/TrackCatalogue';
+import { TrackMap } from '../../src/screens/TrackMap';
 import { Tracks } from '../../src/screens/Tracks';
 import { WorkEmail } from '../../src/screens/WorkEmail';
 
@@ -71,6 +72,7 @@ const SCREENS: [string, React.ReactNode, string?][] = [
   ['Profile', <Profile />],
   ['Tracks', <Tracks />],
   ['TrackCatalogue', <TrackCatalogue />],
+  ['TrackMap', <Routes><Route path="/tracks/:slug" element={<TrackMap />} /></Routes>, '/tracks/go'],
   ['Account', <Account />],
   ['WorkEmail', <WorkEmail />],
   ['SignIn', <SignIn />],
@@ -81,8 +83,8 @@ const SCREENS: [string, React.ReactNode, string?][] = [
 for (const [name, element] of SCREENS) if (name === 'Guard' || name === 'ContentNotice') OUTSIDE_LAYOUT.add(element);
 
 describe('semantics of every screen (FR-003, US4 AS1)', () => {
-  it.each(SCREENS)('%s', async (_name, element) => {
-    const c = await screenOf(element);
+  it.each(SCREENS)('%s', async (_name, element, path) => {
+    const c = await screenOf(element, path);
     expect(c.querySelectorAll('main')).toHaveLength(1);
     expect(c.querySelectorAll('h1')).toHaveLength(1);
     expect(c.querySelectorAll('header')).toHaveLength(1);
@@ -101,8 +103,8 @@ describe('semantics of every screen (FR-003, US4 AS1)', () => {
   });
 
   it('no screen says "phone" (spec FR-027, SC-015)', async () => {
-    for (const [, element] of SCREENS) {
-      const c = await screenOf(element, '/x');
+    for (const [, element, path] of SCREENS) {
+      const c = await screenOf(element, path);
       expect(c.textContent).not.toMatch(/phone/i);
       cleanup();
     }

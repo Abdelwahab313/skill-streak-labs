@@ -1,6 +1,6 @@
 // The FR-002 routes and their guards (data-model.md "Router state"). Guards are loaders that redirect
 // to the parent when a precondition is missing; they read the store through `setGuards`, set once by App.
-import { redirect, type RouteObject } from 'react-router';
+import { redirect, type LoaderFunctionArgs, type RouteObject } from 'react-router';
 import { workEmailDue, type StoragePort } from 'app';
 import { TRACK_MAP } from './features';
 import { Layout, type RouteHandle } from './Layout';
@@ -11,6 +11,7 @@ import { Profile } from '../screens/Profile';
 import { SignIn } from '../screens/SignIn';
 import { Today } from '../screens/Today';
 import { TrackCatalogue } from '../screens/TrackCatalogue';
+import { TrackMap } from '../screens/TrackMap';
 import { Tracks } from '../screens/Tracks';
 import { WorkEmail } from '../screens/WorkEmail';
 
@@ -37,6 +38,7 @@ const hasTracks = () => {
   return g().storage.getActiveTracks().some((t) => listed.includes(t.track));
 };
 const needTracks = () => (hasTracks() ? null : redirect('/onboarding'));
+const needTrackSlug = ({ params }: LoaderFunctionArgs) => needTracks() ?? (g().tracks().includes(params.slug!) ? null : redirect('/tracks'));
 const needSignedIn = async () => ((await g().signedIn()) ? null : redirect('/profile'));
 
 const form: RouteHandle = { column: 'form' };
@@ -49,7 +51,12 @@ export const routes: RouteObject[] = [
       { path: '/onboarding', loader: () => (hasTracks() ? redirect('/') : null), element: <Onboarding /> },
       { path: '/profile', element: <Profile /> },
       { path: '/profile/tracks', loader: needTracks, element: <Tracks /> },
-      ...(TRACK_MAP ? [{ path: '/tracks', loader: needTracks, element: <TrackCatalogue /> }] : []),
+      ...(TRACK_MAP
+        ? [
+            { path: '/tracks', loader: needTracks, element: <TrackCatalogue /> },
+            { path: '/tracks/:slug', loader: needTrackSlug, element: <TrackMap /> },
+          ]
+        : []),
       { path: '/profile/account', loader: needSignedIn, element: <Account />, handle: form },
       { path: '/profile/account/work-email', loader: needSignedIn, element: <WorkEmail fromAccount />, handle: form },
       { path: '/sign-in', element: <SignIn />, handle: form },

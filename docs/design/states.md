@@ -9,8 +9,8 @@ mobile", and the widget.
 
 Layout groups (014 FR-028): day screens (Session, Done, NothingDue) use the card column
 (`--column-card`, 680 px) on the web; forms (SignIn, KeepWhich, WorkEmail, Account) use the form
-column (`--column-form`, 560 px); lists (Profile, Tracks, TrackCatalogue) use the card column. Every
-screen shares one header. On a phone the gutter is `--gutter-phone` (20 px).
+column (`--column-form`, 560 px); lists (Profile, Tracks, TrackCatalogue, TrackMap) use the card
+column. Every screen shares one header. On a phone the gutter is `--gutter-phone` (20 px).
 
 ## Onboarding
 
@@ -99,6 +99,16 @@ Today not done yet, Coming up, Before you started (`streak.cell.*`).
 | two active | `catalogue.title`, a row per listed track with `catalogue.line`; the goal on the two active rows; 0 XP on a track never answered | open any track | 016 AC-27 |
 | removed track with XP | that track with its XP and no goal | open it | 016 AC-06 |
 | offline | `catalogue.offline` under the heading; the rows show `xp.amount` only | open any track | 016 AC-42 |
+
+## TrackMap
+
+| State | Shows | Can | Source |
+| --- | --- | --- | --- |
+| active · Refresh | the track's name, `map.meta`, its levels with `map.levelFigure` and a line, domains, lesson rows with `map.figure`; L1 with `map.belowGoal` and `cards.count` | go back to the catalogue | 016 AC-14, AC-18 |
+| active · Learn | the same, with no level below the goal | go back | 016 AC-14 |
+| active · nothing met | every figure at 0 met, the lines empty | go back | 016 AC-14 |
+| active · cards on their way | the name and `map.meta`; `content.pending` where the levels go | go back | 012 FR-008 |
+| no outline | the levels with `map.lessonNo` for each title and no domain names | go back | 016 AC-44 |
 
 ## SignIn
 

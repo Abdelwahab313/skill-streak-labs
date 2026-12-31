@@ -138,6 +138,7 @@
   "catalogue.line": "{cards} · {xp}",
   "catalogue.offline": "Card counts need a connection.",
   "xp.amount": "{n} XP",
+  "map.meta": "{goal} · {xp}",
   "map.levelFigure": "{met} of {covered} met",
   "map.figure": "{met} / {covered}",
   "map.belowGoal": "Below your goal",

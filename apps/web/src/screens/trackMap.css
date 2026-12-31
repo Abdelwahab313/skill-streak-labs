@@ -1,0 +1,12 @@
+/* Track map layout (016 US3): the levels, stacked. */
+
+.map-outline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+
+/* The scrollbar is there from the start, so filling in moves nothing sideways. */
+.map-outline[data-waiting] {
+  min-height: 100vh;
+}
