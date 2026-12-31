@@ -131,3 +131,26 @@ test('closing the full-screen reader returns focus', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('verdict')).toBeVisible();
 });
+
+// A mouse press inside the reader moves the selection there; the answer field must still take keys after it closes.
+test('typing goes on where it was after the reader is closed by mouse', async ({ page }) => {
+  await page.goto('/kit/screen/Session/typed%20%C2%B7%20answering');
+  const field = page.getByTestId('typed');
+  const reader = page.getByTestId('open-wide');
+  await expect(field).toHaveValue('sys');
+  for (const close of ['Close', 'code, then Escape']) {
+    await field.fill('ab');
+    await field.press('ArrowLeft');
+    await page.getByTestId('open-wide-button').click();
+    await expect(reader).toBeVisible();
+    if (close === 'Close') await page.getByTestId('open-wide-close').click();
+    else {
+      await reader.locator('code').click();
+      await page.keyboard.press('Escape');
+    }
+    await expect(reader).toHaveCount(0);
+    await expect(field).toBeFocused();
+    await page.keyboard.type('c');
+    await expect(field, `closed with ${close}`).toHaveValue('acb');
+  }
+});

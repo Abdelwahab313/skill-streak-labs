@@ -25,6 +25,12 @@ export function OpenWide({ code, label, columns, onClose, contained }: OpenWideP
     else dialog.setAttribute('open', '');
     return () => {
       if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+      // A mouse press in the reader leaves the selection there, and a refocused field then drops keys. Focusing it again takes the selection back.
+      const field = document.activeElement;
+      if (field instanceof HTMLInputElement) {
+        field.blur();
+        field.focus({ preventScroll: true });
+      }
     };
   }, [contained]);
 
