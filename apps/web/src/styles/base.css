@@ -98,6 +98,7 @@ svg {
 :focus-visible {
   outline: var(--size-edge-strong) solid var(--color-focus);
   outline-offset: var(--size-edge-strong);
+  scroll-margin: calc(2 * var(--size-edge-strong));
 }
 
 .visually-hidden {

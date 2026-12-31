@@ -66,6 +66,11 @@
   tab-size: 4;
 }
 
+/* Inside the body: it spans the whole dialog. */
+.open-wide-body:focus-visible {
+  outline-offset: calc(-1 * var(--size-edge-strong));
+}
+
 .open-wide-hint {
   padding: var(--space-2) var(--space-6);
   border-top: 1px solid var(--color-hairline);

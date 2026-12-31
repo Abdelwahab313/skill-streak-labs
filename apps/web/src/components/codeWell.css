@@ -73,6 +73,18 @@
   overscroll-behavior-x: contain;
 }
 
+/* Inside the well: it clips anything outside. */
+.code-well-open:focus-visible,
+.code-well-scroll:focus-visible {
+  outline-offset: calc(-1 * var(--size-edge-strong));
+}
+
+/* Above the edge fades, which would cover the ring's sides. */
+.code-well-scroll:focus-visible {
+  position: relative;
+  z-index: 2;
+}
+
 .code-well-track {
   position: relative;
   width: max-content;

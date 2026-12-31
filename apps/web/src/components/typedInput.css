@@ -2,8 +2,10 @@
   font: var(--type-code-weight) var(--type-body-size) / var(--type-code-line) var(--type-code-font);
 }
 
-.typed-input-field:read-only {
-  outline: none;
+/* After Check the edge carries the verdict, so the ring sits outside it. */
+.typed-input-field:read-only:focus-visible {
+  outline: var(--size-edge-strong) solid var(--color-focus);
+  outline-offset: var(--size-edge-strong);
 }
 
 .typed-input[data-state='right'] .typed-input-field {
