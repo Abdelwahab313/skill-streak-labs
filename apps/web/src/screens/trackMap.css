@@ -1,4 +1,9 @@
-/* Track map layout (016 US3): the levels, stacked. */
+/* Track map layout (016 US3, US5): the goal slot, then the levels, stacked. */
+
+/* Always two lines, so the caption's change after an add moves nothing below it. */
+.map-note {
+  min-height: 2lh;
+}
 
 .map-outline {
   display: flex;

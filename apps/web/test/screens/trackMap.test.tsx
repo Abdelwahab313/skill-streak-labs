@@ -5,7 +5,9 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import type { AppView } from 'app';
 import type { Bundle, Card, Goal } from 'core';
 import { makePorts, type FakePorts } from '../../../../packages/app/test/fakes';
+import { App } from '../../src/app/App';
 import { AppContext, type AppCtx } from '../../src/app/context';
+import { t } from '../../src/app/copy';
 import { routes, setGuards } from '../../src/app/router';
 
 const scrollTo = vi.fn();
@@ -22,7 +24,7 @@ const card = (track: string, level: Card['level'], lesson: number, q: number, in
 });
 const lesson = (track: string, level: Card['level'], n: number, title: string, domain: string) => ({ track, level, lesson: n, title, domain });
 
-const LISTED = ['go', 'linux', 'rust'];
+const LISTED = ['go', 'linux', 'rust', 'sql'];
 const BUNDLE: Bundle = {
   version: 'v',
   tracks: LISTED,
@@ -47,6 +49,13 @@ const BUNDLE: Bundle = {
     card('linux', 'L1', 1, 1),
   ],
 };
+/** What `trackBundle('rust')` brings: its own `tracks` names rust alone. */
+const RUST: Bundle = {
+  version: 'v',
+  tracks: ['rust'],
+  lessons: [lesson('rust', 'L1', 1, 'Cargo', 'basics'), lesson('rust', 'L2', 1, 'Borrowing', 'ownership')],
+  cards: [card('rust', 'L1', 1, 1), card('rust', 'L2', 1, 1), card('rust', 'L2', 1, 2), card('rust', 'L2', 1, 3, ['learn'])],
+};
 const only = (...tracks: string[]): Bundle => ({
   ...BUNDLE,
   lessons: BUNDLE.lessons!.filter((l) => tracks.includes(l.track)),
@@ -62,18 +71,20 @@ interface Opts {
   active?: [string, Goal][];
   bundle?: Bundle;
   prepare?: (ports: FakePorts) => void;
+  trackBundle?: AppCtx['trackBundle'];
 }
 
-async function open(path: string, { active = [['go', 'refresh'], ['linux', 'learn']], bundle = BUNDLE, prepare }: Opts = {}) {
+async function open(path: string, { active = [['go', 'refresh'], ['linux', 'learn']], bundle = BUNDLE, prepare, trackBundle: answers = async () => 'offline' }: Opts = {}) {
   const ports = makePorts();
   ports.storage.completeOnboarding(active.map(([track, goal]) => ({ track, goal })));
   prepare?.(ports);
   setGuards({ storage: ports.storage, tracks: () => bundle.tracks, signedIn: async () => false });
-  const trackBundle = vi.fn<AppCtx['trackBundle']>(async () => 'offline');
+  const trackBundle = vi.fn(answers);
+  const reloadContent = vi.fn(async () => {});
   // Offline: no manifest came, so no sizes.
   const ctx: AppCtx = {
     ports, bundle, content: { state: 'ready', pending: [] }, sizes: null, view: { updateRequired: false } as unknown as AppView, email: null,
-    reloadContent: async () => {}, trackBundle, dots: null, setDots: () => {},
+    reloadContent, trackBundle, dots: null, setDots: () => {},
   };
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const ui = (value: AppCtx) => (
@@ -83,7 +94,7 @@ async function open(path: string, { active = [['go', 'refresh'], ['linux', 'lear
   );
   const { rerender } = render(ui(ctx));
   await act(async () => {});
-  return { ports, router, trackBundle, user: userEvent.setup(), load: (next: Bundle) => rerender(ui({ ...ctx, bundle: next })) };
+  return { ports, router, trackBundle, reloadContent, user: userEvent.setup(), load: (next: Bundle) => rerender(ui({ ...ctx, bundle: next })) };
 }
 
 const page = () => screen.getByTestId('screen-track-map');
@@ -194,13 +205,6 @@ describe('TrackMap (016 US3)', () => {
     expect(screen.queryByText('Cards on their way')).toBeNull();
   });
 
-  it('a track that is not active shows its name and XP, without a goal', async () => {
-    await open('/tracks/rust', { prepare: (ports) => ports.storage.setKv('xp_floor', JSON.stringify({ upTo: 0, byTrack: { rust: 88 } })) });
-    expect(text(screen.getByRole('heading', { level: 1 }))).toBe('Rust');
-    expect(meta()).toBe('88 XP');
-    expect(text(outlineBox())).toBe('');
-  });
-
   it('only the last lesson row carries the outline-end anchor', async () => {
     await open('/tracks/go');
     const ends = document.querySelectorAll<HTMLElement>('[data-anchor="outline-end"]');
@@ -220,5 +224,184 @@ describe('TrackMap (016 US3)', () => {
     const { router, user } = await open('/tracks/go');
     await user.click(screen.getByTestId('map-back'));
     expect(router.state.location.pathname).toBe('/tracks');
+  });
+});
+
+const slot = () => screen.queryByTestId('goal-slot');
+const checked = () => within(slot()!).getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true').map((r) => r.dataset.testid);
+const slotTitle = () => text(within(slot()!).getByRole('heading', { level: 2 }));
+const writes = (ports: FakePorts) => ports.storage.events.filter((e) => /^(addTrack|setGoal|removeTrack|saveSession)/.test(e));
+const rust = async () => RUST;
+const THREE: [string, Goal][] = [['go', 'refresh'], ['linux', 'learn'], ['sql', 'polish']];
+
+describe('TrackMap of an un-added track (016 US5)', () => {
+  it('AC-29 shows the outline with card counts, the XP and the goal choice, nothing preselected', async () => {
+    const { trackBundle } = await open('/tracks/rust', {
+      trackBundle: rust,
+      prepare: (ports) => ports.storage.setKv('xp_floor', JSON.stringify({ upTo: 0, byTrack: { rust: 88 } })),
+    });
+    expect(trackBundle).toHaveBeenCalledExactlyOnceWith('rust');
+    expect(meta()).toBe('88 XP');
+    expect(levels().map((l) => l.dataset.testid)).toEqual(['level-L1', 'level-L2']);
+    expect(figure('lesson-L2-1')).toBe('3 cards');
+    expect(levelFigure('L2')).toBeNull();
+    expect(slotTitle()).toBe(t('map.addTitle'));
+    expect(within(slot()!).getAllByRole('radio')).toHaveLength(3);
+    expect(checked()).toEqual([]);
+    expect(text(screen.getByTestId('map-note'))).toBe(t('tracks.note'));
+    expect(slot()!.compareDocumentPosition(outlineBox()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('AC-30 a goal picked adds the track once, shows its figures at once and leaves today alone', async () => {
+    const { ports, user, reloadContent } = await open('/tracks/rust', {
+      trackBundle: rust,
+      prepare: (p) => p.storage.saveSession('2026-09-27', ['go-L2-1-1', 'linux-L1-1-1'], 'UTC'),
+    });
+    const today = ports.storage.getSession('2026-09-27');
+    const before = writes(ports);
+    const note = screen.getByTestId('map-note');
+    expect(note.getAttribute('role')).toBe('status');
+    expect(reloadContent).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId('goal-refresh'));
+
+    expect(writes(ports)).toEqual([...before, 'addTrack rust refresh']);
+    expect(reloadContent).toHaveBeenCalledTimes(1);
+    expect(meta()).toBe('Refresh · 0 XP');
+    expect(levelFigure('L1')).toBe('Below your goal');
+    expect(levelFigure('L2')).toBe('0 of 2 met');
+    expect(checked()).toEqual(['goal-refresh']);
+    expect(slotTitle()).toBe(t('map.goalTitle'));
+    expect(screen.getByTestId('map-note')).toBe(note);
+    expect(text(note)).toBe(t('map.added'));
+    expect(document.activeElement).toBe(screen.getByTestId('goal-refresh'));
+    expect(ports.storage.getSession('2026-09-27')).toEqual(today);
+  });
+
+  it('AC-50 another pick changes the goal, adds nothing again, and the slot is gone on the next visit', async () => {
+    const { ports, router, user, reloadContent } = await open('/tracks/rust', { trackBundle: rust });
+    const before = writes(ports);
+    await user.click(screen.getByTestId('goal-refresh'));
+    await user.click(screen.getByTestId('goal-learn'));
+    expect(writes(ports)).toEqual([...before, 'addTrack rust refresh', 'setGoal rust learn']);
+    expect(reloadContent).toHaveBeenCalledTimes(1);
+    expect(meta()).toBe('Learn · 0 XP');
+    expect(levelFigure('L2')).toBe('0 of 3 met');
+    expect(checked()).toEqual(['goal-learn']);
+    expect(text(screen.getByTestId('map-note'))).toBe(t('map.added'));
+
+    await act(() => router.navigate('/tracks'));
+    await act(() => router.navigate('/tracks/rust'));
+    expect(meta()).toBe('Learn · 0 XP');
+    expect(slot()).toBeNull();
+  });
+
+  it('the slot stays after a third track is added, without the cap message', async () => {
+    const { ports, user } = await open('/tracks/rust', { trackBundle: rust });
+    await user.click(screen.getByTestId('goal-polish'));
+    expect(ports.storage.getActiveTracks()).toHaveLength(3);
+    expect(checked()).toEqual(['goal-polish']);
+    expect(screen.queryByTestId('map-cap')).toBeNull();
+  });
+
+  it('AC-31 with 3 active tracks it shows the cap message, no goal choice, and the way to Tracks', async () => {
+    const { router, user } = await open('/tracks/rust', { active: THREE, trackBundle: rust });
+    expect(text(screen.getByTestId('map-cap'))).toBe(t('tracks.cap', { n: 3, max: 3 }));
+    expect(slot()).toBeNull();
+    expect(screen.queryAllByRole('radio')).toEqual([]);
+    expect(figure('lesson-L2-1')).toBe('3 cards');
+    await user.click(screen.getByTestId('map-change-tracks'));
+    expect(router.state.location.pathname).toBe('/profile/tracks');
+  });
+
+  it('AC-32 a removed track added again shows its earlier met cards and XP', async () => {
+    const { user } = await open('/tracks/rust', {
+      active: [['go', 'refresh'], ['rust', 'refresh']],
+      trackBundle: rust,
+      prepare: (ports) => {
+        answer(ports, 'rust-L2-1-1');
+        ports.storage.removeTrack('rust');
+      },
+    });
+    expect(meta()).toBe('3 XP');
+    await user.click(screen.getByTestId('goal-refresh'));
+    expect(meta()).toBe('Refresh · 3 XP');
+    expect(levelFigure('L2')).toBe('1 of 2 met');
+  });
+
+  it('while the bundle loads, the name, XP and goal slot show, and a goal can be picked', async () => {
+    let arrive!: (b: Bundle) => void;
+    const { ports, user } = await open('/tracks/rust', { trackBundle: () => new Promise((resolve) => (arrive = resolve)) });
+    expect(text(screen.getByRole('heading', { level: 1 }))).toBe('Rust');
+    expect(meta()).toBe('0 XP');
+    expect(text(outlineBox())).toBe('Getting Rust ready');
+    expect(outlineBox().dataset.waiting).toBe('true');
+    await user.click(screen.getByTestId('goal-learn'));
+    expect(ports.storage.events).toContain('addTrack rust learn');
+    expect(text(outlineBox())).toBe('Getting Rust ready');
+    await act(async () => arrive(RUST));
+    expect(levelFigure('L2')).toBe('0 of 3 met');
+    expect(outlineBox().dataset.waiting).toBeUndefined();
+  });
+
+  it('AC-43 offline without a cached bundle it says so; Try again and coming back online fetch again', async () => {
+    const answers: Awaited<ReturnType<AppCtx['trackBundle']>>[] = ['offline', 'offline', RUST];
+    const { ports, trackBundle, user } = await open('/tracks/rust', { trackBundle: async () => answers.shift()! });
+    const notice = () => screen.queryByTestId('map-offline');
+    expect(text(notice())).toContain(t('map.offline'));
+    expect(text(notice())).toContain(t('map.offlineSub'));
+    expect(notice()!.dataset.tone).toBe('plain');
+    expect(slot()).not.toBeNull();
+    await user.click(screen.getByTestId('map-retry'));
+    expect(trackBundle).toHaveBeenCalledTimes(2);
+    expect(notice()).not.toBeNull();
+    await act(async () => ports.network.fireReachable());
+    expect(trackBundle).toHaveBeenCalledTimes(3);
+    expect(notice()).toBeNull();
+    expect(levels()).toHaveLength(2);
+    await act(async () => ports.network.fireReachable());
+    expect(trackBundle).toHaveBeenCalledTimes(3);
+  });
+
+  it('added offline, it fills in when the content reload brings the cards', async () => {
+    const { user, load } = await open('/tracks/rust');
+    await user.click(screen.getByTestId('goal-refresh'));
+    expect(screen.getByTestId('map-offline')).toBeTruthy();
+    load({ ...BUNDLE, lessons: [...BUNDLE.lessons!, ...RUST.lessons!], cards: [...BUNDLE.cards, ...RUST.cards] });
+    expect(screen.queryByTestId('map-offline')).toBeNull();
+    expect(levelFigure('L2')).toBe('0 of 2 met');
+    expect(slotTitle()).toBe(t('map.goalTitle'));
+  });
+
+  it('a track gone from the bank redirects to /tracks', async () => {
+    const { router } = await open('/tracks/rust', { trackBundle: async () => 'gone' });
+    expect(router.state.location.pathname).toBe('/tracks');
+  });
+
+  it("from an active track's page to an un-added one's, the slot shows", async () => {
+    const { router } = await open('/tracks/go', { trackBundle: rust });
+    expect(slot()).toBeNull();
+    await act(() => router.navigate('/tracks/rust'));
+    expect(slot()).not.toBeNull();
+    expect(levels()).toHaveLength(2);
+  });
+
+  it("FR-004 in the app, opening the page and adding the track leave today's session as built", async () => {
+    window.history.replaceState(null, '', '/tracks/rust');
+    const ports = makePorts();
+    ports.storage.completeOnboarding([{ track: 'go', goal: 'refresh' }]);
+    const loaded = { bundle: only('go'), content: { state: 'ready' as const, pending: [] }, sizes: { go: 10, linux: 1, rust: 4, sql: 0 } };
+    const loadContent = vi.fn(async () => ({ ...loaded, bundle: { ...loaded.bundle, cards: [...loaded.bundle.cards, ...RUST.cards] } }));
+    render(<App boot={{ ports, ...loaded, version: '1.0.0', keepWhich: null, loadContent, loadTrack: rust }} />);
+    await screen.findByTestId('level-L2');
+    const built = [...ports.storage.sessions.values()].map((s) => s.cardIds);
+    expect(built).toHaveLength(1);
+    expect(built[0]!.length).toBeGreaterThan(0);
+    expect(built[0]!.every((id) => id.startsWith('go-'))).toBe(true);
+    expect(loadContent).not.toHaveBeenCalled();
+    await userEvent.setup().click(screen.getByTestId('goal-learn'));
+    expect(loadContent).toHaveBeenCalledTimes(1);
+    expect(levelFigure('L2')).toBe('0 of 3 met');
+    expect([...ports.storage.sessions.values()].map((s) => s.cardIds)).toEqual(built);
+    window.history.replaceState(null, '', '/');
   });
 });
