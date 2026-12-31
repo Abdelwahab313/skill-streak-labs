@@ -595,7 +595,7 @@ the row is not found by role `link` or `button`; the below-goal and card-count l
 **Verify**: `pnpm --filter app test` pass, with a case per criterion, the cap
 with a fetched bundle, and `slotOpen` true through the visit and false on the next mount.
 
-- [ ] T014 [US3] The Track map at `/tracks/:slug` for an active track, `apps/web/src/screens/TrackMap.tsx`
+- [x] T014 [US3] The Track map at `/tracks/:slug` for an active track, `apps/web/src/screens/TrackMap.tsx`
 
 **Depends on**: T003, T011, T012, T013. **Surface**: web.
 
@@ -817,7 +817,7 @@ T021.
 login (`content/AUTHORING.md`, "Bank logins") prints `0 problems`. In each of the 12
 `content.bundle` rows, `body::jsonb` has `lessons` and `cards->0` has `difficulty`.
 
-- [ ] T020 SC-002: core's counts against SQL on the real linux track, `packages/core/test/outline-real.test.ts`
+- [x] T020 SC-002: core's counts against SQL on the real linux track, `packages/core/test/outline-real.test.ts`
 
 **Depends on**: T003, T005, T019. **Surface**: core; read-only `ss-pg`.
 
