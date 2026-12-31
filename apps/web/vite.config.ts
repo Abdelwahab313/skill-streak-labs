@@ -39,12 +39,21 @@ const expoSqlite: Plugin = {
     // The package declares `sideEffects: false`; the worker module is all side effect (its message
     // handler), so a production build would otherwise tree-shake the worker to an empty file.
     if (id.split('?')[0] === resolve(expoSqliteWeb, 'worker.ts')) return { code, map: null, moduleSideEffects: true };
-    // expo-sqlite 57.0.3 writes a sync result's length with `Uint8Array.set(new Uint32Array([n]))`,
-    // which stores only n % 256, so any result over 255 bytes arrives truncated. Write all 4 bytes.
+    // Two defects in expo-sqlite 57.0.3's sync bridge. It writes a result's length with
+    // `Uint8Array.set(new Uint32Array([n]))`, which stores only n % 256, so any result over 255 bytes
+    // arrives truncated: write all 4 bytes. It gives up after 1,000,000 spins, about 22 ms, while the
+    // worker is still working: wait 10 s by the clock, read every 1,024 spins to keep the loop cheap.
     if (id.split('?')[0] === resolve(expoSqliteWeb, 'WorkerChannel.ts')) {
-      const buggy = 'resultArray.set(new Uint32Array([length]), 0);';
-      if (!code.includes(buggy)) throw new Error('expo-sqlite WorkerChannel.ts changed: re-check the sync length patch');
-      return { code: code.replace(buggy, 'new Uint32Array(resultBuffer, 0, 1)[0] = length;'), map: null };
+      const patches = [
+        ['resultArray.set(new Uint32Array([length]), 0);', 'new Uint32Array(resultBuffer, 0, 1)[0] = length;'],
+        ['let i = 0;', 'let i = 0; const start = performance.now();'],
+        ['if (i > 1_000_000) {', 'if (i % 1024 === 0 && performance.now() - start > 10_000) {'],
+      ];
+      for (const [from, to] of patches) {
+        if (!code.includes(from)) throw new Error(`expo-sqlite WorkerChannel.ts changed: re-check the patch of "${from}"`);
+        code = code.replace(from, to);
+      }
+      return { code, map: null };
     }
     if (id.split('?')[0] === resolve(expoSqliteWeb, 'wa-sqlite/wa-sqlite.js')) {
       return { code: `const module = {}; const exports = {};\n${code}\nexport default Module;`, map: null };
