@@ -117,6 +117,12 @@ async function finishAcross({ user, ids, ports }: Opened, reload: () => Promise<
   expect(screen.getByTestId('done')).toBeTruthy();
 }
 
+it('a card on `/` holds no element from the 016 pages (016 AC-28)', async () => {
+  await open();
+  expect(onScreen()).toContain('stem');
+  expect(document.querySelectorAll('[data-testid^="screen-track-"]')).toHaveLength(0);
+});
+
 describe('a content reload under an open session', () => {
   it.each<[string, (ids: string[]) => string[]]>([
     ['the card on screen', (ids) => ids.slice(0, 1)],

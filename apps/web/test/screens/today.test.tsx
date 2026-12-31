@@ -1,18 +1,22 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AppView } from 'app';
 import type { Bundle } from 'core';
 import { makePorts } from '../../../../packages/app/test/fakes';
 import { AppContext, type AppCtx } from '../../src/app/context';
 import { t } from '../../src/app/copy';
+import { routes, setGuards } from '../../src/app/router';
 import { Today } from '../../src/screens/Today';
 
 vi.mock('../../src/screens/Session', () => ({
   Session: () => <main data-testid="card" />,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const DAY = '2026-09-27';
 const bundle: Bundle = { version: 't.1', tracks: ['go'], cards: [] };
@@ -72,5 +76,32 @@ describe('Today (014 FR-041)', () => {
     mount(0);
     expect(screen.getByTestId('card')).toBeTruthy();
     expect(screen.queryByTestId('resumed')).toBeNull();
+  });
+});
+
+describe('016 AC-28', () => {
+  it.each([
+    ['card', ['go-q0'], null],
+    ['done', ['go-q0'], 1],
+    ['nothing-due', [], null],
+  ] as const)('`/` showing %s holds no element from the 016 pages', async (testid, cardIds, doneAt) => {
+    vi.stubGlobal('scrollTo', () => {});
+    const ports = makePorts();
+    ports.storage.completeOnboarding([{ track: 'go', goal: 'refresh' }]);
+    const session = { localDay: DAY, cardIds, createdAt: 0, doneAt };
+    const view = { today: { session, timeZone: 'UTC' }, doneDay: null, updateRequired: false, playable: (s: unknown) => s } as unknown as AppView;
+    setGuards({ storage: ports.storage, tracks: () => bundle.tracks, signedIn: async () => false });
+    const router = createMemoryRouter(routes);
+    render(
+      <AppContext.Provider value={{ ports, view, bundle, sizes: null, dots: null } as unknown as AppCtx}>
+        <RouterProvider router={router} />
+      </AppContext.Provider>,
+    );
+    expect(await screen.findByTestId(testid)).toBeTruthy();
+    const pages = () => document.querySelectorAll('[data-testid^="screen-track-"]');
+    expect(pages()).toHaveLength(0);
+    // The flag is on and the selector finds the pages where they are.
+    await act(() => router.navigate('/tracks'));
+    expect(pages()).toHaveLength(1);
   });
 });
