@@ -885,7 +885,7 @@ scrolling changes.
 **Verify**: `pnpm --filter web e2e track-map` passes. `rtk grep -rnE 'scrollTo\(' apps/web/src` lists
 the two 016 screens only, and `rtk grep -rn ScrollRestoration apps/web/src` finds nothing.
 
-- [ ] T022 [US6] Gate run: `specs/1-mvp/016-track-map/review/<date>/report.md`
+- [x] T022 [US6] Gate run: `specs/1-mvp/016-track-map/review/<date>/report.md`
 
 **Depends on**: T018, T020, T021. **Surface**: web, browser pool (`browser-pool` skill, one
 lease) and the e2e lock, since it uses port 4173.
