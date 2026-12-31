@@ -650,7 +650,7 @@ navigating from one track's page to another's scrolls to the top again.
 
 **Independent test**: installs with 1, 2 and 3 active tracks; the event, the page after, the cap.
 
-- [ ] T015 [US5] The goal slot and the un-added states on `apps/web/src/screens/TrackMap.tsx`
+- [x] T015 [US5] The goal slot and the un-added states on `apps/web/src/screens/TrackMap.tsx`
 
 **Depends on**: T014. **Surface**: web.
 
@@ -712,7 +712,7 @@ navigating from an active track's page to an un-added one's shows the slot; `gon
 
 ## Phase 7: built last, one card each
 
-- [ ] T016 [US3] The track's own Progress on `apps/web/src/screens/TrackMap.tsx`
+- [x] T016 [US3] The track's own Progress on `apps/web/src/screens/TrackMap.tsx`
 
 **Depends on**: T015. **Surface**: web.
 
