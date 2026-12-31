@@ -876,8 +876,8 @@ only if the fallback below is needed.
 - After one answered card, its level's `ProgressLine` fill is 8 px wide (`space-2`, the minimum
   mark), which jsdom cannot measure.
 - The browser's Back is an assumption (browsers restore scroll themselves). If it fails, set
-  `history.scrollRestoration = 'manual'` while either page is mounted, and restore the old value on
-  unmount.
+  `history.scrollRestoration = 'manual'` while either page is mounted, and set it to auto on unmount
+  (the value read at mount can be the entry's own manual, which would leak onto other screens).
 
 **Serves**: the plan's "Scroll" decision: both pages open at their top, and no other screen's
 scrolling changes.

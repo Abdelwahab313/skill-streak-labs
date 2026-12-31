@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { checkByKeys, onboard } from './helpers/app';
 import { manifest } from './helpers/api';
 
-test.use({ viewport: { width: 360, height: 640 } });
+// Tracing slows the page enough to hide the browser's own scroll restore.
+test.use({ viewport: { width: 360, height: 640 }, trace: 'off' });
 
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 
@@ -33,8 +34,9 @@ test('the track catalogue and the track page open at their top', async ({ page }
   await clickInPlace(page, 'profile-all-tracks');
   await expectAtTop(page, 'screen-track-catalogue');
 
-  for (const back of ['page', 'browser'] as const) {
-    await test.step(`the last track, then the ${back}'s Back`, async () => {
+  // The browser restores scroll in a race with the render, so its Back is repeated.
+  for (const [i, back] of (['page', 'browser', 'browser', 'browser', 'browser', 'browser'] as const).entries()) {
+    await test.step(`${i}: the last track, then the ${back}'s Back`, async () => {
       await scrollToEnd(page);
       await clickInPlace(page, `catalogue-${last}`);
       await expectAtTop(page, 'screen-track-map');
@@ -46,6 +48,33 @@ test('the track catalogue and the track page open at their top', async ({ page }
       await expectAtTop(page, 'screen-track-catalogue');
     });
   }
+});
+
+test("Profile keeps its own scroll after the catalogue's Back, Forward and Back", async ({ page }) => {
+  await onboard(page, { go: 'learn' });
+  await page.goto('/profile');
+  const profile = page.getByTestId('screen-profile');
+  const catalogue = page.getByTestId('screen-track-catalogue');
+  await expect(profile).toBeVisible();
+
+  await clickInPlace(page, 'profile-all-tracks');
+  await expect(catalogue).toBeVisible();
+  await page.goBack();
+  await expect(profile).toBeVisible();
+  await page.goForward();
+  await expect(catalogue).toBeVisible();
+  await page.goBack();
+  await expect(profile).toBeVisible();
+  expect.soft(await page.evaluate(() => history.scrollRestoration)).toBe('auto');
+
+  await scrollToEnd(page);
+  const left = await scrollY(page);
+  await clickInPlace(page, 'profile-tracks');
+  await expect(page.getByTestId('tracks-back')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.goBack();
+  await expect(profile).toBeVisible();
+  await expect.poll(() => scrollY(page)).toBe(left);
 });
 
 test('one answered card fills 8 px of its level', async ({ page }) => {

@@ -17,7 +17,12 @@ export function TrackCatalogue() {
   const goals = new Map(ports.storage.getActiveTracks().map((a) => [a.track, a.goal]));
   const { byTrack } = ports.storage.xpShown();
   useLayoutEffect(() => {
+    // Else the browser's Back scrolls the page to where it was left.
+    history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
+    return () => {
+      history.scrollRestoration = 'auto';
+    };
   }, []);
 
   const line = (slug: string) => {

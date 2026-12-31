@@ -52,7 +52,12 @@ function TrackPage({ slug }: { slug: string }) {
   useEffect(() => (offline ? ports.network.onReachable(retry) : undefined), [offline, ports]);
 
   useLayoutEffect(() => {
+    // Else the browser's Back scrolls the page to where it was left.
+    history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
+    return () => {
+      history.scrollRestoration = 'auto';
+    };
   }, []);
 
   const onGoal = (next: Goal) => {
