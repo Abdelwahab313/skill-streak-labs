@@ -16,9 +16,7 @@ export interface BootDeps {
   reloadForLock(): boolean;
 }
 
-// A reload or typed URL can start this page before the page it replaces lets go of the pool, and a page
-// whose open failed cannot reopen it in place, so it reloads; still failing after that is a real tab.
-// Failures in a row are counted, not timed, so a page that opens gives the next one its full set.
+// The page being replaced can still hold the pool, and a failed open cannot be retried in place, so reload.
 const LOCK_RELOADS_KEY = 'ss.lockReloads';
 const LOCK_RELOADS = 2;
 const LOCK_RELOAD_DELAY_MS = 300;
@@ -55,7 +53,7 @@ export async function browserDeps(): Promise<BootDeps> {
   return {
     openStore: async () => {
       const opened = await openStore();
-      if (opened !== 'otherTab') sessionStorage.removeItem(LOCK_RELOADS_KEY);
+      if (opened === 'ok') sessionStorage.removeItem(LOCK_RELOADS_KEY);
       return opened;
     },
     createPorts,
@@ -64,7 +62,7 @@ export async function browserDeps(): Promise<BootDeps> {
     apiUrl: import.meta.env.VITE_API_URL ?? '',
     reloadForLock: () => {
       const reloads = Number(sessionStorage.getItem(LOCK_RELOADS_KEY) ?? 0);
-      if (reloads >= LOCK_RELOADS) {
+      if (!(reloads < LOCK_RELOADS)) {
         sessionStorage.removeItem(LOCK_RELOADS_KEY);
         return false;
       }

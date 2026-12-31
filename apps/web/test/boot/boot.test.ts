@@ -134,4 +134,19 @@ describe('browserDeps: the pool looks taken', () => {
     expect(await pageLoad('otherTab')).toBe(true);
     expect(await pageLoad('otherTab')).toBe(false);
   });
+
+  it('guards when the count is not a number', async () => {
+    sessionStorage.setItem('ss.lockReloads', 'x');
+    expect(await pageLoad('otherTab')).toBe(false);
+    expect(sessionStorage.getItem('ss.lockReloads')).toBeNull();
+  });
+
+  it('keeps the guard of a browser whose sessionStorage throws', async () => {
+    const blocked = () => {
+      throw new DOMException('denied', 'SecurityError');
+    };
+    vi.stubGlobal('sessionStorage', { getItem: blocked, setItem: blocked, removeItem: blocked });
+    openStore.mockResolvedValueOnce('browser');
+    expect(await (await browserDeps()).openStore()).toBe('browser');
+  });
 });
