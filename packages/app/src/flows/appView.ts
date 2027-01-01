@@ -37,18 +37,23 @@ export function useAppView({ bundle, ports }: { bundle: Bundle; ports: Ports }):
   const effectiveTracks = useCallback(() => ports.storage.getActiveTracks().filter((t) => bundle.tracks.includes(t.track)), [ports, bundle]);
 
   const loadDay = useCallback(
-    (day: string, timeZone: string): Session => {
+    (day: string, timeZone: string): Session | null => {
+      const tracks = effectiveTracks();
+      // No active track's cards are here: the day waits for them instead of reading as nothing due.
+      const waiting = tracks.length > 0 && !tracks.some((t) => bundle.cards.some((c) => c.track === t.track));
       const existing = ports.storage.getSession(day);
-      if (existing) return existing;
-      ports.storage.saveSession(day, buildSession(bundle, effectiveTracks(), ports.storage.getCardStates(), day, timeZone), timeZone);
+      if (existing) return waiting && existing.doneAt === null && existing.cardIds.length > 0 ? null : existing;
+      if (waiting) return null;
+      ports.storage.saveSession(day, buildSession(bundle, tracks, ports.storage.getCardStates(), day, timeZone), timeZone);
       return ports.storage.getSession(day)!;
     },
     [ports, bundle, effectiveTracks],
   );
 
-  const loadToday = useCallback((): Today => {
+  const loadToday = useCallback((): Today | null => {
     const timeZone = ports.clock.timeZone();
-    return { session: loadDay(localDay(ports.clock.now(), timeZone), timeZone), timeZone };
+    const session = loadDay(localDay(ports.clock.now(), timeZone), timeZone);
+    return session && { session, timeZone };
   }, [ports, loadDay]);
 
   const [today, setToday] = useState<Today | null>(() => (effectiveTracks().length === 0 ? null : loadToday()));
@@ -82,7 +87,8 @@ export function useAppView({ bundle, ports }: { bundle: Bundle; ports: Ports }):
         if (t === null) return;
         const day = localDay(ports.clock.now(), zone);
         if (day === t.session.localDay && zone === t.timeZone) return;
-        setToday({ session: day === t.session.localDay ? t.session : loadDay(day, zone), timeZone: zone });
+        const session = day === t.session.localDay ? t.session : loadDay(day, zone);
+        setToday(session && { session, timeZone: zone });
       }),
     [ports, sync, loadDay],
   );

@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, type Ref } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type Ref, type RefObject } from 'react';
 import { trackName, useT } from '../app/copy';
 import type { ContentState } from '../boot/types';
 import { useApp } from '../app/context';
@@ -15,25 +15,40 @@ import './notices.css';
  * line and at most one action. Shown before the router exists, so it renders the shared header and
  * column itself, as Layout does (FR-028).
  */
-export function StatusScreen({ testid, icon, title, sub, mainRef, children }: { testid: string; icon?: StatusIconName; title: string; sub?: string; mainRef?: Ref<HTMLElement>; children?: ReactNode }) {
+export function StatusScreen(props: StatusProps) {
   return (
     <>
       <div data-anchor="header">
         <Header start={<BrandMark />} />
       </div>
       <div data-layout="column" data-column="card">
-        <main ref={mainRef} tabIndex={-1} data-testid={testid} className="status-screen">
-          {icon && <StatusIcon icon={icon} />}
-          <div className="status-text">
-            <h1 className="t-title" aria-live="polite">
-              {title}
-            </h1>
-            {sub && <p className="t-body ink-2">{sub}</p>}
-          </div>
-          {children}
-        </main>
+        <StatusMain {...props} />
       </div>
     </>
+  );
+}
+
+interface StatusProps {
+  testid: string;
+  icon?: StatusIconName;
+  title: string;
+  sub?: string;
+  mainRef?: Ref<HTMLElement>;
+  children?: ReactNode;
+}
+
+function StatusMain({ testid, icon, title, sub, mainRef, children }: StatusProps) {
+  return (
+    <main ref={mainRef} tabIndex={-1} data-testid={testid} className="status-screen">
+      {icon && <StatusIcon icon={icon} />}
+      <div className="status-text">
+        <h1 className="t-title" aria-live="polite">
+          {title}
+        </h1>
+        {sub && <p className="t-body ink-2">{sub}</p>}
+      </div>
+      {children}
+    </main>
   );
 }
 
@@ -91,19 +106,46 @@ export function ContentNotice({ content, tracks, onRetry }: { content: ContentSt
   );
 }
 
-/** The loading screen while the active tracks' bundles download and today is not built yet. */
+/** Try again on a page that also retries by itself: when it leaves with focus on it, focus goes to `main`. */
+function Retry({ main, onClick }: { main: RefObject<HTMLElement | null>; onClick(): void }) {
+  const t = useT();
+  const row = useRef<HTMLDivElement>(null);
+  // Layout phase: the cleanup must run while the button is still in the page and has focus.
+  useLayoutEffect(() => {
+    const el = row.current;
+    return () => {
+      if (el?.contains(document.activeElement)) main.current?.focus({ preventScroll: true });
+    };
+  }, [main]);
+  // A press moves it too: a browser may leave a clicked button without focus.
+  const retry = () => {
+    main.current?.focus({ preventScroll: true });
+    onClick();
+  };
+  return (
+    <div ref={row}>
+      <Button testid="content-retry" variant="primary" label={t('action.retry')} onClick={retry} />
+    </div>
+  );
+}
+
+/** `/` while today cannot be built: the active tracks' cards are on their way, or none could be fetched. */
 export function ContentLoading() {
   const t = useT();
-  const { view, bundle } = useApp();
+  const { view, bundle, content, reloadContent } = useApp();
+  const main = useRef<HTMLElement>(null);
   const tracks = view.effectiveTracks().map((a) => a.track);
+  const ready = (track: string) => bundle.cards.some((c) => c.track === track);
+  if (content.state !== 'loading' && content.pending.length > 0 && !tracks.some(ready)) {
+    return (
+      <StatusMain mainRef={main} testid="content-notice" icon="alert" title={t('content.err')} sub={t('content.errSub')}>
+        <Retry main={main} onClick={() => void reloadContent()} />
+      </StatusMain>
+    );
+  }
   return (
-    <main data-testid="content-loading" className="status-screen">
-      <div className="status-text">
-        <h1 className="t-title" aria-live="polite">
-          {t('content.loading', { tracks: tracks.map(trackName).join(', ') })}
-        </h1>
-      </div>
-      <TrackStates tracks={tracks} ready={(track) => bundle.tracks.includes(track)} />
-    </main>
+    <StatusMain mainRef={main} testid="content-loading" title={t('content.loading', { tracks: tracks.map(trackName).join(', ') })}>
+      <TrackStates tracks={tracks} ready={ready} />
+    </StatusMain>
   );
 }

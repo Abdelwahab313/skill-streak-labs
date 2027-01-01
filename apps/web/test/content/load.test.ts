@@ -144,6 +144,23 @@ describe('loadContent (FR-011)', () => {
     expect(r.bundle?.cards).toEqual([]);
   });
 
+  it('a body that is not JSON is pending and not cached', async () => {
+    const { fetchFn } = server({ version: 'v1', tracks: { go: 1, linux: 1 } });
+    const broken = vi.fn(async (input: RequestInfo | URL) => (keyOf(input).endsWith('/go') ? new Response('<html>') : fetchFn(input))) as unknown as typeof fetch;
+    const r = await loadContent(deps(broken));
+    expect(r.state).toEqual({ state: 'ready', pending: ['go'] });
+    expect([...cache.store.keys()]).toEqual([`${API}/v1/content/v1/tracks/linux`]);
+  });
+
+  it('a track that answers 404 is not in the bundle or the stored list', async () => {
+    const { fetchFn } = server({ version: 'v1', tracks: { go: 1, linux: 1 } });
+    const gone = vi.fn(async (input: RequestInfo | URL) => (keyOf(input).endsWith('/go') ? new Response('', { status: 404 }) : fetchFn(input))) as unknown as typeof fetch;
+    const r = await loadContent(deps(gone));
+    expect(r.state).toEqual({ state: 'ready', pending: [] });
+    expect(r.bundle?.tracks).toEqual(['linux']);
+    expect(storage.getKv('content_tracks')).toBe('["linux"]');
+  });
+
   it('merge: lessons concatenate as cards do; a body from before 016 adds none', () => {
     const lesson = (track: string) => ({ track, level: 'L1' as const, lesson: 1, title: track, domain: 'd' });
     const part = (track: string, lessons?: ReturnType<typeof lesson>[]) => ({ version: 'v9', tracks: [track], cards: [], lessons });

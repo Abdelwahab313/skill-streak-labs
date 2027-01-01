@@ -89,7 +89,7 @@ describe('ContentNotice (US2 AS5; FR-008; board 5 § Web only)', () => {
 
   it('ContentLoading: a track in the bundle is ready, the others are on their way', () => {
     const view = { effectiveTracks: () => [{ track: 'go' }, { track: 'linux' }] } as unknown as AppView;
-    const ctx = { view, bundle: { version: 'v', tracks: ['go'], cards: [] } } as unknown as AppCtx;
+    const ctx = { view, content: { state: 'loading', pending: [] }, bundle: { version: 'v', tracks: ['go', 'linux'], cards: [{ track: 'go' }] } } as unknown as AppCtx;
     wrap(
       <AppContext.Provider value={ctx}>
         <ContentLoading />

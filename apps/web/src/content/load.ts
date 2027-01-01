@@ -38,43 +38,44 @@ export async function loadContent(deps: ContentDeps): Promise<Loaded> {
     if (version === null || version === undefined) {
       return { state: { state: 'offline_first_visit', pending: [] }, bundle: null, manifest: null };
     }
-    const tracks: string[] = manifest ? manifest.tracks.map((t) => t.slug) : JSON.parse(storage.getKv(KV_TRACKS) ?? '[]');
+    const listed: string[] = manifest ? manifest.tracks.map((t) => t.slug) : JSON.parse(storage.getKv(KV_TRACKS) ?? '[]');
     const active = new Set(storage.getActiveTracks().map((t) => t.track));
 
     const parts: Bundle[] = [];
     const pending: string[] = [];
+    const retired: string[] = []; // answered 404: gone since the manifest was read, so not listed
     let failed = false;
     let gone = false;
 
-    for (const slug of tracks) {
+    for (const slug of listed) {
       if (!active.has(slug)) continue;
       const url = trackUrl(deps.apiUrl, version, slug);
-      let entry = await cache.match(url);
+      const entry = await cache.match(url);
       if (!entry) {
         if (manifest === null) {
           pending.push(slug);
           continue;
         }
-        let res: Response;
         try {
-          res = await deps.fetch(url, { headers: contentHeaders(deps.version) });
+          const res = await deps.fetch(url, { headers: contentHeaders(deps.version) });
+          if (res.status === 410 && !retried) {
+            gone = true;
+            break;
+          }
+          if (res.status === 404) {
+            retired.push(slug);
+            continue;
+          }
+          if (!res.ok) throw new Error(`content ${res.status}`);
+          const copy = res.clone();
+          const part = (await res.json()) as Bundle; // read before it is kept: a cut or foreign body is a failed fetch
+          await cache.put(url, copy);
+          parts.push(part);
         } catch {
           pending.push(slug);
           failed = true;
-          continue;
         }
-        if (res.status === 410 && !retried) {
-          gone = true;
-          break;
-        }
-        if (res.status === 404) continue; // retired since the manifest was read; `effectiveTracks` drops it
-        if (!res.ok) {
-          pending.push(slug);
-          failed = true;
-          continue;
-        }
-        await cache.put(url, res.clone());
-        entry = res;
+        continue;
       }
       parts.push((await entry.json()) as Bundle);
     }
@@ -85,6 +86,7 @@ export async function loadContent(deps: ContentDeps): Promise<Loaded> {
       continue;
     }
 
+    const tracks = listed.filter((slug) => !retired.includes(slug));
     storage.setKv(KV_VERSION, version);
     storage.setKv(KV_TRACKS, JSON.stringify(tracks));
     for (const req of await cache.keys()) {

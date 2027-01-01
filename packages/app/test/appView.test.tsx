@@ -18,13 +18,13 @@ const bundle: Bundle = {
 const ZONE = 'Europe/Berlin';
 const T0 = Date.parse('2026-09-27T10:00:00Z');
 
-function setup(tracks: { track: string; goal: 'learn' | 'refresh' | 'polish' }[]) {
+function setup(tracks: { track: string; goal: 'learn' | 'refresh' | 'polish' }[], content = bundle) {
   const ports = makePorts();
   ports.clock.at = T0;
   ports.clock.zone = ZONE;
   ports.storage.completeOnboarding(tracks);
   ports.storage.events = [];
-  const hook = renderHook(() => useAppView({ bundle, ports }));
+  const hook = renderHook(() => useAppView({ bundle: content, ports }));
   return { ports, hook };
 }
 
@@ -91,6 +91,22 @@ describe('useAppView', () => {
     act(() => hook.result.current.pauseSync(true));
     act(() => hook.result.current.sync());
     expect(ports.network.calls).toHaveLength(before);
+  });
+
+  it('012 T063 with no active track loaded saves nothing; a stored day waits unless it is done or empty', () => {
+    const { ports, hook } = setup([{ track: 'go', goal: 'refresh' }], { ...bundle, cards: bundle.cards.filter((c) => c.track !== 'go') });
+    const day = localDay(new Date(T0), ZONE);
+    expect(hook.result.current.today).toBeNull();
+    expect(ports.storage.events).toEqual([]);
+    ports.storage.saveSession(day, ['go-1'], ZONE);
+    act(() => hook.result.current.reloadToday());
+    expect(hook.result.current.today).toBeNull();
+    ports.storage.sessions.set(day, { ...ports.storage.sessions.get(day)!, doneAt: T0 });
+    act(() => hook.result.current.reloadToday());
+    expect(hook.result.current.today!.session.doneAt).toBe(T0);
+    ports.storage.sessions.set(day, { ...ports.storage.sessions.get(day)!, doneAt: null, cardIds: [] });
+    act(() => hook.result.current.reloadToday());
+    expect(hook.result.current.today!.session.cardIds).toEqual([]);
   });
 
   it('markDone, reloadToday and clear', () => {
